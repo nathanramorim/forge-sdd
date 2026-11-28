@@ -1,0 +1,60 @@
+# Critérios: 124 Regra de frontend e UX no template
+
+## Modelo do módulo
+**Enxuto** (`ARQ-11`): templates Markdown (Constituição e rule) mais um passo de acréscimo no `update`, que reusa o padrão da ADR-0028 sem estado novo.
+
+## Decisões do projeto aplicadas
+- **ADR-0031 (proposta):** IDs `UX` no template e acréscimo seguro nos projetos existentes.
+- **ADR-0028:** padrão de acréscimo seguro na Constituição do usuário (nunca reescrever, idempotente, `writeFileSafe`).
+- `GOV-04` (rule cita IDs), `SEG-02` (gravação segura), `ARQ-03` (template via `embed.FS`), `TST-02` (golden), `DUP-06` (texto dos IDs em um lugar só: o template).
+
+## O que já existe
+| Procurei | Onde | Achei | Decisão | Justificativa |
+|---|---|---|---|---|
+| rule de frontend ou UX | `internal/scaffold/templates/.agents/rules/` | só as 5 `sdd-*` de governança | **criar** `sdd-frontend-e-ux.md.tmpl` | nada cobre telas |
+| IDs de UX | `constitution.md.tmpl`, seção `## IDs Canônicos` | `ARQ`, `SEG`, `DUP`, `COD/TST`, `FLX`, `GOV` | **criar** seção `UX` | nenhum ID cobre navegação, linguagem ou acessibilidade |
+| entrega da rule no `update` | `internal/scaffold/regras.go` `regraGerenciada` | prefixo `sdd-` já é gerenciado | **reusar** | sem código novo para a rule |
+| acréscimo na Constituição | `scaffold.AcrescentaCamposDeModo` (ADR-0028) | acrescenta linhas que faltam, idempotente | **copiar o padrão** | mesma garantia, alvo diferente (seção inteira) |
+| README das rules | `README.md.tmpl` | lista das rules nativas | **acrescentar uma linha** | descoberta pela pessoa |
+
+## Dependências novas
+Nenhuma (`SEG-07`).
+
+## Texto proposto dos IDs (Gate 1, G1)
+
+### Frontend e UX (`UX`)
+Vale quando o projeto tem interface (web, desktop ou mobile).
+- **UX-01:** A navegação preserva o contexto: voltar leva à tela e ao estado de origem (aba, filtros, seleção, rolagem), e uma tela aberta a partir de outra sabe para onde voltar.
+- **UX-02:** O texto da interface está no nível do público do produto; tela para leigo não usa termo técnico.
+- **UX-03:** O frontend é modular e em camadas: uma casca (menu, rotas, tema) mais módulos de tela, que falam com o back-end só por contrato publicado e nunca acessam dados diretamente.
+- **UX-04:** Acessibilidade básica: elementos interativos nativos (botão, link, campo com rótulo), contraste de texto de pelo menos 4,5:1 e área de toque de pelo menos 44 px.
+
+## Como cumprir (resumo da rule `sdd-frontend-e-ux.md`)
+- **UX-01:** guardar o estado da tela de origem no endereço (query ou rota) ou num store que sobrevive à troca de tela; abrir a tela filha por cima da origem (painel ou modal) quando for detalhe; o rótulo do Voltar diz para onde volta ("Voltar para Fluxos"); critério de aceite de toda tela com navegação inclui "voltar restaura o estado".
+- **UX-02:** glossário curto do produto; revisar textos de tela no Portão B; mensagens de erro dizem o que houve e o que fazer.
+- **UX-03:** pastas por módulo de tela; cliente de API gerado do contrato (por exemplo OpenAPI); nenhum import de driver de banco no front.
+- **UX-04:** nada de `onClick` em `div` ou `span`; `aria-label` em botão só de ícone; checar contraste ao escolher cores.
+
+## Critérios de aceitação executáveis
+```bash
+# a Constituição do template tem a seção e os quatro IDs
+grep -q '### Frontend e UX (`UX`)' internal/scaffold/templates/sdd/memory/constitution.md.tmpl
+for id in UX-01 UX-02 UX-03 UX-04; do grep -q "\*\*$id:\*\*" internal/scaffold/templates/sdd/memory/constitution.md.tmpl; done
+
+# a rule existe, é gerenciada (prefixo sdd-) e cita os IDs no frontmatter
+test -f internal/scaffold/templates/.agents/rules/sdd-frontend-e-ux.md.tmpl
+grep -q 'regras: \[UX-01, UX-02, UX-03, UX-04\]' internal/scaffold/templates/.agents/rules/sdd-frontend-e-ux.md.tmpl
+
+# o README das rules lista a nova
+grep -q 'sdd-frontend-e-ux.md' internal/scaffold/templates/.agents/rules/README.md.tmpl
+
+# golden atualizado e esteira verde
+test -f internal/scaffold/testdata/golden/.agents/rules/sdd-frontend-e-ux.md
+go test ./...
+
+# update num projeto 5.x acrescenta a seção uma vez só (teste Go novo)
+go test ./internal/scaffold -run 'TestAcrescentaSecaoUX'
+
+# negativo: Constituição sem "## IDs Canônicos" não é gravada e o update avisa
+go test ./internal/scaffold -run 'TestAcrescentaSecaoUXSemIDsCanonicos'
+```
