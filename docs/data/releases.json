@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "chave_conteudo": "9eb2fd91db5e998c",
-  "versao_historico": "4bd945c",
+  "chave_conteudo": "fa3aedb22cfd08cd",
+  "versao_historico": "d4e326a",
   "versoes": [
     {
       "versao": "5.0.0",
@@ -52,22 +52,26 @@
       ]
     },
     {
-      "versao": "5.2.3",
-      "rotulo": "5.2.3-beta",
+      "versao": "5.3.0",
+      "rotulo": "5.3.0-beta",
       "canal": "beta",
-      "titulo": "Projeto Novo ou Atualizado Abre o Claude Code Sem Erro (Beta)",
+      "titulo": "No Windows, a Quebra de Linha Não Reprova Mais Nada (Beta)",
       "itens": [
         {
-          "titulo": "Acabou o erro ao abrir o Claude Code num projeto novo ou atualizado.",
-          "texto": "O diagnóstico que roda ao iniciar a sessão reclamava do contrato do parecer da Governança e falhava em todo projeto criado ou atualizado pela 5.2.2-beta; agora o arquivo que o forge grava já traz os campos certos e o diagnóstico passa (`forge doctor --harness`; o `veredito.md` do template ganhou `head_sha`, `ponto`, `modo` e `feature`)."
+          "titulo": "O diagnóstico aceita arquivos com quebra de linha do Windows.",
+          "texto": "Quando o git grava os arquivos com CRLF, o `forge doctor --harness` reprovava um `veredito.md` correto e o `forge doctor` dizia que as rules `sdd-*` tinham sido editadas sem ninguém ter mexido; agora a leitura ignora a diferença de quebra de linha e os dois avisos somem."
+        },
+        {
+          "titulo": "O projeto passa a fixar LF nos arquivos do forge.",
+          "texto": "O `forge init` e o `forge update` gravam um bloco no `.gitattributes` com `eol=lf` só para as pastas do forge (`sdd/`, `.agents/`, `.claude/`, `.forge/`); o código do seu projeto fica de fora, e o checkout no Windows não volta a trocar a quebra de linha."
         },
         {
           "titulo": "Como atualizar",
-          "texto": "`npm install -g @nathanramorim/forge-sdd@beta` para a prévia; nos projetos existentes, veja o plano com `forge update --dry-run`, rode `forge update --upgrade` (fora do agente, no terminal) e depois `/upgrade-sdd`. Rode `forge doctor` no fim: a seção \"Barreira de PR\" diz o que ficou instalado."
+          "texto": "`npm install -g @nathanramorim/forge-sdd@beta` para a prévia; nos projetos existentes, veja o plano com `forge update --dry-run`, rode `forge update --upgrade` (fora do agente, no terminal) e depois `/upgrade-sdd`. Rode `forge doctor` no fim para conferir."
         },
         {
           "titulo": "Avisos da beta",
-          "texto": "esta versão não substitui a estável; quem usa `npm install -g @nathanramorim/forge-sdd` sem `@beta` continua na 5.0.0. Se você atualizou com a 5.2.2-beta e o Claude Code mostra erro ao abrir, instale a 5.2.3-beta e rode `forge update --upgrade`."
+          "texto": "esta versão não substitui a estável; quem usa `npm install -g @nathanramorim/forge-sdd` sem `@beta` continua na 5.0.0. A 6.0 segue em teste, separada desta linha."
         }
       ]
     }

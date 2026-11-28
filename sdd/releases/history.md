@@ -4,6 +4,15 @@ Este arquivo registra o histórico de entregas de produto deste projeto.
 
 ## Entregas
 
+### Versão 5.3.0 — No Windows, a Quebra de Linha Não Reprova Mais Nada (Beta)
+
+Compatível com a 5.0.0 e inclui tudo da 5.2.3-beta. Corrige dois avisos falsos que apareciam em projetos abertos no Windows.
+
+*   **O diagnóstico aceita arquivos com quebra de linha do Windows.** Quando o git grava os arquivos com CRLF, o `forge doctor --harness` reprovava um `veredito.md` correto e o `forge doctor` dizia que as rules `sdd-*` tinham sido editadas sem ninguém ter mexido; agora a leitura ignora a diferença de quebra de linha e os dois avisos somem.
+*   **O projeto passa a fixar LF nos arquivos do forge.** O `forge init` e o `forge update` gravam um bloco no `.gitattributes` com `eol=lf` só para as pastas do forge (`sdd/`, `.agents/`, `.claude/`, `.forge/`); o código do seu projeto fica de fora, e o checkout no Windows não volta a trocar a quebra de linha.
+*   **Como atualizar:** `npm install -g @nathanramorim/forge-sdd@beta` para a prévia; nos projetos existentes, veja o plano com `forge update --dry-run`, rode `forge update --upgrade` (fora do agente, no terminal) e depois `/upgrade-sdd`. Rode `forge doctor` no fim para conferir.
+*   **Avisos da beta:** esta versão não substitui a estável; quem usa `npm install -g @nathanramorim/forge-sdd` sem `@beta` continua na 5.0.0. A 6.0 segue em teste, separada desta linha.
+
 ### Versão 5.2.3 — Projeto Novo ou Atualizado Abre o Claude Code Sem Erro (Beta)
 
 Compatível com a 5.0.0 e inclui tudo da 5.2.2-beta. Corrige um defeito da 5.2.2-beta que aparecia em todo projeto.
