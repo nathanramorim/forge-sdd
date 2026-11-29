@@ -208,3 +208,78 @@ func TestAprovacaoDaSpecNomeNovoELegado(t *testing.T) {
 	assert.Equal(t, MarcadorGate1Aprovado, LinhaDoMarcador("seguir", false, time.Time{}))
 	assert.Equal(t, MarcadorGate1Ajustar, LinhaDoMarcador("ajustar", false, time.Time{}))
 }
+
+func TestMarcadorAceitaPeloEPela(t *testing.T) {
+	for _, rotulo := range []string{"Gate 1:", "**Gate 1:**", "Aprovação da spec:", "**Aprovação da spec:**"} {
+		for _, valor := range []string{
+			"aprovado pelo dono em 2026-11-23",
+			"aprovada pela dona em 29/11/2026",
+			"aprovada pelo dono",
+			"Aprovado PELA equipe",
+		} {
+			for _, fim := range []string{"\n", "\r\n", ""} {
+				status := "# Status\n\n" + rotulo + " " + valor + fim
+				assert.True(t, LeGate1DoStatus(status).Aprovado(), "%q", status)
+			}
+		}
+		for _, lixo := range []string{
+			"aprovado-sim-por-favor",
+			"aprovada-sim-por-favor",
+			"aprovada-sim",
+			"aprovadopelo dono",
+			"aprovado pelo-menos-nao",
+			"aprovado pelos fundos",
+			"aprovado-pelo dono",
+		} {
+			status := rotulo + " " + lixo + "\n"
+			assert.False(t, LeGate1DoStatus(status).Encontrado, "%q", status)
+		}
+	}
+}
+
+// Cópias das linhas dos status.md reais deste repositório. Ficam copiadas aqui porque o
+// archive move as iniciativas e o teste não pode depender do caminho delas.
+func TestMarcadorLeAsLinhasReaisDosStatus(t *testing.T) {
+	for iniciativa, linha := range map[string]string{
+		"89":  `**Gate 1:** aprovado`,
+		"106": `**Gate 1:** aprovado (fix-106-38 e 106-39, 29/11/2026)`,
+		"112": "**Gate 1:** aprovado (D-1 a D-5) e `feat-112-03` aprovada em 21/11/2026 — JSON no deploy + fallback em runtime, seção antes do rodapé, abas com as duas versões do topo, uma branch por iniciativa.",
+		"118": "**Gate 1:** aprovado (22/11/2026, `[Seguir]` do dono, também do split)",
+		"119": `**Gate 1:** aprovado pelo dono em 2026-11-23 (decisões na spec, seção "Decisões do gate")`,
+		"120": "**Gate 1:** aprovado pelo dono em 2026-11-23 (DA-1..DA-4 em `discovery.md`, \"Decisões do Gate 1\")",
+		"124": "**Gate 1:** aprovado (29/11/2026, G4 a G7 e plano; histórico em `discovery.md`)",
+		"125": `Aprovação da spec: aprovada em 29/11/2026`,
+	} {
+		dir := t.TempDir()
+		base := filepath.Join(dir, "sdd", "discovery", "106-x")
+		require.NoError(t, os.MkdirAll(base, 0o755))
+		require.NoError(t, os.WriteFile(filepath.Join(base, "status.md"),
+			[]byte("# Status\n\n"+linha+"\n"), 0o644))
+		assert.True(t, gate1Marked(dir, "106-x"), iniciativa)
+	}
+}
+
+// Projetos no Windows gravam o status.md com CRLF; espaço no fim da linha é comum em markdown.
+func TestMarcadorAceitaCRLFEEspacosNoFim(t *testing.T) {
+	for _, rotulo := range []string{"Gate 1:", "**Gate 1:**", "Aprovação da spec:", "**Aprovação da spec:**"} {
+		for _, fim := range []string{"\r\n", "  \n", "\t\n", "  \r\n"} {
+			for _, depois := range []string{"", "**Branch:** x\r\n"} {
+				status := "# Status\r\n\r\n" + rotulo + " aprovado" + fim + depois
+				assert.True(t, LeGate1DoStatus(status).Aprovado(), "%q", status)
+				assert.Equal(t, "pendente", LeGate1DoStatus(rotulo+" pendente"+fim+depois).Marcador, "%q%q", fim, depois)
+			}
+			for _, lixo := range []string{"aprovado-sim-por-favor", "aprovada-sim", "aprovado sim"} {
+				status := rotulo + " " + lixo + fim
+				assert.False(t, LeGate1DoStatus(status).Encontrado, "%q", status)
+			}
+		}
+		for _, fim := range []string{"  ", "\r"} { // última linha, sem quebra
+			assert.True(t, LeGate1DoStatus(rotulo+" aprovado"+fim).Aprovado(), "%q%q", rotulo, fim)
+		}
+	}
+
+	// O marcador com CRLF é substituído na gravação, sem duplicar.
+	novo := substituirLinhaGate1("# Status\r\n\r\nGate 1: pendente\r\n", MarcadorGate1Aprovado)
+	assert.Equal(t, 0, countOccurrences(novo, "Gate 1:"), "%q", novo)
+	assert.Equal(t, 1, countOccurrences(novo, MarcadorGate1Aprovado), "%q", novo)
+}

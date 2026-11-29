@@ -33,8 +33,10 @@ const (
 // Depois do valor só entram separadores de frase: espaço, dois-pontos, parêntese, travessão,
 // vírgula, ponto. Sem isso, "aprovado-sim-por-favor" passaria pela fronteira \b e viraria
 // aprovação — exatamente o que o portão precisa impedir. Texto descritivo depois do
-// separador é aceito, porque o marcador real carrega a data ("aprovado em 21/11/2026").
-var gate1LinhaRe = regexp.MustCompile(`(?im)^\s*(?:\*\*)?(?:Aprovação da spec|Gate 1):(?:\*\*)?\s*(aprovada|aprovado|ajustar|pendente)(?:\s*(?:\(|—|:|,|\.|em\b)+.*)?$`)
+// separador é aceito, porque o marcador real carrega a data ("aprovado em 21/11/2026") ou quem
+// aprovou ("aprovado pelo dono"). `pelo` e `pela` só valem como palavra solta, entre espaços. Espaço e CR no fim da linha
+// (status.md gravado no Windows) não mudam o valor.
+var gate1LinhaRe = regexp.MustCompile(`(?im)^\s*(?:\*\*)?(?:Aprovação da spec|Gate 1):(?:\*\*)?\s*(aprovada|aprovado|ajustar|pendente)(?:(?:\s*(?:\(|—|:|,|\.|em\b)+|\s+pel[oa](?:\s|$)).*)?[ \t\r]*$`)
 
 // Erros da Aprovação da spec como portão do Builder.
 var (
