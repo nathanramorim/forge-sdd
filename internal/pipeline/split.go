@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/forge-sdd/cli/internal/gate"
 	"github.com/forge-sdd/cli/internal/layout"
 	"github.com/forge-sdd/cli/internal/queue"
 )
@@ -93,7 +94,7 @@ func CarregaPlanoAprovado(dir, iniciativa string) (PlanoAprovado, error) {
 	if err != nil {
 		return PlanoAprovado{}, err
 	}
-	if !gate1Marked(dir, iniciativa) {
+	if !gate.AprovacaoMarcada(dir, iniciativa) {
 		return PlanoAprovado{}, ErrSplitSemGate1
 	}
 	caminho := filepath.Join(base, "plan.md")

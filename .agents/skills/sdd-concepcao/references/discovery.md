@@ -24,7 +24,7 @@ Use AskUserQuestion com as opções:
 - "Pular"
 
 Execute a ação escolhida. Consulte `sdd/memory/clarify.md` → seção "Visualização pós-spec" para comportamento detalhado (macOS-only, fallbacks).
-11. **Aprovação da spec (`FLX-01`):** submeta ao humano; após aprovar, sugira `/split-features`. Em modo pipeline (existe `.forge/config/forge.json`) esta sessão nunca constrói: o `/split-features` termina entregando ao Builder.
+11. **Aprovação da spec (`FLX-01`):** submeta ao humano; após aprovar, sugira `/split-features`. Em modo pipeline (existe `.forge/config/forge.json`) esta sessão nunca constrói: o `/split-features` termina entregando ao Builder. Rode `forge gate --spec <criteria.md>` antes de submeter e após o marcador.
 
 ## PR da spec em draft e a volta à principal (ADR-0022, RN-1)
 

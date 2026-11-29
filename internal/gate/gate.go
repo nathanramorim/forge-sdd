@@ -175,6 +175,9 @@ func RunChecks(dir string, opts Options) ([]CheckResult, error) {
 	// P-24 (DUP-10): orçamento de contexto de instruções, skills e adaptadores
 	results = append(results, checkP24ContextBudgets(dir))
 
+	// P-26 (FLX-01): plan.md na iniciativa com spec avaliada ou aprovada
+	results = append(results, checkP26Plan(dir, opts.SpecPath))
+
 	return results, nil
 }
 

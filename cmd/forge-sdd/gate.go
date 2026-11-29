@@ -12,7 +12,7 @@ import (
 var gateCmd = &cobra.Command{
 	Use:   "gate",
 	Short: "Executa a Camada A Determinística do Portão de Governança (checks P-xx)",
-	Long: `Valida determinísticamente as regras da Constituição e do fluxo SDD (P-01..P-25).
+	Long: `Valida determinísticamente as regras da Constituição e do fluxo SDD (P-01..P-26).
 Em modo 'observacao', imprime o relatório e retorna exit 0.
 Em modo 'bloqueio', retorna erro (exit != 0) caso alguma verificação falhe.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
