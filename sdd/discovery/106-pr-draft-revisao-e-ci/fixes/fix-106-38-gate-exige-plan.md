@@ -3,7 +3,7 @@
 **Branch da spec:** `fix/106-38-gate-exige-plan`; **da correção:** uma branch própria, a partir da principal
 **Origem:** iniciativa 106 (marcador `Gate 1: aprovado`), defeito visto na iniciativa 124
 **Tamanho:** `M`
-**Status:** `spec` aguardando Gate 1 (29/11/2026; a spec mudou depois da aprovação anterior)
+**Status:** `spec` aprovada no Gate 1 (29/11/2026, com G1 e G2)
 
 ## Sintoma
 
