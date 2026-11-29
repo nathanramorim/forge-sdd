@@ -106,7 +106,7 @@ func TestRegrasComCRLFNaoViramEditadas(t *testing.T) {
 	cfg := cfgInstrucao()
 	_, err := Run(cfg, dir)
 	require.NoError(t, err)
-	atualizar, manter := PlanoRegras(dir, cfg)
+	_, manter := PlanoRegras(dir, cfg)
 	require.Empty(t, manter)
 	geridos := 0
 	require.NoError(t, filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
@@ -123,7 +123,7 @@ func TestRegrasComCRLFNaoViramEditadas(t *testing.T) {
 		return os.WriteFile(p, []byte(strings.ReplaceAll(string(b), "\n", "\r\n")), 0o644)
 	}))
 	require.Positive(t, geridos)
-	atualizar, manter = PlanoRegras(dir, cfg)
+	atualizar, manter := PlanoRegras(dir, cfg)
 	assert.Empty(t, manter, "CRLF não é edição do usuário")
 	assert.Empty(t, atualizar, "conteúdo igual ao template: nada a atualizar")
 	_, err = Run(cfg, dir)

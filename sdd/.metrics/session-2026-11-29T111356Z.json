@@ -1,0 +1,24 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/106-pr-draft-revisao-e-ci/fixes/fix-106-39-lint-local-igual-ao-ci.md",
+  "phase": "106-39",
+  "agent_path": [
+    "orquestrador"
+  ],
+  "tokens_input": 6415,
+  "tokens_output": 1604,
+  "turns": 0,
+  "duration_seconds": 0,
+  "criterio_atendido": false,
+  "model": "claude-sonnet-5-5",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "sdd/discovery/106-pr-draft-revisao-e-ci/fixes/fix-106-39-lint-local-igual-ao-ci.md"
+  ],
+  "outcome": "blocked",
+  "sdd_version": "5.3.0-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}
