@@ -42,6 +42,8 @@ Nenhuma (`SEG-07`).
 - `grep -rIl "Gate 1" .agents internal/scaffold/templates internal/scaffold/testdata/golden sdd/FLOW.md sdd/memory/constitution.md docs/pipeline.md README.md` não acha nada, salvo a linha de nome anterior no `FLOW.md`.
 - `forge gate` sem falhas, inclusive `P-24`.
 - `docs/guia-do-fluxo.html` e `docs/guia-de-configuracao.html` sem rolagem horizontal a 390 px e sem erro de console (Playwright).
+- feat-125-06 (escopo aprovado pelo dono em 29/11/2026, confirmado ao orquestrador nesta data): `grep -q 'id="v-esteira"' docs/guia-forge-sdd.html`, `grep -q 'id="v-configuracao"' docs/guia-forge-sdd.html`, `grep -q "PLANEJAR" docs/guia-forge-sdd.html` e `grep -q "guia-forge-sdd.html" docs/wiki.html`.
+- feat-125-07 (mesma aprovação): `grep -q 'id="v-escala"' docs/guia-forge-sdd.html`, `grep -q 'href="#escala"' docs/guia-forge-sdd.html` e `grep -q "max_rework_attempts" docs/guia-forge-sdd.html`.
 
 ## Diagramas
 ### Contexto

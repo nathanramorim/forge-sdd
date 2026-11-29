@@ -870,7 +870,7 @@ forge-sdd up --cli claude
           <tr><th>Criar ou mudar uma regra do projeto</th><td><code>sdd/memory/constitution.md</code> e uma rule em <code>.agents/rules/</code></td><td><code>/constitution</code>; mudança de regra pede ADR</td></tr>
           <tr><th>Escolher o agente do Builder e do Reviewer</th><td><code>.forge/config/forge.json</code>, <code>sessions</code> e <code>cli</code></td><td>Menu <code>forge</code> ou <code>forge-sdd up --builder codex</code></td></tr>
           <tr><th>Dar mais ou menos permissão aos workers</th><td><code>.forge/config/forge.json</code>, <code>permissions</code> e <code>allow_commands</code></td><td><code>project</code> no dia a dia; <code>full</code> só em ambiente isolado</td></tr>
-          <tr><th>Parar a esteira na hora</th><td><code>.forge/runtime/STOP</code></td><td>Criar o arquivo</td></tr>
+          <tr><th>Parar a esteira</th><td><code>.forge/runtime/STOP</code></td><td>Criar o arquivo; o worker termina o job em curso e não pega outro</td></tr>
           <tr><th>Ver o que está ligado nos hooks do Claude</th><td><code>.claude/settings.json</code></td><td><code>forge doctor</code> confere</td></tr>
           <tr><th>Registrar um MCP novo</th><td><code>sdd/memory/mcps.md</code></td><td>Uma linha na tabela</td></tr>
           <tr><th>Atualizar tudo para a versão nova</th><td>Estrutura do forge, sem tocar no seu domínio</td><td><code>forge update --upgrade</code> ou <code>/upgrade-sdd</code></td></tr>
@@ -964,7 +964,7 @@ job enviado ao Builder.
       <span class="pill" style="--o:#c9a7ff">processing: um worker pegou</span><span class="seta-t">→</span>
       <span class="pill" style="--o:#3ecf8e">done</span><span class="seta-t">ou</span><span class="pill" style="--o:#f2677a">failed</span>
     </div>
-    <p style="margin-top:12px;color:var(--muted);font-size:.92rem">Se o agente bate o limite de uso (como o de 5 horas do Claude), o job volta para <code>pending</code> sem gastar tentativa, o inbox avisa e o worker retoma sozinho. Se o worker cai, o job fica em <code>processing</code> até o prazo de posse vencer (15 minutos); depois disso, um worker que volte a rodar, ou o comando <code>forge-sdd bus recover</code>, devolve o job para <code>pending</code>.</p>
+    <p style="margin-top:12px;color:var(--muted);font-size:.92rem">Se o agente bate o limite de uso (como o de 5 horas do Claude), o job volta para <code>pending</code> sem gastar tentativa, o inbox avisa e o worker retoma sozinho. Se o worker cai, o job fica em <code>processing</code> até o prazo de posse vencer (15 minutos); depois disso, um worker que volte a rodar, ou o comando <code>forge-sdd bus recover --role builder</code> (ou <code>reviewer</code>), devolve o job para <code>pending</code>.</p>
   </div>
 </section>
 
@@ -973,7 +973,7 @@ job enviado ao Builder.
     <div class="cab">
       <div class="eyebrow">03 · Ligar passo a passo</div>
       <h2>Do zero às três sessões rodando</h2>
-      <p>O jeito mais fácil é rodar <code>forge</code> e navegar pelo menu (setas, Enter, Esc volta): em Pipeline multi-sessão, Iniciar as 3 sessões. Pelo terminal, são estes passos.</p>
+      <p>O jeito mais fácil é rodar <code>forge</code> e navegar pelo menu (setas, Enter, Esc volta): escolha Iniciar esteira (up). Pelo terminal, são estes passos.</p>
     </div>
     <div class="passos-l">
       <div class="passo-n"><span class="k">1</span><div><h3>Ligue o modo pipeline</h3><p>Cria <code>.forge/config/forge.json</code>. Sem esse arquivo, vale a sessão única.</p><pre>forge-sdd pipeline init</pre></div></div>
@@ -1033,7 +1033,7 @@ forge-sdd status --live</pre></div></div>
           <tr><th>reviewer</th><td><code>max_rework_attempts</code> e <code>comment_on_pr</code></td><td>3 · sim</td></tr>
           <tr><th>pm_mcp</th><td>Card no gerenciador (ClickUp, GitHub Projects, Azure DevOps, Jira); <code>require_existing_card</code> bloqueia o despacho sem card</td><td>card não exigido</td></tr>
           <tr><th>models / efforts</th><td>Modelo e esforço por sessão (discovery, builder, reviewer)</td><td>o do agente</td></tr>
-          <tr><th>safeguards</th><td>Tetos de tokens, minutos por job e jobs por dia; ao passar, a esteira para ou pausa até o dia seguinte</td><td>desligados</td></tr>
+          <tr><th>safeguards</th><td>Tetos de tokens e minutos por job e de jobs por dia, que só valem com <code>autonomy: advanced</code>. Passado o teto de tokens ou de minutos, a esteira para; no teto diário, pausa até o dia seguinte</td><td>desligados</td></tr>
           <tr><th>base_branch</th><td>Branch base dos PRs quando a fila não diz outra</td><td><code>main</code></td></tr>
         </tbody>
       </table>
@@ -1094,8 +1094,8 @@ const ETAPAS=[
   le:['O diff da tarefa','A spec da feature, a Constituição e as rules'],
   gera:['Parecer JSON: conforme ou violação','Registro na fila (forge queue review)']},
  {n:'07',t:'Sai do draft e Archive',c:'Continuar · /archive',quem:'Você, no chat',gate:true,
-  o:'Com parecer conforme, você responde Continuar: o Claude tira o PR do draft e faz o merge. Ao fim da iniciativa, o /archive compacta o status e guarda o histórico.',
-  le:['O parecer e o PR'],gera:['Código na branch principal','status.md compactado (até 1 KB)','progress-log.md atualizado','Pasta movida para sdd/archive/discovery/']}
+  o:'Com parecer conforme, você responde Continuar: o Claude tira o PR do draft e faz o merge. Ao fim da iniciativa, o /archive compacta o status e guarda o histórico; o comando forge archive move a pasta.',
+  le:['O parecer e o PR'],gera:['Código na branch principal','status.md compactado (até 1 KB)','progress-log.md atualizado','Com forge archive: pasta movida para sdd/archive/discovery/']}
 ];
 const mapa=document.getElementById('mapaNos'),det=document.getElementById('detalhe');
 ETAPAS.forEach((e,i)=>{
@@ -1152,7 +1152,7 @@ const FASES=[
   ex:[['Parecer JSON','O veredito: conforme ou violação, com cada regra conferida. A Governança não altera código, só escreve isso.'],
       ['queue.json','Registra o parecer (forge queue review). Conforme: aprovada. Violação: volta para o Builder corrigir.']]},
  {t:'Archive',novo:[],muda:['stat'],
-  ex:[['status.md','É compactado para até 1 KB. O histórico antigo vai para sdd/memory/progress-log.md.'],
+  ex:[['status.md','O /archive compacta para até 1 KB. O histórico antigo vai para sdd/memory/progress-log.md.'],
       ['A pasta inteira','Com tudo aprovado, forge archive move a iniciativa para sdd/archive/discovery/125-notificacoes-email/.']]}
 ];
 const fb=document.getElementById('fasesBtn'),arv=document.getElementById('arvore'),exp=document.getElementById('explica');
@@ -1200,8 +1200,8 @@ const P=[
   l:[['p','> '],['u','/status\n'],['d','─ 125-notificacoes-email ───────────────\n'],['o','Branch   feat/125-notificacoes-email-a1\n'],['o','Fila     '],['ok','1 aprovada'],['o',' · '],['q','2 na fila\n'],['o','Próximo  /implementar (feat-125-02)\n'],['d','Commits  a1f3c2e feat(125): modelo de envio\n']],
   e:'<b>Só leitura.</b> Pode rodar a qualquer momento. No terminal comum, o equivalente é forge-sdd status.'},
  {t:'Encerrar a iniciativa',s:'/archive',
-  l:[['p','> '],['u','/archive\n'],['o','Todas as tarefas aprovadas.\n'],['ok','✓ status.md compactado: 812 bytes\n'],['ok','✓ histórico movido para sdd/memory/progress-log.md\n'],['ok','✓ iniciativa em sdd/archive/discovery/125-notificacoes-email/\n'],['ok','Iniciativa concluída.\n']],
-  e:'<b>A pasta é arquivada</b> e o status fica enxuto. O ciclo recomeça na próxima demanda.'}
+  l:[['p','> '],['u','/archive\n'],['o','Todas as tarefas aprovadas.\n'],['ok','✓ status.md compactado: 812 bytes\n'],['ok','✓ histórico movido para sdd/memory/progress-log.md\n'],['p','$ '],['u','forge-sdd archive --initiative 125-notificacoes-email\n'],['ok','✓ Iniciativa 125-notificacoes-email arquivada com sucesso em sdd/archive/discovery/125-notificacoes-email\n']],
+  e:'<b>O /archive deixa o status enxuto; quem move a pasta é o comando forge-sdd archive</b>, na branch principal ou na da iniciativa, com todas as tarefas aprovadas. O ciclo recomeça na próxima demanda.'}
 ];
 const ol=document.getElementById('passos'),tb=document.getElementById('termBody'),ef=document.getElementById('efeito'),ant=document.getElementById('ant'),prox=document.getElementById('prox');
 P.forEach((p,i)=>{const li=document.createElement('li');const b=document.createElement('button');b.type='button';b.innerHTML=`<span class="num">${String(i+1).padStart(2,'0')}</span><span class="tt">${p.t}<span class="sub">${esc(p.s)}</span></span>`;b.addEventListener('click',()=>ir(i,true));li.appendChild(b);ol.appendChild(li)});

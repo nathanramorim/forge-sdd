@@ -533,8 +533,8 @@ const ETAPAS=[
   le:['O diff da tarefa','A spec da feature, a Constituição e as rules'],
   gera:['Parecer JSON: conforme ou violação','Registro na fila (forge queue review)']},
  {n:'07',t:'Sai do draft e Archive',c:'Continuar · /archive',quem:'Você, no chat',gate:true,
-  o:'Com parecer conforme, você responde Continuar: o Claude tira o PR do draft e faz o merge. Ao fim da iniciativa, o /archive compacta o status e guarda o histórico.',
-  le:['O parecer e o PR'],gera:['Código na branch principal','status.md compactado (até 1 KB)','progress-log.md atualizado','Pasta movida para sdd/archive/discovery/']}
+  o:'Com parecer conforme, você responde Continuar: o Claude tira o PR do draft e faz o merge. Ao fim da iniciativa, o /archive compacta o status e guarda o histórico; o comando forge archive move a pasta.',
+  le:['O parecer e o PR'],gera:['Código na branch principal','status.md compactado (até 1 KB)','progress-log.md atualizado','Com forge archive: pasta movida para sdd/archive/discovery/']}
 ];
 const mapa=document.getElementById('mapaNos'),det=document.getElementById('detalhe');
 ETAPAS.forEach((e,i)=>{
@@ -591,7 +591,7 @@ const FASES=[
   ex:[['Parecer JSON','O veredito: conforme ou violação, com cada regra conferida. A Governança não altera código, só escreve isso.'],
       ['queue.json','Registra o parecer (forge queue review). Conforme: aprovada. Violação: volta para o Builder corrigir.']]},
  {t:'Archive',novo:[],muda:['stat'],
-  ex:[['status.md','É compactado para até 1 KB. O histórico antigo vai para sdd/memory/progress-log.md.'],
+  ex:[['status.md','O /archive compacta para até 1 KB. O histórico antigo vai para sdd/memory/progress-log.md.'],
       ['A pasta inteira','Com tudo aprovado, forge archive move a iniciativa para sdd/archive/discovery/125-notificacoes-email/.']]}
 ];
 const fb=document.getElementById('fasesBtn'),arv=document.getElementById('arvore'),exp=document.getElementById('explica');
@@ -639,8 +639,8 @@ const P=[
   l:[['p','> '],['u','/status\n'],['d','─ 125-notificacoes-email ───────────────\n'],['o','Branch   feat/125-notificacoes-email-a1\n'],['o','Fila     '],['ok','1 aprovada'],['o',' · '],['q','2 na fila\n'],['o','Próximo  /implementar (feat-125-02)\n'],['d','Commits  a1f3c2e feat(125): modelo de envio\n']],
   e:'<b>Só leitura.</b> Pode rodar a qualquer momento. No terminal comum, o equivalente é forge-sdd status.'},
  {t:'Encerrar a iniciativa',s:'/archive',
-  l:[['p','> '],['u','/archive\n'],['o','Todas as tarefas aprovadas.\n'],['ok','✓ status.md compactado: 812 bytes\n'],['ok','✓ histórico movido para sdd/memory/progress-log.md\n'],['ok','✓ iniciativa em sdd/archive/discovery/125-notificacoes-email/\n'],['ok','Iniciativa concluída.\n']],
-  e:'<b>A pasta é arquivada</b> e o status fica enxuto. O ciclo recomeça na próxima demanda.'}
+  l:[['p','> '],['u','/archive\n'],['o','Todas as tarefas aprovadas.\n'],['ok','✓ status.md compactado: 812 bytes\n'],['ok','✓ histórico movido para sdd/memory/progress-log.md\n'],['p','$ '],['u','forge-sdd archive --initiative 125-notificacoes-email\n'],['ok','✓ Iniciativa 125-notificacoes-email arquivada com sucesso em sdd/archive/discovery/125-notificacoes-email\n']],
+  e:'<b>O /archive deixa o status enxuto; quem move a pasta é o comando forge-sdd archive</b>, na branch principal ou na da iniciativa, com todas as tarefas aprovadas. O ciclo recomeça na próxima demanda.'}
 ];
 const ol=document.getElementById('passos'),tb=document.getElementById('termBody'),ef=document.getElementById('efeito'),ant=document.getElementById('ant'),prox=document.getElementById('prox');
 P.forEach((p,i)=>{const li=document.createElement('li');const b=document.createElement('button');b.type='button';b.innerHTML=`<span class="num">${String(i+1).padStart(2,'0')}</span><span class="tt">${p.t}<span class="sub">${esc(p.s)}</span></span>`;b.addEventListener('click',()=>ir(i,true));li.appendChild(b);ol.appendChild(li)});

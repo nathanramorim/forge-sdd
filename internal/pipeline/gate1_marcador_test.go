@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -286,14 +287,13 @@ func TestMarcadorAceitaCRLFEEspacosNoFim(t *testing.T) {
 }
 
 // Escritas comuns aceitas por decisão do dono (29/11/2026), cada uma com o lixo vizinho que
-// continua recusado. `%s` é o valor: aprovada ou aprovado.
+// continua recusado. `%s` é o valor: aprovada, aprovado, ajustar ou pendente.
 func TestMarcadorAceitaEscritasComuns(t *testing.T) {
 	rotulos := []string{"Gate 1:", "Aprovação da spec:"}
 	formas := []struct {
 		nome      string
 		aceitas   []string // o que vem depois do rótulo
 		recusadas []string
-		linhaToda bool // negrito em volta da linha inteira, sem negrito só no rótulo
 	}{
 		{
 			nome:      "por",
@@ -316,13 +316,14 @@ func TestMarcadorAceitaEscritasComuns(t *testing.T) {
 		},
 	}
 	for _, rotulo := range rotulos {
-		for _, valor := range []string{"aprovada", "aprovado"} {
+		for _, valor := range []string{"aprovada", "aprovado", "ajustar", "pendente"} {
+			esperado := strings.Replace(valor, "aprovada", "aprovado", 1)
 			for _, f := range formas {
 				for _, prefixo := range []string{rotulo, "**" + rotulo + "**"} {
 					for _, v := range f.aceitas {
 						for _, fim := range []string{"\n", "  \r\n", ""} {
 							status := "# Status\n\n" + prefixo + " " + fmt.Sprintf(v, valor) + fim
-							assert.True(t, LeGate1DoStatus(status).Aprovado(), "%s: %q", f.nome, status)
+							assert.Equal(t, esperado, LeGate1DoStatus(status).Marcador, "%s: %q", f.nome, status)
 						}
 					}
 					for _, v := range f.recusadas {
@@ -333,7 +334,7 @@ func TestMarcadorAceitaEscritasComuns(t *testing.T) {
 				// A mesma escrita dentro do negrito da linha inteira.
 				for _, v := range f.aceitas {
 					status := "**" + rotulo + " " + fmt.Sprintf(v, valor) + "**\r\n"
-					assert.True(t, LeGate1DoStatus(status).Aprovado(), "%s: %q", f.nome, status)
+					assert.Equal(t, esperado, LeGate1DoStatus(status).Marcador, "%s: %q", f.nome, status)
 				}
 			}
 
@@ -342,7 +343,7 @@ func TestMarcadorAceitaEscritasComuns(t *testing.T) {
 			for _, depois := range []string{"", "  ", "\r", " (29/11/2026)", " em 29/11/2026", " pelo dono",
 				" texto livre", ".", ": nota", ", nota", " — nota", "(nota)"} {
 				status := "# Status\n\n" + base + depois + "\n"
-				assert.True(t, LeGate1DoStatus(status).Aprovado(), "%q", status)
+				assert.Equal(t, esperado, LeGate1DoStatus(status).Marcador, "%q", status)
 			}
 			for _, lixo := range []string{
 				base + "-sim-por-favor",
@@ -359,15 +360,40 @@ func TestMarcadorAceitaEscritasComuns(t *testing.T) {
 				assert.False(t, LeGate1DoStatus(lixo+"\n").Encontrado, "%q", lixo)
 			}
 		}
-
-		// As escritas novas são só da aprovação: ajustar e pendente seguem como antes.
-		for _, linha := range []string{" pendente por Fulano", " ajustar 29/11/2026", " pendente - 29/11/2026"} {
-			assert.False(t, LeGate1DoStatus(rotulo+linha+"\n").Encontrado, "%q", rotulo+linha)
-		}
-		assert.False(t, LeGate1DoStatus("**"+rotulo+" pendente**\n").Encontrado, rotulo)
 	}
 
 	// A linha numa escrita nova é substituída na gravação, sem duplicar.
 	novo := substituirLinhaGate1("# Status\n\n**Gate 1: aprovado**\n", MarcadorGate1Ajustar)
 	assert.Equal(t, "# Status\n\n"+MarcadorGate1Ajustar+"\n", novo)
+}
+
+// Uma linha de ajuste ou pendência não pode ser ignorada, senão a aprovação abaixo dela libera.
+func TestAjusteOuPendenciaAcimaNaoLiberaAAprovacaoAbaixo(t *testing.T) {
+	for _, rotulo := range []string{"Gate 1:", "Aprovação da spec:"} {
+		for _, valor := range []string{"ajustar", "pendente"} {
+			for _, linha := range []string{
+				"**" + rotulo + " " + valor + "**",
+				"**" + rotulo + " " + valor + "** (29/11/2026)",
+				rotulo + " " + valor + " por Fulano",
+				rotulo + " " + valor + " 29/11/2026",
+				rotulo + " " + valor + " 2026-11-29",
+				"**" + rotulo + "** " + valor + " - 29/11/2026",
+				rotulo + " " + valor + " – 2026-11-29",
+			} {
+				for _, eol := range []string{"\n", "\r\n"} {
+					status := "# Status" + eol + eol + linha + eol + "Gate 1: aprovado" + eol
+
+					assert.Equal(t, valor, LeGate1DoStatus(status).Marcador, "%q", status)
+					_, err := LiberaOBuilder(status)
+					assert.ErrorIs(t, err, ErrBuilderSemSpecNaPrincipal, "%q", status)
+
+					dir := t.TempDir()
+					base := filepath.Join(dir, "sdd", "discovery", "106-x")
+					require.NoError(t, os.MkdirAll(base, 0o755))
+					require.NoError(t, os.WriteFile(filepath.Join(base, "status.md"), []byte(status), 0o644))
+					assert.False(t, gate1Marked(dir, "106-x"), "%q", status)
+				}
+			}
+		}
+	}
 }

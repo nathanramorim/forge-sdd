@@ -26,6 +26,11 @@ Hoje a pessoa lê "Gate 1" e não sabe o que aprovar. Com a troca, ela lê "Apro
 **Dentro:** troca de nome no repositório e nos templates, marcador novo com leitura do legado, mensagens do CLI, ADR-0033, guia do fluxo com a etapa do draft, guia de configuração.
 **Fora:** reescrever Constituição ou `status.md` de projetos existentes; mudar o ID `FLX-01`; renomear "Conferência 1 e 2"; iniciativas arquivadas e já concluídas.
 
+## Escopo acrescentado
+O dono aprovou o escopo das features abaixo em 29/11/2026 (confirmado ao orquestrador nesta data).
+- **feat-125-06:** um documento só, `docs/guia-forge-sdd.html`, com visões separadas por menu (Início, Esteira, Configuração), as duas portas por persona e o ciclo de vida clicável. Os dois guias continuam existindo separados.
+- **feat-125-07:** visão "Equipes e escala" no guia consolidado, que explica para leigo o pipeline de três sessões (`forge-sdd up`).
+
 ## Riscos
 - **Orçamento de contexto (`P-24`, ADR-0032):** o nome novo tem mais bytes; o conjunto de leitura do `/discovery` tem folga pequena. Medir na feat-125-02.
 - **Golden:** o `-update` cria `.gitattributes` no golden; apagar antes do commit (lição da 124).

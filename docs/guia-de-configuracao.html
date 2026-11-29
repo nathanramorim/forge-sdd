@@ -463,7 +463,7 @@ footer .wrap{display:grid;gap:8px}
           <tr><th>Criar ou mudar uma regra do projeto</th><td><code>sdd/memory/constitution.md</code> e uma rule em <code>.agents/rules/</code></td><td><code>/constitution</code>; mudança de regra pede ADR</td></tr>
           <tr><th>Escolher o agente do Builder e do Reviewer</th><td><code>.forge/config/forge.json</code>, <code>sessions</code> e <code>cli</code></td><td>Menu <code>forge</code> ou <code>forge-sdd up --builder codex</code></td></tr>
           <tr><th>Dar mais ou menos permissão aos workers</th><td><code>.forge/config/forge.json</code>, <code>permissions</code> e <code>allow_commands</code></td><td><code>project</code> no dia a dia; <code>full</code> só em ambiente isolado</td></tr>
-          <tr><th>Parar a esteira na hora</th><td><code>.forge/runtime/STOP</code></td><td>Criar o arquivo</td></tr>
+          <tr><th>Parar a esteira</th><td><code>.forge/runtime/STOP</code></td><td>Criar o arquivo; o worker termina o job em curso e não pega outro</td></tr>
           <tr><th>Ver o que está ligado nos hooks do Claude</th><td><code>.claude/settings.json</code></td><td><code>forge doctor</code> confere</td></tr>
           <tr><th>Registrar um MCP novo</th><td><code>sdd/memory/mcps.md</code></td><td>Uma linha na tabela</td></tr>
           <tr><th>Atualizar tudo para a versão nova</th><td>Estrutura do forge, sem tocar no seu domínio</td><td><code>forge update --upgrade</code> ou <code>/upgrade-sdd</code></td></tr>

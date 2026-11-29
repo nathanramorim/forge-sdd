@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "chave_conteudo": "b7167e438107a221",
-  "versao_historico": "c0402c9",
+  "chave_conteudo": "fa3aedb22cfd08cd",
+  "versao_historico": "d4e326a",
   "versoes": [
     {
       "versao": "5.0.0",
@@ -52,22 +52,26 @@
       ]
     },
     {
-      "versao": "5.3.1",
-      "rotulo": "5.3.1-beta",
+      "versao": "5.3.0",
+      "rotulo": "5.3.0-beta",
       "canal": "beta",
-      "titulo": "\"Gate 1\" Agora se Chama Aprovação da Spec (Beta)",
+      "titulo": "No Windows, a Quebra de Linha Não Reprova Mais Nada (Beta)",
       "itens": [
         {
-          "titulo": "Aprovação da spec no lugar de \"Gate 1\".",
-          "texto": "O momento em que você responde Seguir ou Ajustar ganhou um nome que diz o que está sendo aprovado, nas skills, nos templates, no fluxo e nas mensagens do CLI. O `status.md` passa a receber `Aprovação da spec: aprovada`; a linha antiga `Gate 1: aprovado` continua valendo, sem migração (ADR-0033)."
+          "titulo": "O diagnóstico aceita arquivos com quebra de linha do Windows.",
+          "texto": "Quando o git grava os arquivos com CRLF, o `forge doctor --harness` reprovava um `veredito.md` correto e o `forge doctor` dizia que as rules `sdd-*` tinham sido editadas sem ninguém ter mexido; agora a leitura ignora a diferença de quebra de linha e os dois avisos somem."
         },
         {
-          "titulo": "Dois guias para leigos, com desenhos.",
-          "texto": "`docs/guia-do-fluxo.html` mostra o que cada fase gera, o caminho dos arquivos, a etapa do draft e como fazer tudo no terminal do Claude. `docs/guia-de-configuracao.html` mostra onde fica cada arquivo de configuração, o que têm as métricas e como as lições alimentam os próximos fixes. Os dois estão no menu da wiki."
+          "titulo": "O projeto passa a fixar LF nos arquivos do forge.",
+          "texto": "O `forge init` e o `forge update` gravam um bloco no `.gitattributes` com `eol=lf` só para as pastas do forge (`sdd/`, `.agents/`, `.claude/`, `.forge/`); o código do seu projeto fica de fora, e o checkout no Windows não volta a trocar a quebra de linha."
         },
         {
-          "titulo": "Guia completo num lugar só.",
-          "texto": "`docs/guia-forge-sdd.html` junta tudo em quatro abas: Início (as duas portas por perfil e o ciclo de vida em laço), Esteira, Configuração e Equipes e escala, que explica o pipeline de três sessões do `forge-sdd up`."
+          "titulo": "Como atualizar",
+          "texto": "`npm install -g @nathanramorim/forge-sdd@beta` para a prévia; nos projetos existentes, veja o plano com `forge update --dry-run`, rode `forge update --upgrade` (fora do agente, no terminal) e depois `/upgrade-sdd`. Rode `forge doctor` no fim para conferir."
+        },
+        {
+          "titulo": "Avisos da beta",
+          "texto": "esta versão não substitui a estável; quem usa `npm install -g @nathanramorim/forge-sdd` sem `@beta` continua na 5.0.0. A 6.0 segue em teste, separada desta linha."
         }
       ]
     }
