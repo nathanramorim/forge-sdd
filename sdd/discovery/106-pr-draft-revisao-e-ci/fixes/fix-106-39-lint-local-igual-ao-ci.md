@@ -3,7 +3,7 @@
 **Branch da spec:** `fix/106-39-lint-local-igual-ao-ci`; **da correção:** uma branch própria, a partir da principal
 **Origem:** iniciativa 106, `scripts/ci-local.sh` (fix-106-10)
 **Tamanho:** `S`
-**Status:** `spec` aprovada no Gate 1 (29/11/2026)
+**Status:** implementado, aguardando revisão (Gate 1 em 29/11/2026)
 
 ## Sintoma
 
