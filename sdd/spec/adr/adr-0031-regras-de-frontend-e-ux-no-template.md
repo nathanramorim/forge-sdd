@@ -1,7 +1,7 @@
 # ADR-0031: Regras de frontend e UX no template do projeto
 
 - **Data:** 2026-11-28
-- **Status:** `proposto` (aceita no Gate 1 de 29/11/2026 com o prefixo `UX`; reaberta na mesma data porque o escopo mudou)
+- **Status:** `aceito` (Gate 1 revalidado pelo dono em 29/11/2026), com o prefixo `UXI`; a aceitação anterior era com o prefixo `UX`
 - **Regras afetadas (IDs da constitution):** novos `UXI-01` a `UXI-04` na Constituição do template; `GOV-04` (rule cita IDs, não reescreve); `SEG-02` (gravação segura na Constituição do usuário); `DUP-06` (lista única de prefixos); `FLX-05`
 - **Autor / Responsável:** Discovery (iniciativa 124), dono do projeto
 

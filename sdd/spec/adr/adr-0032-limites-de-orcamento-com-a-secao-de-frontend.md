@@ -1,7 +1,7 @@
 # ADR-0032: Limites de orçamento com a seção de frontend e UX
 
 - **Data:** 2026-11-29
-- **Status:** `proposto`
+- **Status:** `aceito` (Gate 1 revalidado pelo dono em 29/11/2026)
 - **Regras afetadas (IDs da constitution):** `DUP-04` (limite com definição única), `FLX-05`; nenhum texto da Constituição deste repositório muda
 - **Autor / Responsável:** Discovery (iniciativa 124), dono do projeto
 

@@ -78,3 +78,11 @@ As decisões G1 a G3 acima continuam como histórico. Como o escopo mudou, o Gat
 - **G6:** neste repositório, (a) manter a adoção fora do escopo e não escrever ID `UXI` numerado nas specs de feature, ou (b) adotar a seção na Constituição daqui (9.209 + 890 = 10.099 de 10.240 bytes; o teste dos 46 IDs passa a 50). Recomendação: (a).
 - **G7:** aceitar que projeto sem `## IDs Canônicos` receba a rule e tenha o `P-23` reprovado até colar a seção, com o aviso do `update` dizendo isso. Recomendação: aceitar.
 - **Plano:** as quatro tasks de `plan.md`.
+
+## Revalidação do Gate 1 (dono, 29/11/2026)
+
+- **G4:** aprovados os limites de 10.240 bytes (Constituição) e 24.576 bytes (conjunto de leitura de `/discovery`).
+- **G5:** aprovado o texto do `UXI-03`, com a leitura no lado servidor permitida.
+- **G6:** opção (a): o repositório do forge não adota a seção. Cuidado: um `forge update --upgrade` aqui, depois da feat-124-04, a acrescentaria; nesse caso, descartar a mudança na Constituição.
+- **G7:** aceito. Sem `## IDs Canônicos`, o projeto recebe a rule e o `P-23` reprova, inclusive na abertura de PR pelo `forge`, até colar a seção; o aviso do `update` diz isso.
+- **Plano:** aprovado com as quatro tasks.

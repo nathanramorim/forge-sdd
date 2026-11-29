@@ -4,8 +4,8 @@
 **Enxuto** (`ARQ-11`): uma lista de prefixos e dois limites no `internal/gate`, templates Markdown (Constituição e rule) e um passo de acréscimo no `update`, que reusa o padrão da ADR-0028 sem estado novo.
 
 ## Decisões do projeto aplicadas
-- **ADR-0031 (proposta):** IDs `UXI` no template, reconhecimento do prefixo e acréscimo seguro nos projetos existentes.
-- **ADR-0032 (proposta):** novos limites de orçamento; supersede em parte a ADR-0003.
+- **ADR-0031 (aceita):** IDs `UXI` no template, reconhecimento do prefixo e acréscimo seguro nos projetos existentes.
+- **ADR-0032 (aceita):** novos limites de orçamento; supersede em parte a ADR-0003.
 - **ADR-0003:** orçamento verificado pelo `P-24` e pelos testes do scaffold.
 - **ADR-0028:** padrão de acréscimo seguro na Constituição do usuário (nunca reescrever, idempotente, `writeFileSafe`).
 - `GOV-04` (rule cita IDs), `SEG-02` (gravação segura), `ARQ-03` (template via `embed.FS`), `TST-02` (golden), `DUP-06` (texto dos IDs só no template; lista de prefixos só em um ponto do código).
@@ -82,7 +82,7 @@ S->>C: gravação atômica
 end
 ```
 
-## Texto dos IDs (aguarda revalidação do Gate 1)
+## Texto dos IDs (aprovado no Gate 1)
 
 O texto vai para o template como está abaixo, sob o título ``### Frontend e UX (`UXI`)``.
 

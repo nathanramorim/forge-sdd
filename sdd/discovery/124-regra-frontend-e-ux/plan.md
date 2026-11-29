@@ -1,6 +1,6 @@
 # Plano: 124 Regra de frontend e UX no template
 
-Revisto em 29/11/2026 depois do parecer do PR #304; aguarda a revalidação do Gate 1. Quebra de baixo para cima; máximo de 7 tasks por onda.
+Revisto depois do parecer do PR #304 e aprovado pelo dono no Gate 1 em 29/11/2026. Quebra de baixo para cima; máximo de 7 tasks por onda.
 
 ## Onda 1 (4 tasks, em sequência)
 | Task | O que entrega | Arquivos | Depende de | Rules e IDs |
@@ -8,7 +8,7 @@ Revisto em 29/11/2026 depois do parecer do PR #304; aguarda a revalidação do G
 | feat-124-01 | limites da ADR-0032 (Constituição 10240, leitura de `/discovery` 24 KB) e nota de supersessão parcial no cabeçalho da ADR-0003 | `internal/gate/gate.go`, `internal/scaffold/budget_test.go`, `sdd/spec/adr/adr-0003-skills-por-estacao-e-orcamento.md` | ADR-0032 aceita | `DUP-04`, `FLX-05`, `TST-01`; rules `sdd-fluxo-e-portao`, `sdd-codigo-e-testes` |
 | feat-124-02 | prefixo `UXI` reconhecido: lista única usada por `ruleIDRegex` e `constitutionIDLine`, com testes de `context`, `P-23`, `rules` e `lessons` | `internal/gate/gate.go`, `internal/gate/context.go`, testes em `internal/gate/` e `cmd/forge-sdd/` | feat-124-01 (mesmo arquivo) | `ARQ-01`, `DUP-04`, `DUP-06`, `TST-03`, `TST-04`; rules `sdd-arquitetura`, `sdd-reuso-e-duplicacao`, `sdd-codigo-e-testes` |
 | feat-124-03 | seção `UXI` na Constituição do template, rule `sdd-frontend-e-ux.md`, linha no README das rules, golden | `internal/scaffold/templates/`, `internal/scaffold/testdata/golden/` | feat-124-01 e feat-124-02 | `ARQ-03`, `GOV-04`, `DUP-06`, `TST-02`; rules `sdd-arquitetura`, `sdd-reuso-e-duplicacao`, `sdd-codigo-e-testes` |
-| feat-124-04 | `update` acrescenta a seção nos projetos existentes (mesmo ponto do passo da ADR-0028) e a mostra no `--dry-run`, com testes | `internal/scaffold/`, `cmd/forge-sdd/main.go`, `cmd/forge-sdd/update_plan.go` | feat-124-03 | `ARQ-01`, `ARQ-05`, `SEG-02`, `DUP-06`, `TST-03`, `TST-04`; rules `sdd-arquitetura`, `sdd-seguranca`, `sdd-codigo-e-testes` |
+| feat-124-04 | `update` acrescenta a seção nos projetos existentes (mesmo ponto do passo da ADR-0028) e a mostra no `--dry-run`, com testes | `internal/scaffold/`, `cmd/forge-sdd/main.go`, `cmd/forge-sdd/update_plan.go` e testes em `cmd/forge-sdd/` | feat-124-03 | `ARQ-01`, `ARQ-05`, `SEG-02`, `DUP-06`, `TST-03`, `TST-04`; rules `sdd-arquitetura`, `sdd-seguranca`, `sdd-codigo-e-testes` |
 
 Sem paralelismo: cada task depende da anterior ou toca o mesmo arquivo, e cada uma deixa a suíte verde.
 
