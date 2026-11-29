@@ -164,6 +164,19 @@ func TestCILocalAceitaLintFixadoEGravaSelo(t *testing.T) {
 	}
 }
 
+func TestCILocalFalhaQuandoOLintRunFalhaESemSelo(t *testing.T) {
+	raiz := repoDeTeste(t, true)
+	bin := t.TempDir()
+	corpo := "#!/bin/sh\n" +
+		"if [ \"$1\" = \"--version\" ]; then echo \"golangci-lint has version " + versaoFixada + " built with go\"; exit 0; fi\n" +
+		"echo \"achado do lint\"\nexit 1\n"
+	if err := os.WriteFile(filepath.Join(bin, "golangci-lint"), []byte(corpo), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	out, err := rodarCILocalCom(raiz, bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	exigeRecusa(t, raiz, out, err, "achado do lint")
+}
+
 func TestCILocalModoTestDispensaLint(t *testing.T) {
 	raiz := repoDeTeste(t, true)
 	if err := os.Remove(filepath.Join(raiz, "scripts", "lint-versao.env")); err != nil {
