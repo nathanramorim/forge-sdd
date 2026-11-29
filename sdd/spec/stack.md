@@ -12,7 +12,7 @@
 | Templates | embed.FS | stdlib | `//go:embed all:templates` |
 | Render | text/template | stdlib | `text/template` |
 | Testes | testify | v1.9.x | `github.com/stretchr/testify` |
-| Lint | golangci-lint | v1.57+ | via GitHub Actions |
+| Lint | golangci-lint | fixada em `scripts/lint-versao.env` | `scripts/ci-local.sh` e GitHub Actions |
 | Release | goreleaser | v2.x | `.goreleaser.yaml` |
 
 Dependências indiretas relevantes: `bubbletea` e `lipgloss` (renderização da TUI do `huh`).
