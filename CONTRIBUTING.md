@@ -20,7 +20,7 @@ internal/
 sdd/                           → documentação Forge-SDD deste próprio projeto
 .goreleaser.yaml               → config de release (5 plataformas)
 .github/workflows/
-  ci.yml                       → go test + golangci-lint em push/PR
+  ci.yml                       → go test + golangci-lint quando o PR é marcado como pronto
   release.yml                  → goreleaser em push v*
 ```
 
@@ -73,8 +73,8 @@ go test ./internal/scaffold/... -v
 # regenerar golden fixtures (após mudar templates)
 go test ./internal/scaffold/... -run TestGoldenInit -update
 
-# verificar lint
-golangci-lint run
+# CI local completo, com o lint na versão de scripts/lint-versao.env
+scripts/ci-local.sh
 
 # build snapshot para todas as plataformas (requer goreleaser instalado)
 goreleaser build --snapshot --clean
