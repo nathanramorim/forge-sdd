@@ -4,7 +4,7 @@
 **Enxuto** (`ARQ-11`): templates Markdown (Constituição e rule) mais um passo de acréscimo no `update`, que reusa o padrão da ADR-0028 sem estado novo.
 
 ## Decisões do projeto aplicadas
-- **ADR-0031 (proposta):** IDs `UX` no template e acréscimo seguro nos projetos existentes.
+- **ADR-0031 (aceita):** IDs `UX` no template e acréscimo seguro nos projetos existentes.
 - **ADR-0028:** padrão de acréscimo seguro na Constituição do usuário (nunca reescrever, idempotente, `writeFileSafe`).
 - `GOV-04` (rule cita IDs), `SEG-02` (gravação segura), `ARQ-03` (template via `embed.FS`), `TST-02` (golden), `DUP-06` (texto dos IDs em um lugar só: o template).
 
@@ -20,19 +20,19 @@
 ## Dependências novas
 Nenhuma (`SEG-07`).
 
-## Texto proposto dos IDs (Gate 1, G1)
+## Texto aprovado dos IDs (Gate 1, G1 e G3)
 
 ### Frontend e UX (`UX`)
 Vale quando o projeto tem interface (web, desktop ou mobile).
 - **UX-01:** A navegação preserva o contexto: voltar leva à tela e ao estado de origem (aba, filtros, seleção, rolagem), e uma tela aberta a partir de outra sabe para onde voltar.
 - **UX-02:** O texto da interface está no nível do público do produto; tela para leigo não usa termo técnico.
-- **UX-03:** O frontend é modular e em camadas: uma casca (menu, rotas, tema) mais módulos de tela, que falam com o back-end só por contrato publicado e nunca acessam dados diretamente.
-- **UX-04:** Acessibilidade básica: elementos interativos nativos (botão, link, campo com rótulo), contraste de texto de pelo menos 4,5:1 e área de toque de pelo menos 44 px.
+- **UX-03:** O frontend é modular e em camadas: uma casca (menu, rotas, tema) mais módulos de tela, que falam com o back-end só por contrato publicado; código que roda no cliente nunca acessa o banco diretamente.
+- **UX-04:** Acessibilidade básica: elementos interativos nativos (botão, link, campo com rótulo), contraste de texto de pelo menos 4,5:1 (3:1 em texto grande) e área de toque de pelo menos 44 px em telas de toque (24 px no desktop).
 
 ## Como cumprir (resumo da rule `sdd-frontend-e-ux.md`)
 - **UX-01:** guardar o estado da tela de origem no endereço (query ou rota) ou num store que sobrevive à troca de tela; abrir a tela filha por cima da origem (painel ou modal) quando for detalhe; o rótulo do Voltar diz para onde volta ("Voltar para Fluxos"); critério de aceite de toda tela com navegação inclui "voltar restaura o estado".
 - **UX-02:** glossário curto do produto; revisar textos de tela no Portão B; mensagens de erro dizem o que houve e o que fazer.
-- **UX-03:** pastas por módulo de tela; cliente de API gerado do contrato (por exemplo OpenAPI); nenhum import de driver de banco no front.
+- **UX-03:** pastas por módulo de tela; cliente de API gerado do contrato (por exemplo OpenAPI); nenhum import de driver de banco no código que roda no cliente.
 - **UX-04:** nada de `onClick` em `div` ou `span`; `aria-label` em botão só de ícone; checar contraste ao escolher cores.
 
 ## Critérios de aceitação executáveis

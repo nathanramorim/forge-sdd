@@ -14,7 +14,7 @@ O forge passa a entregar, em todo projeto, uma regra com quatro combinados para 
 
 1. **Voltar devolve para onde você estava** (`UX-01`): mesma tela, mesma aba, mesmos filtros, mesmo item selecionado, mesma rolagem.
 2. **Texto que o público entende** (`UX-02`): sem termo técnico em tela feita para leigo.
-3. **Front em camadas e por módulos** (`UX-03`): uma casca (menu, rotas, tema) mais módulos de tela; o front fala com o back só por contrato publicado, nunca direto com o banco.
+3. **Front em camadas e por módulos** (`UX-03`): uma casca (menu, rotas, tema) mais módulos de tela; o front fala com o back só por contrato publicado, e o código que roda no cliente nunca acessa o banco direto.
 4. **Acessibilidade básica** (`UX-04`): botões e links de verdade, contraste mínimo e área de toque mínima.
 
 Projeto sem interface não é afetado.
@@ -42,3 +42,9 @@ Projeto sem interface não é afetado.
 - **G1:** os quatro IDs (`UX-01` a `UX-04`) e o texto deles, em `criteria.md`.
 - **G2:** acréscimo automático da seção nos projetos existentes (ADR-0031), ou só nos projetos novos.
 - **G3:** valores mínimos de `UX-04`: contraste 4,5:1 e área de toque de 44 px.
+
+## Decisões do Gate 1 (dono, 29/11/2026)
+
+- **G1:** `UX-01`, `UX-02` e `UX-04` aprovadas; `UX-03` ajustada: a proibição de acesso direto ao banco vale para o código que roda no cliente, e a leitura no lado servidor (Next.js, Rails, Django, Laravel) é permitida.
+- **G2:** acréscimo automático da seção `UX` nos projetos existentes (ADR-0031 aceita).
+- **G3:** contraste de pelo menos 4,5:1 (3:1 em texto grande); área de toque de pelo menos 44 px em telas de toque e 24 px no desktop.

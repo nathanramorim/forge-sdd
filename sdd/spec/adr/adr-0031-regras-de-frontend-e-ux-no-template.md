@@ -1,7 +1,7 @@
 # ADR-0031: Regras de frontend e UX no template do projeto
 
 - **Data:** 2026-11-28
-- **Status:** `proposto` (aguarda aprovação do dono no Gate 1 da iniciativa 124)
+- **Status:** `aceito` (aprovado pelo dono no Gate 1 da iniciativa 124, 29/11/2026)
 - **Regras afetadas (IDs da constitution):** novos `UX-01` a `UX-04` na Constituição do template; `GOV-04` (rule cita IDs, não reescreve); `SEG-02` (gravação segura na Constituição do usuário); `FLX-05`
 - **Autor / Responsável:** Discovery (iniciativa 124), dono do projeto
 
