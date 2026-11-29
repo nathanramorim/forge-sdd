@@ -1,0 +1,77 @@
+{
+  "feature_id": "feat-124",
+  "branch": "feat/124-regra-frontend-e-ux-01",
+  "base_branch": "main",
+  "spec_status": "reviewed",
+  "updated_at": "2026-11-29T15:53:26Z",
+  "items": [
+    {
+      "task_id": "feat-124-01",
+      "title": "feat-124-01 — Limites de orçamento da ADR-0032",
+      "spec_path": "sdd/discovery/124-regra-frontend-e-ux/features/feat-124-01-limites-de-orcamento.md",
+      "status": "review_pending",
+      "rules": [
+        "DUP-04",
+        "FLX-05",
+        "TST-01"
+      ],
+      "skills_used": [],
+      "attempts": 1
+    },
+    {
+      "task_id": "feat-124-02",
+      "title": "feat-124-02 — Prefixo `UXI` reconhecido pelo forge",
+      "spec_path": "sdd/discovery/124-regra-frontend-e-ux/features/feat-124-02-prefixo-uxi.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-124-01"
+      ],
+      "rules": [
+        "ARQ-01",
+        "DUP-04",
+        "DUP-06",
+        "TST-03",
+        "TST-04"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-124-03",
+      "title": "feat-124-03 — Seção `UXI` e rule de frontend e UX no template",
+      "spec_path": "sdd/discovery/124-regra-frontend-e-ux/features/feat-124-03-secao-e-rule-no-template.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-124-01",
+        "feat-124-02"
+      ],
+      "rules": [
+        "ARQ-03",
+        "GOV-04",
+        "DUP-06",
+        "TST-02"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-124-04",
+      "title": "feat-124-04 — O `update` acrescenta a seção nos projetos existentes",
+      "spec_path": "sdd/discovery/124-regra-frontend-e-ux/features/feat-124-04-acrescimo-no-update.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-124-03"
+      ],
+      "rules": [
+        "ARQ-01",
+        "ARQ-05",
+        "SEG-02",
+        "DUP-06",
+        "TST-03",
+        "TST-04"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    }
+  ]
+}
