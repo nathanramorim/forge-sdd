@@ -20,6 +20,56 @@
 ## Dependências novas
 Nenhuma (`SEG-07`).
 
+## Rules e IDs da Constituição Aplicáveis
+| Rule | IDs |
+|---|---|
+| `sdd-arquitetura` | `ARQ-01`, `ARQ-03`, `ARQ-05`, `ARQ-11` |
+| `sdd-seguranca` | `SEG-02`, `SEG-07` |
+| `sdd-reuso-e-duplicacao` | `DUP-02`, `DUP-06`, `GOV-04` |
+| `sdd-codigo-e-testes` | `COD-02`, `TST-01`, `TST-02`, `TST-03`, `TST-04`, `TST-05` |
+| `sdd-fluxo-e-portao` | `FLX-01`, `FLX-05`, `GOV-01` |
+
+## Diagramas
+### Contexto
+```mermaid
+C4Context
+Person(dono, "Pessoa do projeto", "roda init e update")
+System(forge, "forge-sdd", "CLI Go que gera a estrutura SDD")
+System_Ext(proj, "Projeto do usuário", "Constituição e rules")
+Rel(dono, forge, "forge init / update")
+Rel(forge, proj, "entrega a rule e a seção UX")
+```
+### Contêineres
+```mermaid
+C4Container
+Container(cmd, "cmd/forge-sdd", "Go", "update e dry-run")
+Container(scaf, "internal/scaffold", "Go", "renderiza e acrescenta")
+Container(tmpl, "templates", "embed.FS", "Constituição e rule")
+ContainerDb(const, "constitution.md", "arquivo do usuário", "recebe a seção UX")
+Rel(cmd, scaf, "chama")
+Rel(scaf, tmpl, "lê")
+Rel(scaf, const, "acrescenta se faltar")
+```
+### Sequência do update
+```mermaid
+sequenceDiagram
+participant P as Pessoa
+participant U as update
+participant S as scaffold
+participant C as constitution.md
+P->>U: forge update
+U->>S: Run (grava a rule sdd-*)
+U->>S: acrescentar seção UX
+S->>C: ler
+alt sem "## IDs Canônicos"
+S-->>U: aviso em stderr, nada gravado
+else seção UX já existe
+S-->>U: nada a fazer
+else falta a seção
+S->>C: gravação atômica
+end
+```
+
 ## Texto aprovado dos IDs (Gate 1, G1 e G3)
 
 ### Frontend e UX (`UX`)
@@ -57,4 +107,12 @@ go test ./internal/scaffold -run 'TestAcrescentaSecaoUX'
 
 # negativo: Constituição sem "## IDs Canônicos" não é gravada e o update avisa
 go test ./internal/scaffold -run 'TestAcrescentaSecaoUXSemIDsCanonicos'
+
+# arquivo com CRLF recebe a seção sem duplicar
+grep -q 'func TestAcrescentaSecaoUXCRLF' internal/scaffold/*_test.go
+go test ./internal/scaffold -run 'TestAcrescentaSecaoUXCRLF'
+
+# update --dry-run mostra a seção e não grava nada (ARQ-05)
+grep -q 'func TestUpdateDryRunSecaoUX' cmd/forge-sdd/*_test.go
+go test ./cmd/forge-sdd -run 'TestUpdateDryRunSecaoUX'
 ```
