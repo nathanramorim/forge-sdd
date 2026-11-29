@@ -1,7 +1,7 @@
 # feat-124-03 — Seção `UXI` e rule de frontend e UX no template
 
 **Depende de:** feat-124-01 e feat-124-02
-**Tamanho:** `M`. **Status:** `implementada` (aguarda Governança)
+**Tamanho:** `M`. **Status:** `aprovada` (parecer `conforme` no HEAD `da76a3c`, #313)
 
 ## Objetivo
 Um `forge init` novo sai com a seção ``### Frontend e UX (`UXI`)`` na Constituição, a rule `sdd-frontend-e-ux.md` e a linha dela no README das rules.

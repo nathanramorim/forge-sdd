@@ -69,7 +69,7 @@ func printUpgradePlan(w io.Writer, targetDir string, cfg config.Config) (bool, e
 }
 
 // printPlanoCompleto lista o plano inteiro do update além do layout (ARQ-05: nada é gravado): arquivos
-// reescritos, criados e preservados, campos de modo da Constituição, hook do inbox, workflow --ci e a
+// reescritos, criados e preservados, acréscimos na Constituição, hook do inbox, workflow --ci e a
 // versão que seria gravada. Instruções e rules preservadas já saíram em printUpgradePlan. Só imprime;
 // a decisão vem de scaffold.PlanoDoUpdate (ARQ-01).
 func printPlanoCompleto(w io.Writer, targetDir string, cfg config.Config, ci bool, versao string) error {
@@ -112,6 +112,13 @@ func printPlanoCompleto(w io.Writer, targetDir string, cfg config.Config, ci boo
 	rotulos, err := scaffold.PlanoCamposDeModo(targetDir, io.Discard)
 	if err != nil {
 		return err
+	}
+	secaoUX, err := scaffold.PlanoSecaoUX(targetDir, w)
+	if err != nil {
+		return err
+	}
+	if secaoUX {
+		rotulos = append(rotulos, "seção "+scaffold.TituloSecaoUX)
 	}
 	fmt.Fprintf(w, "Serão acrescentados na Constituição (%d):\n", len(rotulos))
 	for _, r := range rotulos {
