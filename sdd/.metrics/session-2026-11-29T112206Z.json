@@ -1,0 +1,29 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/124-regra-frontend-e-ux/criteria.md",
+  "phase": "124",
+  "agent_path": [
+    "pm-architect"
+  ],
+  "tokens_input": 11502,
+  "tokens_output": 7868,
+  "turns": 0,
+  "duration_seconds": 0,
+  "criterio_atendido": false,
+  "model": "claude-sonnet-5-5",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "sdd/discovery/124-regra-frontend-e-ux/discovery.md",
+    "sdd/discovery/124-regra-frontend-e-ux/criteria.md",
+    "sdd/discovery/124-regra-frontend-e-ux/plan.md",
+    "sdd/discovery/124-regra-frontend-e-ux/status.md",
+    "sdd/spec/adr/adr-0031-regras-de-frontend-e-ux-no-template.md",
+    "sdd/spec/adr/adr-0032-limites-de-orcamento-com-a-secao-de-frontend.md"
+  ],
+  "outcome": "blocked",
+  "sdd_version": "5.3.0-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}

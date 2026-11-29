@@ -1,6 +1,8 @@
 # Status: 124-regra-frontend-e-ux
 
-**Status:** spec aberta em 28/11/2026, aguardando Gate 1 do dono (G1 a G3 em `discovery.md`).
-**Branch:** `docs/124-regra-frontend-e-ux` (spec). A implementação vai em branch própria a partir da `main`.
-**Próximo passo:** com o Gate 1 aprovado, `/split-features` e implementação; o dono roda `go test ./internal/scaffold -run Golden -update` e `go test ./...` localmente.
+**Gate 1:** aprovado (29/11/2026, G4 a G7 e plano; histórico em `discovery.md`)
+**Status:** spec e plano aprovados; ADR-0031 e ADR-0032 aceitas; sem código.
+**Branch:** spec no PR #304. Implementação em branch própria a partir da `main`.
+**A confirmar:** nada.
+**Próximo passo:** mesclar a spec e rodar `/split-features`.
 **Depois:** replicar na linha 6.0 (`claude/project-thread-kv01c3`).
