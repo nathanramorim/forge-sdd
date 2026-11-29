@@ -35,7 +35,7 @@ type ContextPack struct {
 }
 
 var (
-	constitutionIDLine = regexp.MustCompile(`^\s*[-*]\s+\*\*((?:ARQ|SEG|DUP|COD|TST|FLX|GOV)-\d{2}):?\*\*:?\s*(.*)$`)
+	constitutionIDLine = regexp.MustCompile(`^\s*[-*]\s+\*\*((?:` + rulePrefixes + `)-\d{2}):?\*\*:?\s*(.*)$`)
 	ruleFileName       = regexp.MustCompile(`\bsdd-[a-z0-9-]+\.md\b`)
 	validStations      = map[string]bool{"concepcao": true, "planejamento": true, "build": true, "governanca": true, "operacao": true}
 )
