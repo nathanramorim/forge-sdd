@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+</head>
+<body>
+<title>Mapa da Configuração Forge</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* Layout: uma coluna sobre grade de blueprint, cartões escuros e um único acento azul (Design System Forge-SDD, site/src/styles/global.css). Tema único escuro por identidade. */
+:root{
+  --bg:#0d0f14; --bg2:#12151d; --bg3:#1a1e29; --s-dock:#0f121a; --s-terminal:#090b10; --s-fields:#10131a;
+  --line:rgba(255,255,255,.075); --line2:rgba(255,255,255,.15); --borda:#2a2f3e;
+  --fg:#e9ecf4; --muted:#99a2b8; --faint:#667089;
+  --accent:#4f8ef7; --accent2:#3a7bd5; --azul-claro:#8aa4ff; --lilas:#c9a7ff; --teal:#4fd1b5; --laranja:#ff8a5c;
+  --ok:#3ecf8e; --warn:#f5b04a; --bad:#f2677a;
+  --sel:rgba(79,142,247,.13); --gate:rgba(245,176,74,.09); --vazio:#3a4155; --sobre-acento:#0b1020;
+  --g-forge:linear-gradient(90deg,#4f8ef7 0%,#8aa4ff 50%,#3ecf8e 100%);
+  --g-chip:linear-gradient(90deg,#4f8ef7,#8aa4ff);
+  --f-marca:'Montserrat',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --r:14px; --r-panel:18px; --r-term:12px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background-color:var(--bg);background-image:linear-gradient(rgba(79,142,247,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(79,142,247,.05) 1px,transparent 1px);background-size:44px 44px;background-position:center top;color:var(--fg);font-family:var(--f-marca);font-weight:500;font-size:16px;line-height:1.6;margin:0}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{text-wrap:balance;line-height:1.15;margin:0}
+h2{font-size:clamp(1.5rem,3.2vw,2.1rem);font-weight:800;letter-spacing:-.01em}
+h3{font-size:1.1rem;font-weight:700}
+p{margin:0;max-width:66ch}
+code,.mono{font-family:var(--f-mono);font-size:.88em}
+code{background:var(--bg3);border:1px solid var(--line);padding:.08em .38em;border-radius:4px;color:var(--azul-claro);word-break:break-word}
+.eyebrow{font-family:var(--f-marca);font-weight:600;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+
+/* barra superior */
+.topo{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:rgba(13,15,20,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:21;background:var(--bg)}
+.topo .wrap{display:flex;align-items:center;gap:20px;padding-block:10px;overflow-x:auto;scrollbar-width:none}
+.marca{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
+.marca svg{flex:none}
+.nav{display:flex;gap:4px;margin-left:auto}
+.nav a{color:var(--muted);text-decoration:none;font-size:.85rem;font-weight:600;padding:6px 12px;border-radius:999px;white-space:nowrap}
+.nav a:hover{color:var(--fg);background:var(--bg3)}
+
+/* hero */
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line);background:radial-gradient(60% 80% at 80% 30%,rgba(79,142,247,.14),transparent 70%)}
+.hero .wrap{display:grid;grid-template-columns:1.25fr .9fr;gap:40px;align-items:center;padding-block:56px 48px}
+.hero h1{font-size:clamp(2.2rem,5.6vw,3.8rem);font-weight:800;letter-spacing:-.02em}
+.hero h1 span{background:var(--g-chip);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lead{font-size:1.12rem;color:var(--muted);margin-top:18px}
+.promessa{margin-top:26px;display:inline-flex;flex-wrap:wrap;gap:8px;font-size:.8rem;font-weight:600;color:var(--fg)}
+.promessa span{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--s-dock)}
+.promessa span::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--o,var(--accent));box-shadow:0 0 8px var(--o,var(--accent))}
+.sol{position:relative;aspect-ratio:1/1;max-width:100%;width:100%;max-height:340px;justify-self:center}
+.sol svg{width:100%;height:100%}
+
+section{padding-block:64px;border-bottom:1px solid var(--line)}
+.cab{display:grid;gap:10px;margin-bottom:28px}
+.cab p{color:var(--muted)}
+
+/* mapa */
+.mapa-scroll{overflow-x:auto;padding-bottom:6px}
+.mapa{display:flex;align-items:stretch;gap:0;min-width:900px}
+.passo{flex:1;min-width:0;display:flex;align-items:center}
+.no{all:unset;cursor:pointer;flex:1;display:grid;gap:6px;padding:14px 12px;background:var(--bg2);border-radius:var(--r);border:1px solid var(--line);transition:transform .15s,border-color .15s;min-height:118px;align-content:start}
+.no:hover{transform:translateY(-2px)}
+.no[aria-pressed="true"]{border-color:var(--accent);background:var(--sel);box-shadow:0 0 0 3px rgba(79,142,247,.15)}
+.no .n{font-family:var(--f-mono);font-size:.7rem;color:var(--faint);letter-spacing:.1em}
+.no .t{font-weight:700;font-size:.95rem;line-height:1.25}
+.no .c{font-family:var(--f-mono);font-size:.76rem;color:var(--azul-claro)}
+.no.gate{background:var(--gate);border-style:dashed;border-color:rgba(245,176,74,.35)}
+.no.gate .c{color:var(--warn)}
+.seta{flex:none;width:22px;display:grid;place-items:center;color:var(--faint)}
+.detalhe{margin-top:18px;display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:16px;background:var(--bg2);padding:22px;border-radius:var(--r-panel);border:1px solid var(--line)}
+.detalhe>div{min-width:0;display:grid;gap:8px;align-content:start}
+.detalhe h3{font-size:1.2rem}
+.detalhe .rot{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.lista{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.lista li{display:flex;gap:8px;align-items:baseline;font-size:.92rem;color:var(--muted)}
+.lista li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--accent);transform:translateY(-2px)}
+.lista.entra li::before{background:var(--teal)}
+.quem{display:inline-flex;align-items:center;gap:8px;font-size:.85rem;color:var(--fg);background:var(--bg3);padding:4px 10px;border-radius:999px;width:max-content;max-width:100%}
+.quem i{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
+
+/* missões */
+.missoes{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.missao{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:grid;grid-template-rows:auto 1fr}
+.missao .faixa{height:72px;position:relative;border-bottom:1px solid var(--line);background:linear-gradient(135deg,color-mix(in srgb,var(--o) 28%,transparent),transparent 75%),linear-gradient(color-mix(in srgb,var(--o) 10%,transparent) 1px,transparent 1px) 0 0/16px 16px,linear-gradient(90deg,color-mix(in srgb,var(--o) 10%,transparent) 1px,transparent 1px) 0 0/16px 16px}
+.missao .faixa b{position:absolute;left:14px;bottom:12px;display:inline-flex;align-items:center;gap:7px;font-size:.72rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--fg)}
+.missao .faixa b::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--o);box-shadow:0 0 8px var(--o)}
+.missao .corpo{padding:16px;display:grid;gap:8px;align-content:start}
+.missao .corpo p{font-size:.9rem;color:var(--muted)}
+
+/* esteira de arquivos */
+.controle{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.chip{all:unset;cursor:pointer;font-size:.85rem;font-weight:600;padding:8px 14px;border-radius:999px;background:var(--bg3);color:var(--muted)}
+.chip:hover{color:var(--fg)}
+.chip[aria-pressed="true"]{background:var(--g-chip);color:var(--sobre-acento)}
+.esteira{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px}
+.arvore{background:var(--s-terminal);border:1px solid var(--line);border-radius:var(--r-term);padding:18px;font-family:var(--f-mono);font-size:.84rem;overflow-x:auto}
+.arvore .raiz{color:var(--faint);margin-bottom:8px}
+.arq{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:4px;white-space:nowrap;color:var(--vazio);transition:background .2s,color .2s}
+.arq .ic{width:14px;height:14px;flex:none;border:1.5px solid currentColor;border-radius:2px}
+.arq.pasta .ic{border-radius:2px 6px 2px 2px}
+.arq.ind1{padding-left:26px}
+.arq.ind2{padding-left:46px}
+.arq.existe{color:var(--muted)}
+.arq.novo{color:var(--fg);background:var(--sel)}
+.arq.novo .tag{display:inline}
+.arq.muda{color:var(--fg)}
+.arq.muda .tag2{display:inline}
+.tag,.tag2{display:none;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;padding:1px 6px;border-radius:3px;margin-left:auto}
+.tag{background:var(--g-chip);color:var(--sobre-acento)}
+.tag2{background:var(--borda);color:var(--warn)}
+.explica{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:20px;display:grid;gap:12px;align-content:start}
+.explica .fase{font-family:var(--f-mono);font-size:.74rem;color:var(--accent);letter-spacing:.12em;text-transform:uppercase}
+.explica dl{margin:0;display:grid;gap:10px}
+.explica dt{font-family:var(--f-mono);font-size:.84rem;color:var(--azul-claro)}
+.explica dd{margin:2px 0 0;color:var(--muted);font-size:.92rem}
+.legenda{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:.8rem;color:var(--faint)}
+.legenda span{display:inline-flex;gap:6px;align-items:center}
+.legenda i{width:12px;height:12px;border-radius:2px;display:inline-block}
+
+/* matriz */
+.tabela{overflow-x:auto;margin-top:28px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg2)}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:.88rem}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{background:var(--bg2);font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);font-family:var(--f-mono);font-weight:500}
+tbody th{font-family:var(--f-mono);font-weight:500;color:var(--azul-claro);white-space:nowrap}
+tbody td{color:var(--muted)}
+.b{display:inline-block;font-family:var(--f-mono);font-size:.7rem;font-weight:700;padding:2px 7px;border-radius:3px}
+.b.c{background:var(--g-chip);color:var(--sobre-acento)}
+.b.l{background:rgba(79,209,181,.12);color:var(--teal)}
+.b.a{background:rgba(245,176,74,.12);color:var(--warn)}
+.b.x{color:var(--vazio)}
+
+/* terminal */
+.term-grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.4fr);gap:18px;align-items:start}
+.passos{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.passos button{all:unset;cursor:pointer;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);color:var(--muted)}
+.passos button:hover{color:var(--fg)}
+.passos button[aria-current="step"]{background:var(--sel);color:var(--fg);border-color:var(--accent)}
+.passos .num{font-family:var(--f-mono);font-size:.78rem;color:var(--faint);padding-top:2px}
+.passos .tt{font-weight:600;font-size:.92rem;line-height:1.3}
+.passos .sub{display:block;font-family:var(--f-mono);font-size:.74rem;color:var(--azul-claro);font-weight:400;margin-top:2px}
+.terminal{background:var(--s-terminal);border-radius:var(--r-term);border:1px solid var(--line2);overflow:hidden;display:grid}
+.term-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--s-fields);border-bottom:1px solid var(--line)}
+.term-bar i{width:11px;height:11px;border-radius:50%;background:var(--borda)}
+.term-bar i:nth-child(1){background:#f2677a}.term-bar i:nth-child(2){background:#f5b04a}.term-bar i:nth-child(3){background:#3ecf8e}
+.term-bar span{margin-left:8px;font-family:var(--f-mono);font-size:.76rem;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.term-body{padding:16px 18px;font-family:var(--f-mono);font-size:.82rem;line-height:1.65;min-height:330px;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.term-body .p{color:var(--accent)}
+.term-body .u{color:var(--fg);font-weight:700}
+.term-body .o{color:var(--muted)}
+.term-body .ok{color:var(--ok)}
+.term-body .w{color:var(--warn)}
+.term-body .f{color:var(--azul-claro)}
+.term-body .d{color:var(--faint)}
+.term-body .q{color:var(--teal)}
+.cursor{display:inline-block;width:8px;height:1em;background:var(--accent);vertical-align:-2px;animation:pisca 1s steps(1) infinite}
+@keyframes pisca{50%{opacity:0}}
+.term-pe{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;border-top:1px solid var(--line2);background:var(--s-dock)}
+.term-pe .efeito{font-size:.84rem;color:var(--muted);min-width:0;flex:1 1 260px}
+.term-pe .efeito b{color:var(--accent);font-weight:600}
+.btns{display:flex;gap:8px}
+.btn{all:unset;cursor:pointer;font-weight:700;font-size:.85rem;padding:8px 16px;border-radius:999px;background:var(--bg3);color:var(--fg)}
+.btn.pri{background:var(--g-chip);color:var(--sobre-acento)}
+.btn:disabled{opacity:.35;cursor:default}
+.aviso-ex{margin-top:10px;font-size:.8rem;color:var(--faint)}
+
+/* comparação */
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.modo{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-panel);padding:22px;display:grid;gap:12px;align-content:start}
+.modo.rec{border-color:rgba(79,142,247,.45)}
+.modo .selo{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.modo pre{margin:0;background:var(--s-terminal);border:1px solid var(--line);border-radius:var(--r-term);padding:12px;font-family:var(--f-mono);font-size:.8rem;color:var(--muted);overflow-x:auto}
+
+/* glossário */
+.glos{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.termo{padding:16px;background:var(--s-dock);border-radius:var(--r);border:1px solid var(--line);display:grid;gap:6px;align-content:start}
+.termo b{font-weight:700}
+.termo p{font-size:.9rem;color:var(--muted)}
+
+footer{padding-block:36px 48px;color:var(--faint);font-size:.85rem}
+footer .wrap{display:grid;gap:8px}
+
+
+/* draft */
+.raias{display:grid;gap:14px}
+.raia{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-panel);padding:18px;display:grid;gap:12px}
+.raia h3{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.raia h3 small{font-family:var(--f-mono);font-size:.72rem;font-weight:500;color:var(--faint)}
+.trilho{display:flex;align-items:stretch;gap:0;overflow-x:auto;padding-bottom:4px}
+.marco{flex:1 0 150px;display:grid;gap:4px;align-content:start;padding:12px;border-radius:12px;background:var(--s-terminal);border:1px solid var(--line);position:relative}
+.marco .q{display:inline-flex;align-items:center;gap:6px;font-size:.7rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.marco .q::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--o);box-shadow:0 0 8px var(--o)}
+.marco b{font-size:.9rem;line-height:1.3}
+.marco span.c2{font-family:var(--f-mono);font-size:.74rem;color:var(--azul-claro)}
+.marco.estado{border-style:dashed}
+.liga{flex:none;width:20px;display:grid;place-items:center;color:var(--faint)}
+.onde{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+.onde .card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:grid;gap:8px;align-content:start}
+.onde .card.rec{border-color:rgba(79,142,247,.45)}
+.onde .selo{font-size:.7rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.onde .selo.av{color:var(--warn)}
+.onde p{font-size:.9rem;color:var(--muted)}
+.legenda-q{display:flex;flex-wrap:wrap;gap:14px;font-size:.8rem;color:var(--faint)}
+.legenda-q span{display:inline-flex;align-items:center;gap:6px}
+.legenda-q i{width:8px;height:8px;border-radius:50%;display:inline-block}
+@media (max-width:860px){.onde{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:860px){
+  .hero .wrap{grid-template-columns:1fr;padding-block:40px 32px}
+  .sol{max-height:220px;order:-1}
+  .detalhe{grid-template-columns:1fr}
+  .missoes{grid-template-columns:1fr 1fr}
+  .esteira,.term-grid,.dois{grid-template-columns:minmax(0,1fr)}
+  .glos{grid-template-columns:1fr 1fr}
+  .nav{display:none}
+}
+@media (max-width:520px){
+  .missoes,.glos{grid-template-columns:1fr}
+  section{padding-block:44px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<style>
+/* página de configuração: árvore + ficha, camadas, anatomia das métricas e ciclo das lições */
+.explorador{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.2fr);gap:18px;align-items:start}
+.tree{background:var(--s-terminal);border:1px solid var(--line);border-radius:var(--r-term);padding:14px;font-family:var(--f-mono);font-size:.82rem;overflow-x:auto}
+.tree .grupo{margin:10px 0 4px;font-family:var(--f-marca);font-size:.68rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+.tree .grupo:first-child{margin-top:0}
+.it{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;padding:5px 8px;border-radius:6px;color:var(--muted);white-space:nowrap}
+.it:hover{color:var(--fg);background:var(--bg2)}
+.it[aria-pressed="true"]{background:var(--sel);color:var(--fg);box-shadow:inset 2px 0 0 var(--accent)}
+.it .dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--o)}
+.it.n1{padding-left:24px}
+.it .tg{margin-left:auto;font-size:.64rem;padding:1px 6px;border-radius:999px;border:1px solid var(--line);color:var(--faint)}
+.it .tg.local{color:var(--warn);border-color:rgba(245,176,74,.35)}
+.ficha{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-panel);padding:22px;display:grid;gap:14px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 64px)}
+.ficha .cam{font-family:var(--f-mono);font-size:.82rem;color:var(--azul-claro);word-break:break-all}
+.ficha h3{font-size:1.25rem}
+.ficha .tags{display:flex;flex-wrap:wrap;gap:6px}
+.ficha .tags span{font-size:.72rem;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--s-dock);border:1px solid var(--line);color:var(--muted)}
+.ficha .tags span.git{color:var(--ok);border-color:rgba(62,207,142,.35)}
+.ficha .tags span.local{color:var(--warn);border-color:rgba(245,176,74,.35)}
+.ficha dl{margin:0;display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:8px 14px;font-size:.9rem}
+.ficha dt{color:var(--faint);font-weight:600;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;padding-top:2px}
+.ficha dd{margin:0;color:var(--muted)}
+.ficha pre{margin:0;background:var(--s-terminal);border:1px solid var(--line);border-radius:var(--r-term);padding:12px;font-family:var(--f-mono);font-size:.76rem;color:var(--muted);overflow-x:auto;white-space:pre}
+.camadas{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.camada{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:8px;align-content:start;border-top:2px solid var(--o)}
+.camada .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--o) 16%,transparent);color:var(--o)}
+.camada p{font-size:.86rem;color:var(--muted)}
+.camada ul{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.camada li{font-family:var(--f-mono);font-size:.74rem;color:var(--azul-claro)}
+.anat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.json{background:var(--s-terminal);border:1px solid var(--line);border-radius:var(--r-term);padding:16px;font-family:var(--f-mono);font-size:.78rem;line-height:1.7;overflow-x:auto;white-space:pre}
+.json .k{color:var(--azul-claro)} .json .s{color:var(--teal)} .json .n{color:var(--warn)} .json .c{color:var(--faint)}
+.json .hl{background:var(--sel);border-radius:3px;outline:1px solid rgba(79,142,247,.4)}
+.campos{display:grid;gap:8px}
+.campo{all:unset;cursor:pointer;display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:var(--bg2);border:1px solid var(--line)}
+.campo:hover,.campo[aria-pressed="true"]{border-color:var(--accent);background:var(--sel)}
+.campo b{font-family:var(--f-mono);font-size:.8rem;color:var(--azul-claro);font-weight:500}
+.campo span{font-size:.86rem;color:var(--muted)}
+.fluxo-m{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:18px}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--s-dock);font-size:.82rem;font-weight:600}
+.pill code{background:none;border:0;padding:0}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--o,var(--accent));box-shadow:0 0 8px var(--o,var(--accent))}
+.seta-t{color:var(--faint)}
+.nao{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.nao span{font-size:.8rem;padding:5px 11px;border-radius:999px;background:rgba(242,103,122,.08);border:1px solid rgba(242,103,122,.3);color:#f7a3ae}
+.ciclo-wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:center}
+.ciclo{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-panel);padding:10px;overflow-x:auto}
+.ciclo svg{display:block;width:100%;min-width:460px;height:auto}
+.passos-c{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:c}
+.passos-c li{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;font-size:.92rem;color:var(--muted)}
+.passos-c li::before{counter-increment:c;content:counter(c);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:.78rem;font-weight:700;background:var(--sel);color:var(--accent);border:1px solid rgba(79,142,247,.4)}
+.passos-c b{color:var(--fg)}
+.exemplo{margin-top:16px;background:var(--s-terminal);border:1px solid var(--line);border-radius:var(--r-term);padding:14px;font-size:.86rem;color:var(--muted)}
+.exemplo .seta2{color:var(--ok);font-weight:700}
+@media (max-width:980px){.camadas{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:860px){.explorador,.anat,.ciclo-wrap{grid-template-columns:minmax(0,1fr)}.ficha{position:static}}
+@media (max-width:520px){.camadas{grid-template-columns:minmax(0,1fr)}.ficha dl{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<header class="topo">
+  <div class="wrap">
+    <div class="marca">
+      <svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true"><defs><linearGradient id="fh" x1="2" y1="4" x2="30" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4f8ef7"/><stop offset=".5" stop-color="#8aa4ff"/><stop offset="1" stop-color="#3ecf8e"/></linearGradient></defs><path d="M16 2.2 L28.4 9.1 V22.9 L16 29.8 L3.6 22.9 V9.1 Z" stroke="url(#fh)" stroke-width="1.8" stroke-linejoin="round"/><path d="M16 9 L22.5 12.6 V13.4 L16 17 L9.5 13.4 V12.6 Z" fill="#ffffff"/><path d="M9.5 13.4 L16 17 V23.8 L9.5 20.2 Z" fill="#d5dbe6"/><path d="M22.5 13.4 L16 17 V23.8 L22.5 20.2 Z" fill="#aab2c2"/></svg>
+      forge-sdd
+    </div>
+    <nav class="nav" aria-label="Seções">
+      <a href="#camadas">As camadas</a>
+      <a href="#mapa-pastas">O mapa</a>
+      <a href="#metricas">Métricas</a>
+      <a href="#licoes">Lições</a>
+      <a href="#onde-mudo">Onde mudo?</a>
+      <a href="guia-do-fluxo.html">Guia do fluxo</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">Guia de configuração</div>
+      <h1 style="margin-top:12px">Onde mora cada <span>configuração</span> do Forge</h1>
+      <p class="lead">O Forge guarda tudo em arquivos de texto dentro do projeto. Alguns dizem as regras, outros ensinam os agentes, outros registram onde a esteira está, o que ela aprendeu e quanto custou. Este guia mostra cada um, onde fica e quem mexe nele.</p>
+      <div class="promessa"><span style="--o:#3ecf8e">vai para o git</span><span style="--o:#f5b04a">fica só na sua máquina</span><span style="--o:#8aa4ff">tudo em texto, legível</span></div>
+    </div>
+    <div class="sol" aria-hidden="true">
+      <svg viewBox="0 0 300 300">
+        <defs><linearGradient id="hx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f8ef7"/><stop offset=".5" stop-color="#8aa4ff"/><stop offset="1" stop-color="#3ecf8e"/></linearGradient></defs>
+        <path d="M150 18 L264 84 V216 L150 282 L36 216 V84 Z" fill="none" stroke="url(#hx)" stroke-width="2" stroke-linejoin="round"/>
+        <g font-family="JetBrains Mono, monospace" font-size="10.5">
+          <g transform="translate(70 78)"><rect width="160" height="28" rx="8" fill="#12151d" stroke="rgba(255,255,255,.12)"/><circle cx="14" cy="14" r="3.5" fill="#c9a7ff"/><text x="26" y="18" fill="#e9ecf4">constitution.md</text></g>
+          <g transform="translate(70 114)"><rect width="160" height="28" rx="8" fill="#12151d" stroke="rgba(255,255,255,.12)"/><circle cx="14" cy="14" r="3.5" fill="#4f8ef7"/><text x="26" y="18" fill="#e9ecf4">.agents/skills/</text></g>
+          <g transform="translate(70 150)"><rect width="160" height="28" rx="8" fill="#12151d" stroke="rgba(255,255,255,.12)"/><circle cx="14" cy="14" r="3.5" fill="#4fd1b5"/><text x="26" y="18" fill="#e9ecf4">.sddrc · forge.json</text></g>
+          <g transform="translate(70 186)"><rect width="160" height="28" rx="8" fill="#12151d" stroke="rgba(255,255,255,.12)"/><circle cx="14" cy="14" r="3.5" fill="#3ecf8e"/><text x="26" y="18" fill="#e9ecf4">lessons.md</text></g>
+          <g transform="translate(70 222)"><rect width="160" height="28" rx="8" fill="rgba(245,176,74,.1)" stroke="rgba(245,176,74,.45)"/><circle cx="14" cy="14" r="3.5" fill="#f5b04a"/><text x="26" y="18" fill="#f5b04a">sdd/.metrics/</text></g>
+        </g>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<main>
+<section id="camadas">
+  <div class="wrap">
+    <div class="cab">
+      <div class="eyebrow">01 · As camadas</div>
+      <h2>Cinco tipos de arquivo, cada um com uma função</h2>
+      <p>Pense numa obra. Há o código de obras (as regras), o manual de cada profissional (as instruções), o painel de controle da obra (configuração e estado), o caderno de erros que não se repetem (a memória) e a planilha de custos (as métricas).</p>
+    </div>
+    <div class="camadas">
+      <div class="camada" style="--o:#c9a7ff">
+        <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 4h12l4 4v12H4z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg></span>
+        <h3>Regras</h3><p>O que vale no projeto. Cada regra tem um código, como <code>SEG-01</code>.</p>
+        <ul><li>sdd/memory/constitution.md</li><li>sdd/spec/</li><li>sdd/spec/adr/</li></ul>
+      </div>
+      <div class="camada" style="--o:#4f8ef7">
+        <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6"/></svg></span>
+        <h3>Instruções</h3><p>Como cada agente deve agir em cada comando.</p>
+        <ul><li>CLAUDE.md</li><li>.agents/skills/</li><li>.agents/rules/</li><li>.claude/commands/</li></ul>
+      </div>
+      <div class="camada" style="--o:#4fd1b5">
+        <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></span>
+        <h3>Configuração e estado</h3><p>Quais agentes, como a esteira roda e onde cada demanda está.</p>
+        <ul><li>sdd/.sddrc</li><li>.forge/config/forge.json</li><li>.claude/settings.json</li><li>sdd/discovery/*/status.md</li></ul>
+      </div>
+      <div class="camada" style="--o:#3ecf8e">
+        <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3a6 6 0 0 0-4 10.5V17h8v-3.5A6 6 0 0 0 12 3z"/><path d="M9 21h6"/></svg></span>
+        <h3>Memória</h3><p>O que a esteira aprendeu e não pode esquecer.</p>
+        <ul><li>sdd/memory/lessons.md</li><li>sdd/memory/licoes/</li><li>sdd/memory/progress-log.md</li></ul>
+      </div>
+      <div class="camada" style="--o:#f5b04a">
+        <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+        <h3>Métricas</h3><p>Quanto cada sessão custou e se deu certo.</p>
+        <ul><li>sdd/.metrics/</li><li>forge report</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="mapa-pastas">
+  <div class="wrap">
+    <div class="cab">
+      <div class="eyebrow">02 · O mapa</div>
+      <h2>Toque num arquivo para ver a ficha dele</h2>
+      <p>Cada ficha diz o que o arquivo guarda, quem lê, quem escreve, quando muda e mostra um trecho de exemplo. A etiqueta "local" marca o que nunca vai para o git.</p>
+    </div>
+    <div class="explorador">
+      <div class="tree" id="tree" role="group" aria-label="Arquivos de configuração"></div>
+      <div class="ficha" id="ficha" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section id="metricas">
+  <div class="wrap">
+    <div class="cab">
+      <div class="eyebrow">03 · Métricas</div>
+      <h2>Cada comando que muda algo deixa um recibo</h2>
+      <p>No fim de <code>/discovery</code>, <code>/split-features</code>, <code>/implementar</code>, <code>/revisar</code> e <code>/archive</code>, o agente roda <code>forge session record</code>. Isso grava um arquivo pequeno em <code>sdd/.metrics/</code>, um por sessão. O <code>forge report</code> soma esses recibos por feature. Comandos só de leitura, como <code>/status</code>, não gravam.</p>
+    </div>
+    <div class="fluxo-m">
+      <span class="pill" style="--o:#4f8ef7">comando termina</span><span class="seta-t">→</span>
+      <span class="pill" style="--o:#8aa4ff"><code>forge session record</code></span><span class="seta-t">→</span>
+      <span class="pill" style="--o:#f5b04a"><code>sdd/.metrics/session-&lt;data&gt;.json</code></span><span class="seta-t">→</span>
+      <span class="pill" style="--o:#3ecf8e"><code>forge report</code></span>
+    </div>
+    <div class="anat">
+      <div class="json" id="json" aria-label="Exemplo real de recibo"></div>
+      <div class="campos" id="campos"></div>
+    </div>
+    <p style="margin-top:16px;color:var(--muted)">Liga e desliga em <code>sdd/.sddrc</code>, no bloco <code>telemetry</code>. Com <code>endpoint: local</code>, nada sai da sua máquina. O que nunca é coletado:</p>
+    <div class="nao"><span>código-fonte</span><span>conteúdo das specs</span><span>chaves e tokens de API</span><span>nome de usuário</span><span>caminhos absolutos do seu computador</span></div>
+  </div>
+</section>
+
+<section id="licoes">
+  <div class="wrap">
+    <div class="cab">
+      <div class="eyebrow">04 · O ciclo das lições</div>
+      <h2>Como um erro corrigido vira proteção para a próxima vez</h2>
+      <p>Quando um fix ou uma revisão encontra uma causa que pode se repetir, ela vira uma lição curta. Antes de construir ou revisar, o Builder e a Governança leem essas lições. Se o mesmo padrão aparece várias vezes, ele vira uma skill, um procedimento fixo.</p>
+    </div>
+    <div class="ciclo-wrap">
+      <div class="ciclo">
+        <svg viewBox="0 0 520 380" role="img" aria-label="Ciclo: erro encontrado, lição registrada, lição lida antes de agir, padrão repetido vira skill">
+          <defs>
+            <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#667089"/></marker>
+          </defs>
+          <circle cx="260" cy="190" r="128" fill="none" stroke="rgba(79,142,247,.18)" stroke-width="1.5" stroke-dasharray="5 6"/>
+          <g fill="none" stroke="#667089" stroke-width="1.6" marker-end="url(#ar)">
+            <path d="M318 86 Q 380 110 392 150"/>
+            <path d="M388 236 Q 372 280 320 296"/>
+            <path d="M200 296 Q 148 280 132 236"/>
+            <path d="M128 150 Q 140 110 202 86"/>
+          </g>
+          <g font-family="Montserrat, system-ui, sans-serif">
+            <g transform="translate(190 40)"><rect width="140" height="54" rx="12" fill="#12151d" stroke="#f2677a"/><text x="70" y="23" text-anchor="middle" fill="#e9ecf4" font-size="12" font-weight="700">1. Erro encontrado</text><text x="70" y="40" text-anchor="middle" fill="#99a2b8" font-size="10">/revisar ou /novo-fix</text></g>
+            <g transform="translate(360 160)"><rect width="150" height="70" rx="12" fill="#12151d" stroke="#4f8ef7"/><text x="75" y="22" text-anchor="middle" fill="#e9ecf4" font-size="12" font-weight="700">2. Lição registrada</text><text x="75" y="39" text-anchor="middle" fill="#8aa4ff" font-size="9.5" font-family="JetBrains Mono, monospace">forge lessons add</text><text x="75" y="55" text-anchor="middle" fill="#99a2b8" font-size="9.5" font-family="JetBrains Mono, monospace">--rule SEG-01</text></g>
+            <g transform="translate(180 290)"><rect width="160" height="62" rx="12" fill="#12151d" stroke="#3ecf8e"/><text x="80" y="23" text-anchor="middle" fill="#e9ecf4" font-size="12" font-weight="700">3. Lida antes de agir</text><text x="80" y="41" text-anchor="middle" fill="#99a2b8" font-size="10">Builder e Governança</text></g>
+            <g transform="translate(10 160)"><rect width="150" height="70" rx="12" fill="#12151d" stroke="#c9a7ff"/><text x="75" y="22" text-anchor="middle" fill="#e9ecf4" font-size="12" font-weight="700">4. Vira skill</text><text x="75" y="39" text-anchor="middle" fill="#99a2b8" font-size="10">se o padrão se repete</text><text x="75" y="55" text-anchor="middle" fill="#8aa4ff" font-size="9.5" font-family="JetBrains Mono, monospace">forge skills propose</text></g>
+            <g transform="translate(196 160)"><text x="64" y="20" text-anchor="middle" fill="#99a2b8" font-size="10" font-family="JetBrains Mono, monospace">lessons.md</text><text x="64" y="36" text-anchor="middle" fill="#99a2b8" font-size="10" font-family="JetBrains Mono, monospace">licoes/&lt;ID&gt;.md</text><text x="64" y="52" text-anchor="middle" fill="#667089" font-size="9.5">até 2 KB, aparado</text></g>
+          </g>
+        </svg>
+      </div>
+      <div>
+        <ol class="passos-c">
+          <li><span><b>Erro encontrado.</b> Uma revisão reprova, ou um <code>/novo-fix</code> corrige algo, e a causa pode voltar a acontecer.</span></li>
+          <li><span><b>Lição registrada.</b> No fechamento (<code>/archive</code> ou fim da onda), o agente roda <code>forge lessons add --rule &lt;ID&gt;</code>. A lição entra no topo de <code>sdd/memory/lessons.md</code> e em <code>sdd/memory/licoes/&lt;ID&gt;.md</code>, um arquivo por regra. As mais antigas são aparadas para o arquivo ficar em até 2 KB.</span></li>
+          <li><span><b>Lida antes de agir.</b> O Builder e a Governança leem <code>lessons.md</code> no começo de cada comando (o passo READ MIN do <code>CLAUDE.md</code>).</span></li>
+          <li><span><b>Vira skill.</b> No <code>/archive</code>, um padrão repetido que ainda não é skill vira proposta com <code>forge skills propose</code>. Você aprova com <code>forge skills approve &lt;slug&gt;</code> e ela passa a morar em <code>.agents/skills/</code>.</span></li>
+        </ol>
+        <div class="exemplo"><b style="color:var(--fg)">Lição real deste repositório</b> (<code>licoes/SEG-01.md</code>)<br>script de deploy usou variáveis do shell e publicou na conta errada <span class="seta2">→</span> a conta passa a ser entrada explícita, validada e conferida contra o login (PR #284)</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="onde-mudo">
+  <div class="wrap">
+    <div class="cab">
+      <div class="eyebrow">05 · Onde mudo?</div>
+      <h2>Quero mudar uma coisa. Qual arquivo eu abro?</h2>
+    </div>
+    <div class="tabela" style="margin-top:0">
+      <table>
+        <thead><tr><th>Quero</th><th>Onde</th><th>Jeito mais seguro</th></tr></thead>
+        <tbody>
+          <tr><th>Adicionar outro agente (Gemini, Copilot, Codex)</th><td><code>sdd/.sddrc</code>, campo <code>agents</code></td><td><code>forge update --agent gemini</code></td></tr>
+          <tr><th>Desligar as métricas</th><td><code>sdd/.sddrc</code>, <code>telemetry.enabled</code></td><td>Trocar para <code>false</code></td></tr>
+          <tr><th>Mudar como as demandas são numeradas</th><td><code>sdd/.sddrc</code>, <code>naming_convention</code></td><td><code>sequencial</code>, <code>hash</code> ou <code>workitem</code></td></tr>
+          <tr><th>Criar ou mudar uma regra do projeto</th><td><code>sdd/memory/constitution.md</code> e uma rule em <code>.agents/rules/</code></td><td><code>/constitution</code>; mudança de regra pede ADR</td></tr>
+          <tr><th>Escolher o agente do Builder e do Reviewer</th><td><code>.forge/config/forge.json</code>, <code>sessions</code> e <code>cli</code></td><td>Menu <code>forge</code> ou <code>forge-sdd up --builder codex</code></td></tr>
+          <tr><th>Dar mais ou menos permissão aos workers</th><td><code>.forge/config/forge.json</code>, <code>permissions</code> e <code>allow_commands</code></td><td><code>project</code> no dia a dia; <code>full</code> só em ambiente isolado</td></tr>
+          <tr><th>Parar a esteira</th><td><code>.forge/runtime/STOP</code></td><td>Criar o arquivo; o worker termina o job em curso e não pega outro</td></tr>
+          <tr><th>Ver o que está ligado nos hooks do Claude</th><td><code>.claude/settings.json</code></td><td><code>forge doctor</code> confere</td></tr>
+          <tr><th>Registrar um MCP novo</th><td><code>sdd/memory/mcps.md</code></td><td>Uma linha na tabela</td></tr>
+          <tr><th>Atualizar tudo para a versão nova</th><td>Estrutura do forge, sem tocar no seu domínio</td><td><code>forge update --upgrade</code> ou <code>/upgrade-sdd</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>Baseado em <code>sdd/FLOW.md</code>, <code>docs/telemetria.md</code>, <code>docs/pipeline.md</code>, <code>cmd/forge-sdd/lessons.go</code> e nos arquivos reais deste repositório.</div>
+    <div>forge-sdd · Design System Forge-SDD</div>
+  </div>
+</footer>
+
+<script>
+(function(){
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const COR={regra:'#c9a7ff',instr:'#4f8ef7',conf:'#4fd1b5',mem:'#3ecf8e',met:'#f5b04a'};
+const A=[
+ {g:'Raiz do projeto'},
+ {id:'claude',p:'CLAUDE.md',c:'instr',t:'Instruções do Claude',git:1,o:'O ponto de entrada do Claude no projeto: o ciclo por comando (ler, planejar, agir, escrever, fechar), onde está cada coisa e a lista de comandos. Existem irmãos para outros agentes: GEMINI.md e AGENTS.md.',le:'Claude Code, a cada sessão',es:'forge init e forge update (marcador forge-sdd:generated)',q:'Ao atualizar o forge',ex:'## Ciclo por comando\n1. READ-MIN: forge brief; forge status\n2. PLAN: reporte a intenção e aguarde\n3. ACT: siga a skill da estação\n4. WRITE: apenas arquivos do escopo\n5. CLOSE: status.md e forge session record'},
+ {g:'sdd/  (o conhecimento do projeto)'},
+ {id:'sddrc',p:'sdd/.sddrc',c:'conf',t:'Configuração do projeto',git:1,o:'O cartão de identidade: nome, versão do forge, agentes ativos, telemetria, idioma e convenção de nomes.',le:'forge update, forge doctor, comandos de nomeação',es:'forge init, forge update --agent',q:'Ao trocar agentes, versão ou telemetria',ex:'{\n  "project": "forge-sdd",\n  "agents": ["claude", "gemini"],\n  "telemetry": { "enabled": true, "endpoint": "local" },\n  "lang": "pt-BR",\n  "naming_convention": "sequencial"\n}'},
+ {id:'flow',p:'sdd/FLOW.md',c:'regra',t:'O fluxo oficial',git:1,o:'A fonte única da sequência de comandos. Os outros arquivos citam este e não reescrevem o fluxo.',le:'Todos os agentes',es:'Mantenedores do forge',q:'Quando o fluxo muda',ex:'Demanda → /discovery → Aprovação da spec\n→ /split-features → /implementar → /revisar → PR'},
+ {id:'const',p:'sdd/memory/constitution.md',c:'regra',t:'Constituição',git:1,o:'As regras do projeto, cada uma com um ID (ARQ, SEG, DUP, COD, TST, FLX, GOV). Os agentes leem só os IDs da tarefa, via forge context.',le:'Todas as estações, por forge context e forge brief',es:'/constitution; mudança de regra pede ADR',q:'Raramente; tem limite de tamanho (P-24)',ex:'- **SEG-04:** segredos nunca no binário\n  ou no repositório\n- **FLX-01:** Spec antes do código\n  (Aprovação da spec: [Seguir]/[Ajustar])'},
+ {id:'clar',p:'sdd/memory/clarify.md',c:'regra',t:'Quando perguntar',git:1,o:'A lógica de quando o agente deve parar e perguntar: critério ausente, escopo ambíguo ou dependência não citada.',le:'/discovery, /nova-feature, /novo-fix',es:'Mantenedores',q:'Raramente',ex:'Pergunte só se houver lacuna real:\n1. critério de aceitação ausente\n2. mais de uma interpretação\n3. dependência externa não citada'},
+ {id:'naming',p:'sdd/memory/naming-convention.md',c:'regra',t:'Convenção de nomes',git:1,o:'Como gerar o ID de cada demanda, conforme naming_convention do .sddrc.',le:'/discovery, /nova-feature, /novo-fix',es:'Mantenedores',q:'Raramente',ex:'sequencial → 125-nome\nhash → 5ae2-nome\nworkitem → pergunta o ID ao usuário'},
+ {id:'mcps',p:'sdd/memory/mcps.md',c:'conf',t:'MCPs em uso',git:1,o:'Tabela dos servidores MCP que o projeto usa (context7, git) e o estado de cada um.',le:'Builder, Revisor',es:'Você ou o agente, ao configurar um MCP',q:'Ao adicionar ou verificar um MCP',ex:'| MCP      | Status       | Usado por |\n| context7 | verificado   | Builder   |\n| git      | verificado   | Revisor   |'},
+ {id:'lessons',p:'sdd/memory/lessons.md',c:'mem',t:'Lições aprendidas',git:1,o:'Erros que já aconteceram e a correção, uma linha cada, mais recentes primeiro. Aparado automaticamente para caber no orçamento.',le:'Builder e Governança, no começo de cada comando',es:'forge lessons add',q:'No fechamento de uma revisão ou fix relevante',ex:'- criar a branch sem git fetch obrigou rebase\n  → rodar git fetch e partir de origin/main'},
+ {id:'licoes',p:'sdd/memory/licoes/<ID>.md',c:'mem',t:'Lições por regra',git:1,n:1,o:'As mesmas lições, separadas pela regra da Constituição que protegem. Ajuda a ver quais regras falham mais.',le:'Builder e Governança, pela regra da tarefa',es:'forge lessons add --rule <ID>',q:'Junto com lessons.md',ex:'# Lições Aprendidas — SEG-01\n- deploy usou variável do shell → conta\n  explícita e validada (PR #284)'},
+ {id:'plog',p:'sdd/memory/progress-log.md',c:'mem',t:'Histórico de entregas',git:1,o:'Para onde vai o histórico quando o status.md de uma iniciativa é compactado.',le:'Pessoas, ao consultar o passado',es:'/archive e forge archive',q:'Ao arquivar',ex:'- <iniciativa>: concluída em <data>,\n  resumo de uma linha'},
+ {id:'spec',p:'sdd/spec/',c:'regra',t:'Conhecimento do produto',git:1,o:'Visão geral, stack, módulos, fluxos, conceitos e decisões. O forge brief resume tudo isso no começo da Discovery.',le:'Discovery, via forge brief',es:'/constitution e as iniciativas',q:'Quando a arquitetura muda',ex:'overview.md  stack.md  modules.md\nflows.md  decisions.md  concepts.md'},
+ {id:'adr',p:'sdd/spec/adr/',c:'regra',t:'Decisões de arquitetura (ADR)',git:1,n:1,o:'Uma decisão importante por arquivo, com contexto, decisão e consequência. Toda spec cita as ADRs que segue.',le:'Discovery, Planejamento e Revisor',es:'Discovery, com aprovação do dono',q:'A cada decisão de arquitetura',ex:'# ADR-0033: Aprovação da spec\n- Status: aceito\n- Regras afetadas: FLX-01'},
+ {id:'disc',p:'sdd/discovery/<id>-<nome>/',c:'conf',t:'Pasta de cada demanda',git:1,o:'Spec, plano, status, fila e features de uma demanda. O guia do fluxo mostra como ela cresce fase a fase.',le:'Todas as estações',es:'/discovery, /split-features, /implementar',q:'O tempo todo',ex:'discovery.md  criteria.md  plan.md\nstatus.md  queue.json  features/'},
+ {id:'skidx',p:'sdd/skills/index.md',c:'instr',t:'Índice das skills',git:1,o:'Lista das skills disponíveis, quando usar cada uma e se estão aprovadas.',le:'Agentes, para escolher a skill',es:'forge skills approve',q:'Quando uma skill nova é aprovada',ex:'| sdd-build | /implementar | approved |'},
+ {id:'hist',p:'sdd/releases/history.md',c:'mem',t:'Notas de versão',git:1,o:'O que cada entrega mudou, em linguagem de produto, mais recente no topo.',le:'Pessoas e a LP',es:'/implementar, no fechamento',q:'A cada entrega',ex:'### Versão 5.3.0\nNo Windows, a quebra de linha não\nreprova mais nada.'},
+ {id:'metrics',p:'sdd/.metrics/',c:'met',t:'Recibos de sessão',git:1,o:'Um JSON por sessão de trabalho: tokens, arquivos tocados, resultado. A seção Métricas abaixo explica cada campo.',le:'forge report',es:'forge session record',q:'No fim de cada comando que muda algo',ex:'session-2026-11-29T144535Z.json'},
+ {id:'runtime',p:'sdd/.runtime/',c:'conf',t:'Estado de execução',git:0,o:'Atividade e filas por estação enquanto a esteira roda. É descartável.',le:'forge status, monitor',es:'O próprio forge',q:'O tempo todo, enquanto roda',ex:'(arquivos temporários, fora do git)'},
+ {g:'.agents/  (instruções para qualquer agente)'},
+ {id:'rules',p:'.agents/rules/*.md',c:'instr',t:'Rules',git:1,o:'Como cumprir as regras da Constituição na prática. Cada rule declara no topo quais IDs cobre, e o portão confere (P-23).',le:'Agentes, conforme os IDs da tarefa',es:'Mantenedores; você pode criar as suas',q:'Quando uma regra nova precisa de guia',ex:'---\ndescription: segurança e segredos\nregras: [SEG-01, SEG-02, SEG-04]\n---'},
+ {id:'skills',p:'.agents/skills/sdd-*/',c:'instr',t:'Skills das estações',git:1,o:'O passo a passo de cada estação (concepção, planejamento, build, governança, operação). O SKILL.md tem até 2 KB e o detalhe fica em references/.',le:'O agente da estação',es:'forge update; skills novas via forge skills propose',q:'Ao atualizar o forge',ex:'sdd-concepcao/SKILL.md\nsdd-concepcao/references/discovery.md'},
+ {g:'.claude/  (adaptador do Claude Code)'},
+ {id:'cmds',p:'.claude/commands/*.md',c:'instr',t:'Comandos com barra',git:1,o:'Cada arquivo vira um comando no Claude, como /discovery. O conteúdo só aponta para a skill certa.',le:'Claude Code',es:'forge init e forge update',q:'Ao atualizar o forge',ex:'# Prompt: discovery\nConsulte .agents/skills/sdd-concepcao/\nreferences/discovery.md'},
+ {id:'agents',p:'.claude/agents/*.md',c:'instr',t:'Subagentes',git:1,o:'Papéis que o Claude pode chamar em contexto isolado: líder, builder, governance, planner, reviewer e outros.',le:'Claude Code, ao delegar',es:'forge init e forge update',q:'Ao atualizar o forge',ex:'name: builder\ntools: Read, Grep, Glob, Bash, Edit, Write'},
+ {id:'settings',p:'.claude/settings.json',c:'conf',t:'Hooks do Claude',git:1,o:'Ações automáticas instaladas pelo forge update: mostrar o inbox a cada mensagem, checar a saúde no início da sessão e a barreira pr_guard que impede tirar PR do draft sem parecer conforme.',le:'Claude Code',es:'forge update (preserva o que é seu)',q:'Ao atualizar o forge',ex:'"UserPromptSubmit": forge-sdd inbox --unread --hook\n"SessionStart": forge doctor --harness\n"PreToolUse": forge hook pr-guard'},
+ {g:'.forge/  (esteira de três sessões, opcional)'},
+ {id:'forgejson',p:'.forge/config/forge.json',c:'conf',t:'Configuração do pipeline',git:1,o:'Só existe com o pipeline ligado (forge-sdd pipeline init). Diz qual CLI cada sessão usa, permissões, terminal e salvaguardas.',le:'forge-sdd up e os workers',es:'Menu forge, forge pipeline init',q:'Ao mudar agentes ou permissões da esteira',ex:'{\n  "cli": "claude",\n  "permissions": "project",\n  "terminal": "auto",\n  "allow_commands": ["git", "gh", "forge-sdd"]\n}'},
+ {id:'frun',p:'.forge/runtime/',c:'conf',t:'Estado e logs da esteira',git:0,n:1,o:'Jobs de cada papel, logs completos dos workers e o arquivo STOP, que para a esteira de forma limpa.',le:'Workers, forge status, forge ps',es:'Workers',q:'Enquanto a esteira roda',ex:'logs/   builder/   reviewer/   STOP'}
+];
+const tree=document.getElementById('tree'),fi=document.getElementById('ficha');
+let first=null;
+A.forEach(a=>{
+  if(a.g){const d=document.createElement('div');d.className='grupo';d.textContent=a.g;tree.appendChild(d);return}
+  const b=document.createElement('button');b.type='button';b.className='it'+(a.n?' n1':'');b.style.setProperty('--o',COR[a.c]);
+  b.innerHTML=`<span class="dot"></span>${esc(a.p)}<span class="tg${a.git?'':' local'}">${a.git?'git':'local'}</span>`;
+  b.addEventListener('click',()=>abre(a,b));tree.appendChild(b);if(!first&&a.id==='sddrc')first=[a,b];
+});
+const NOME={regra:'Regras',instr:'Instruções',conf:'Configuração e estado',mem:'Memória',met:'Métricas'};
+function abre(a,b){
+  tree.querySelectorAll('.it').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
+  fi.innerHTML=`<div class="cam">${esc(a.p)}</div><h3>${esc(a.t)}</h3>
+  <div class="tags"><span style="color:${COR[a.c]}">${NOME[a.c]}</span><span class="${a.git?'git':'local'}">${a.git?'vai para o git':'só na sua máquina'}</span></div>
+  <p style="color:var(--muted)">${esc(a.o)}</p>
+  <dl><dt>Quem lê</dt><dd>${esc(a.le)}</dd><dt>Quem escreve</dt><dd>${esc(a.es)}</dd><dt>Quando muda</dt><dd>${esc(a.q)}</dd></dl>
+  <pre>${esc(a.ex)}</pre>`;
+}
+abre(first[0],first[1]);
+
+/* anatomia do recibo */
+const CAMPOS=[
+ ['feature','Qual arquivo de spec a sessão trabalhou. É assim que o report agrupa por feature.'],
+ ['tokens_input','Quanto texto o agente leu, em tokens. Mede o custo de contexto.'],
+ ['tokens_output','Quanto texto o agente escreveu, em tokens.'],
+ ['criterio_atendido','Se os critérios de aceitação passaram (true ou false).'],
+ ['files_touched','Quais arquivos a sessão criou ou mudou. Só caminhos do projeto, nunca o conteúdo.'],
+ ['outcome','Como terminou: approved, rejected ou blocked.'],
+ ['medicao','Se os tokens são medidos ou estimados. Nunca se grava zero inventado.'],
+ ['spec','Tamanho dos arquivos da spec em bytes, para acompanhar o orçamento de contexto.']
+];
+const J=[['{',''],['  "$schema": ','"forge-sdd/metrics/1.0"',''],['  "feature": ','"sdd/discovery/125-.../discovery.md"','feature'],['  "tokens_input": ','3641','tokens_input'],['  "tokens_output": ','2536','tokens_output'],['  "criterio_atendido": ','true','criterio_atendido'],['  "files_touched": ','["discovery.md", "criteria.md", ...]','files_touched'],['  "outcome": ','"approved"','outcome'],['  "sdd_version": ','"5.3.0-beta"',''],['  "medicao": ','"estimado"','medicao'],['  "spec": ','{ "tipo": "discovery", "criteria_bytes": 4053 }','spec'],['}','']];
+const jel=document.getElementById('json'),cel=document.getElementById('campos');
+function desenha(sel){
+  jel.innerHTML=J.map(l=>{if(l.length===2)return `<span class="c">${l[0]}</span>`;const v=l[1];const cls=/^[0-9]/.test(v)||v==='true'?'n':'s';const k=l[0].replace(/"([^"]+)"/,'<span class="k">"$1"</span>');const linha=`${k}<span class="${cls}">${esc(v)}</span>,`;return l[2]&&l[2]===sel?`<span class="hl">${linha}</span>`:linha}).join('\n');
+  cel.querySelectorAll('.campo').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===sel?'true':'false'));
+}
+CAMPOS.forEach(([k,d])=>{const b=document.createElement('button');b.type='button';b.className='campo';b.dataset.k=k;b.innerHTML=`<b>${k}</b><span>${esc(d)}</span>`;b.addEventListener('click',()=>desenha(k));cel.appendChild(b)});
+desenha('tokens_input');
+})();
+</script>
+
+</body>
+</html>

@@ -13,9 +13,9 @@
 9. Se `Nível de Linguagem` na Constitution for `iniciante`, explique C4 e critério de aceitação com exemplos simples, sem alterar os critérios.
 10. **Telemetria:** `forge session record --sessao spec --feature "sdd/discovery/<id>-<nome>/discovery.md" --tokens-input <N> --tokens-output <N> --outcome approved --criterio-atendido=true --files-touched <lista>`. Nunca passe zeros: se não souber os tokens, omita as flags (o CLI vai estimar).
 
-**Issue/card (antes do Gate 1):** rode `forge queue card --feature <id>-<nome>` (o `--dry-run` só mostra). Gestor desligado (padrão, `create_on_conception` ausente): nada a fazer, em silêncio. GitHub: cria ou reaproveita a issue e grava `card-evidence.json`. Gestor por MCP ativo em `sdd/memory/mcps.md`: crie o card com a ferramenta do MCP e registre com `--provider <p> --id <id> --url <https>`. Falha externa vira aviso, nunca bloqueia a spec. O `Dispatch` lê a evidência e o módulo `project` recebe o evento `spec.aberta`.
+**Issue/card (antes da Aprovação da spec):** rode `forge queue card --feature <id>-<nome>` (o `--dry-run` só mostra). Gestor desligado (padrão, `create_on_conception` ausente): nada a fazer, em silêncio. GitHub: cria ou reaproveita a issue e grava `card-evidence.json`. Gestor por MCP ativo em `sdd/memory/mcps.md`: crie o card com a ferramenta do MCP e registre com `--provider <p> --id <id> --url <https>`. Falha externa vira aviso, nunca bloqueia a spec. O `Dispatch` lê a evidência e o módulo `project` recebe o evento `spec.aberta`.
 
-**Visualizar artefatos (antes do Gate 1)**
+**Visualizar artefatos (antes da Aprovação da spec)**
 
 Use AskUserQuestion com as opções:
 - "Abrir pasta no Finder" → `open sdd/discovery/<id>-<nome>/`
@@ -24,7 +24,7 @@ Use AskUserQuestion com as opções:
 - "Pular"
 
 Execute a ação escolhida. Consulte `sdd/memory/clarify.md` → seção "Visualização pós-spec" para comportamento detalhado (macOS-only, fallbacks).
-11. **Gate 1 (`FLX-01`):** submeta ao humano; após aprovar, sugira `/split-features`. Em modo pipeline (existe `.forge/config/forge.json`) esta sessão nunca constrói: o `/split-features` termina entregando ao Builder.
+11. **Aprovação da spec (`FLX-01`):** submeta ao humano; após aprovar, sugira `/split-features`. Em modo pipeline (existe `.forge/config/forge.json`) esta sessão nunca constrói: o `/split-features` termina entregando ao Builder.
 
 ## PR da spec em draft e a volta à principal (ADR-0022, RN-1)
 
@@ -39,8 +39,8 @@ A spec **não fica amarrada numa branch de iniciativa** até a implementação a
    O PR nasce **sempre em draft** (`RN-7`); em draft o CI não roda.
 2. **Grave o sinal** `spec-para-revisao` no `status.md` (o Reviewer só é acionado por ele) — `RN-4`.
 3. **Conferência 1** (`RN-3`): o Reviewer confere **só o julgamento** — spec contra ADRs, rules, Constituição e padrão. O determinístico (`forge gate`) já rodou local.
-4. **`[Seguir]` ou `[Ajustar]`** (`FLX-01`): o humano responde no Gate 1.
-   - `[Seguir]`: grave `Gate 1: aprovado` no `status.md`, marque o PR como pronto (`gh pr ready`) e **mescle a spec na principal**. A branch da spec some.
+4. **`[Seguir]` ou `[Ajustar]`** (`FLX-01`): o humano responde na Aprovação da spec.
+   - `[Seguir]`: grave `Aprovação da spec: aprovada` no `status.md`, marque o PR como pronto (`gh pr ready`) e **mescle a spec na principal**. A branch da spec some.
    - `[Ajustar]`: volte ao passo 5 com o parecer; o sinal `spec-para-revisao` se repete quando a spec voltar a estar pronta.
 5. **Depois do merge**, a construção começa da principal: o `/split-features` (do Builder) fatia o `plan.md` aprovado.
 

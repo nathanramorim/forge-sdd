@@ -96,7 +96,7 @@ func TestGoal_NormalSemAprovacaoHumanaNaoEnfileira(t *testing.T) {
 	require.NoError(t, os.Remove(filepath.Join(dir, goalBase, "queue.json")))
 	res, err := EnqueueGoalSteps(dir, goalInit, GoalOptions{Now: now})
 	require.NoError(t, err)
-	assert.Contains(t, res.Awaiting, "Gate 1")
+	assert.Contains(t, res.Awaiting, "Aprovação da spec")
 	assert.Empty(t, builderPending(t, dir))
 }
 

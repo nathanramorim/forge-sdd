@@ -10,9 +10,9 @@
 6. **Conteúdo:** as seis seções obrigatórias da skill `sdd-concepcao` (incluindo `## Decisões do projeto aplicadas`) e a seção `## Feature Correlacionada` (arquivo de origem, causa-raiz e evidência do defeito).
 7. **Telemetria:** `forge session record --sessao spec --feature "<arquivo criado>" --tokens-input <N> --tokens-output <N> --outcome blocked --criterio-atendido=false --files-touched <lista>`. Nunca passe zeros: se não souber os tokens, omita as flags (o CLI vai estimar).
 
-**Issue/card (antes do Gate 1):** rode `forge queue card --feature fix-<id>-<nn>-<nome>` na raiz do projeto. Gestor desligado: nada a fazer, em silêncio. GitHub: cria ou reaproveita a issue (`card-evidence.json`). MCP ativo em `sdd/memory/mcps.md`: crie o card e registre com `--provider/--id/--url`. Falha vira aviso e não bloqueia a spec.
+**Issue/card (antes da Aprovação da spec):** rode `forge queue card --feature fix-<id>-<nn>-<nome>` na raiz do projeto. Gestor desligado: nada a fazer, em silêncio. GitHub: cria ou reaproveita a issue (`card-evidence.json`). MCP ativo em `sdd/memory/mcps.md`: crie o card e registre com `--provider/--id/--url`. Falha vira aviso e não bloqueia a spec.
 
-**Visualizar artefatos (antes do Gate 1)**
+**Visualizar artefatos (antes da Aprovação da spec)**
 
 Use AskUserQuestion com as opções:
 - "Abrir pasta no Finder" → `open sdd/discovery/<id>-<nome>/`
@@ -30,6 +30,6 @@ git push -u origin fix/<id>-<nome>
 gh pr create --draft --base main --head fix/<id>-<nome> --fill
 ```
 
-Grave o sinal `spec-para-revisao` no `status.md` e deixe a **Conferência 1** conferir o julgamento do fix (causa-raiz e escopo contra as rules). Com o **[Seguir]** do humano, grave `Gate 1: aprovado`, marque o PR pronto e **mescle a spec na principal**. A correção começa depois, a partir da principal, em **uma branch por feature** do split.
+Grave o sinal `spec-para-revisao` no `status.md` e deixe a **Conferência 1** conferir o julgamento do fix (causa-raiz e escopo contra as rules). Com o **[Seguir]** do humano, grave `Aprovação da spec: aprovada`, marque o PR pronto e **mescle a spec na principal**. A correção começa depois, a partir da principal, em **uma branch por feature** do split.
 
 Handoff: `/implementar`.

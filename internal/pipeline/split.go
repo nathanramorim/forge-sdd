@@ -14,8 +14,8 @@ import (
 
 // Erros do split feito pelo Builder (FLX-01, feat-106-23).
 var (
-	// ErrSplitSemGate1: o Builder só fatia depois do Gate 1 aprovado.
-	ErrSplitSemGate1 = errors.New("o Builder só faz o split depois do Gate 1 aprovado")
+	// ErrSplitSemGate1: o Builder só fatia depois da Aprovação da spec.
+	ErrSplitSemGate1 = errors.New("o Builder só faz o split depois da Aprovação da spec")
 	// ErrSplitForaDoPlano: a task pedida não está no plan.md aprovado.
 	ErrSplitForaDoPlano = errors.New("a task não está no plan.md aprovado")
 	// ErrSplitVazio: o plano aprovado não tem tasks para enfileirar.
@@ -87,7 +87,7 @@ func soDigitos(s string) bool {
 }
 
 // CarregaPlanoAprovado lê o plan.md da iniciativa e devolve os IDs que ele autoriza. Só vale
-// com o Gate 1 aprovado: sem ele, o Builder não fatia nada (FLX-01).
+// com a Aprovação da spec: sem ela, o Builder não fatia nada (FLX-01).
 func CarregaPlanoAprovado(dir, iniciativa string) (PlanoAprovado, error) {
 	base, err := layout.Initiative(dir, iniciativa)
 	if err != nil {
@@ -160,7 +160,7 @@ func (p PlanoAprovado) OrdemDeEnfileiramento(pedidas []string) ([]string, error)
 }
 
 // SplitPeloBuilder enfileira as tasks do plano aprovado sem nova aprovação humana — é o que a
-// FLX-01 autoriza a partir do Gate 1. Cada task precisa de spec em features/ ou fixes/.
+// FLX-01 autoriza a partir da Aprovação da spec. Cada task precisa de spec em features/ ou fixes/.
 //
 // Devolve as tasks enfileiradas e as que já estavam na fila.
 func SplitPeloBuilder(dir, iniciativa string, pedidas []string) (enfileiradas, jaExistiam []string, err error) {

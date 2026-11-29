@@ -13,7 +13,7 @@ Papel: Planejador (`Plan`). Transforma a Spec revisada (`FLX-01`) em plano e tas
 Comando: `/split-features` (`references/split-features.md`).
 
 ## Antes de planejar
-1. Confirme que a Spec passou pelo Gate 1 e tem `Modelo do módulo`, `O que já existe` e `Dependências novas`.
+1. Confirme que a Spec passou pela Aprovação da spec e tem `Modelo do módulo`, `O que já existe` e `Dependências novas`.
 2. Leia só os IDs da Constitution citados e os frontmatters de `.agents/rules/*.md` (`description`, `globs`, `regras`).
 
 ## Produza
