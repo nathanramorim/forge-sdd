@@ -91,6 +91,13 @@ As regras abaixo indexam as decisões invioláveis do projeto por IDs estáveis.
 - **TST-04:** Testes são determinísticos, isolados e independentes de estado global externo.
 - **TST-05:** A suíte de testes e lint é bloqueante no portão de qualidade e no CI.
 
+### Frontend e UX (`UXI`)
+Vale quando o projeto tem interface (web, desktop ou mobile).
+- **UXI-01:** A navegação preserva o contexto: voltar leva à tela e ao estado de origem (aba, filtros, seleção, rolagem), e uma tela aberta a partir de outra sabe para onde voltar.
+- **UXI-02:** O texto da interface está no nível do público do produto; tela para leigo não usa termo técnico.
+- **UXI-03:** O frontend é modular e em camadas: uma casca (menu, rotas, tema) mais módulos de tela, que falam com o back-end só por contrato publicado; código que roda no cliente nunca acessa o banco diretamente (a leitura no lado servidor é permitida).
+- **UXI-04:** Acessibilidade básica: elementos interativos nativos (botão, link, campo com rótulo), contraste de texto de pelo menos 4,5:1 (3:1 em texto grande) e área de toque de pelo menos 44 px em telas de toque (24 px no desktop).
+
 ### Fluxo SDD e Portões (`FLX`)
 - **FLX-01:** Spec antes do código — nenhuma implementação inicia sem Spec revisada; mudanças de escopo revalidam a Spec primeiro.
 - **FLX-02:** Sem commits diretos em `main` (Regra 1); branch por feature (Regra 2), agrupamento de tasks em subpasta (Regra 13) e branch única por subpasta de feature quebrada (Regra 15).
