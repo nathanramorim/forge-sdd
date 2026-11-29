@@ -9,9 +9,9 @@
 5. **Local:** dentro de uma iniciativa existente, `sdd/discovery/<id>-<nome>/features/feat-<id>-<nn>-<nome>.md`. Sem discovery, crie uma iniciativa enxuta `sdd/discovery/<id>-<nome>/` com `status.md` e `features/`.
 6. **Conteúdo:** as seis seções obrigatórias da skill `sdd-concepcao` (incluindo `## Decisões do projeto aplicadas`).
 
-**Issue/card (antes do Gate 1):** rode `forge queue card --feature feat-<id>-<nn>-<nome>` na raiz do projeto. Gestor desligado: nada a fazer, em silêncio. GitHub: cria ou reaproveita a issue (`card-evidence.json`). MCP ativo em `sdd/memory/mcps.md`: crie o card e registre com `--provider/--id/--url`. Falha vira aviso e não bloqueia a spec.
+**Issue/card (antes da Aprovação da spec):** rode `forge queue card --feature feat-<id>-<nn>-<nome>` na raiz do projeto. Gestor desligado: nada a fazer, em silêncio. GitHub: cria ou reaproveita a issue (`card-evidence.json`). MCP ativo em `sdd/memory/mcps.md`: crie o card e registre com `--provider/--id/--url`. Falha vira aviso e não bloqueia a spec.
 
-**Visualizar artefatos (antes do Gate 1)**
+**Visualizar artefatos (antes da Aprovação da spec)**
 
 Use AskUserQuestion com as opções:
 - "Abrir pasta no Finder" → `open sdd/discovery/<id>-<nome>/`
@@ -35,7 +35,7 @@ gh pr create --draft --base main --head feat/<id>-<nome> --fill
 ```
 
 - Grave o sinal `spec-para-revisao` no `status.md`; a **Conferência 1** confere só o julgamento.
-- Com o **[Seguir]** do humano, grave `Gate 1: aprovado`, marque o PR pronto e **mescle a spec na principal**.
+- Com o **[Seguir]** do humano, grave `Aprovação da spec: aprovada`, marque o PR pronto e **mescle a spec na principal**.
 - Depois da mescla, o código começa a partir da principal, em **uma branch por feature** (`feat/<id>-<nome>-<sid>`) com o seu PR em draft.
 
 **Nunca** reutilize a branch da spec para implementar: ela volta à principal e some.

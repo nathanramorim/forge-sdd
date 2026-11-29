@@ -21,7 +21,7 @@ func BuildPrompt(role string, job bus.Job, jobRelPath string) string {
 		fmt.Fprintf(&b, "Você é o Builder do pipeline Forge SDD. Execute o job %q (tipo %s, tentativa %d de %d) da feature %q.\n", job.ID, job.Type, job.Attempt, job.MaxReworkAttempts, job.Feature)
 	case layout.RoleReviewer:
 		if job.Type == bus.TypeSpecReview {
-			fmt.Fprintf(&b, "Você é o Reviewer do pipeline Forge SDD. Revise a SPEC do job %q (tentativa %d de %d) da feature %q, no lugar da aprovação humana do Gate 1 (modo avançado, ADR-0013).\n", job.ID, job.Attempt, job.MaxReworkAttempts, job.Feature)
+			fmt.Fprintf(&b, "Você é o Reviewer do pipeline Forge SDD. Revise a SPEC do job %q (tentativa %d de %d) da feature %q, no lugar da Aprovação da spec humana (modo avançado, ADR-0013).\n", job.ID, job.Attempt, job.MaxReworkAttempts, job.Feature)
 			break
 		}
 		fmt.Fprintf(&b, "Você é o Reviewer do pipeline Forge SDD. Revise o PR do job %q (tentativa %d de %d) da feature %q.\n", job.ID, job.Attempt, job.MaxReworkAttempts, job.Feature)

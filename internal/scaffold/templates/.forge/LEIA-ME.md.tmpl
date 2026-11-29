@@ -147,7 +147,7 @@ O comando combina simultaneamente:
 
 - **Você é interrompido** só no pré-voo (`forge pipeline toca-ai --preflight <iniciativa>` mostra a lista única; consentimento se responde com `forge pipeline consent <id> --iniciativa <iniciativa>`, só em terminal) e para ação irreversível fora do repositório, segredo, gasto externo, merge em `main` ou exceção a regra. Imprevisto vira etapa `blocked` com o item exato em `pendencias-humanas.md`; as independentes seguem.
 - **Retomar:** rode `/toca-ai` ou `forge pipeline toca-ai <iniciativa>` de novo; os jobs não se duplicam. Acompanhe com `forge status`; pare com `.forge/runtime/STOP`.
-- **Sem o modo avançado**, o comando exige a spec aprovada por você (Gate 1) antes de enfileirar; com ele, o Reviewer aprova a spec e o Go libera as etapas.
+- **Sem o modo avançado**, o comando exige a spec aprovada por você (Aprovação da spec) antes de enfileirar; com ele, o Reviewer aprova a spec e o Go libera as etapas.
 
 ## Configuração
 

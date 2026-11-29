@@ -13,8 +13,8 @@ import (
 var (
 	// ErrSpecSemConferencia1: a spec não pode voltar sem o parecer da Conferência 1.
 	ErrSpecSemConferencia1 = errors.New("a spec não volta à principal sem a Conferência 1 aprovada")
-	// ErrSpecSemSeguir: no modo com humano, a volta exige o [Seguir] do Gate 1.
-	ErrSpecSemSeguir = errors.New("a spec não volta à principal sem o [Seguir] do humano no Gate 1")
+	// ErrSpecSemSeguir: no modo com humano, a volta exige o [Seguir] da Aprovação da spec.
+	ErrSpecSemSeguir = errors.New("a spec não volta à principal sem o [Seguir] do humano na Aprovação da spec")
 	// ErrSpecSemAdaptador: não há adaptador de VCS para fazer a volta.
 	ErrSpecSemAdaptador = errors.New("adaptador de VCS ausente")
 )
@@ -23,7 +23,7 @@ var (
 type VoltaDaSpec struct {
 	// Conferencia1Conforme diz se o Reviewer aprovou a spec no ponto `spec`.
 	Conferencia1Conforme bool
-	// Seguir é a resposta do humano no Gate 1 ([Seguir]). No modo sem humano, o chamador
+	// Seguir é a resposta do humano na Aprovação da spec ([Seguir]). No modo sem humano, o chamador
 	// preenche com a decisão automática já registrada.
 	Seguir bool
 	// ModoRevisao é `com-humano` ou `sem-humano` (campo da Constituição).
@@ -58,7 +58,7 @@ func AutorizaVoltaDaSpec(v VoltaDaSpec) DecisaoVolta {
 	if modo != "com-humano" && modo != "sem-humano" {
 		return DecisaoVolta{Motivo: fmt.Sprintf("modo de revisão humana %q desconhecido", modo)}
 	}
-	return DecisaoVolta{Pode: true, Motivo: "Conferência 1 conforme e Gate 1 respondido"}
+	return DecisaoVolta{Pode: true, Motivo: "Conferência 1 conforme e Aprovação da spec respondida"}
 }
 
 // MesclaDaSpec é o efeito da volta: o que o adaptador fez.
