@@ -1,0 +1,31 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/124-regra-frontend-e-ux/features/feat-124-02-prefixo-uxi.md",
+  "phase": "124-02",
+  "agent_path": [
+    "builder"
+  ],
+  "tokens_input": 120000,
+  "tokens_output": 13000,
+  "turns": 12,
+  "duration_seconds": 720,
+  "criterio_atendido": true,
+  "model": "claude-sonnet-5-5",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "internal/gate/gate.go",
+    "internal/gate/context.go",
+    "internal/gate/prefixo_uxi_test.go",
+    "cmd/forge-sdd/rules_test.go",
+    "cmd/forge-sdd/lessons_test.go",
+    "sdd/discovery/124-regra-frontend-e-ux/features/feat-124-02-prefixo-uxi.md",
+    "sdd/discovery/124-regra-frontend-e-ux/queue.json",
+    "sdd/discovery/124-regra-frontend-e-ux/status.md"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.3.0-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}
