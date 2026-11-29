@@ -1,18 +1,18 @@
 # fix-106-38 — O portão não cobra o `plan.md` na spec nem na Aprovação da spec
 
-**Branch deste ajuste:** `fix/106-38-spec-pos-307`; **da correção:** uma branch própria, a partir da principal, depois das pré-condições
+**Branch deste ajuste:** `fix/106-38-spec-pos-307`; **da correção:** uma branch própria, a partir da principal
 **Origem:** iniciativa 106 (marcador de aprovação no `status.md`), defeito visto na iniciativa 124
 **Tamanho:** `M`
-**Status:** `spec` **aprovada em 29/11/2026** (aprovação delegada pelo dono, com G1 a G4). A versão anterior, aprovada no #305 com G1 e G2, foi ajustada para valer depois do PR #307 (ADR-0033).
+**Status:** `spec` **aprovada em 29/11/2026** (aprovação delegada pelo dono, com G1 a G4). A versão aprovada no #305 (G1 e G2) foi ajustada ao PR #307 (ADR-0033), mesclado em `9730561`, e conferida contra esse código.
 
-## Pré-condições
+## Pré-condições (atendidas)
 
-A correção só começa com as duas na principal. Se faltar uma, o Builder para e reporta; a correção da leitura é do #307, não deste fix.
+Conferidas em 29/11/2026 na `main` `9730561`:
 
-1. **PR #307 mesclado** (em draft, HEAD remoto `2238d3e` na conferência de 29/11/2026): marcador `Aprovação da spec:`, leitura do `Gate 1:` legado e fim do `gate1Re`.
-2. **Leitura do #307 reconhece**, nos dois rótulos e em `aprovada` ou `aprovado`: `pelo`/`pela` (`aprovado pelo dono em ...`), CRLF e espaços no fim da linha (commit `2238d3e`), e, em ajuste do #307 ainda sem commit nessa conferência, `aprovado por <quem>`, data direta (`aprovado 29/11/2026`), hífen ou meia-risca entre espaços antes da data e negrito na linha inteira (`**Gate 1: aprovado**`). Sem isso, as iniciativas 119 e 120 (`pelo dono`) deixam de contar como aprovadas.
+1. **PR #307 mesclado:** marcador `Aprovação da spec:`, leitura do `Gate 1:` legado e fim do `gate1Re`.
+2. **Escritas reconhecidas por `LeGate1DoStatus`**, nos dois rótulos (com ou sem negrito) e nos quatro valores (`aprovada`, `aprovado`, `ajustar`, `pendente`): valor sozinho, `pelo`/`pela`, `por <quem>`, data direta (`29/11/2026` ou `2026-11-29`), hífen ou meia-risca entre espaços antes da data, `em`, parêntese, negrito na linha inteira, espaços e CRLF no fim. Recusadas, entre outras: `aprovado-sim-por-favor`, `aprovado;`, `ajustar o plano` e `reprovado`.
 
-O `TestLeituraDaAprovacaoDaSpec` (abaixo) prova a pré-condição 2 sobre o código movido; se ele falhar por forma não reconhecida, vale a regra acima.
+Se o código divergir disso quando a correção começar, o Builder para e reporta; este fix não muda a leitura.
 
 ## Sintoma
 
@@ -20,7 +20,7 @@ A spec da 124 foi mesclada (#303) sem `plan.md`, e o antigo Gate 1 chegou a ser 
 
 ## Feature Correlacionada
 
-- **Arquivo de origem:** `internal/gate/gate.go` (`RunChecks`); no estado posterior ao #307, `internal/pipeline/gate1_marcador.go` (`LeGate1DoStatus`) e `goal.go` (`gate1Marked`).
+- **Arquivo de origem:** `internal/gate/gate.go` (`RunChecks`); desde o #307, `internal/pipeline/gate1_marcador.go` (`LeGate1DoStatus`) e `goal.go` (`gate1Marked`).
 - **Causa-raiz:** o `plan.md` é exigido no despacho (`dispatch.go`, laço dos três artefatos), nas etapas do motor (`goal.go`) e no split (`split.go`, `CarregaPlanoAprovado`). `RunChecks` não verifica o plano, e `discovery.md` cita o `forge gate` como já executado, sem mandar rodá-lo.
 - **Evidência:** os commits `88f568f` (spec da 124, #303) e `08257a3` (registro do Gate 1, branch do #304) não têm `plan.md` na pasta da 124.
 
@@ -36,7 +36,7 @@ Aprovada é o que a leitura única disser: `Aprovação da spec: aprovada` (ou `
 Regras:
 
 - Iniciativa sem `discovery.md` não reprova em nenhum dos casos (formato enxuto do `/nova-feature`: `status.md` e `features/`).
-- Como no #307, **vale a primeira linha de marcador reconhecida** (conferido em 29/11/2026 com `LeGate1DoStatus` no `4e12603` e no ajuste em andamento): `pendente` ou `ajustar` antes de uma linha aprovada deixa a iniciativa como não aprovada; linha de outra escrita, não reconhecida, não conta.
+- **Vale a primeira linha de marcador reconhecida:** `pendente` ou `ajustar`, em escrita reconhecida, antes de uma linha aprovada deixa a iniciativa como não aprovada. Linha não reconhecida não conta (ver `Risco conhecido`).
 - A `P-26` aparece em todo relatório; sem `sdd/discovery/`, passa.
 - A evidência lista as iniciativas reprovadas, em ordem e sem repetição; a correção sugerida é gerar o `plan.md` pelo passo 7 do `/discovery`.
 - O caminho de `--spec` (relativo a `--dir` ou absoluto) é normalizado antes da comparação. Spec fora de `sdd/discovery/` não é avaliada pelo caso 1.
@@ -52,15 +52,16 @@ Regras:
 
 `internal/pipeline` já importa `internal/gate`, e `gate` só importa `layout` e `skills`: não há ciclo (`ARQ-02`).
 
-| Hoje (depois do #307), em `internal/pipeline` | Depois, em `internal/gate` |
+| Hoje, em `internal/pipeline` | Depois, em `internal/gate` |
 |---|---|
-| `gate1LinhaRe` e as constantes que o compõem, `EstadoDoGate1`, `Aprovado`, `LeGate1DoStatus` | mudam com os mesmos nomes (o regex segue privado) |
+| `gate1LinhaRe`, `gate1Rotulo`, `gate1Valor`, `gate1Data`, `gate1Sufixo`, `EstadoDoGate1`, `Aprovado`, `LeGate1DoStatus` | mudam com os mesmos nomes (o regex segue privado) |
 | `gate1Marked` e `maxStatusBytes` (`goal.go`) | `gate.AprovacaoMarcada(dir, iniciativa)` |
 | uso do regex em `substituirLinhaGate1` | `gate.EhLinhaDaAprovacao(linha)` |
 
 - `split.go`, `goalSpecApproved` e `LiberaOBuilder` chamam o `gate`; `pipeline` não guarda cópia nem apelido.
 - Ficam em `pipeline` a escrita do marcador (constantes, `LinhaDoMarcador`, `GravaMarcadorDoGate1`) e o teto de 1 KB da gravação.
-- Os chamadores mantêm o comportamento do #307 já corrigido. Os testes de leitura dele (`TestMarcadorAceitaPeloEPela`, `TestMarcadorLeAsLinhasReaisDosStatus`, a parte de leitura de `TestMarcadorAceitaCRLFEEspacosNoFim` e os de escritas comuns, se existirem) mudam para `internal/gate`; a parte de substituição na gravação fica em `pipeline` como `TestGravacaoSubstituiMarcadorComCRLF`.
+- Os chamadores mantêm o comportamento atual.
+- Testes: `TestMarcadorAceitaPeloEPela`, `TestMarcadorLeAsLinhasReaisDosStatus`, `TestMarcadorAceitaCRLFEEspacosNoFim` e `TestMarcadorAceitaEscritasComuns` mudam para `internal/gate`. As asserções sobre `substituirLinhaGate1` dos dois últimos ficam em `pipeline`, em `TestGravacaoSubstituiMarcador`. `TestAjusteOuPendenciaAcimaNaoLiberaAAprovacaoAbaixo` usa `LiberaOBuilder` e fica em `pipeline`, chamando o `gate`.
 
 ## Decisões do projeto aplicadas
 
@@ -75,11 +76,11 @@ Regras:
 
 | Procurei | Onde | Achei | Decisão | Justificativa |
 |---|---|---|---|---|
-| leitura do marcador | `internal/pipeline/gate1_marcador.go` (#307) | `LeGate1DoStatus`, única, com os dois rótulos e testes de leitura | **estender**: mover para `internal/gate` | a `P-26` precisa dela e `gate` não pode importar `pipeline` |
+| leitura do marcador | `internal/pipeline/gate1_marcador.go` | `LeGate1DoStatus`, única, com os dois rótulos e testes de leitura | **estender**: mover para `internal/gate` | a `P-26` precisa dela e `gate` não pode importar `pipeline` |
 | leitura do arquivo `status.md` | `internal/pipeline/goal.go` | `gate1Marked`: link recusado e teto de 64 KiB | **estender**: mover junto | `DUP-06`, `SEG-02` |
 | escrita do marcador | `gate1_marcador.go` | `LinhaDoMarcador`, `GravaMarcadorDoGate1` | **reusar** no lugar | o portão não grava |
 | exigência do plano | `dispatch.go`, `goal.go`, `split.go` | só depois da spec | **reusar** sem mudança | continuam como barreira posterior |
-| verificações `P-xx` | `internal/gate` | até `P-25`; nenhuma olha o plano; `P-26` livre na principal e no #307 | **criar** `P-26` | nenhuma cobre |
+| verificações `P-xx` | `internal/gate` | até `P-25`; nenhuma olha o plano; `P-26` livre na `main` `9730561` | **criar** `P-26` | nenhuma cobre |
 | caminhos e nomes | `internal/layout` | `Discovery`, `Initiative`, `InitiativeStatus`, `ValidInitiative` | **reusar** | sem caminho montado à mão |
 | lista das iniciativas | `layout.ListInitiatives` | lê também outras branches pelo git | **criar** laço sobre `layout.Discovery` | a verificação é só da árvore de trabalho |
 | lista das verificações para o agente | rule `sdd-fluxo-e-portao` | cita até `P-23` | **estender** com `P-26` | repo, template e golden |
@@ -93,26 +94,29 @@ Regras:
 
 ## Orçamento de leitura do `/discovery`
 
-Medido em 29/11/2026 com `TestContextBudget_ConjuntoDeLeituraPorComando` (configuração padrão do teste), sobre a `main` `ad3e3d3` (limite 24.576 desde a feat-124-01) e sobre a mescla simulada da `main` com o #307 (`4e12603`):
+Medido em 29/11/2026 na `main` `9730561` (com o #307 e a seção `UXI` da feat-124-03), com a conta de `TestContextBudget_ConjuntoDeLeituraPorComando`; limite de 24.576:
 
-| Estado | Bytes | Folga |
-|---|---|---|
-| `main` | 22.425 | 2.151 |
-| `main` e a frase | 22.502 | 2.074 |
-| com o #307 | 22.516 | 2.060 |
-| #307 e a frase | 22.593 | 1.983 |
-| #307, frase e a seção `UXI` da feat-124-03 (890 bytes, ADR-0032; soma, ainda não mesclada) | 23.483 | 1.093 |
+| Configuração | `main` | Folga | Com a frase | Folga |
+|---|---|---|---|---|
+| padrão do teste | 23.406 | 1.170 | 23.483 | 1.093 |
+| longa (nome de 50 caracteres, `typescript`, `postgres`), fora do teste | 23.748 | 828 | 23.825 | 751 |
 
-- A frase cabe com folga e **nenhum texto da skill é cortado** (a decisão G4 da versão anterior, de cortar um parágrafo, deixou de ser necessária). Este fix não mexe em limite.
-- Configuração longa (nome de 50 caracteres, `typescript`, `postgres`): 22.935 com o #307 e a frase; 23.825 com a seção `UXI`, folga de 751.
+A frase cabe: nenhum texto da skill é cortado e nenhum limite muda.
 
 ## Impacto e riscos
 
 - **Abertura de PR:** `OpenPR` usa `runGateA` (`internal/pipeline/pr.go`), que recusa o PR com qualquer verificação reprovada, sem olhar o modo. A `P-26` também vale ali.
 - **Projetos existentes:** o caso 2 olha todas as iniciativas com `discovery.md`. Um projeto com uma delas aprovada e sem plano passa a ter a falha em todo PR aberto por esse caminho, até criar o plano.
-- **O que fica sem cobertura:** iniciativa sem `discovery.md`; marcador em escrita que a leitura do #307 não reconhece (por exemplo `aprovado;`), que a `P-26`, o split e o `/toca-ai` tratam como não aprovado.
+- **O que fica sem cobertura:** iniciativa sem `discovery.md`; iniciativa aprovada só pela `queue.json`, sem marcador; marcador aprovado em escrita não reconhecida (por exemplo `aprovado;`), que a `P-26` e o split tratam como não aprovado (o `/toca-ai` ainda aceita a `queue.json`).
 - **Spec nova em iniciativa antiga:** passar em `--spec` um arquivo de iniciativa com `discovery.md` e sem plano reprova, mesmo antes da aprovação.
-- **Neste repositório** (conferido em 29/11/2026 com `gate1Marked` do #307 sobre a `main` `ad3e3d3`): com `discovery.md` e aprovação estão 89, 98, 106, 112, 113, 115, 118, 119, 120, 124 e 125, todas com `plan.md`. Com `discovery.md` e sem plano há só 101 e 102, sem aprovação; reprovam apenas se a spec for passada em `--spec`. A 116 tem marcador e plano, sem `discovery.md`.
+- **Neste repositório** (conferido em 29/11/2026 com `gate1Marked` na `main` `9730561`): com `discovery.md` e aprovação estão 89, 98, 106, 112, 113, 115, 118, 119, 120, 124 e 125, todas com `plan.md`. Com `discovery.md` e sem plano há só 101 e 102, sem aprovação; reprovam apenas se a spec for passada em `--spec`. A 116 tem marcador e plano, sem `discovery.md`.
+
+## Risco conhecido, fora do escopo
+
+Comportamento atual, conferido em `9730561`, que este fix não altera:
+
+- **Vale a primeira linha reconhecida.** `ajustar o plano` ou `reprovado` acima de uma linha `aprovada` não são reconhecidas, e a linha de baixo libera o split, o `/toca-ai` e o `LiberaOBuilder`. A `P-26` trata essa iniciativa como aprovada.
+- **Atalho por `queue.json`** (`goalSpecApproved`, em `goal.go`): fora do modo avançado, a existência do arquivo libera o `/toca-ai` mesmo com o marcador `ajustar` ou `pendente`, ou sem marcador. O split não usa o atalho, e a `P-26` olha só o marcador.
 
 ## Decisões do dono
 
@@ -123,8 +127,8 @@ Aprovadas em 29/11/2026, no então Gate 1, e mantidas:
 
 Da aprovação do ajuste (29/11/2026, delegada pelo dono):
 
-- **G3:** resolvida no #307, que passa a reconhecer CRLF e espaços no fim (`2238d3e`) e, em ajuste em andamento, `aprovado por`, data direta, hífen ou meia-risca com espaço e negrito na linha inteira. Esta spec não corrige a leitura; só declara isso como pré-condição.
-- **G4:** resolvida pela ordem das entregas. A feat-124-01 está na `main` (`ad3e3d3`) com o limite de `/discovery` em 24.576 bytes; nenhum texto da skill é cortado.
+- **G3:** resolvida no #307 (mesclado): CRLF, espaços no fim, `por`, data direta, hífen ou meia-risca com espaço e negrito na linha inteira. Esta spec não corrige a leitura.
+- **G4:** resolvida pela ordem das entregas. O limite do `/discovery` é 24.576 bytes desde a feat-124-01; nenhum texto da skill é cortado.
 
 ## Dependências novas
 
@@ -139,8 +143,8 @@ IDs: `FLX-01`, `ARQ-01`, `ARQ-02`, `ARQ-03`, `ARQ-11`, `DUP-01`, `DUP-02`, `DUP-
 
 ```bash
 set -o pipefail
-[ "$(go test ./internal/gate -list 'TestMarcadorAceitaPeloEPela|TestMarcadorLeAsLinhasReaisDosStatus|TestMarcadorAceitaCRLFEEspacosNoFim|TestLeituraDaAprovacaoDaSpec|TestLeituraDaAprovacaoDaSpecRecusa|TestP26SpecSemPlano|TestP26AprovadaSemPlano|TestP26ConformeComPlano|TestP26SemAprovacaoNaoReprova|TestP26SemDiscoveryNaoReprova|TestP26IgnoraSpecForaDeDiscovery|TestP26RecusaLinkSimbolico' | grep -o '^Test[A-Za-z0-9]*' | wc -l)" -eq 12 ]
-go test ./internal/gate -run 'TestMarcador|TestLeituraDaAprovacaoDaSpec|TestP26' -count=1
+[ "$(go test ./internal/gate -list 'TestMarcadorAceitaPeloEPela|TestMarcadorLeAsLinhasReaisDosStatus|TestMarcadorAceitaCRLFEEspacosNoFim|TestMarcadorAceitaEscritasComuns|TestLeituraDaAprovacaoDaSpecRecusa|TestP26SpecSemPlano|TestP26AprovadaSemPlano|TestP26ConformeComPlano|TestP26SemAprovacaoNaoReprova|TestP26SemDiscoveryNaoReprova|TestP26IgnoraSpecForaDeDiscovery|TestP26RecusaLinkSimbolico' | grep -o '^Test[A-Za-z0-9]*' | wc -l)" -eq 12 ]
+go test ./internal/gate -run 'TestMarcador|TestLeituraDaAprovacaoDaSpecRecusa|TestP26' -count=1
 
 # negativo: escrita recusada não aprova; spec sem plano e aprovação sem plano reprovam
 go test ./internal/gate -run 'TestLeituraDaAprovacaoDaSpecRecusa|TestP26SpecSemPlano|TestP26AprovadaSemPlano' -count=1
@@ -151,8 +155,8 @@ go test ./internal/gate -run 'TestLeituraDaAprovacaoDaSpecRecusa|TestP26SpecSemP
 grep -rqF --include='*.go' --exclude='*_test.go' '(?:Aprovação da spec|Gate 1)' internal/gate
 
 # chamadores sem regressão (a contagem impede que um nome ausente passe sem rodar)
-[ "$(go test ./internal/pipeline -list 'TestGoalSpecApprovedPeloStatusDaPrincipal|TestAprovacaoDaSpecNomeNovoELegado|TestSpecVoltaAPrincipalAntesDoBuilder|TestBuilderNaoComecaSemSpecNaPrincipal|TestGravacaoSubstituiMarcadorComCRLF' | grep -o '^Test[A-Za-z0-9]*' | wc -l)" -eq 5 ]
-go test ./internal/pipeline -run 'TestGoalSpecApprovedPeloStatusDaPrincipal|TestAprovacaoDaSpecNomeNovoELegado|TestSpecVoltaAPrincipalAntesDoBuilder|TestBuilderNaoComecaSemSpecNaPrincipal|TestGravacaoSubstituiMarcadorComCRLF' -count=1
+[ "$(go test ./internal/pipeline -list 'TestGoalSpecApprovedPeloStatusDaPrincipal|TestAprovacaoDaSpecNomeNovoELegado|TestSpecVoltaAPrincipalAntesDoBuilder|TestBuilderNaoComecaSemSpecNaPrincipal|TestAjusteOuPendenciaAcimaNaoLiberaAAprovacaoAbaixo|TestGravacaoSubstituiMarcador' | grep -o '^Test[A-Za-z0-9]*' | wc -l)" -eq 6 ]
+go test ./internal/pipeline -run 'TestGoalSpecApprovedPeloStatusDaPrincipal|TestAprovacaoDaSpecNomeNovoELegado|TestSpecVoltaAPrincipalAntesDoBuilder|TestBuilderNaoComecaSemSpecNaPrincipal|TestAjusteOuPendenciaAcimaNaoLiberaAAprovacaoAbaixo|TestGravacaoSubstituiMarcador' -count=1
 
 # neste repositório a verificação passa
 saida="$(go run ./cmd/forge-sdd gate)"
@@ -175,9 +179,8 @@ go test ./...
 
 Cobertura esperada dos testes:
 
-- Os três `TestMarcador...` são os do #307, movidos para o `gate` sem perder caso (os de escritas comuns, se o #307 os trouxer, vão junto).
-- `TestLeituraDaAprovacaoDaSpec`: uma forma aceita de cada escrita da pré-condição 2, nos dois rótulos (`pelo`, `por`, data direta, hífen e meia-risca com espaço, negrito na linha inteira, CRLF).
-- `TestLeituraDaAprovacaoDaSpecRecusa`: `aprovado-sim-por-favor`, `pendente`, `ajustar`, marcador no meio de prosa, `pendente` antes de linha aprovada e `status.md` por link.
+- Os quatro `TestMarcador...` são os do #307, movidos para o `gate` sem perder caso de leitura; eles provam a pré-condição 2.
+- `TestLeituraDaAprovacaoDaSpecRecusa`: o que eles não cobrem em `AprovacaoMarcada`: `status.md` por link ou ausente, id inválido e marcador no meio de prosa.
 - `TestP26AprovadaSemPlano`: um caso por rótulo.
 - `TestP26SemDiscoveryNaoReprova`: iniciativa sem `discovery.md` e sem plano, com spec em `--spec` e marcador aprovado; a `P-26` passa.
 - `TestP26RecusaLinkSimbolico`: `plan.md` e `discovery.md` por link.
@@ -189,5 +192,5 @@ Cobertura esperada dos testes:
 - Validar o conteúdo do plano (isso é do split).
 - Marcador por fix ou feature: vale um por iniciativa.
 - Renomear os identificadores `Gate1` do código ou mudar a escrita do marcador.
-- Corrigir ou ampliar a leitura do marcador (é do #307).
+- Mudar a leitura do marcador, a regra da primeira linha ou o atalho por `queue.json` (ver `Risco conhecido`).
 - Réplica na linha 6.0.
