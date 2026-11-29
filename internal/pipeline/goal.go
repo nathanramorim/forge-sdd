@@ -275,13 +275,11 @@ func goalSteps(dir, initiative string) ([]Task, error) {
 	return steps, nil
 }
 
-// gate1Re casa o marcador do Gate 1 como linha própria do status.md, com ou sem negrito.
-var gate1Re = regexp.MustCompile(`(?im)^\s*(?:\*\*)?Gate 1:(?:\*\*)?\s*aprovado\b`)
-
 // maxStatusBytes limita a leitura do status.md (dado não confiável, SEG-02).
 const maxStatusBytes = 64 << 10
 
-// gate1Marked diz se o status.md da iniciativa traz a linha `Gate 1: aprovado`. Link simbólico,
+// gate1Marked diz se o status.md da iniciativa traz a Aprovação da spec (linha nova ou o
+// `Gate 1: aprovado` antigo), pela mesma leitura de LeGate1DoStatus. Link simbólico,
 // arquivo ausente ou id inválido valem como "não aprovado".
 func gate1Marked(dir, initiative string) bool {
 	path, err := layout.InitiativeStatus(dir, initiative)
@@ -297,12 +295,12 @@ func gate1Marked(dir, initiative string) bool {
 	}
 	defer f.Close()
 	data, err := io.ReadAll(io.LimitReader(f, maxStatusBytes))
-	return err == nil && gate1Re.Match(data)
+	return err == nil && LeGate1DoStatus(string(data)).Aprovado()
 }
 
 // goalSpecApproved diz se a spec da iniciativa já passou no portão. No modo avançado, vale o parecer
-// aprovado do Reviewer; no normal, a aprovação humana (Gate 1): o marcador `Gate 1: aprovado` no
-// status.md (que vem da principal) ou, em iniciativa antiga, a queue.json que o Gate 1 criava.
+// aprovado do Reviewer; no normal, a Aprovação da spec humana: o marcador no status.md (que vem
+// da principal) ou, em iniciativa antiga, a queue.json que o antigo Gate 1 criava.
 func goalSpecApproved(dir, initiative string, cfg config.ForgeConfig) bool {
 	if !cfg.IsAdvanced() {
 		base, err := layout.Initiative(dir, initiative)
@@ -312,7 +310,7 @@ func goalSpecApproved(dir, initiative string, cfg config.ForgeConfig) bool {
 		if gate1Marked(dir, initiative) {
 			return true
 		}
-		_, err = os.Stat(filepath.Join(base, layout.QueueFileName)) // iniciativa antiga: criada pelo Gate 1 humano
+		_, err = os.Stat(filepath.Join(base, layout.QueueFileName)) // iniciativa antiga: criada pela aprovação humana
 		return err == nil
 	}
 	entries, err := bus.List(dir, layout.RoleReviewer, layout.StateDone)
@@ -373,7 +371,7 @@ func EnqueueGoalSteps(dir, initiative string, opts GoalOptions) (*GoalResult, er
 
 	if !opts.SkipSpecGate && !goalSpecApproved(dir, initiative, cfg) {
 		if !cfg.IsAdvanced() {
-			res.Awaiting = "a spec ainda não foi aprovada por uma pessoa (Gate 1): aprove e rode de novo; nenhuma etapa foi enfileirada"
+			res.Awaiting = "a spec ainda não passou pela Aprovação da spec: aprove e rode de novo; nenhuma etapa foi enfileirada"
 			return res, nil
 		}
 		job := goalJob(cfg, base, initiative, "sdd/discovery/"+initiative+"/plan.md", res.Steps, goalSpecJobID(initiative, 1), now)

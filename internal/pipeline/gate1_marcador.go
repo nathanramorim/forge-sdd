@@ -14,35 +14,37 @@ import (
 	"github.com/forge-sdd/cli/internal/vcs"
 )
 
-// Marcador do Gate 1 no status.md da iniciativa (feat-106-22b).
+// Marcador da Aprovação da spec no status.md da iniciativa (feat-106-22b, ADR-0033).
 //
-// No fluxo novo, o Gate 1 deixa de ser a existência de queue.json e passa a ser uma linha
-// explícita no status.md da principal. O Builder só começa com o marcador presente.
+// A Aprovação da spec (antes chamada "Gate 1") é uma linha explícita no status.md da principal.
+// O Builder só começa com o marcador presente. A linha antiga `Gate 1: ...` continua sendo lida
+// em iniciativas e projetos existentes; só a linha nova é gravada.
 const (
 	// MarcadorGate1Aprovado é a linha gravada quando o humano responde [Seguir].
-	MarcadorGate1Aprovado = "Gate 1: aprovado"
+	MarcadorGate1Aprovado = "Aprovação da spec: aprovada"
 	// MarcadorGate1Ajustar é a linha gravada quando o humano responde [Ajustar].
-	MarcadorGate1Ajustar = "Gate 1: ajustar"
+	MarcadorGate1Ajustar = "Aprovação da spec: ajustar"
 	// MarcadorGate1Pendente é o estado antes da resposta humana.
-	MarcadorGate1Pendente = "Gate 1: pendente"
+	MarcadorGate1Pendente = "Aprovação da spec: pendente"
 )
 
-// gate1LinhaRe casa a linha do marcador, com ou sem negrito em volta do rótulo.
+// gate1LinhaRe casa a linha do marcador, com ou sem negrito em volta do rótulo, pelo nome
+// novo (Aprovação da spec) ou pelo antigo (Gate 1). `aprovada` e `aprovado` valem igual.
 // Depois do valor só entram separadores de frase: espaço, dois-pontos, parêntese, travessão,
 // vírgula, ponto. Sem isso, "aprovado-sim-por-favor" passaria pela fronteira \b e viraria
 // aprovação — exatamente o que o portão precisa impedir. Texto descritivo depois do
 // separador é aceito, porque o marcador real carrega a data ("aprovado em 21/11/2026").
-var gate1LinhaRe = regexp.MustCompile(`(?im)^\s*(?:\*\*)?Gate 1:(?:\*\*)?\s*(aprovado|ajustar|pendente)(?:\s*(?:\(|—|:|,|\.|em\b)+.*)?$`)
+var gate1LinhaRe = regexp.MustCompile(`(?im)^\s*(?:\*\*)?(?:Aprovação da spec|Gate 1):(?:\*\*)?\s*(aprovada|aprovado|ajustar|pendente)(?:\s*(?:\(|—|:|,|\.|em\b)+.*)?$`)
 
-// Erros do Gate 1 como portão do Builder.
+// Erros da Aprovação da spec como portão do Builder.
 var (
 	// ErrBuilderSemSpecNaPrincipal: o Builder não começa sem a spec aprovada na principal.
 	ErrBuilderSemSpecNaPrincipal = errors.New("o Builder não começa sem a spec aprovada na principal")
 )
 
-// EstadoDoGate1 diz em que ponto o Gate 1 está, lido do status.md.
+// EstadoDoGate1 diz em que ponto a Aprovação da spec está, lida do status.md.
 type EstadoDoGate1 struct {
-	// Marcador é o valor encontrado (`aprovado`, `ajustar`, `pendente`) ou vazio.
+	// Marcador é o valor normalizado (`aprovado`, `ajustar`, `pendente`) ou vazio.
 	Marcador string
 	// Encontrado diz se a linha existe.
 	Encontrado bool
@@ -50,7 +52,7 @@ type EstadoDoGate1 struct {
 	ModoSemHumano bool
 }
 
-// Aprovado diz se o Gate 1 libera o Builder.
+// Aprovado diz se a Aprovação da spec libera o Builder.
 func (e EstadoDoGate1) Aprovado() bool { return e.Encontrado && e.Marcador == "aprovado" }
 
 // LeGate1DoStatus lê o marcador do texto do status.md. Entrada externa é dado não confiável;
@@ -61,21 +63,25 @@ func LeGate1DoStatus(texto string) EstadoDoGate1 {
 		return EstadoDoGate1{}
 	}
 	modoSemHumano := regexp.MustCompile(`(?im)^\s*(?:\*\*)?Modo:(?:\*\*)?\s*sem-humano\b`).MatchString(texto)
-	return EstadoDoGate1{Marcador: strings.ToLower(m[1]), Encontrado: true, ModoSemHumano: modoSemHumano}
+	marcador := strings.ToLower(m[1])
+	if marcador == "aprovada" {
+		marcador = "aprovado"
+	}
+	return EstadoDoGate1{Marcador: marcador, Encontrado: true, ModoSemHumano: modoSemHumano}
 }
 
-// LinhaDoMarcador devolve a linha a gravar no status.md para a resposta do Gate 1.
+// LinhaDoMarcador devolve a linha a gravar no status.md para a resposta da Aprovação da spec.
 func LinhaDoMarcador(resposta string, semHumano bool, em time.Time) string {
 	valor := strings.ToLower(strings.TrimSpace(resposta))
 	switch valor {
-	case "aprovado", "seguir":
-		valor = "aprovado"
+	case "aprovado", "aprovada", "seguir":
+		valor = "aprovada"
 	case "ajustar":
 		valor = "ajustar"
 	default:
 		valor = "pendente"
 	}
-	linha := fmt.Sprintf("Gate 1: %s", valor)
+	linha := fmt.Sprintf("Aprovação da spec: %s", valor)
 	if semHumano {
 		// No modo sem humano a resposta é automática e precisa ficar registrada como tal.
 		if em.IsZero() {
@@ -115,7 +121,7 @@ func GravaMarcadorDoGate1(dir, iniciativa, resposta string, semHumano bool, em t
 	return linha, nil
 }
 
-// substituirLinhaGate1 troca a linha do Gate 1 pela nova, ou a insere depois do título.
+// substituirLinhaGate1 troca a linha do marcador (nova ou antiga) pela nova, ou a insere depois do título.
 func substituirLinhaGate1(texto, linha string) string {
 	linhas := strings.Split(texto, "\n")
 	achou := false
@@ -143,7 +149,7 @@ type ResultadoDoGate1 struct {
 	Motivo     string
 }
 
-// LiberaOBuilder decide se o Builder pode começar a feature. Exige o Gate 1 aprovado no
+// LiberaOBuilder decide se o Builder pode começar a feature. Exige a Aprovação da spec no
 // status.md; no modo sem humano, a resposta automática também precisa estar registrada.
 func LiberaOBuilder(status string) (ResultadoDoGate1, error) {
 	e := LeGate1DoStatus(status)
@@ -156,13 +162,13 @@ func LiberaOBuilder(status string) (ResultadoDoGate1, error) {
 		return ResultadoDoGate1{
 			Liberado:   true,
 			SpecVoltou: true, // a spec volta à principal antes do Builder (RN-1)
-			Motivo:     "Gate 1 aprovado; a spec está na principal e o Builder pode começar",
+			Motivo:     "spec aprovada; ela está na principal e o Builder pode começar",
 		}, nil
 	case "ajustar":
-		return ResultadoDoGate1{}, fmt.Errorf("%w: o Gate 1 pediu ajuste (o humano respondeu [Ajustar])",
+		return ResultadoDoGate1{}, fmt.Errorf("%w: a Aprovação da spec pediu ajuste (o humano respondeu [Ajustar])",
 			ErrBuilderSemSpecNaPrincipal)
 	default:
-		return ResultadoDoGate1{}, fmt.Errorf("%w: o Gate 1 está pendente", ErrBuilderSemSpecNaPrincipal)
+		return ResultadoDoGate1{}, fmt.Errorf("%w: a Aprovação da spec está pendente", ErrBuilderSemSpecNaPrincipal)
 	}
 }
 
@@ -193,7 +199,7 @@ func AvisoDoGate1NoModoSemHumano(em time.Time) string {
 	if em.IsZero() {
 		em = time.Now().UTC()
 	}
-	return fmt.Sprintf("Gate 1 respondido automaticamente pelo modo sem humano em %s; "+
+	return fmt.Sprintf("Aprovação da spec respondida automaticamente pelo modo sem humano em %s; "+
 		"nenhuma pessoa revisou a spec antes desta aprovação.", em.UTC().Format(time.RFC3339))
 }
 

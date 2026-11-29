@@ -36,11 +36,12 @@ func TestSpecVoltaAPrincipalAntesDoBuilder(t *testing.T) {
 
 	linha, err := GravaMarcadorDoGate1(dir, "106-x", "seguir", false, gate1Em)
 	require.NoError(t, err)
-	assert.Contains(t, linha, "Gate 1: aprovado")
+	assert.Contains(t, linha, "Aprovação da spec: aprovada")
 
 	lido, err := os.ReadFile(filepath.Join(base, "status.md"))
 	require.NoError(t, err)
-	assert.Equal(t, 1, countOccurrences(string(lido), "Gate 1:"), "não duplica a linha")
+	assert.Equal(t, 1, countOccurrences(string(lido), "Aprovação da spec:"), "não duplica a linha")
+	assert.Equal(t, 0, countOccurrences(string(lido), "Gate 1:"), "a linha antiga é substituída pela nova")
 	assert.Contains(t, string(lido), "2026-11-21T21:30:00Z")
 
 	novo, err := LiberaOBuilder(string(lido))
@@ -77,7 +78,7 @@ func TestBuilderNaoComecaSemSpecNaPrincipal(t *testing.T) {
 func TestModoSemHumanoRegistraGate1Automatico(t *testing.T) {
 	// A linha do marcador no modo sem humano diz expressamente que foi automático.
 	linha := LinhaDoMarcador("seguir", true, gate1Em)
-	assert.Contains(t, linha, "Gate 1: aprovado")
+	assert.Contains(t, linha, "Aprovação da spec: aprovada")
 	assert.Contains(t, linha, "automático")
 	assert.Contains(t, linha, "modo sem humano")
 	assert.Contains(t, linha, gate1Em.Format(time.RFC3339))
@@ -177,4 +178,33 @@ func repeat(s string, n int) string {
 		out += s
 	}
 	return out
+}
+
+func TestAprovacaoDaSpecNomeNovoELegado(t *testing.T) {
+	// ADR-0033: o nome novo é lido, com ou sem negrito, em "aprovada" ou "aprovado".
+	for _, status := range []string{
+		"Aprovação da spec: aprovada em 29/11/2026\n",
+		"**Aprovação da spec:** aprovada\n",
+		"Aprovação da spec: aprovado\n",
+		"Gate 1: aprovado\n", // legado: iniciativas e projetos antigos
+	} {
+		e := LeGate1DoStatus(status)
+		assert.True(t, e.Aprovado(), status)
+		assert.Equal(t, "aprovado", e.Marcador, status)
+	}
+
+	// Pendente e ajuste pelo nome novo não liberam.
+	_, err := LiberaOBuilder("Aprovação da spec: pendente\n")
+	require.ErrorIs(t, err, ErrBuilderSemSpecNaPrincipal)
+	_, err = LiberaOBuilder("Aprovação da spec: ajustar\n")
+	require.ErrorIs(t, err, ErrBuilderSemSpecNaPrincipal)
+
+	// Lixo que imita o marcador novo não vira aprovação.
+	_, err = LiberaOBuilder("Aprovação da spec: aprovada-sim-por-favor\n")
+	require.Error(t, err)
+	assert.False(t, LeGate1DoStatus("ainda falta a Aprovação da spec: aprovada pelo dono\n").Aprovado())
+
+	// A linha gravada usa sempre o nome novo.
+	assert.Equal(t, MarcadorGate1Aprovado, LinhaDoMarcador("seguir", false, time.Time{}))
+	assert.Equal(t, MarcadorGate1Ajustar, LinhaDoMarcador("ajustar", false, time.Time{}))
 }
