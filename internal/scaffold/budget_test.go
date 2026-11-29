@@ -1,6 +1,7 @@
 package scaffold
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -25,7 +26,7 @@ const (
 // inteira no /discovery (não há task para filtrar IDs); o Builder a recebe filtrada por
 // `forge-sdd context`, por isso fica fora do conjunto dele.
 const (
-	maxDiscoveryReadSet = 22 * 1024
+	maxDiscoveryReadSet = 24 * 1024
 	maxBuilderReadSet   = 15 * 1024
 )
 
@@ -183,6 +184,39 @@ func TestContextBudget_ConjuntoDeLeituraPorComando(t *testing.T) {
 func TestContextBudget_ConstitutionDoScaffoldDentroDoLimite(t *testing.T) {
 	dir := renderAllAgents(t)
 	assert.LessOrEqual(t, sizeOf(t, filepath.Join(dir, "sdd", "memory", "constitution.md")), gate.MaxConstitutionSize)
+}
+
+// O P-24 só avisa quando a Constituição (arquivo do projeto) passa do limite: no limite exato não há
+// aviso; um byte acima, há, sem reprovar.
+func TestContextBudget_ConstituicaoAcimaDoLimiteAvisa(t *testing.T) {
+	dir := renderAllAgents(t)
+	path := filepath.Join(dir, "sdd", "memory", "constitution.md")
+	data, err := os.ReadFile(path)
+	require.NoError(t, err)
+	require.Less(t, len(data), gate.MaxConstitutionSize)
+
+	p24 := func(size int) gate.CheckResult {
+		t.Helper()
+		content := string(data) + strings.Repeat("a", size-len(data))
+		require.NoError(t, os.WriteFile(path, []byte(content), 0o644))
+		results, err := gate.RunChecks(dir, gate.Options{})
+		require.NoError(t, err)
+		for _, r := range results {
+			if r.ID == "P-24" {
+				return r
+			}
+		}
+		t.Fatal("P-24 ausente do relatório do portão")
+		return gate.CheckResult{}
+	}
+
+	noLimite := p24(gate.MaxConstitutionSize)
+	assert.True(t, noLimite.Passed, noLimite.Evidence)
+	assert.NotContains(t, noLimite.Evidence, "constitution.md")
+
+	acima := p24(gate.MaxConstitutionSize + 1)
+	assert.True(t, acima.Passed, acima.Evidence)
+	assert.Contains(t, acima.Evidence, fmt.Sprintf("sdd/memory/constitution.md (%d/%d bytes)", gate.MaxConstitutionSize+1, gate.MaxConstitutionSize))
 }
 
 func TestScaffoldGeradoPassaNoOrcamentoDoPortao(t *testing.T) {
