@@ -33,7 +33,8 @@ if [ "$modo" = "tudo" ]; then
   lint="$raiz/.forge/bin/golangci-lint"
   [ -x "$lint" ] || lint="$(command -v golangci-lint || true)"
   achada=""
-  [ -z "$lint" ] || achada="$("$lint" --version | sed -n 's/.*has version v\{0,1\}\([0-9][0-9.]*\).*/\1/p')"
+  # binario que nao responde conta como "nenhum", para a mensagem de recusa aparecer
+  [ -z "$lint" ] || achada="$("$lint" --version | sed -n 's/.*has version v\{0,1\}\([0-9][^ ]*\).*/\1/p')" || achada=""
   [ "$achada" = "$versao" ] || falha "preciso do golangci-lint $versao (achado: ${achada:-nenhum}). Baixe o binario em https://github.com/golangci/golangci-lint/releases/tag/v$versao e copie para .forge/bin/golangci-lint"
 fi
 

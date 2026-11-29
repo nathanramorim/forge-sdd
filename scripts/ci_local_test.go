@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -74,6 +75,9 @@ func linterFalso(t *testing.T, dir, versao string) string {
 // podem estar na mesma pasta.
 func pathSemLinter(t *testing.T) string {
 	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("PATH por link simbólico exige privilégio no Windows; o CI roda em Linux")
+	}
 	dir := t.TempDir()
 	for _, nome := range []string{"bash", "date", "dirname", "git", "go", "mkdir", "rm", "sed", "tr"} {
 		real, err := exec.LookPath(nome)
@@ -219,7 +223,7 @@ func TestCILocalRecusaSemLintESemSelo(t *testing.T) {
 }
 
 func TestCILocalRecusaOutraVersaoESemSelo(t *testing.T) {
-	for _, versao := range []string{"2.15.0", "1.64.80"} {
+	for _, versao := range []string{"2.15.0", "1.64.80", "1.64.8-rc1"} {
 		raiz := repoDeTeste(t, true)
 		bin := linterFalso(t, t.TempDir(), versao)
 		out, err := rodarCILocalCom(raiz, bin+string(os.PathListSeparator)+os.Getenv("PATH"))
@@ -231,18 +235,45 @@ func TestCILocalRecusaOutraVersaoESemSelo(t *testing.T) {
 }
 
 func TestCILocalRecusaValorInvalido(t *testing.T) {
-	casos := map[string]string{
-		"GOLANGCI_VERSION": "GOLANGCI_VERSION=$(touch invadido)\nLINT_GOTOOLCHAIN=" + toolchainDoLint + "\n",
-		"LINT_GOTOOLCHAIN": "GOLANGCI_VERSION=" + versaoFixada + "\nLINT_GOTOOLCHAIN=local; touch invadido\n",
+	ok := "GOLANGCI_VERSION=" + versaoFixada + "\n"
+	okTool := "LINT_GOTOOLCHAIN=" + toolchainDoLint + "\n"
+	casos := []struct{ chave, conteudo string }{
+		{"GOLANGCI_VERSION", "GOLANGCI_VERSION=$(touch invadido)\n" + okTool},
+		// trechos válidos cercados de lixo: só passam se a regex perder o ^ ou o $
+		{"GOLANGCI_VERSION", "GOLANGCI_VERSION=" + versaoFixada + "; touch invadido\n" + okTool},
+		{"GOLANGCI_VERSION", "GOLANGCI_VERSION=v" + versaoFixada + "\n" + okTool},
+		{"GOLANGCI_VERSION", ok + ok + okTool},
+		{"LINT_GOTOOLCHAIN", ok + "LINT_GOTOOLCHAIN=local; touch invadido\n"},
+		{"LINT_GOTOOLCHAIN", ok + "LINT_GOTOOLCHAIN=" + toolchainDoLint + "x\n"},
+		{"LINT_GOTOOLCHAIN", ok + "LINT_GOTOOLCHAIN=x" + toolchainDoLint + "\n"},
 	}
-	for chave, conteudo := range casos {
+	for _, c := range casos {
 		raiz := repoDeTeste(t, true)
-		escreveVersaoDoLint(t, raiz, conteudo)
+		escreveVersaoDoLint(t, raiz, c.conteudo)
 		out, err := rodarCILocal(t, raiz)
-		exigeRecusa(t, raiz, out, err, chave)
+		exigeRecusa(t, raiz, out, err, c.chave)
 		if _, e := os.Stat(filepath.Join(raiz, "invadido")); e == nil {
 			t.Fatalf("o arquivo de versão foi executado")
 		}
+	}
+}
+
+func TestCILocalRecusaLintQueNaoRespondeVersao(t *testing.T) {
+	raiz := repoDeTeste(t, true)
+	bin := t.TempDir()
+	if err := os.WriteFile(filepath.Join(bin, "golangci-lint"), []byte("#!/bin/sh\nexit 3\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	out, err := rodarCILocalCom(raiz, bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	exigeRecusa(t, raiz, out, err, ".forge/bin/golangci-lint")
+}
+
+func TestCILocalAceitaArquivoDeVersaoComCRLF(t *testing.T) {
+	raiz := repoDeTeste(t, true)
+	escreveVersaoDoLint(t, raiz, "GOLANGCI_VERSION="+versaoFixada+"\r\nLINT_GOTOOLCHAIN="+toolchainDoLint+"\r\n")
+	out, err := rodarCILocal(t, raiz)
+	if err != nil || !temSelo(raiz) {
+		t.Fatalf("CRLF não invalida o arquivo: %v %s", err, out)
 	}
 }
 
@@ -304,7 +335,12 @@ func TestCIWorkflowLeVersaoDoArquivo(t *testing.T) {
 	if got, err := roda(string(atual)); err != nil || got != "versao=v"+versaoFixada+"\n" {
 		t.Fatalf("saída do passo: %q (%v)", got, err)
 	}
-	if got, err := roda("GOLANGCI_VERSION=latest\n"); err == nil || got != "" {
-		t.Fatalf("valor inválido deve falhar sem saída: %q (%v)", got, err)
+	if got, err := roda("GOLANGCI_VERSION=" + versaoFixada + "\r\n"); err != nil || got != "versao=v"+versaoFixada+"\n" {
+		t.Fatalf("CRLF no arquivo: %q (%v)", got, err)
+	}
+	for _, ruim := range []string{"latest", versaoFixada + "; x", "v" + versaoFixada} {
+		if got, err := roda("GOLANGCI_VERSION=" + ruim + "\n"); err == nil || got != "" {
+			t.Fatalf("valor %q deve falhar sem saída: %q (%v)", ruim, got, err)
+		}
 	}
 }
