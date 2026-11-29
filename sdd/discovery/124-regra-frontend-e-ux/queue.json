@@ -3,26 +3,34 @@
   "branch": "feat/124-regra-frontend-e-ux-01",
   "base_branch": "main",
   "spec_status": "reviewed",
-  "updated_at": "2026-11-29T15:53:26Z",
+  "updated_at": "2026-11-29T16:22:30Z",
   "items": [
     {
       "task_id": "feat-124-01",
       "title": "feat-124-01 — Limites de orçamento da ADR-0032",
       "spec_path": "sdd/discovery/124-regra-frontend-e-ux/features/feat-124-01-limites-de-orcamento.md",
-      "status": "review_pending",
+      "status": "approved",
       "rules": [
         "DUP-04",
         "FLX-05",
         "TST-01"
       ],
       "skills_used": [],
-      "attempts": 1
+      "attempts": 1,
+      "governance_verdict": {
+        "veredito": "conforme",
+        "achados": [],
+        "resumo": "Parecer conforme de Reviewer independente sobre o HEAD 73dd2e0 (PR #311, mesclado em ad3e3d3). Registrado pelo Builder na feat-124-02, a pedido da sessão coordenadora; o JSON original não foi recebido, por isso não há achados transcritos.",
+        "head_sha": "73dd2e0c2f73082a83b7831debff9efdacd18951",
+        "ponto": "entrega",
+        "feature": "feat-124-01"
+      }
     },
     {
       "task_id": "feat-124-02",
       "title": "feat-124-02 — Prefixo `UXI` reconhecido pelo forge",
       "spec_path": "sdd/discovery/124-regra-frontend-e-ux/features/feat-124-02-prefixo-uxi.md",
-      "status": "queued",
+      "status": "review_pending",
       "depends_on": [
         "feat-124-01"
       ],
@@ -34,7 +42,7 @@
         "TST-04"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 1
     },
     {
       "task_id": "feat-124-03",

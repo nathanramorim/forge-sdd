@@ -1,7 +1,7 @@
 # feat-124-02 — Prefixo `UXI` reconhecido pelo forge
 
 **Depende de:** feat-124-01 (mesmo arquivo, `internal/gate/gate.go`)
-**Tamanho:** `P`. **Status:** `spec`
+**Tamanho:** `P`. **Status:** `implementada` (aguarda Governança)
 
 ## Objetivo
 `forge context`, `forge rules`, `forge brief`, `forge lessons add` e o `P-23` tratam os quatro IDs `UXI` (texto em `../criteria.md`) como os demais. A lista de prefixos passa a ter definição única no pacote `gate`.
@@ -11,9 +11,9 @@
 - ID `UXI` sem definição na Constituição é recusado pelo `forge context`, como qualquer outro.
 
 ## Tasks
-- [ ] Testes `TestPrefixoUXINoContexto`, `TestPrefixoUXIDesconhecidoRecusado` e `TestCheckP23CopiaLiteralUXI` em `internal/gate/`.
-- [ ] Testes `TestRulesCmdListaUXI` e `TestAppendRuleLessonUXI` em `cmd/forge-sdd/`.
-- [ ] Definir a lista de prefixos uma vez e montar as duas expressões a partir dela.
+- [x] Testes `TestPrefixoUXINoContexto`, `TestPrefixoUXIDesconhecidoRecusado` e `TestCheckP23CopiaLiteralUXI` em `internal/gate/`.
+- [x] Testes `TestRulesCmdListaUXI` e `TestAppendRuleLessonUXI` em `cmd/forge-sdd/`.
+- [x] Definir a lista de prefixos uma vez e montar as duas expressões a partir dela.
 
 ## Atenção
 A Constituição deste repositório não adota os IDs novos (decisão G6): os testes usam Constituição de fixture em `t.TempDir()`, e nenhuma spec daqui escreve ID `UXI` numerado.

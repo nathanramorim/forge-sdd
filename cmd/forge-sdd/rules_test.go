@@ -62,3 +62,23 @@ func TestRulesCmd_UnknownID(t *testing.T) {
 	require.Error(t, err)
 	assert.True(t, strings.Contains(err.Error(), "nenhum ID válido"), "got: %v", err)
 }
+
+func TestRulesCmdListaUXI(t *testing.T) {
+	dir := setupRulesDir(t)
+	testutil.WriteFile(t, dir, "sdd/memory/constitution.md", rulesConstitution+"- **UXI-01:** A navegação preserva o contexto de origem ao voltar\n")
+
+	out, err := runRoot(t, "rules", "--dir", dir)
+	require.NoError(t, err)
+	assert.Contains(t, out, "UXI-01")
+	assert.Contains(t, out, "A navegação preserva o contexto de origem ao voltar")
+	assert.Contains(t, out, "ARQ-01", "os demais prefixos seguem listados")
+
+	out, err = runRoot(t, "rules", "--dir", dir, "uxi-01")
+	require.NoError(t, err)
+	assert.Contains(t, out, "UXI-01")
+	assert.NotContains(t, out, "ARQ-01")
+
+	_, err = runRoot(t, "rules", "--dir", dir, "UXI-99")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "nenhum ID válido")
+}
