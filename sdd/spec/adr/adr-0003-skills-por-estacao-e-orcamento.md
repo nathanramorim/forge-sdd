@@ -1,6 +1,8 @@
 # ADR-0003: Skills por Estação e Orçamento de Contexto
 
 > Parcialmente superseded pela ADR-0021: as 5 estações deixam de ser o fluxo; as skills `sdd-*` seguem como apoio das 3 sessões.
+>
+> Parcialmente superseded pela ADR-0032: a Constituição passa de até 9.216 para até 10.240 bytes e o conjunto de leitura de `/discovery`, de 22 KB para 24 KB (24.576 bytes). Os demais limites seguem.
 
 - **Data:** 2026-11-13
 - **Status:** `aprovado`

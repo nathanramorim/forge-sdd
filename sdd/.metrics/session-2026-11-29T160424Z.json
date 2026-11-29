@@ -1,0 +1,29 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/124-regra-frontend-e-ux/features/feat-124-01-limites-de-orcamento.md",
+  "phase": "124-01",
+  "agent_path": [
+    "builder"
+  ],
+  "tokens_input": 180000,
+  "tokens_output": 22000,
+  "turns": 24,
+  "duration_seconds": 2100,
+  "criterio_atendido": true,
+  "model": "claude-sonnet-5-5",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "internal/gate/gate.go",
+    "internal/scaffold/budget_test.go",
+    "sdd/spec/adr/adr-0003-skills-por-estacao-e-orcamento.md",
+    "sdd/discovery/124-regra-frontend-e-ux/features",
+    "sdd/discovery/124-regra-frontend-e-ux/queue.json",
+    "sdd/discovery/124-regra-frontend-e-ux/status.md"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.3.0-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}

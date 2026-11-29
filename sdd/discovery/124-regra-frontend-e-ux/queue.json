@@ -3,13 +3,13 @@
   "branch": "feat/124-regra-frontend-e-ux-01",
   "base_branch": "main",
   "spec_status": "reviewed",
-  "updated_at": "2026-11-29T15:41:59Z",
+  "updated_at": "2026-11-29T15:53:26Z",
   "items": [
     {
       "task_id": "feat-124-01",
       "title": "feat-124-01 — Limites de orçamento da ADR-0032",
       "spec_path": "sdd/discovery/124-regra-frontend-e-ux/features/feat-124-01-limites-de-orcamento.md",
-      "status": "building",
+      "status": "review_pending",
       "rules": [
         "DUP-04",
         "FLX-05",

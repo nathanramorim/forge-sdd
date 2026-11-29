@@ -1,7 +1,7 @@
 # feat-124-01 — Limites de orçamento da ADR-0032
 
 **Depende de:** nenhuma (a ADR-0032 já está aceita; as demais tasks da onda dependem desta)
-**Tamanho:** `P`. **Status:** `spec`
+**Tamanho:** `P`. **Status:** `implementada` (aguarda Governança)
 
 ## Objetivo
 Subir os dois limites que a seção de frontend e UX estouraria: Constituição de 9.216 para **10.240** bytes e conjunto de leitura de `/discovery` de 22 KB para **24 KB** (24.576 bytes). Só os limites mudam.
@@ -12,9 +12,9 @@ Subir os dois limites que a seção de frontend e UX estouraria: Constituição 
 - Cabeçalho da ADR-0003 ganha a nota de supersessão parcial pela ADR-0032 (só esses dois limites).
 
 ## Tasks
-- [ ] Teste da borda: Constituição com exatamente o limite passa sem aviso; um byte acima aparece como aviso no `P-24`, sem reprovar (arquivo do projeto).
-- [ ] Mudar as duas constantes.
-- [ ] Registrar a nota na ADR-0003.
+- [x] Teste da borda: Constituição com exatamente o limite passa sem aviso; um byte acima aparece como aviso no `P-24`, sem reprovar (arquivo do projeto).
+- [x] Mudar as duas constantes.
+- [x] Registrar a nota na ADR-0003.
 
 ## Modelo do módulo
 **Enxuto** (`ARQ-11`): dois limites e uma nota em ADR, sem estado novo.
