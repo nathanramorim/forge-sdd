@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   # Recusa PR em draft (rede de segurança para o workflow_dispatch). Não é check
-  # obrigatório: a proteção da main não exige checks (required_status_checks vazio).
+  # obrigatório: a proteção da main exige só `test` e `lint`.
   pronto:
     name: pronto?
     if: github.event_name == 'pull_request'
@@ -71,7 +71,18 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      - name: Versão do linter (scripts/lint-versao.env)
+        id: lint-versao
+        run: |
+          set -euo pipefail
+          versao=$(sed -n 's/^GOLANGCI_VERSION=//p' scripts/lint-versao.env | tr -d '\r')
+          if ! [[ "$versao" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::GOLANGCI_VERSION ausente ou inválida em scripts/lint-versao.env"
+            exit 1
+          fi
+          echo "versao=v$versao" >> "$GITHUB_OUTPUT"
+
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v6
         with:
-          version: latest
+          version: ${{ steps.lint-versao.outputs.versao }}
