@@ -18,8 +18,9 @@ const (
 
 	MaxProgressBytes = 1024
 
-	// rulePrefixes é a lista única dos prefixos de ID da Constituição (DUP-04, DUP-06): todo leitor
-	// de ID do pacote monta a sua expressão a partir dela. `UXI`: ADR-0031.
+	// rulePrefixes é a lista única dos prefixos de ID da Constituição (DUP-04, DUP-06), usada por
+	// ruleIDRegex e constitutionIDLine. Expressões que aceitam qualquer prefixo de três letras, como
+	// as de brief.go, não dependem dela. `UXI`: ADR-0031.
 	rulePrefixes = `ARQ|SEG|DUP|COD|TST|FLX|GOV|UXI`
 )
 

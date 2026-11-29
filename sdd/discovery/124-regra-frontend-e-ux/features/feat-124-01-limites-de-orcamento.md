@@ -1,7 +1,7 @@
 # feat-124-01 — Limites de orçamento da ADR-0032
 
 **Depende de:** nenhuma (a ADR-0032 já está aceita; as demais tasks da onda dependem desta)
-**Tamanho:** `P`. **Status:** `implementada` (aguarda Governança)
+**Tamanho:** `P`. **Status:** `aprovada` (parecer `conforme` no HEAD `73dd2e0`, #311)
 
 ## Objetivo
 Subir os dois limites que a seção de frontend e UX estouraria: Constituição de 9.216 para **10.240** bytes e conjunto de leitura de `/discovery` de 22 KB para **24 KB** (24.576 bytes). Só os limites mudam.

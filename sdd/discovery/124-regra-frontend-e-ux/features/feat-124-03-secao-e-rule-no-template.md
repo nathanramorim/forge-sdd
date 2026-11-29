@@ -1,7 +1,7 @@
 # feat-124-03 — Seção `UXI` e rule de frontend e UX no template
 
 **Depende de:** feat-124-01 e feat-124-02
-**Tamanho:** `M`. **Status:** `spec`
+**Tamanho:** `M`. **Status:** `implementada` (aguarda Governança)
 
 ## Objetivo
 Um `forge init` novo sai com a seção ``### Frontend e UX (`UXI`)`` na Constituição, a rule `sdd-frontend-e-ux.md` e a linha dela no README das rules.
@@ -13,9 +13,9 @@ Um `forge init` novo sai com a seção ``### Frontend e UX (`UXI`)`` na Constitu
 - Golden atualizado.
 
 ## Tasks
-- [ ] Seção no template da Constituição.
-- [ ] Rule nova e linha no README.
-- [ ] `go test ./internal/scaffold -run Golden -update`, apagar `internal/scaffold/testdata/golden/.gitattributes` (o `-update` o cria e o `TestGoldenInit` reprova na contagem) e conferir o diff do golden.
+- [x] Seção no template da Constituição.
+- [x] Rule nova e linha no README.
+- [x] `go test ./internal/scaffold -run Golden -update`, apagar `internal/scaffold/testdata/golden/.gitattributes` (o `-update` o cria e o `TestGoldenInit` reprova na contagem) e conferir o diff do golden.
 
 ## Modelo do módulo
 **Enxuto** (`ARQ-11`): só templates Markdown e golden.

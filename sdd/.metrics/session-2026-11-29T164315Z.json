@@ -1,0 +1,33 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/124-regra-frontend-e-ux/features/feat-124-03-secao-e-rule-no-template.md",
+  "phase": "124-03",
+  "agent_path": [
+    "builder"
+  ],
+  "tokens_input": 130000,
+  "tokens_output": 15000,
+  "turns": 11,
+  "duration_seconds": 420,
+  "criterio_atendido": true,
+  "model": "claude-sonnet-5-5",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "internal/scaffold/templates/sdd/memory/constitution.md.tmpl",
+    "internal/scaffold/templates/.agents/rules/sdd-frontend-e-ux.md.tmpl",
+    "internal/scaffold/templates/.agents/rules/README.md.tmpl",
+    "internal/scaffold/testdata/golden/.agents/rules/sdd-frontend-e-ux.md",
+    "internal/scaffold/testdata/golden/.agents/rules/README.md",
+    "internal/scaffold/testdata/golden/sdd/memory/constitution.md",
+    "internal/gate/gate.go",
+    "sdd/discovery/124-regra-frontend-e-ux/features",
+    "sdd/discovery/124-regra-frontend-e-ux/queue.json",
+    "sdd/discovery/124-regra-frontend-e-ux/status.md"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.3.0-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}
