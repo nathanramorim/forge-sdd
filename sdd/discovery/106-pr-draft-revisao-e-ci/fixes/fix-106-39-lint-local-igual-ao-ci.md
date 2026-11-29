@@ -3,7 +3,7 @@
 **Branch da spec:** `fix/106-39-lint-local-igual-ao-ci`; **da correção:** uma branch própria, a partir da principal
 **Origem:** iniciativa 106, `scripts/ci-local.sh` (fix-106-10)
 **Tamanho:** `S`
-**Status:** `spec` aguardando Gate 1
+**Status:** `spec` aprovada no Gate 1 (29/11/2026)
 
 ## Sintoma
 
@@ -57,9 +57,9 @@ Em 29/11/2026, numa máquina com golangci-lint 2.15.0, o `scripts/ci-local.sh` r
 - O teste sem linter monta um `PATH` controlado, porque o `go` e o `golangci-lint` podem estar na mesma pasta.
 - `.forge/bin` é por worktree: com outra versão no `PATH`, cada worktree precisa do seu binário.
 
-## Decisão para o Gate 1
+## Decisão do Gate 1 (dono, 29/11/2026)
 
-- **G1:** sem o linter na versão fixada, o script **falha sem selo** (proposta), ou avisa e grava o selo como hoje?
+- **G1:** sem o linter na versão fixada, o script **falha e não grava selo**.
 
 ## Dependências novas
 
