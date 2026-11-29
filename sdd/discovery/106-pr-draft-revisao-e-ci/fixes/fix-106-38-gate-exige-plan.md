@@ -3,7 +3,7 @@
 **Branch da spec:** `fix/106-38-gate-exige-plan`; **da correção:** uma branch própria, a partir da principal
 **Origem:** iniciativa 106 (marcador `Gate 1: aprovado`), defeito visto na iniciativa 124
 **Tamanho:** `M`
-**Status:** `spec`
+**Status:** `spec` aprovada no Gate 1 (29/11/2026)
 
 ## Sintoma
 
@@ -62,9 +62,9 @@ Regras:
 - **Projetos existentes:** o caso 2 olha todas as iniciativas. Um projeto com iniciativa antiga aprovada e sem plano passa a ter a falha em todo PR, até criar o plano.
 - **Neste repositório:** nenhuma iniciativa com o marcador está sem plano (conferido em 29/11/2026). As iniciativas 67, 101, 102 e 114 não têm `plan.md` e só reprovam se a spec delas for passada em `--spec`.
 
-## Decisão para o Gate 1
+## Decisão do Gate 1 (dono, 29/11/2026)
 
-- **G1:** o caso 2 reprova por **qualquer** iniciativa (proposta, mais simples e pega o registro feito em qualquer branch), ou só pela iniciativa da `--spec` ou da branch ativa, apenas avisando sobre as demais (sem impacto em projeto antigo, mas deixa passar registro feito em branch fora do padrão)?
+- **G1:** o caso 2 reprova por **qualquer** iniciativa com o marcador e sem `plan.md`. Fica aceito que um projeto com iniciativa antiga nessa situação passe a ter a falha até criar o plano.
 
 ## Dependências novas
 
