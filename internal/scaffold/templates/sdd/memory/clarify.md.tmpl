@@ -26,7 +26,7 @@ Quando há lacuna e uma pergunta precisa ser feita:
 
 ## Visualização pós-spec
 
-Ao concluir `/discovery`, `/nova-feature`, `/novo-fix` ou `/split-features`, antes do Gate 1, apresente um AskUserQuestion:
+Ao concluir `/discovery`, `/nova-feature`, `/novo-fix` ou `/split-features`, antes da Aprovação da spec, apresente um AskUserQuestion:
 
 **Opções:**
 - **Abrir pasta no Finder** — `open sdd/discovery/<id>-<nome>/` (macOS-only; omitir em Linux/Windows)
@@ -34,6 +34,6 @@ Ao concluir `/discovery`, `/nova-feature`, `/novo-fix` ou `/split-features`, ant
 - **Ver lista dos arquivos** — liste os arquivos em `sdd/discovery/<id>-<nome>/`
 - **Pular** — continua sem abrir nada
 
-Execute apenas a ação escolhida. Depois, prossiga normalmente ao Gate 1.
+Execute apenas a ação escolhida. Depois, prossiga normalmente à Aprovação da spec.
 
 **Nota:** `open` é nativo no macOS. Em outros sistemas, omita a opção "Finder". Para renderizar Mermaid no VS Code, o usuário precisa da extensão `bierner.markdown-mermaid`.

@@ -10,7 +10,7 @@
 6. **Tasks:** crie `sdd/discovery/<id>-<nome>/features/feat-<id>-<nn>-<nome>.md` com `Modelo do módulo`, `Decisões do projeto aplicadas`, `O que já existe`, `Dependências novas`, `Rules e IDs da Constituição Aplicáveis` e `Critérios de Aceitação Executáveis`.
 7. **Estado:** atualize `status.md` da iniciativa; não escreva índice nem progresso globais.
 
-**Visualizar artefatos (antes do Gate 1)**
+**Visualizar artefatos (antes da Aprovação da spec)**
 
 Use AskUserQuestion com as opções:
 - "Abrir pasta no Finder" → `open sdd/discovery/<id>-<nome>/`

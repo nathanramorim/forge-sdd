@@ -5,12 +5,14 @@ Fonte única da verdade da sequência de comandos. `CLAUDE.md`, `GEMINI.md`, `co
 ```mermaid
 flowchart LR
     A["Demanda"] --> B["/discovery"]
-    B --> C{"Gate 1 humano (FLX-01)"}
+    B --> C{"Aprovação da spec, humana (FLX-01)"}
     C --> D["/split-features"]
     D --> E["/implementar"]
     E --> F["/revisar (Camadas A, B, C)"]
     F --> G["PR"]
 ```
+
+A **Aprovação da spec** (`FLX-01`, antes chamada "Gate 1") é a resposta `[Seguir]` ou `[Ajustar]` que você dá no chat; o `status.md` recebe `Aprovação da spec: aprovada` (a linha antiga `Gate 1: aprovado` continua valendo, ADR-0033).
 
 ## Estações, comandos e skills
 | Estágio | Skill (`.agents/skills/`) | Comando | Entrega |
@@ -32,7 +34,7 @@ Tudo de uma demanda vive em `sdd/discovery/<id>-<nome>/`:
 - Estado de execução (atividade e filas por estação) fica em `sdd/.runtime/`, fora do git.
 
 ## Pipeline multi-sessão (opcional)
-Com `.forge/config/forge.json` (`forge-sdd pipeline init`), três sessões trabalham em paralelo: `forge-discovery` (você), `forge-builder` e `forge-reviewer`. `/implementar <feature>` valida o card via MCP e despacha o job; o Builder abre o PR; o Reviewer devolve com feedback até `max_rework_attempts` ou aprova; o inbox (`/inbox`) mostra o PR pronto. Abertura: `.forge/forge-up.sh` ou `.forge/forge-up.ps1`. Com `autonomy: advanced` (experimental, ADR-0013) o Reviewer revisa a spec no lugar do Gate 1 humano; veja `docs/pipeline.md`. Sem `forge.json`, vale o fluxo de sessão única acima.
+Com `.forge/config/forge.json` (`forge-sdd pipeline init`), três sessões trabalham em paralelo: `forge-discovery` (você), `forge-builder` e `forge-reviewer`. `/implementar <feature>` valida o card via MCP e despacha o job; o Builder abre o PR; o Reviewer devolve com feedback até `max_rework_attempts` ou aprova; o inbox (`/inbox`) mostra o PR pronto. Abertura: `.forge/forge-up.sh` ou `.forge/forge-up.ps1`. Com `autonomy: advanced` (experimental, ADR-0013) o Reviewer revisa a spec no lugar do Aprovação da spec, humana; veja `docs/pipeline.md`. Sem `forge.json`, vale o fluxo de sessão única acima.
 
 ## Quebra (`/split-features`)
 Fatie quando a feature cruzar mais de um contexto delimitado ou tiver mais de 7 tarefas. Sem dependência circular, cada task testável sozinha, ordem de baixo para cima (infraestrutura, domínio, aplicação, interface).
