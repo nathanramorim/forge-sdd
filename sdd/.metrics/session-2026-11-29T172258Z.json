@@ -1,0 +1,32 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/124-regra-frontend-e-ux/features/feat-124-04-acrescimo-no-update.md",
+  "phase": "124-04",
+  "agent_path": [
+    "builder"
+  ],
+  "tokens_input": 170000,
+  "tokens_output": 24000,
+  "turns": 14,
+  "duration_seconds": 720,
+  "criterio_atendido": true,
+  "model": "claude-sonnet-5-5",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "internal/scaffold/secao_uxi.go",
+    "internal/scaffold/secao_uxi_test.go",
+    "internal/scaffold/upgrade_de50_test.go",
+    "cmd/forge-sdd/main.go",
+    "cmd/forge-sdd/update_plan.go",
+    "cmd/forge-sdd/update_secao_uxi_test.go",
+    "sdd/discovery/124-regra-frontend-e-ux/features",
+    "sdd/discovery/124-regra-frontend-e-ux/queue.json",
+    "sdd/discovery/124-regra-frontend-e-ux/status.md"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.3.0-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}

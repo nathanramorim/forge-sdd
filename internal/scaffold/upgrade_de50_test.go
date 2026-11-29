@@ -26,7 +26,8 @@ func copiaLegado50(t *testing.T) string {
 }
 
 // upgradeDe50 reproduz o caminho do `forge update --yes --version X` na camada de arquivos:
-// recupera stack/banco, grava a versão explícita e acrescenta os campos de modo.
+// recupera stack/banco, grava a versão explícita e acrescenta os campos de modo (a seção de
+// frontend e UX é o passo seguinte, coberto em secao_uxi_test.go).
 func upgradeDe50(t *testing.T, dir string) {
 	t.Helper()
 	rc, err := config.ReadSddrc(dir)

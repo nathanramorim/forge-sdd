@@ -1,7 +1,7 @@
 # feat-124-04 — O `update` acrescenta a seção nos projetos existentes
 
 **Depende de:** feat-124-03
-**Tamanho:** `M`. **Status:** `spec`
+**Tamanho:** `M`. **Status:** `implementada` (aguarda Governança)
 
 ## Objetivo
 Quem já usa o forge recebe a seção de frontend e UX por acréscimo, sem perder nem alterar nada da própria Constituição, e a vê antes no `--dry-run`.
@@ -15,13 +15,13 @@ Quem já usa o forge recebe a seção de frontend e UX por acréscimo, sem perde
 - O texto da seção vem do template embutido, sem cópia no código.
 
 ## Tasks
-- [ ] Testes em `internal/scaffold`: acréscimo, segunda execução sem gravar, CRLF e ausência de `## IDs Canônicos` (com o aviso citando o `P-23`).
-- [ ] Teste em `cmd/forge-sdd`: `--dry-run` mostra a seção e não grava.
-- [ ] Passo de acréscimo no `internal/scaffold`, chamado pelo `update` e pelo plano do `--dry-run`.
-- [ ] No fim, rodar o bloco inteiro de `../criteria.md`.
+- [x] Testes em `internal/scaffold`: acréscimo, segunda execução sem gravar, CRLF e ausência de `## IDs Canônicos` (com o aviso citando o `P-23`).
+- [x] Teste em `cmd/forge-sdd`: `--dry-run` mostra a seção e não grava.
+- [x] Passo de acréscimo no `internal/scaffold`, chamado pelo `update` e pelo plano do `--dry-run`.
+- [x] No fim, rodar o bloco inteiro de `../criteria.md`.
 
 ## Atenção
-Um `forge update --upgrade` neste repositório passaria a acrescentar a seção; se acontecer, descartar a mudança na Constituição (decisão G6).
+Um `forge update --upgrade` neste repositório passaria a acrescentar a seção; se acontecer, descartar a mudança na Constituição (decisão G6) e o arquivo `.agents/rules/sdd-frontend-e-ux.md`, que sem os IDs reprova o `P-23`.
 
 ## Modelo do módulo
 **Enxuto** (`ARQ-11`): um passo de acréscimo que reusa o padrão da ADR-0028, sem estado novo.

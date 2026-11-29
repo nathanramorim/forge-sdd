@@ -370,6 +370,12 @@ func runUpdateFlow(cmd *cobra.Command, targetDir string) error {
 		} else if n > 0 {
 			fmt.Fprintf(cmd.OutOrStdout(), "✓ Constituição: %d campo(s) de modo acrescentado(s) com padrão seguro\n", n)
 		}
+		// Mesmo ponto (ADR-0031): leva aos projetos existentes a seção que a rule de frontend cita.
+		if ok, err := scaffold.AcrescentaSecaoUX(targetDir, cmd.ErrOrStderr()); err != nil {
+			fmt.Fprintf(cmd.ErrOrStderr(), "aviso: seção %s não acrescentada: %v\n", scaffold.TituloSecaoUX, err)
+		} else if ok {
+			fmt.Fprintf(cmd.OutOrStdout(), "✓ Constituição: seção %s acrescentada\n", scaffold.TituloSecaoUX)
+		}
 	} else if len(toAdd) > 0 {
 		baseCfg.Agents = toAdd
 		created, err = scaffold.RunAgents(baseCfg, toAdd, targetDir)

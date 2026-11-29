@@ -3,7 +3,7 @@
   "branch": "feat/124-regra-frontend-e-ux-01",
   "base_branch": "main",
   "spec_status": "reviewed",
-  "updated_at": "2026-11-29T16:40:36Z",
+  "updated_at": "2026-11-29T17:02:36Z",
   "items": [
     {
       "task_id": "feat-124-01",
@@ -56,7 +56,7 @@
       "task_id": "feat-124-03",
       "title": "feat-124-03 — Seção `UXI` e rule de frontend e UX no template",
       "spec_path": "sdd/discovery/124-regra-frontend-e-ux/features/feat-124-03-secao-e-rule-no-template.md",
-      "status": "review_pending",
+      "status": "approved",
       "depends_on": [
         "feat-124-01",
         "feat-124-02"
@@ -68,13 +68,21 @@
         "TST-02"
       ],
       "skills_used": [],
-      "attempts": 1
+      "attempts": 1,
+      "governance_verdict": {
+        "veredito": "conforme",
+        "achados": [],
+        "resumo": "Parecer conforme de Reviewer independente sobre o HEAD da76a3c (PR #313, mesclado em a6a407c), sem achados. Observações não bloqueantes: os globs da rule não cobrem .ts, .js e outros formatos, e .kt e .swift pegam back-end; correções textuais fora do escopo aceitas; o cuidado de descartar a rule num update real neste repositório estava só no PR; o campo branch da queue.json está desatualizado; release só depois da 04. Registrado pelo Builder na feat-124-04, a pedido da sessão coordenadora.",
+        "head_sha": "da76a3cc2168cb2c34fb54756935266954eef7b9",
+        "ponto": "entrega",
+        "feature": "feat-124-03"
+      }
     },
     {
       "task_id": "feat-124-04",
       "title": "feat-124-04 — O `update` acrescenta a seção nos projetos existentes",
       "spec_path": "sdd/discovery/124-regra-frontend-e-ux/features/feat-124-04-acrescimo-no-update.md",
-      "status": "queued",
+      "status": "review_pending",
       "depends_on": [
         "feat-124-03"
       ],
@@ -87,7 +95,7 @@
         "TST-04"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 1
     }
   ]
 }
