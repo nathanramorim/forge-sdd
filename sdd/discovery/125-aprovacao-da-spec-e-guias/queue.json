@@ -1,0 +1,78 @@
+{
+  "feature_id": "",
+  "branch": "claude/pensive-keller-wh9mmk",
+  "base_branch": "main",
+  "spec_status": "reviewed",
+  "updated_at": "2026-11-29T14:48:29Z",
+  "items": [
+    {
+      "task_id": "feat-125-01-adr-aprovacao-da-spec",
+      "title": "feat-125-01 — ADR-0033: Aprovação da spec",
+      "spec_path": "sdd/discovery/125-aprovacao-da-spec-e-guias/features/feat-125-01-adr-aprovacao-da-spec.md",
+      "status": "queued",
+      "rules": [
+        "FLX-01",
+        "DUP-02"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-125-02-marcador-aprovacao-da-spec",
+      "title": "feat-125-02 — Marcador `Aprovação da spec:` com leitura do legado",
+      "spec_path": "sdd/discovery/125-aprovacao-da-spec-e-guias/features/feat-125-02-marcador-aprovacao-da-spec.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-125-01"
+      ],
+      "rules": [
+        "FLX-01",
+        "DUP-02"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-125-03-nome-novo-nos-textos",
+      "title": "feat-125-03 — Nome novo na Constituição, fluxo, skills, templates e docs",
+      "spec_path": "sdd/discovery/125-aprovacao-da-spec-e-guias/features/feat-125-03-nome-novo-nos-textos.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-125-02"
+      ],
+      "rules": [
+        "FLX-01",
+        "DUP-02"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-125-04-guia-do-fluxo",
+      "title": "feat-125-04 — Guia do fluxo em `docs/guia-do-fluxo.html`",
+      "spec_path": "sdd/discovery/125-aprovacao-da-spec-e-guias/features/feat-125-04-guia-do-fluxo.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-125-03"
+      ],
+      "rules": [
+        "FLX-01",
+        "DUP-02"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-125-05-guia-de-configuracao",
+      "title": "feat-125-05 — Guia de configuração em `docs/guia-de-configuracao.html`",
+      "spec_path": "sdd/discovery/125-aprovacao-da-spec-e-guias/features/feat-125-05-guia-de-configuracao.md",
+      "status": "queued",
+      "rules": [
+        "FLX-01",
+        "DUP-02"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    }
+  ]
+}
