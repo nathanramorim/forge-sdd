@@ -8,6 +8,9 @@ O `status.md` passa a receber `Aprovação da spec: aprovada|ajustar|pendente`. 
 ## Modelo do módulo
 **Enxuto** (`ARQ-11`): só `internal/pipeline`.
 
+## Escritas aceitas (decisão do dono, 29/11/2026)
+Para os dois rótulos e para `aprovada`/`aprovado`, além das que já valiam: `por <quem>`; data `DD/MM/AAAA` ou `AAAA-MM-DD` logo após o valor; a mesma data após hífen ou meia-risca entre espaços; negrito em volta da linha inteira, com ou sem texto depois. Lixo vizinho (`aprovada-sim`, `aprovadopelo`, `pelo-menos`) segue recusado.
+
 ## Decisões do projeto aplicadas
 - `DUP-01` e `DUP-06`: `goal.go` deixa a regex própria (`gate1Re`) e usa `LeGate1DoStatus`.
 - `TST-03`: casos novo, legado e lixo (`aprovada-sim` não aprova).

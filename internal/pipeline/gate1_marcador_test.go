@@ -1,6 +1,7 @@
 package pipeline
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -282,4 +283,91 @@ func TestMarcadorAceitaCRLFEEspacosNoFim(t *testing.T) {
 	novo := substituirLinhaGate1("# Status\r\n\r\nGate 1: pendente\r\n", MarcadorGate1Aprovado)
 	assert.Equal(t, 0, countOccurrences(novo, "Gate 1:"), "%q", novo)
 	assert.Equal(t, 1, countOccurrences(novo, MarcadorGate1Aprovado), "%q", novo)
+}
+
+// Escritas comuns aceitas por decisão do dono (29/11/2026), cada uma com o lixo vizinho que
+// continua recusado. `%s` é o valor: aprovada ou aprovado.
+func TestMarcadorAceitaEscritasComuns(t *testing.T) {
+	rotulos := []string{"Gate 1:", "Aprovação da spec:"}
+	formas := []struct {
+		nome      string
+		aceitas   []string // o que vem depois do rótulo
+		recusadas []string
+		linhaToda bool // negrito em volta da linha inteira, sem negrito só no rótulo
+	}{
+		{
+			nome:      "por",
+			aceitas:   []string{"%s por Fulano", "%s por Fulano em 29/11/2026"},
+			recusadas: []string{"%spor Fulano", "%s por", "%s por-favor", "%s porque sim", "%s-por-favor"},
+		},
+		{
+			nome: "data direta",
+			aceitas: []string{"%s 29/11/2026", "%s 2026-11-29", "%s 29/11/2026 (nota)",
+				"%s 2026-11-29, nota", "%s 2026-11-29."},
+			recusadas: []string{"%s29/11/2026", "%s2026-11-29", "%s 29/11", "%s 29-11-2026", "%s 20261129",
+				"%s 29/11/2026-sim", "%s 2026-11-29x", "%s 29/11/20261", "%s sim 29/11/2026"},
+		},
+		{
+			nome: "hífen ou meia-risca",
+			aceitas: []string{"%s - 29/11/2026", "%s - 2026-11-29", "%s – 29/11/2026",
+				"%s – 2026-11-29 (nota)"},
+			recusadas: []string{"%s-29/11/2026", "%s -29/11/2026", "%s- 29/11/2026", "%s–29/11/2026",
+				"%s -- 29/11/2026", "%s -", "%s - sim", "%s – sim", "%s - 29/11/2026-sim"},
+		},
+	}
+	for _, rotulo := range rotulos {
+		for _, valor := range []string{"aprovada", "aprovado"} {
+			for _, f := range formas {
+				for _, prefixo := range []string{rotulo, "**" + rotulo + "**"} {
+					for _, v := range f.aceitas {
+						for _, fim := range []string{"\n", "  \r\n", ""} {
+							status := "# Status\n\n" + prefixo + " " + fmt.Sprintf(v, valor) + fim
+							assert.True(t, LeGate1DoStatus(status).Aprovado(), "%s: %q", f.nome, status)
+						}
+					}
+					for _, v := range f.recusadas {
+						status := prefixo + " " + fmt.Sprintf(v, valor) + "\n"
+						assert.False(t, LeGate1DoStatus(status).Encontrado, "%s: %q", f.nome, status)
+					}
+				}
+				// A mesma escrita dentro do negrito da linha inteira.
+				for _, v := range f.aceitas {
+					status := "**" + rotulo + " " + fmt.Sprintf(v, valor) + "**\r\n"
+					assert.True(t, LeGate1DoStatus(status).Aprovado(), "%s: %q", f.nome, status)
+				}
+			}
+
+			// Negrito em volta da linha inteira, com ou sem texto depois.
+			base := "**" + rotulo + " " + valor + "**"
+			for _, depois := range []string{"", "  ", "\r", " (29/11/2026)", " em 29/11/2026", " pelo dono",
+				" texto livre", ".", ": nota", ", nota", " — nota", "(nota)"} {
+				status := "# Status\n\n" + base + depois + "\n"
+				assert.True(t, LeGate1DoStatus(status).Aprovado(), "%q", status)
+			}
+			for _, lixo := range []string{
+				base + "-sim-por-favor",
+				base + "sim",
+				base + "-sim",
+				"**" + rotulo + " " + valor + "-sim**",
+				"**" + rotulo + " " + valor + "-sim-por-favor**",
+				"**" + rotulo + " " + valor + "pelo**",
+				"**" + rotulo + " " + valor + " pelo-menos**",
+				rotulo + " " + valor + "**",
+				"**" + rotulo + "** " + valor + "**",
+				"texto " + base,
+			} {
+				assert.False(t, LeGate1DoStatus(lixo+"\n").Encontrado, "%q", lixo)
+			}
+		}
+
+		// As escritas novas são só da aprovação: ajustar e pendente seguem como antes.
+		for _, linha := range []string{" pendente por Fulano", " ajustar 29/11/2026", " pendente - 29/11/2026"} {
+			assert.False(t, LeGate1DoStatus(rotulo+linha+"\n").Encontrado, "%q", rotulo+linha)
+		}
+		assert.False(t, LeGate1DoStatus("**"+rotulo+" pendente**\n").Encontrado, rotulo)
+	}
+
+	// A linha numa escrita nova é substituída na gravação, sem duplicar.
+	novo := substituirLinhaGate1("# Status\n\n**Gate 1: aprovado**\n", MarcadorGate1Ajustar)
+	assert.Equal(t, "# Status\n\n"+MarcadorGate1Ajustar+"\n", novo)
 }

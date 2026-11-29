@@ -28,15 +28,33 @@ const (
 	MarcadorGate1Pendente = "Aprovação da spec: pendente"
 )
 
+// Partes do gate1LinhaRe.
+const (
+	gate1Rotulo = `(?:Aprovação da spec|Gate 1):`
+	// gate1Sufixo abre o texto livre depois de qualquer valor.
+	gate1Sufixo = `\s*(?:\(|—|:|,|\.|em\b)+|\s+pel[oa](?:\s|$)`
+	gate1Data   = `(?:\d{2}/\d{2}/\d{4}|\d{4}-\d{2}-\d{2})`
+	// gate1SufixoDaAprovacao vale só para aprovada/aprovado: `por <quem>`, ou a data logo
+	// depois do valor, com ou sem hífen ou meia-risca entre espaços.
+	gate1SufixoDaAprovacao = `[ \t]+(?:por[ \t]+\S|(?:[-–][ \t]+)?` + gate1Data + `(?:[\s(—:,.]|\*\*|$))`
+)
+
 // gate1LinhaRe casa a linha do marcador, com ou sem negrito em volta do rótulo, pelo nome
 // novo (Aprovação da spec) ou pelo antigo (Gate 1). `aprovada` e `aprovado` valem igual.
-// Depois do valor só entram separadores de frase: espaço, dois-pontos, parêntese, travessão,
-// vírgula, ponto. Sem isso, "aprovado-sim-por-favor" passaria pela fronteira \b e viraria
-// aprovação — exatamente o que o portão precisa impedir. Texto descritivo depois do
-// separador é aceito, porque o marcador real carrega a data ("aprovado em 21/11/2026") ou quem
-// aprovou ("aprovado pelo dono"). `pelo` e `pela` só valem como palavra solta, entre espaços. Espaço e CR no fim da linha
+// Depois do valor só entram os sufixos acima: sem isso, "aprovado-sim-por-favor" passaria
+// pela fronteira \b e viraria aprovação — exatamente o que o portão precisa impedir. O texto
+// depois do sufixo é aceito, porque o marcador real carrega data e autor. A aprovação também
+// vale com negrito em volta da linha (`**Gate 1: aprovado**`). Espaço e CR no fim da linha
 // (status.md gravado no Windows) não mudam o valor.
-var gate1LinhaRe = regexp.MustCompile(`(?im)^\s*(?:\*\*)?(?:Aprovação da spec|Gate 1):(?:\*\*)?\s*(aprovada|aprovado|ajustar|pendente)(?:(?:\s*(?:\(|—|:|,|\.|em\b)+|\s+pel[oa](?:\s|$)).*)?[ \t\r]*$`)
+//
+// Grupos: o valor está em um só dos três (aprovação, ajustar/pendente, linha em negrito).
+var gate1LinhaRe = regexp.MustCompile(`(?im)^\s*(?:` +
+	`(?:\*\*)?` + gate1Rotulo + `(?:\*\*)?\s*(?:` +
+	`(aprovada|aprovado)(?:(?:` + gate1Sufixo + `|` + gate1SufixoDaAprovacao + `).*)?` +
+	`|(ajustar|pendente)(?:(?:` + gate1Sufixo + `).*)?` +
+	`)` +
+	`|\*\*` + gate1Rotulo + `\s*(aprovada|aprovado)\*\*(?:[\s(—:,.].*)?` +
+	`)[ \t\r]*$`)
 
 // Erros da Aprovação da spec como portão do Builder.
 var (
@@ -65,7 +83,7 @@ func LeGate1DoStatus(texto string) EstadoDoGate1 {
 		return EstadoDoGate1{}
 	}
 	modoSemHumano := regexp.MustCompile(`(?im)^\s*(?:\*\*)?Modo:(?:\*\*)?\s*sem-humano\b`).MatchString(texto)
-	marcador := strings.ToLower(m[1])
+	marcador := strings.ToLower(m[1] + m[2] + m[3])
 	if marcador == "aprovada" {
 		marcador = "aprovado"
 	}
