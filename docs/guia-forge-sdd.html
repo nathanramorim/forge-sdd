@@ -333,6 +333,40 @@ footer .wrap{display:grid;gap:8px}
 .tres b{font-size:1rem}
 .tres p{font-size:.9rem;color:var(--muted)}
 @media (max-width:860px){.portas,.tres{grid-template-columns:minmax(0,1fr)}.lc-det{grid-template-columns:auto 1fr}.lc-det .btn{grid-column:1/-1;justify-self:start}.abas a{padding:6px 10px;font-size:.8rem}}
+
+/* equipes e escala */
+.tmux{background:#090b10;border:1px solid var(--line2);border-radius:var(--r-term);overflow:hidden}
+.tmux-bar{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;background:var(--s-fields);border-bottom:1px solid var(--line);font-family:var(--f-mono);font-size:.74rem;color:var(--faint);flex-wrap:wrap}
+.tmux-grid{display:grid;grid-template-columns:1.25fr 1fr;grid-template-rows:auto auto;gap:1px;background:var(--line2)}
+.pane{background:#090b10;padding:14px;font-family:var(--f-mono);font-size:.76rem;line-height:1.6;color:var(--muted);min-width:0;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.pane.disc{grid-row:1/3}
+.pane .tt{display:inline-flex;align-items:center;gap:7px;font-family:var(--f-marca);font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--fg);margin-bottom:8px}
+.pane .tt::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--o);box-shadow:0 0 8px var(--o)}
+.pane .ok{color:var(--ok)} .pane .w{color:var(--warn)} .pane .f{color:var(--azul-claro)} .pane .u{color:var(--fg);font-weight:700}
+.papeis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+.papel{background:var(--bg2);border:1px solid var(--line);border-top:2px solid var(--o);border-radius:var(--r);padding:16px;display:grid;gap:6px;align-content:start}
+.papel p{font-size:.88rem;color:var(--muted)}
+.papel .who{font-size:.7rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--o)}
+.viagem{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-panel);padding:8px;overflow-x:auto}
+.viagem svg{display:block;width:100%;min-width:760px;height:auto}
+.vg-t{font-family:var(--f-marca);font-size:13px;font-weight:700;fill:#e9ecf4}
+.vg-s{font-family:var(--f-mono);font-size:10.5px;fill:#99a2b8}
+.vg-l{font-family:var(--f-marca);font-size:11px;font-weight:600;fill:#99a2b8}
+.estados{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}
+.passo-n{display:grid;grid-template-columns:34px minmax(0,1fr);gap:14px;align-items:start;padding:16px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--r)}
+.passo-n .k{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.85rem;background:var(--sel);color:var(--accent);border:1px solid rgba(79,142,247,.4)}
+.passo-n h3{font-size:1rem;margin-bottom:4px}
+.passo-n p{font-size:.9rem;color:var(--muted)}
+.passo-n pre{margin:8px 0 0;background:var(--s-terminal);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-family:var(--f-mono);font-size:.78rem;color:var(--fg);overflow-x:auto}
+.passos-l{display:grid;gap:10px}
+.alerta{display:grid;grid-template-columns:auto 1fr;gap:14px;padding:18px;border-radius:var(--r-panel);background:rgba(245,176,74,.06);border:1px solid rgba(245,176,74,.35)}
+.alerta .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:rgba(245,176,74,.15);color:var(--warn);font-weight:800}
+.alerta p{color:var(--muted);font-size:.92rem;margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips span{font-family:var(--f-mono);font-size:.74rem;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--s-dock);color:var(--muted)}
+.ponte{margin-top:14px;display:inline-flex;font-weight:700;color:var(--accent);text-decoration:none}
+.ponte:hover{text-decoration:underline}
+@media (max-width:860px){.tmux-grid{grid-template-columns:minmax(0,1fr)}.pane.disc{grid-row:auto}.papeis{grid-template-columns:minmax(0,1fr)}}
 </style>
 
 <header class="topo">
@@ -342,6 +376,7 @@ footer .wrap{display:grid;gap:8px}
       <a href="#inicio">Início</a>
       <a href="#esteira">Esteira</a>
       <a href="#configuracao">Configuração</a>
+      <a href="#escala">Equipes</a>
     </nav>
   </div>
 </header>
@@ -375,6 +410,7 @@ footer .wrap{display:grid;gap:8px}
         <span class="ir">Ir para o Mapa de Configuração →</span>
       </a>
     </div>
+    <p style="margin-top:14px;color:var(--muted)">Vai usar com um time ou em volume? <a class="ponte" style="margin:0" href="#escala">Veja Equipes e escala →</a></p>
   </div>
 </section>
 <section id="ciclo">
@@ -633,6 +669,7 @@ forge-sdd up --cli claude
           <li>Builder e Reviewer rodam em paralelo, com retrabalho automático.</li>
           <li>Exige tmux ou janelas nativas do sistema.</li>
         </ul>
+        <a class="ponte" href="#escala">Ver Equipes e escala: como funciona o forge-sdd up →</a>
       </div>
     </div>
     <div class="tabela" style="margin-top:20px">
@@ -845,9 +882,188 @@ forge-sdd up --cli claude
 </main>
 </div>
 
+<div class="view" id="v-escala" hidden>
+<div class="hero">
+  <div class="wrap" style="grid-template-columns:1fr;padding-top:64px">
+    <div>
+      <div class="eyebrow">Equipes e escala · para quem vai usar em volume</div>
+      <h1 style="margin-top:12px">Três sessões trabalhando <span>ao mesmo tempo</span></h1>
+      <p class="lead">Na sessão única, o Claude faz um papel de cada vez. Com o pipeline, o <code>forge-sdd up</code> abre três sessões: você conversa numa, e as outras duas constroem e revisam sozinhas, em paralelo, até entregar um PR pronto para a sua decisão. O pipeline nunca faz o merge por você.</p>
+    </div>
+  </div>
+</div>
+<div class="subnav"><div class="wrap"><span class="rot">Nesta página</span><a href="#equipe-paineis">As três sessões</a><a href="#equipe-job">A viagem de um job</a><a href="#equipe-ligar">Ligar passo a passo</a><a href="#equipe-longo">Trabalho longo</a><a href="#equipe-config">forge.json</a><a href="#equipe-autonomia">Autonomia</a></div></div>
+<main>
+<section id="equipe-paineis">
+  <div class="wrap">
+    <div class="cab">
+      <div class="eyebrow">01 · As três sessões</div>
+      <h2>Uma tela, três papéis</h2>
+      <p>Com tmux, tudo abre numa janela só, com o nome do projeto e da branch na barra. Sem tmux, o Forge abre janelas nativas do sistema (abas no Windows Terminal, janelas no macOS e no Linux). Cada sessão pode usar um agente diferente.</p>
+    </div>
+    <div class="tmux" aria-label="Exemplo da tela do pipeline">
+      <div class="tmux-bar"><span>forge:meu-projeto</span><span>[ meu-projeto │ main ]</span></div>
+      <div class="tmux-grid">
+        <div class="pane disc" style="--o:#3ecf8e"><span class="tt">forge-discovery · você</span>
+<span class="u">&gt; /implementar notificacoes-email</span>
+gate pré-build: spec, tasks, ADRs e card <span class="ok">ok</span>
+job enviado ao Builder.
+
+<span class="w">● inbox: PR #12 revisado, sem inconformidades
+  e pronto para aprovação final</span>
+<span class="u">&gt; /inbox</span>
+  [Ver o PR antes]  [Mergear agora]</div>
+        <div class="pane" style="--o:#c9a7ff"><span class="tt">forge-builder · sozinho</span>
+<span class="f">▶ job notificacoes-email · feature_build · tentativa 1</span>
+  ✎ src/notificacao/modelo.ts
+  $ npm test
+  … trabalhando há 2m10s · 14 arquivos
+<span class="ok">■ concluído em 4m12s · PR #12 aberto em draft</span></div>
+        <div class="pane" style="--o:#4fd1b5"><span class="tt">forge-reviewer · sozinho</span>
+<span class="f">▶ job pr_review #12 · tentativa 1</span>
+  spec, ADRs e rules contra o diff
+<span class="ok">■ conforme · aviso enviado ao inbox</span></div>
+      </div>
+    </div>
+    <p class="aviso-ex">Tela ilustrativa. As linhas reais saem dos eventos do agente; o log completo fica em <code>.forge/runtime/logs/</code>.</p>
+    <div class="papeis">
+      <div class="papel" style="--o:#3ecf8e"><span class="who">forge-discovery</span><h3>Você e o agente</h3><p>Conversa, refina a feature, aprova a spec e dispara <code>/implementar</code>. Recebe os avisos no inbox. Esta sessão nunca constrói.</p></div>
+      <div class="papel" style="--o:#c9a7ff"><span class="who">forge-builder</span><h3>Worker que constrói</h3><p>Pega o job da fila, divide em tarefas independentes, roda build, lint e testes e abre o PR em draft.</p></div>
+      <div class="papel" style="--o:#4fd1b5"><span class="who">forge-reviewer</span><h3>Worker que revisa</h3><p>Confere o PR contra a spec, as ADRs e as rules. Devolve com feedback ou aprova e avisa você.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="equipe-job">
+  <div class="wrap">
+    <div class="cab">
+      <div class="eyebrow">02 · A viagem de um job</div>
+      <h2>Do seu /implementar ao PR pronto, sem você empurrar</h2>
+      <p>Cada pedido vira um job numa fila em <code>.forge/runtime/&lt;papel&gt;/</code>. O Builder e o Reviewer pegam os jobs sozinhos. Se o Reviewer acha problema, devolve ao Builder com o feedback, até 3 vezes. Depois disso, ou em caso de dúvida, chama você.</p>
+    </div>
+    <div class="viagem"><svg viewBox="0 0 980 330" role="img" aria-label="Viagem de um job no pipeline de três sessões">
+<defs><marker id="av" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#667089"/></marker><marker id="avw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f5b04a"/></marker><marker id="avg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3ecf8e"/></marker></defs>
+<text x="20" y="26" class="vg-l">SESSÃO DISCOVERY (VOCÊ)</text><text x="330" y="26" class="vg-l">SESSÃO BUILDER (SOZINHA)</text><text x="660" y="26" class="vg-l">SESSÃO REVIEWER (SOZINHA)</text>
+<line x1="310" y1="14" x2="310" y2="316" stroke="rgba(255,255,255,.08)"/><line x1="640" y1="14" x2="640" y2="316" stroke="rgba(255,255,255,.08)"/>
+<g><rect x="20" y="44" width="130" height="78" rx="12" fill="#0f121a" stroke="#3ecf8e" stroke-width="1.6"/><text x="85.0" y="68" text-anchor="middle" class="vg-t">/implementar</text><text x="85.0" y="86" text-anchor="middle" class="vg-s">você dispara</text><text x="85.0" y="100" text-anchor="middle" class="vg-s">a feature</text></g>
+<g><rect x="170" y="44" width="125" height="78" rx="12" fill="#0f121a" stroke="#f5b04a" stroke-width="1.6" stroke-dasharray="5 4"/><text x="232.5" y="68" text-anchor="middle" class="vg-t">Gate pré-build</text><text x="232.5" y="86" text-anchor="middle" class="vg-s">spec, tasks,</text><text x="232.5" y="100" text-anchor="middle" class="vg-s">ADRs e card</text></g>
+<g><rect x="330" y="44" width="290" height="78" rx="12" fill="#0f121a" stroke="#c9a7ff" stroke-width="1.6"/><text x="475.0" y="68" text-anchor="middle" class="vg-t">Builder</text><text x="475.0" y="86" text-anchor="middle" class="vg-s">até 3 tarefas em paralelo (worktrees)</text><text x="475.0" y="100" text-anchor="middle" class="vg-s">build, lint, testes · abre o PR</text></g>
+<g><rect x="660" y="44" width="300" height="78" rx="12" fill="#0f121a" stroke="#4fd1b5" stroke-width="1.6"/><text x="810.0" y="68" text-anchor="middle" class="vg-t">Reviewer</text><text x="810.0" y="86" text-anchor="middle" class="vg-s">confere o PR contra spec,</text><text x="810.0" y="100" text-anchor="middle" class="vg-s">ADRs e rules</text></g>
+<g><rect x="660" y="210" width="140" height="78" rx="12" fill="#0f121a" stroke="#3ecf8e" stroke-width="1.6"/><text x="730.0" y="234" text-anchor="middle" class="vg-t">Conforme</text><text x="730.0" y="252" text-anchor="middle" class="vg-s">PR pronto para</text><text x="730.0" y="266" text-anchor="middle" class="vg-s">a sua decisão</text></g>
+<g><rect x="820" y="210" width="140" height="78" rx="12" fill="#0f121a" stroke="#f2677a" stroke-width="1.6" stroke-dasharray="5 4"/><text x="890.0" y="234" text-anchor="middle" class="vg-t">Dúvida ou limite</text><text x="890.0" y="252" text-anchor="middle" class="vg-s">escala para você</text><text x="890.0" y="266" text-anchor="middle" class="vg-s">no inbox</text></g>
+<g><rect x="20" y="210" width="275" height="78" rx="12" fill="#0f121a" stroke="#3ecf8e" stroke-width="1.6"/><text x="157.5" y="234" text-anchor="middle" class="vg-t">Inbox na Discovery</text><text x="157.5" y="252" text-anchor="middle" class="vg-s">/inbox: ver o PR ou</text><text x="157.5" y="266" text-anchor="middle" class="vg-s">fazer o merge (você)</text></g>
+<g><rect x="330" y="210" width="290" height="78" rx="12" fill="#0f121a" stroke="#f5b04a" stroke-width="1.6" stroke-dasharray="5 4"/><text x="475.0" y="234" text-anchor="middle" class="vg-t">Retrabalho</text><text x="475.0" y="252" text-anchor="middle" class="vg-s">o Reviewer devolve com feedback</text><text x="475.0" y="266" text-anchor="middle" class="vg-s">até max_rework_attempts (3)</text></g>
+<g fill="none" stroke-width="1.6"><path d="M150 83 H168" stroke="#667089" marker-end="url(#av)"/><path d="M295 83 H328" stroke="#667089" marker-end="url(#av)"/><path d="M620 83 H658" stroke="#667089" marker-end="url(#av)"/>
+<path d="M730 122 V208" stroke="#3ecf8e" marker-end="url(#avg)"/><path d="M890 122 V208" stroke="#f2677a" marker-end="url(#av)"/>
+<path d="M700 122 C 700 170, 560 170, 520 208" stroke="#f5b04a" marker-end="url(#avw)"/><path d="M475 210 V124" stroke="#f5b04a" marker-end="url(#avw)"/>
+<path d="M730 288 V300 H210 V292" stroke="#3ecf8e" marker-end="url(#avg)"/><path d="M890 290 V312 H158 V290" stroke="#f2677a" marker-end="url(#av)"/></g>
+<text x="560" y="168" text-anchor="end" class="vg-s" style="fill:#f5b04a">não conforme</text>
+</svg></div>
+    <div class="estados" aria-label="Estados de um job">
+      <span class="pill" style="--o:#8aa4ff">pending: na fila</span><span class="seta-t">→</span>
+      <span class="pill" style="--o:#c9a7ff">processing: um worker pegou</span><span class="seta-t">→</span>
+      <span class="pill" style="--o:#3ecf8e">done</span><span class="seta-t">ou</span><span class="pill" style="--o:#f2677a">failed</span>
+    </div>
+    <p style="margin-top:12px;color:var(--muted);font-size:.92rem">Se o worker cai ou o agente bate o limite de uso (como o de 5 horas do Claude), o job volta para <code>pending</code> sem gastar tentativa, o inbox avisa e o worker retoma sozinho.</p>
+  </div>
+</section>
+
+<section id="equipe-ligar">
+  <div class="wrap">
+    <div class="cab">
+      <div class="eyebrow">03 · Ligar passo a passo</div>
+      <h2>Do zero às três sessões rodando</h2>
+      <p>O jeito mais fácil é rodar <code>forge</code> e navegar pelo menu (setas, Enter, Esc volta): em Pipeline multi-sessão, Iniciar as 3 sessões. Pelo terminal, são estes passos.</p>
+    </div>
+    <div class="passos-l">
+      <div class="passo-n"><span class="k">1</span><div><h3>Ligue o modo pipeline</h3><p>Cria <code>.forge/config/forge.json</code>. Sem esse arquivo, vale a sessão única.</p><pre>forge-sdd pipeline init</pre></div></div>
+      <div class="passo-n"><span class="k">2</span><div><h3>Abra as três sessões</h3><p>Um agente por sessão, ou o mesmo nas três com <code>--cli</code>. Use <code>--dry-run</code> para só ver os comandos.</p><pre>forge-sdd up --discovery claude --builder codex --reviewer gemini</pre></div></div>
+      <div class="passo-n"><span class="k">3</span><div><h3>Peça a feature na sessão Discovery</h3><p>Depois da Aprovação da spec, o <code>/implementar</code> valida o card e despacha o job para o Builder.</p><pre>/implementar nome-da-feature</pre></div></div>
+      <div class="passo-n"><span class="k">4</span><div><h3>Acompanhe e decida</h3><p>O inbox avisa quando o PR está revisado. No Claude, ele aparece sozinho a cada mensagem; nos outros agentes, use <code>/inbox</code>. Para ver processos, CPU e tokens: <code>forge-sdd ps</code>.</p><pre>/inbox
+forge-sdd status --live</pre></div></div>
+      <div class="passo-n"><span class="k">5</span><div><h3>Pare quando quiser</h3><p>Criar o arquivo <code>STOP</code> para a esteira de forma limpa. No tmux, <code>Ctrl+b d</code> solta a tela sem encerrar nada, e rodar <code>forge-sdd up</code> de novo reconecta.</p><pre>touch .forge/runtime/STOP</pre></div></div>
+    </div>
+    <div class="tabela">
+      <table>
+        <thead><tr><th>Agente</th><th>Sessão Discovery</th><th>Worker (Builder e Reviewer)</th><th>Instruções que lê</th></tr></thead>
+        <tbody>
+          <tr><th>claude</th><td>sim</td><td><code>claude -p</code></td><td><code>CLAUDE.md</code></td></tr>
+          <tr><th>gemini</th><td>sim</td><td><code>gemini -p</code></td><td><code>GEMINI.md</code></td></tr>
+          <tr><th>copilot</th><td>sim</td><td><code>copilot -p</code></td><td><code>.github/copilot-instructions.md</code>, <code>AGENTS.md</code></td></tr>
+          <tr><th>codex</th><td>sim</td><td><code>codex exec</code></td><td><code>AGENTS.md</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="aviso-ex">Gemini, Copilot e Codex seguem a documentação oficial das CLIs, mas ainda não foram executados de ponta a ponta com o worker. Sem terminal automático, abra cada worker à mão: <code>forge-sdd worker --role builder</code> e <code>forge-sdd worker --role reviewer</code>.</p>
+  </div>
+</section>
+
+<section id="equipe-longo">
+  <div class="wrap">
+    <div class="cab">
+      <div class="eyebrow">04 · Trabalho longo</div>
+      <h2>/toca-ai: um objetivo grande, uma interrupção só</h2>
+      <p>Na sessão Discovery, <code>/toca-ai &lt;objetivo&gt;</code> faz o Líder gerar o plano e as specs de todas as etapas. Tudo o que só você pode dar (permissão de comando, ferramenta, arquivo, consentimento) é juntado num pré-voo único. Depois disso a esteira roda as etapas sozinha.</p>
+    </div>
+    <div class="dois">
+      <div class="modo"><div class="selo">Você é interrompido só</div><ul class="lista"><li>no pré-voo: <code>forge pipeline toca-ai --preflight &lt;iniciativa&gt;</code></li><li>em ação irreversível fora do que foi combinado</li><li>na Aprovação da spec, no modo normal</li></ul></div>
+      <div class="modo"><div class="selo">Para retomar ou parar</div><ul class="lista"><li>Rode <code>/toca-ai</code> de novo: os jobs não se duplicam</li><li>Acompanhe com <code>forge status</code></li><li>Pare com <code>.forge/runtime/STOP</code></li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section id="equipe-config">
+  <div class="wrap">
+    <div class="cab">
+      <div class="eyebrow">05 · O forge.json</div>
+      <h2>Os botões da esteira</h2>
+      <p>Tudo fica em <code>.forge/config/forge.json</code>. O menu <code>forge</code>, no item Settings, muda os principais sem editar o arquivo.</p>
+    </div>
+    <div class="tabela" style="margin-top:0">
+      <table>
+        <thead><tr><th>Chave</th><th>Para que serve</th><th>Padrão</th></tr></thead>
+        <tbody>
+          <tr><th>sessions / cli</th><td>Qual agente roda em cada sessão</td><td><code>claude</code></td></tr>
+          <tr><th>permissions</th><td><code>project</code> libera edição e só os comandos de <code>allow_commands</code>; <code>full</code> libera tudo e é só para ambiente isolado</td><td><code>project</code></td></tr>
+          <tr><th>allow_commands</th><td>Comandos que o worker pode rodar sem perguntar</td><td><code>git</code>, <code>gh</code>, <code>forge-sdd</code></td></tr>
+          <tr><th>terminal</th><td>Onde abrir: <code>tmux</code>, <code>native</code> ou <code>auto</code></td><td><code>auto</code></td></tr>
+          <tr><th>session_mode</th><td><code>headless</code> chama a CLI a cada job; <code>live</code> mantém a CLI aberta no painel (exige tmux)</td><td><code>headless</code></td></tr>
+          <tr><th>context</th><td><code>clear</code> limpa o contexto entre jobs; <code>continuous</code> mantém o histórico</td><td><code>clear</code></td></tr>
+          <tr><th>builder</th><td><code>max_parallel_tasks</code>, <code>use_git_worktrees</code>, <code>run_tests_before_pr</code>, <code>job_timeout_minutes</code></td><td>3 · sim · sim · 60</td></tr>
+          <tr><th>reviewer</th><td><code>max_rework_attempts</code> e <code>comment_on_pr</code></td><td>3 · sim</td></tr>
+          <tr><th>pm_mcp</th><td>Card no gerenciador (ClickUp, GitHub Projects, Azure DevOps, Jira); <code>require_existing_card</code> bloqueia o despacho sem card</td><td>card não exigido</td></tr>
+          <tr><th>models / efforts</th><td>Modelo e esforço por sessão (discovery, builder, reviewer)</td><td>o do agente</td></tr>
+          <tr><th>safeguards</th><td>Tetos de tokens, minutos por job e jobs por dia; ao passar, a esteira para ou pausa até o dia seguinte</td><td>desligados</td></tr>
+          <tr><th>base_branch</th><td>Branch base dos PRs quando a fila não diz outra</td><td><code>main</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="aviso-ex">Avisos fora do inbox (toast, e-mail, webhook, comentário no card) ficam em <code>.forge/config/notifications.json</code>. URLs e senhas entram só por variável de ambiente, nunca no arquivo.</p>
+  </div>
+</section>
+
+<section id="equipe-autonomia" style="border-bottom:0">
+  <div class="wrap">
+    <div class="cab">
+      <div class="eyebrow">06 · Autonomia</div>
+      <h2>O modo avançado, em que o Reviewer aprova a spec</h2>
+    </div>
+    <div class="alerta">
+      <span class="ic">!</span>
+      <div>
+        <h3>Experimental. Use só em contêiner, VM ou máquina descartável.</h3>
+        <p>Com <code>autonomy: advanced</code>, o Reviewer revisa a spec no lugar da sua Aprovação da spec, e a esteira segue sem esperar você. Exige <code>permissions: full</code> e <code>isolated_confirmed: true</code>. Parecer "ajustar" volta à Discovery até o limite de tentativas; "escalar" ou o limite marcam as tasks como bloqueadas, e as independentes seguem. O <code>forge doctor</code> avisa se estiver ligado sem ambiente isolado confirmado.</p>
+        <div class="chips"><span>forge pipeline autonomy advanced --isolated</span><span>forge pipeline autonomy normal</span><span>ADR-0013</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+</div>
+
 <footer>
   <div class="wrap">
-    <div>Baseado em <code>sdd/FLOW.md</code>, <code>docs/comandos.md</code>, <code>docs/pipeline.md</code>, <code>docs/telemetria.md</code>, nas skills de <code>.agents/skills/sdd-*</code> e nos arquivos reais do repositório.</div>
+    <div>Baseado em <code>sdd/FLOW.md</code>, <code>docs/comandos.md</code>, <code>docs/pipeline.md</code>, <code>docs/telemetria.md</code>, nas skills de <code>.agents/skills/sdd-*</code> e nos arquivos reais do repositório, como <code>cmd/forge-sdd/up.go</code> e <code>internal/pipeline</code>.</div>
     <div>forge-sdd · Design System Forge-SDD</div>
   </div>
 </footer>
@@ -1104,7 +1320,7 @@ function sel(i){const n=N[i];nos.forEach((g,j)=>g.classList.toggle('ativo',j===i
  det.innerHTML=`<span class="num">${String(i+1).padStart(2,'0')}</span><div><h3>${esc(n.n)}${n.gate?' <small>· decisão sua</small>':''}</h3><p><b style="color:var(--fg)">${esc(n.quem)}.</b> ${esc(n.o)}</p></div><a class="btn" href="#${n.alvo}">${onde} →</a>`;}
 nos.forEach((g,i)=>{g.addEventListener('click',()=>sel(i));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sel(i)}})});
 sel(2);
-const views=['inicio','esteira','configuracao'];
+const views=['inicio','esteira','configuracao','escala'];
 const abas=[...document.querySelectorAll('.abas a')];
 function rota(){
   const h=(location.hash||'#inicio').slice(1);

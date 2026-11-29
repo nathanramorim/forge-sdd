@@ -3,7 +3,7 @@
   "branch": "claude/pensive-keller-wh9mmk",
   "base_branch": "main",
   "spec_status": "reviewed",
-  "updated_at": "2026-11-29T15:15:08Z",
+  "updated_at": "2026-11-29T15:28:17Z",
   "items": [
     {
       "task_id": "feat-125-01-adr-aprovacao-da-spec",
@@ -222,6 +222,21 @@
       "depends_on": [
         "feat-125-04",
         "feat-125-05"
+      ],
+      "rules": [
+        "DUP-02",
+        "SEG-07"
+      ],
+      "skills_used": [],
+      "attempts": 1
+    },
+    {
+      "task_id": "feat-125-07-equipes-e-escala",
+      "title": "feat-125-07 — Visão \"Equipes e escala\" no guia consolidado",
+      "spec_path": "sdd/discovery/125-aprovacao-da-spec-e-guias/features/feat-125-07-equipes-e-escala.md",
+      "status": "review_pending",
+      "depends_on": [
+        "feat-125-06"
       ],
       "rules": [
         "DUP-02",
