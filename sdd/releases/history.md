@@ -4,6 +4,13 @@ Este arquivo registra o histórico de entregas de produto deste projeto.
 
 ## Entregas
 
+### Próxima versão da linha 5.3 — "Gate 1" Agora se Chama Aprovação da Spec (Beta)
+
+Compatível com a 5.3.0. Deixa o fluxo mais fácil de entender para quem está chegando.
+
+*   **Aprovação da spec no lugar de "Gate 1".** O momento em que você responde Seguir ou Ajustar ganhou um nome que diz o que está sendo aprovado, nas skills, nos templates, no fluxo e nas mensagens do CLI. O `status.md` passa a receber `Aprovação da spec: aprovada`; a linha antiga `Gate 1: aprovado` continua valendo, sem migração (ADR-0033).
+*   **Dois guias para leigos, com desenhos.** `docs/guia-do-fluxo.html` mostra o que cada fase gera, o caminho dos arquivos, a etapa do draft e como fazer tudo no terminal do Claude. `docs/guia-de-configuracao.html` mostra onde fica cada arquivo de configuração, o que têm as métricas e como as lições alimentam os próximos fixes. Os dois estão no menu da wiki.
+
 ### Versão 5.3.0 — No Windows, a Quebra de Linha Não Reprova Mais Nada (Beta)
 
 Compatível com a 5.0.0 e inclui tudo da 5.2.3-beta. Corrige dois avisos falsos que apareciam em projetos abertos no Windows.

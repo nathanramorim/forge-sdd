@@ -16,8 +16,8 @@
 | marcador do portão | `internal/pipeline/gate1_marcador.go` | constantes `MarcadorGate1*`, `gate1LinhaRe`, `LinhaDoMarcador` | **estender** | uma casa só para o marcador (`DUP-01`) |
 | leitura do marcador no goal | `internal/pipeline/goal.go` `gate1Re` | regex duplicada | **reusar** `LeGate1DoStatus` | remove a segunda regex (`DUP-06`) |
 | mensagens ao usuário | `internal/pipeline/split.go`, `volta_da_spec.go`, `goal.go`, `prompt.go` | textos com "Gate 1" | **estender** | só texto |
-| regra do portão | `sdd/memory/constitution.md` e `constitution.md.tmpl` (`FLX-01`) | "Gate 1 ([Seguir]/[Ajustar])" | **estender** o texto | ID igual |
-| fluxo e skills | `sdd/FLOW.md`, `.agents/skills/sdd-*`, `.agents/rules/sdd-fluxo-e-portao.md`, templates e golden | "Gate 1" | **estender** | nome novo |
+| regra do portão | `sdd/memory/constitution.md` (`FLX-01`); o `constitution.md.tmpl` não cita o nome antigo | "Gate 1 ([Seguir]/[Ajustar])" só no repositório | **estender** o texto do repositório | ID igual; template sem mudança |
+| fluxo e skills | `sdd/FLOW.md`, `.agents/skills/sdd-*`, templates e golden | "Gate 1" | **estender** | nome novo |
 | guia do pipeline | `internal/scaffold/templates/.forge/LEIA-ME.md.tmpl`, `docs/pipeline.md` | "Gate 1" | **estender** | nome novo |
 | design system | `site/src/styles/global.css` | tokens oficiais | **reusar** | RN-4 |
 | guia em HTML | `site/public/guia-pipeline.html`, `docs/wiki.html` | guia do pipeline e wiki | **reusar** o padrão e linkar | descoberta |
