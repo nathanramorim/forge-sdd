@@ -17,6 +17,11 @@ const (
 	ModeBloqueio   = "bloqueio"
 
 	MaxProgressBytes = 1024
+
+	// rulePrefixes é a lista única dos prefixos de ID da Constituição (DUP-04, DUP-06), usada por
+	// ruleIDRegex e constitutionIDLine. Expressões que aceitam qualquer prefixo de três letras, como
+	// as de brief.go, não dependem dela. `UXI`: ADR-0031.
+	rulePrefixes = `ARQ|SEG|DUP|COD|TST|FLX|GOV|UXI`
 )
 
 // Options configura a execução determinística da Camada A do Portão.
@@ -49,7 +54,7 @@ var (
 		regexp.MustCompile(`sk-[A-Za-z0-9]{20,}`),
 		regexp.MustCompile(`AKIA[0-9A-Z]{16}`),
 	}
-	ruleIDRegex = regexp.MustCompile(`\b(?:ARQ|SEG|DUP|COD|TST|FLX|GOV)-\d{2}\b`)
+	ruleIDRegex = regexp.MustCompile(`\b(?:` + rulePrefixes + `)-\d{2}\b`)
 )
 
 // MaskSecrets troca por *** os trechos que parecem segredo: os padrões do P-13, tokens de provedores

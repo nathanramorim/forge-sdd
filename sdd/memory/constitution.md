@@ -96,7 +96,7 @@ As regras abaixo indexam as decisões invioláveis por IDs estáveis. O **como c
 - **TST-05:** `go test ./...` e `go vet ./...` são bloqueantes no portão local e no CI.
 
 ### Fluxo SDD e Portões (`FLX`)
-- **FLX-01:** Spec antes do código: nada é implementado nem enfileirado sem Spec revisada e aprovada pelo humano no Gate 1 ([Seguir]/[Ajustar]); com o Gate 1 aprovado o Builder faz o split e enfileira sem nova aprovação, só dentro do escopo do `plan.md` aprovado; mudança de escopo revalida a Spec.
+- **FLX-01:** Spec antes do código: nada é implementado nem enfileirado sem Spec revisada e aprovada pelo humano (Aprovação da spec: [Seguir]/[Ajustar]); com ela o Builder faz o split e enfileira sem nova aprovação, só dentro do escopo do `plan.md` aprovado; mudança de escopo revalida a Spec.
 - **FLX-02:** Isolamento de branch e iniciativa: sem commit direto em `main` (Regra 1); branch por feature (`feat/*`, `fix/*`, Regra 2); tasks agrupadas em `sdd/discovery/<id>-<nome>/` (Regra 13); a spec em branch e PR próprios que voltam para a principal, e a construção em uma branch por feature a partir da principal (Regra 15).
 - **FLX-03:** Todo PR preenche `.github/pull_request_template.md` e entrega exatamente o escopo da Spec.
 - **FLX-04:** Telemetria gravada ao fim de cada sessão em `sdd/.metrics/session-<ISO8601>.json` com o caminho completo da feature ou task (Regra 14).

@@ -122,7 +122,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    H["Humano<br/>Gate 1"] --> C["Chat<br/>papéis como skills"]
+    H["Humano<br/>Aprovação da spec"] --> C["Chat<br/>papéis como skills"]
     C -->|"RunChat"| L["Laço no Go<br/>internal/pipeline"]
     L --> K["Lock por iniciativa<br/>.forge/runtime/chat/locks"]
     L --> W["Leque: worktree<br/>por task"]

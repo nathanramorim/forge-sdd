@@ -1,0 +1,249 @@
+{
+  "feature_id": "",
+  "branch": "claude/pensive-keller-wh9mmk",
+  "base_branch": "main",
+  "spec_status": "reviewed",
+  "updated_at": "2026-11-29T15:28:17Z",
+  "items": [
+    {
+      "task_id": "feat-125-01-adr-aprovacao-da-spec",
+      "title": "feat-125-01 — ADR-0033: Aprovação da spec",
+      "spec_path": "sdd/discovery/125-aprovacao-da-spec-e-guias/features/feat-125-01-adr-aprovacao-da-spec.md",
+      "status": "approved",
+      "rules": [
+        "FLX-01",
+        "DUP-02"
+      ],
+      "skills_used": [],
+      "attempts": 1,
+      "governance_verdict": {
+        "veredito": "conforme",
+        "achados": [
+          {
+            "verificacao": "S-02",
+            "regra": "DUP-02",
+            "classificacao": "duvida",
+            "severidade": "baixa",
+            "arquivo": "sdd/discovery/125-aprovacao-da-spec-e-guias/criteria.md",
+            "linha": 19,
+            "evidencia": "",
+            "explicacao": "O que já existe citava template e rule sem o nome antigo",
+            "correcao": "corrigido"
+          },
+          {
+            "verificacao": "S-05",
+            "regra": "FLX-03",
+            "classificacao": "duvida",
+            "severidade": "baixa",
+            "arquivo": "sdd/FLOW.md",
+            "linha": 37,
+            "evidencia": "",
+            "explicacao": "concordância 'do Aprovação'",
+            "correcao": "corrigido"
+          }
+        ],
+        "resumo": "Diff fiel à spec 125 e à ADR-0033; duas dúvidas baixas corrigidas."
+      }
+    },
+    {
+      "task_id": "feat-125-02-marcador-aprovacao-da-spec",
+      "title": "feat-125-02 — Marcador `Aprovação da spec:` com leitura do legado",
+      "spec_path": "sdd/discovery/125-aprovacao-da-spec-e-guias/features/feat-125-02-marcador-aprovacao-da-spec.md",
+      "status": "approved",
+      "depends_on": [
+        "feat-125-01"
+      ],
+      "rules": [
+        "FLX-01",
+        "DUP-02"
+      ],
+      "skills_used": [],
+      "attempts": 1,
+      "governance_verdict": {
+        "veredito": "conforme",
+        "achados": [
+          {
+            "verificacao": "S-02",
+            "regra": "DUP-02",
+            "classificacao": "duvida",
+            "severidade": "baixa",
+            "arquivo": "sdd/discovery/125-aprovacao-da-spec-e-guias/criteria.md",
+            "linha": 19,
+            "evidencia": "",
+            "explicacao": "O que já existe citava template e rule sem o nome antigo",
+            "correcao": "corrigido"
+          },
+          {
+            "verificacao": "S-05",
+            "regra": "FLX-03",
+            "classificacao": "duvida",
+            "severidade": "baixa",
+            "arquivo": "sdd/FLOW.md",
+            "linha": 37,
+            "evidencia": "",
+            "explicacao": "concordância 'do Aprovação'",
+            "correcao": "corrigido"
+          }
+        ],
+        "resumo": "Diff fiel à spec 125 e à ADR-0033; duas dúvidas baixas corrigidas."
+      }
+    },
+    {
+      "task_id": "feat-125-03-nome-novo-nos-textos",
+      "title": "feat-125-03 — Nome novo na Constituição, fluxo, skills, templates e docs",
+      "spec_path": "sdd/discovery/125-aprovacao-da-spec-e-guias/features/feat-125-03-nome-novo-nos-textos.md",
+      "status": "approved",
+      "depends_on": [
+        "feat-125-02"
+      ],
+      "rules": [
+        "FLX-01",
+        "DUP-02"
+      ],
+      "skills_used": [],
+      "attempts": 1,
+      "governance_verdict": {
+        "veredito": "conforme",
+        "achados": [
+          {
+            "verificacao": "S-02",
+            "regra": "DUP-02",
+            "classificacao": "duvida",
+            "severidade": "baixa",
+            "arquivo": "sdd/discovery/125-aprovacao-da-spec-e-guias/criteria.md",
+            "linha": 19,
+            "evidencia": "",
+            "explicacao": "O que já existe citava template e rule sem o nome antigo",
+            "correcao": "corrigido"
+          },
+          {
+            "verificacao": "S-05",
+            "regra": "FLX-03",
+            "classificacao": "duvida",
+            "severidade": "baixa",
+            "arquivo": "sdd/FLOW.md",
+            "linha": 37,
+            "evidencia": "",
+            "explicacao": "concordância 'do Aprovação'",
+            "correcao": "corrigido"
+          }
+        ],
+        "resumo": "Diff fiel à spec 125 e à ADR-0033; duas dúvidas baixas corrigidas."
+      }
+    },
+    {
+      "task_id": "feat-125-04-guia-do-fluxo",
+      "title": "feat-125-04 — Guia do fluxo em `docs/guia-do-fluxo.html`",
+      "spec_path": "sdd/discovery/125-aprovacao-da-spec-e-guias/features/feat-125-04-guia-do-fluxo.md",
+      "status": "approved",
+      "depends_on": [
+        "feat-125-03"
+      ],
+      "rules": [
+        "FLX-01",
+        "DUP-02"
+      ],
+      "skills_used": [],
+      "attempts": 1,
+      "governance_verdict": {
+        "veredito": "conforme",
+        "achados": [
+          {
+            "verificacao": "S-02",
+            "regra": "DUP-02",
+            "classificacao": "duvida",
+            "severidade": "baixa",
+            "arquivo": "sdd/discovery/125-aprovacao-da-spec-e-guias/criteria.md",
+            "linha": 19,
+            "evidencia": "",
+            "explicacao": "O que já existe citava template e rule sem o nome antigo",
+            "correcao": "corrigido"
+          },
+          {
+            "verificacao": "S-05",
+            "regra": "FLX-03",
+            "classificacao": "duvida",
+            "severidade": "baixa",
+            "arquivo": "sdd/FLOW.md",
+            "linha": 37,
+            "evidencia": "",
+            "explicacao": "concordância 'do Aprovação'",
+            "correcao": "corrigido"
+          }
+        ],
+        "resumo": "Diff fiel à spec 125 e à ADR-0033; duas dúvidas baixas corrigidas."
+      }
+    },
+    {
+      "task_id": "feat-125-05-guia-de-configuracao",
+      "title": "feat-125-05 — Guia de configuração em `docs/guia-de-configuracao.html`",
+      "spec_path": "sdd/discovery/125-aprovacao-da-spec-e-guias/features/feat-125-05-guia-de-configuracao.md",
+      "status": "approved",
+      "rules": [
+        "FLX-01",
+        "DUP-02"
+      ],
+      "skills_used": [],
+      "attempts": 1,
+      "governance_verdict": {
+        "veredito": "conforme",
+        "achados": [
+          {
+            "verificacao": "S-02",
+            "regra": "DUP-02",
+            "classificacao": "duvida",
+            "severidade": "baixa",
+            "arquivo": "sdd/discovery/125-aprovacao-da-spec-e-guias/criteria.md",
+            "linha": 19,
+            "evidencia": "",
+            "explicacao": "O que já existe citava template e rule sem o nome antigo",
+            "correcao": "corrigido"
+          },
+          {
+            "verificacao": "S-05",
+            "regra": "FLX-03",
+            "classificacao": "duvida",
+            "severidade": "baixa",
+            "arquivo": "sdd/FLOW.md",
+            "linha": 37,
+            "evidencia": "",
+            "explicacao": "concordância 'do Aprovação'",
+            "correcao": "corrigido"
+          }
+        ],
+        "resumo": "Diff fiel à spec 125 e à ADR-0033; duas dúvidas baixas corrigidas."
+      }
+    },
+    {
+      "task_id": "feat-125-06-guia-consolidado",
+      "title": "feat-125-06 — Guia consolidado em `docs/guia-forge-sdd.html`",
+      "spec_path": "sdd/discovery/125-aprovacao-da-spec-e-guias/features/feat-125-06-guia-consolidado.md",
+      "status": "review_pending",
+      "depends_on": [
+        "feat-125-04",
+        "feat-125-05"
+      ],
+      "rules": [
+        "DUP-02",
+        "SEG-07"
+      ],
+      "skills_used": [],
+      "attempts": 1
+    },
+    {
+      "task_id": "feat-125-07-equipes-e-escala",
+      "title": "feat-125-07 — Visão \"Equipes e escala\" no guia consolidado",
+      "spec_path": "sdd/discovery/125-aprovacao-da-spec-e-guias/features/feat-125-07-equipes-e-escala.md",
+      "status": "review_pending",
+      "depends_on": [
+        "feat-125-06"
+      ],
+      "rules": [
+        "DUP-02",
+        "SEG-07"
+      ],
+      "skills_used": [],
+      "attempts": 1
+    }
+  ]
+}

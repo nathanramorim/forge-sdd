@@ -34,7 +34,7 @@ O **forge-sdd** resolve isso. Ele instala no seu projeto um conjunto de regras, 
   <img src="docs/img/esteira-3-sessoes.svg" alt="Esteira de 3 sessões: você conversa com o Discovery e aprova a spec; o Builder implementa e abre o PR; o Reviewer confere com forge gate e parecer JSON e devolve ao Builder até 3 vezes; você aprova o PR. O modo chat em subagentes aparece como opcional e proposto." width="100%">
 </p>
 
-- **Você conversa com o Discovery** e aprova a spec. O Gate 1 é humano (no modo avançado, experimental, o Reviewer revisa a spec no seu lugar).
+- **Você conversa com o Discovery** e aprova a spec. A Aprovação da spec é humana (no modo avançado, experimental, o Reviewer revisa a spec no seu lugar).
 - **O Builder** pega as tasks, implementa (em paralelo, em worktree isolado) e abre o PR.
 - **O Reviewer** confere em duas camadas: `forge gate` (regras checadas por código) e um parecer JSON de leitura apenas, que não edita nada.
 - Se o parecer aponta violação, o PR volta ao Builder, até o teto de `max_rework_attempts` (padrão 3). Passou do teto, escala para você.

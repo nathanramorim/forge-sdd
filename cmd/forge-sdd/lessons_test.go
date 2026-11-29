@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/forge-sdd/cli/internal/testutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -74,4 +75,22 @@ func TestAppendRuleLesson_CreatesRuleFileAndValidatesConstitution(t *testing.T) 
 
 	_, err = AppendRuleLesson(dir, "../COD-02", "padrão", "fix", "")
 	require.Error(t, err)
+}
+
+func TestAppendRuleLessonUXI(t *testing.T) {
+	dir := t.TempDir()
+	testutil.WriteFile(t, dir, "sdd/memory/constitution.md", "# Constituição\n- **UXI-01:** Voltar preserva o contexto\n")
+
+	path, err := AppendRuleLesson(dir, "UXI-01", "voltar caiu em outra tela", "guardar a origem na rota", "feat-124-02")
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join(dir, "sdd", "memory", "licoes", "UXI-01.md"), path)
+
+	data, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.Contains(t, string(data), "voltar caiu em outra tela → guardar a origem na rota (feat-124-02)")
+
+	_, err = AppendRuleLesson(dir, "UXI-99", "padrão", "fix", "")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "UXI-99")
+	assert.NoFileExists(t, filepath.Join(dir, "sdd", "memory", "licoes", "UXI-99.md"))
 }

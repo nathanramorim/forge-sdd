@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+</head>
+<body>
+<title>Guia da Esteira Forge</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* Layout: uma coluna sobre grade de blueprint, cartões escuros e um único acento azul (Design System Forge-SDD, site/src/styles/global.css). Tema único escuro por identidade. */
+:root{
+  --bg:#0d0f14; --bg2:#12151d; --bg3:#1a1e29; --s-dock:#0f121a; --s-terminal:#090b10; --s-fields:#10131a;
+  --line:rgba(255,255,255,.075); --line2:rgba(255,255,255,.15); --borda:#2a2f3e;
+  --fg:#e9ecf4; --muted:#99a2b8; --faint:#667089;
+  --accent:#4f8ef7; --accent2:#3a7bd5; --azul-claro:#8aa4ff; --lilas:#c9a7ff; --teal:#4fd1b5; --laranja:#ff8a5c;
+  --ok:#3ecf8e; --warn:#f5b04a; --bad:#f2677a;
+  --sel:rgba(79,142,247,.13); --gate:rgba(245,176,74,.09); --vazio:#3a4155; --sobre-acento:#0b1020;
+  --g-forge:linear-gradient(90deg,#4f8ef7 0%,#8aa4ff 50%,#3ecf8e 100%);
+  --g-chip:linear-gradient(90deg,#4f8ef7,#8aa4ff);
+  --f-marca:'Montserrat',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --r:14px; --r-panel:18px; --r-term:12px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background-color:var(--bg);background-image:linear-gradient(rgba(79,142,247,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(79,142,247,.05) 1px,transparent 1px);background-size:44px 44px;background-position:center top;color:var(--fg);font-family:var(--f-marca);font-weight:500;font-size:16px;line-height:1.6;margin:0}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{text-wrap:balance;line-height:1.15;margin:0}
+h2{font-size:clamp(1.5rem,3.2vw,2.1rem);font-weight:800;letter-spacing:-.01em}
+h3{font-size:1.1rem;font-weight:700}
+p{margin:0;max-width:66ch}
+code,.mono{font-family:var(--f-mono);font-size:.88em}
+code{background:var(--bg3);border:1px solid var(--line);padding:.08em .38em;border-radius:4px;color:var(--azul-claro);word-break:break-word}
+.eyebrow{font-family:var(--f-marca);font-weight:600;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+
+/* barra superior */
+.topo{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:rgba(13,15,20,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:21;background:var(--bg)}
+.topo .wrap{display:flex;align-items:center;gap:20px;padding-block:10px;overflow-x:auto;scrollbar-width:none}
+.marca{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
+.marca svg{flex:none}
+.nav{display:flex;gap:4px;margin-left:auto}
+.nav a{color:var(--muted);text-decoration:none;font-size:.85rem;font-weight:600;padding:6px 12px;border-radius:999px;white-space:nowrap}
+.nav a:hover{color:var(--fg);background:var(--bg3)}
+
+/* hero */
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line);background:radial-gradient(60% 80% at 80% 30%,rgba(79,142,247,.14),transparent 70%)}
+.hero .wrap{display:grid;grid-template-columns:1.25fr .9fr;gap:40px;align-items:center;padding-block:56px 48px}
+.hero h1{font-size:clamp(2.2rem,5.6vw,3.8rem);font-weight:800;letter-spacing:-.02em}
+.hero h1 span{background:var(--g-chip);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lead{font-size:1.12rem;color:var(--muted);margin-top:18px}
+.promessa{margin-top:26px;display:inline-flex;flex-wrap:wrap;gap:8px;font-size:.8rem;font-weight:600;color:var(--fg)}
+.promessa span{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--s-dock)}
+.promessa span::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--o,var(--accent));box-shadow:0 0 8px var(--o,var(--accent))}
+.sol{position:relative;aspect-ratio:1/1;max-width:100%;width:100%;max-height:340px;justify-self:center}
+.sol svg{width:100%;height:100%}
+
+section{padding-block:64px;border-bottom:1px solid var(--line)}
+.cab{display:grid;gap:10px;margin-bottom:28px}
+.cab p{color:var(--muted)}
+
+/* mapa */
+.mapa-scroll{overflow-x:auto;padding-bottom:6px}
+.mapa{display:flex;align-items:stretch;gap:0;min-width:900px}
+.passo{flex:1;min-width:0;display:flex;align-items:center}
+.no{all:unset;cursor:pointer;flex:1;display:grid;gap:6px;padding:14px 12px;background:var(--bg2);border-radius:var(--r);border:1px solid var(--line);transition:transform .15s,border-color .15s;min-height:118px;align-content:start}
+.no:hover{transform:translateY(-2px)}
+.no[aria-pressed="true"]{border-color:var(--accent);background:var(--sel);box-shadow:0 0 0 3px rgba(79,142,247,.15)}
+.no .n{font-family:var(--f-mono);font-size:.7rem;color:var(--faint);letter-spacing:.1em}
+.no .t{font-weight:700;font-size:.95rem;line-height:1.25}
+.no .c{font-family:var(--f-mono);font-size:.76rem;color:var(--azul-claro)}
+.no.gate{background:var(--gate);border-style:dashed;border-color:rgba(245,176,74,.35)}
+.no.gate .c{color:var(--warn)}
+.seta{flex:none;width:22px;display:grid;place-items:center;color:var(--faint)}
+.detalhe{margin-top:18px;display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:16px;background:var(--bg2);padding:22px;border-radius:var(--r-panel);border:1px solid var(--line)}
+.detalhe>div{min-width:0;display:grid;gap:8px;align-content:start}
+.detalhe h3{font-size:1.2rem}
+.detalhe .rot{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.lista{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.lista li{display:flex;gap:8px;align-items:baseline;font-size:.92rem;color:var(--muted)}
+.lista li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--accent);transform:translateY(-2px)}
+.lista.entra li::before{background:var(--teal)}
+.quem{display:inline-flex;align-items:center;gap:8px;font-size:.85rem;color:var(--fg);background:var(--bg3);padding:4px 10px;border-radius:999px;width:max-content;max-width:100%}
+.quem i{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
+
+/* missões */
+.missoes{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.missao{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:grid;grid-template-rows:auto 1fr}
+.missao .faixa{height:72px;position:relative;border-bottom:1px solid var(--line);background:linear-gradient(135deg,color-mix(in srgb,var(--o) 28%,transparent),transparent 75%),linear-gradient(color-mix(in srgb,var(--o) 10%,transparent) 1px,transparent 1px) 0 0/16px 16px,linear-gradient(90deg,color-mix(in srgb,var(--o) 10%,transparent) 1px,transparent 1px) 0 0/16px 16px}
+.missao .faixa b{position:absolute;left:14px;bottom:12px;display:inline-flex;align-items:center;gap:7px;font-size:.72rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--fg)}
+.missao .faixa b::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--o);box-shadow:0 0 8px var(--o)}
+.missao .corpo{padding:16px;display:grid;gap:8px;align-content:start}
+.missao .corpo p{font-size:.9rem;color:var(--muted)}
+
+/* esteira de arquivos */
+.controle{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.chip{all:unset;cursor:pointer;font-size:.85rem;font-weight:600;padding:8px 14px;border-radius:999px;background:var(--bg3);color:var(--muted)}
+.chip:hover{color:var(--fg)}
+.chip[aria-pressed="true"]{background:var(--g-chip);color:var(--sobre-acento)}
+.esteira{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px}
+.arvore{background:var(--s-terminal);border:1px solid var(--line);border-radius:var(--r-term);padding:18px;font-family:var(--f-mono);font-size:.84rem;overflow-x:auto}
+.arvore .raiz{color:var(--faint);margin-bottom:8px}
+.arq{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:4px;white-space:nowrap;color:var(--vazio);transition:background .2s,color .2s}
+.arq .ic{width:14px;height:14px;flex:none;border:1.5px solid currentColor;border-radius:2px}
+.arq.pasta .ic{border-radius:2px 6px 2px 2px}
+.arq.ind1{padding-left:26px}
+.arq.ind2{padding-left:46px}
+.arq.existe{color:var(--muted)}
+.arq.novo{color:var(--fg);background:var(--sel)}
+.arq.novo .tag{display:inline}
+.arq.muda{color:var(--fg)}
+.arq.muda .tag2{display:inline}
+.tag,.tag2{display:none;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;padding:1px 6px;border-radius:3px;margin-left:auto}
+.tag{background:var(--g-chip);color:var(--sobre-acento)}
+.tag2{background:var(--borda);color:var(--warn)}
+.explica{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:20px;display:grid;gap:12px;align-content:start}
+.explica .fase{font-family:var(--f-mono);font-size:.74rem;color:var(--accent);letter-spacing:.12em;text-transform:uppercase}
+.explica dl{margin:0;display:grid;gap:10px}
+.explica dt{font-family:var(--f-mono);font-size:.84rem;color:var(--azul-claro)}
+.explica dd{margin:2px 0 0;color:var(--muted);font-size:.92rem}
+.legenda{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:.8rem;color:var(--faint)}
+.legenda span{display:inline-flex;gap:6px;align-items:center}
+.legenda i{width:12px;height:12px;border-radius:2px;display:inline-block}
+
+/* matriz */
+.tabela{overflow-x:auto;margin-top:28px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg2)}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:.88rem}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{background:var(--bg2);font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);font-family:var(--f-mono);font-weight:500}
+tbody th{font-family:var(--f-mono);font-weight:500;color:var(--azul-claro);white-space:nowrap}
+tbody td{color:var(--muted)}
+.b{display:inline-block;font-family:var(--f-mono);font-size:.7rem;font-weight:700;padding:2px 7px;border-radius:3px}
+.b.c{background:var(--g-chip);color:var(--sobre-acento)}
+.b.l{background:rgba(79,209,181,.12);color:var(--teal)}
+.b.a{background:rgba(245,176,74,.12);color:var(--warn)}
+.b.x{color:var(--vazio)}
+
+/* terminal */
+.term-grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.4fr);gap:18px;align-items:start}
+.passos{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.passos button{all:unset;cursor:pointer;display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);color:var(--muted)}
+.passos button:hover{color:var(--fg)}
+.passos button[aria-current="step"]{background:var(--sel);color:var(--fg);border-color:var(--accent)}
+.passos .num{font-family:var(--f-mono);font-size:.78rem;color:var(--faint);padding-top:2px}
+.passos .tt{font-weight:600;font-size:.92rem;line-height:1.3}
+.passos .sub{display:block;font-family:var(--f-mono);font-size:.74rem;color:var(--azul-claro);font-weight:400;margin-top:2px}
+.terminal{background:var(--s-terminal);border-radius:var(--r-term);border:1px solid var(--line2);overflow:hidden;display:grid}
+.term-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--s-fields);border-bottom:1px solid var(--line)}
+.term-bar i{width:11px;height:11px;border-radius:50%;background:var(--borda)}
+.term-bar i:nth-child(1){background:#f2677a}.term-bar i:nth-child(2){background:#f5b04a}.term-bar i:nth-child(3){background:#3ecf8e}
+.term-bar span{margin-left:8px;font-family:var(--f-mono);font-size:.76rem;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.term-body{padding:16px 18px;font-family:var(--f-mono);font-size:.82rem;line-height:1.65;min-height:330px;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.term-body .p{color:var(--accent)}
+.term-body .u{color:var(--fg);font-weight:700}
+.term-body .o{color:var(--muted)}
+.term-body .ok{color:var(--ok)}
+.term-body .w{color:var(--warn)}
+.term-body .f{color:var(--azul-claro)}
+.term-body .d{color:var(--faint)}
+.term-body .q{color:var(--teal)}
+.cursor{display:inline-block;width:8px;height:1em;background:var(--accent);vertical-align:-2px;animation:pisca 1s steps(1) infinite}
+@keyframes pisca{50%{opacity:0}}
+.term-pe{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;border-top:1px solid var(--line2);background:var(--s-dock)}
+.term-pe .efeito{font-size:.84rem;color:var(--muted);min-width:0;flex:1 1 260px}
+.term-pe .efeito b{color:var(--accent);font-weight:600}
+.btns{display:flex;gap:8px}
+.btn{all:unset;cursor:pointer;font-weight:700;font-size:.85rem;padding:8px 16px;border-radius:999px;background:var(--bg3);color:var(--fg)}
+.btn.pri{background:var(--g-chip);color:var(--sobre-acento)}
+.btn:disabled{opacity:.35;cursor:default}
+.aviso-ex{margin-top:10px;font-size:.8rem;color:var(--faint)}
+
+/* comparação */
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.modo{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-panel);padding:22px;display:grid;gap:12px;align-content:start}
+.modo.rec{border-color:rgba(79,142,247,.45)}
+.modo .selo{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.modo pre{margin:0;background:var(--s-terminal);border:1px solid var(--line);border-radius:var(--r-term);padding:12px;font-family:var(--f-mono);font-size:.8rem;color:var(--muted);overflow-x:auto}
+
+/* glossário */
+.glos{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.termo{padding:16px;background:var(--s-dock);border-radius:var(--r);border:1px solid var(--line);display:grid;gap:6px;align-content:start}
+.termo b{font-weight:700}
+.termo p{font-size:.9rem;color:var(--muted)}
+
+footer{padding-block:36px 48px;color:var(--faint);font-size:.85rem}
+footer .wrap{display:grid;gap:8px}
+
+
+/* draft */
+.raias{display:grid;gap:14px}
+.raia{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r-panel);padding:18px;display:grid;gap:12px}
+.raia h3{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.raia h3 small{font-family:var(--f-mono);font-size:.72rem;font-weight:500;color:var(--faint)}
+.trilho{display:flex;align-items:stretch;gap:0;overflow-x:auto;padding-bottom:4px}
+.marco{flex:1 0 150px;display:grid;gap:4px;align-content:start;padding:12px;border-radius:12px;background:var(--s-terminal);border:1px solid var(--line);position:relative}
+.marco .q{display:inline-flex;align-items:center;gap:6px;font-size:.7rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.marco .q::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--o);box-shadow:0 0 8px var(--o)}
+.marco b{font-size:.9rem;line-height:1.3}
+.marco span.c2{font-family:var(--f-mono);font-size:.74rem;color:var(--azul-claro)}
+.marco.estado{border-style:dashed}
+.liga{flex:none;width:20px;display:grid;place-items:center;color:var(--faint)}
+.onde{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+.onde .card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:grid;gap:8px;align-content:start}
+.onde .card.rec{border-color:rgba(79,142,247,.45)}
+.onde .selo{font-size:.7rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.onde .selo.av{color:var(--warn)}
+.onde p{font-size:.9rem;color:var(--muted)}
+.legenda-q{display:flex;flex-wrap:wrap;gap:14px;font-size:.8rem;color:var(--faint)}
+.legenda-q span{display:inline-flex;align-items:center;gap:6px}
+.legenda-q i{width:8px;height:8px;border-radius:50%;display:inline-block}
+@media (max-width:860px){.onde{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:860px){
+  .hero .wrap{grid-template-columns:1fr;padding-block:40px 32px}
+  .sol{max-height:220px;order:-1}
+  .detalhe{grid-template-columns:1fr}
+  .missoes{grid-template-columns:1fr 1fr}
+  .esteira,.term-grid,.dois{grid-template-columns:minmax(0,1fr)}
+  .glos{grid-template-columns:1fr 1fr}
+  .nav{display:none}
+}
+@media (max-width:520px){
+  .missoes,.glos{grid-template-columns:1fr}
+  section{padding-block:44px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<header class="topo">
+  <div class="wrap">
+    <div class="marca">
+      <svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true"><defs><linearGradient id="fh" x1="2" y1="4" x2="30" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#4f8ef7"/><stop offset=".5" stop-color="#8aa4ff"/><stop offset="1" stop-color="#3ecf8e"/></linearGradient></defs><path d="M16 2.2 L28.4 9.1 V22.9 L16 29.8 L3.6 22.9 V9.1 Z" stroke="url(#fh)" stroke-width="1.8" stroke-linejoin="round"/><path d="M16 9 L22.5 12.6 V13.4 L16 17 L9.5 13.4 V12.6 Z" fill="#ffffff"/><path d="M9.5 13.4 L16 17 V23.8 L9.5 20.2 Z" fill="#d5dbe6"/><path d="M22.5 13.4 L16 17 V23.8 L22.5 20.2 Z" fill="#aab2c2"/></svg>
+      forge-sdd
+    </div>
+    <nav class="nav" aria-label="Seções">
+      <a href="#mapa">O mapa</a>
+      <a href="#draft">O draft</a>
+      <a href="#missoes">As fases</a>
+      <a href="#arquivos">Os arquivos</a>
+      <a href="#terminal">Só no terminal</a>
+      <a href="#modos">Dois jeitos</a>
+      <a href="#glossario">Glossário</a>
+      <a href="guia-de-configuracao.html">Configuração</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">Guia para quem está começando</div>
+      <h1 style="margin-top:12px">Do pedido ao <span>PR aprovado</span>, um arquivo de cada vez.</h1>
+      <p class="lead">O Forge SDD transforma uma ideia em código passando por estações fixas. Cada estação lê alguns arquivos, escreve outros e entrega o bastão para a próxima. Este guia mostra o que nasce em cada fase, por onde os arquivos passam e como fazer tudo direto no terminal do Claude Code.</p>
+      <div class="promessa"><span style="--o:#8aa4ff">Spec primeiro</span><span style="--o:#c9a7ff">Código com testes</span><span style="--o:#3ecf8e">Você aprova</span></div>
+    </div>
+    <div class="sol" aria-hidden="true">
+      <svg viewBox="0 0 300 300">
+        <defs><linearGradient id="hx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f8ef7"/><stop offset=".5" stop-color="#8aa4ff"/><stop offset="1" stop-color="#3ecf8e"/></linearGradient></defs>
+        <path d="M150 18 L264 84 V216 L150 282 L36 216 V84 Z" fill="none" stroke="url(#hx)" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M150 40 L245 95 V205 L150 260 L55 205 V95 Z" fill="none" stroke="rgba(79,142,247,.18)" stroke-width="1" stroke-dasharray="4 5"/>
+        <g font-family="JetBrains Mono, monospace" font-size="10.5">
+          <g transform="translate(78 92)"><rect width="144" height="30" rx="8" fill="#12151d" stroke="rgba(255,255,255,.12)"/><circle cx="14" cy="15" r="3.5" fill="#8aa4ff"/><text x="26" y="19" fill="#e9ecf4">discovery.md</text></g>
+          <g transform="translate(78 130)"><rect width="144" height="30" rx="8" fill="#12151d" stroke="rgba(255,255,255,.12)"/><circle cx="14" cy="15" r="3.5" fill="#c9a7ff"/><text x="26" y="19" fill="#e9ecf4">features/ · fila</text></g>
+          <g transform="translate(78 168)"><rect width="144" height="30" rx="8" fill="#12151d" stroke="rgba(255,255,255,.12)"/><circle cx="14" cy="15" r="3.5" fill="#4fd1b5"/><text x="26" y="19" fill="#e9ecf4">parecer.json</text></g>
+          <g transform="translate(78 206)"><rect width="144" height="30" rx="8" fill="rgba(62,207,142,.12)" stroke="rgba(62,207,142,.5)"/><circle cx="14" cy="15" r="3.5" fill="#3ecf8e"/><text x="26" y="19" fill="#3ecf8e">PR aprovado</text></g>
+        </g>
+        <g stroke="#4f8ef7" stroke-width="1.4" fill="none" opacity=".7"><path d="M150 122 v8"/><path d="M150 160 v8"/><path d="M150 198 v8"/></g>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<main>
+<section id="mapa">
+  <div class="wrap">
+    <div class="cab">
+      <div class="eyebrow">01 · O mapa</div>
+      <h2>Sete paradas entre a ideia e o código entregue</h2>
+      <p>Toque em cada parada para ver quem trabalha nela, o que ela lê e o que ela deixa pronto para a próxima. As paradas em vinho são portões: a esteira só anda quando você aprova.</p>
+    </div>
+    <div class="mapa-scroll">
+      <div class="mapa" id="mapaNos" role="group" aria-label="Etapas do fluxo"></div>
+    </div>
+    <div class="detalhe" id="detalhe" aria-live="polite"></div>
+  </div>
+</section>
+
+<section id="draft">
+  <div class="wrap">
+    <div class="cab">
+      <div class="eyebrow">02 · O rascunho (draft)</div>
+      <h2>Todo PR nasce em rascunho, e quem tira dele é você</h2>
+      <p>Um PR em draft é um pedido de junção marcado como "ainda não está pronto". Ninguém precisa lembrar de fazer isso: o Claude já abre os PRs em draft sozinho. Existem dois PRs por demanda, e cada um sai do draft só depois da sua resposta no chat.</p>
+    </div>
+    <div class="legenda-q" style="margin-bottom:14px"><span><i style="background:#4f8ef7"></i>o Claude faz</span><span><i style="background:#3ecf8e"></i>você decide</span><span><i style="background:#f5b04a"></i>estado do PR</span></div>
+    <div class="raias">
+      <div class="raia"><h3>PR da spec <small>documentação · volta cedo para a main</small></h3><div class="trilho"><div class="marco" style="--o:#4f8ef7"><span class="q">Claude</span><b>Escreve a spec</b><span class="c2">/discovery</span></div><span class="liga"><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path d="M0 6h13M9 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><div class="marco" style="--o:#4f8ef7"><span class="q">Claude, automático</span><b>Abre o PR em draft</b><span class="c2">gh pr create --draft</span></div><span class="liga"><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path d="M0 6h13M9 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><div class="marco estado" style="--o:#f5b04a"><span class="q">Estado</span><b>PR em rascunho</b><span class="c2">CI não roda</span></div><span class="liga"><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path d="M0 6h13M9 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><div class="marco" style="--o:#3ecf8e"><span class="q">Você</span><b>Responde Seguir</b><span class="c2">no chat</span></div><span class="liga"><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path d="M0 6h13M9 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><div class="marco" style="--o:#4f8ef7"><span class="q">Claude</span><b>Tira do draft e junta</b><span class="c2">gh pr ready · merge</span></div></div></div>
+      <div class="raia"><h3>PR de cada feature <small>código · um PR por feature</small></h3><div class="trilho"><div class="marco" style="--o:#4f8ef7"><span class="q">Claude</span><b>Constrói e testa</b><span class="c2">/implementar</span></div><span class="liga"><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path d="M0 6h13M9 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><div class="marco" style="--o:#4f8ef7"><span class="q">Claude, automático</span><b>Abre o PR em draft</b><span class="c2">--draft obrigatório</span></div><span class="liga"><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path d="M0 6h13M9 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><div class="marco estado" style="--o:#f5b04a"><span class="q">Estado</span><b>PR em rascunho</b><span class="c2">aguardando revisão</span></div><span class="liga"><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path d="M0 6h13M9 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><div class="marco" style="--o:#4f8ef7"><span class="q">Claude, só leitura</span><b>Parecer conforme</b><span class="c2">/revisar</span></div><span class="liga"><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path d="M0 6h13M9 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><div class="marco" style="--o:#3ecf8e"><span class="q">Você</span><b>Responde Continuar</b><span class="c2">no chat</span></div><span class="liga"><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path d="M0 6h13M9 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><div class="marco" style="--o:#4f8ef7"><span class="q">Claude</span><b>Tira do draft e junta</b><span class="c2">gh pr ready · merge</span></div></div></div>
+    </div>
+    <div class="onde">
+      <div class="card rec"><span class="selo">Recomendado</span><h3>No chat do Claude</h3><p>Responda <code>Seguir</code> na Aprovação da spec ou <code>Continuar</code> depois da revisão. O Claude roda <code>gh pr ready</code> e o merge por você. Uma barreira (<code>pr_guard.py</code>) recusa tirar do draft enquanto não houver parecer conforme para o último commit.</p></div>
+      <div class="card"><span class="selo av">Sem barreira</span><h3>No terminal comum</h3><p>Dá para fazer à mão com <code>gh pr ready &lt;n&gt;</code> e <code>gh pr merge &lt;n&gt; --squash --delete-branch</code>. A barreira só existe dentro do Claude, então confira o parecer antes.</p></div>
+      <div class="card"><span class="selo av">Sem barreira</span><h3>No site do GitHub</h3><p>Os botões "Ready for review" e "Merge" também funcionam, mas também passam por fora da barreira. Use quando não estiver com o Claude aberto.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="missoes">
+  <div class="wrap">
+    <div class="cab">
+      <div class="eyebrow">03 · As fases</div>
+      <h2>Três estações e uma decisão sua</h2>
+      <p>Cada estação tem uma responsabilidade só. Quem planeja não constrói, quem constrói não se autoavalia, e quem revisa apenas lê. Isso evita que a IA marque a própria lição de casa.</p>
+    </div>
+    <div class="missoes">
+      <article class="missao">
+        <div class="faixa" style="--o:#8aa4ff"><b>Estação 1 · o plano</b></div>
+        <div class="corpo">
+          <h3>Discovery</h3>
+          <p>Conversa com você, entende o problema e escreve a especificação: o que fazer, por quê, com quais regras e em que ordem.</p>
+          <p><code>/discovery</code> <code>/nova-feature</code> <code>/novo-fix</code></p>
+        </div>
+      </article>
+      <article class="missao">
+        <div class="faixa" style="--o:#c9a7ff"><b>Estação 2 · a obra</b></div>
+        <div class="corpo">
+          <h3>Builder</h3>
+          <p>Fatia o plano em tarefas pequenas, coloca numa fila e programa uma de cada vez, com testes, numa branch própria por feature.</p>
+          <p><code>/split-features</code> <code>/implementar</code></p>
+        </div>
+      </article>
+      <article class="missao">
+        <div class="faixa" style="--o:#4fd1b5"><b>Estação 3 · o vigia</b></div>
+        <div class="corpo">
+          <h3>Reviewer (Governança)</h3>
+          <p>Confere o que foi construído contra a especificação, a Constituição e as regras. Não altera código: só emite um parecer.</p>
+          <p><code>/revisar</code></p>
+        </div>
+      </article>
+      <article class="missao">
+        <div class="faixa" style="--o:#3ecf8e"><b>Portões humanos</b></div>
+        <div class="corpo">
+          <h3>Você aprova</h3>
+          <p>Nos portões, a decisão é humana: a Aprovação da spec (Seguir ou Ajustar) e o Continuar que tira cada PR do draft para entrar na branch principal.</p>
+          <p><code>/status</code> <code>/archive</code></p>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="arquivos">
+  <div class="wrap">
+    <div class="cab">
+      <div class="eyebrow">04 · Os arquivos</div>
+      <h2>A pasta da iniciativa cresce a cada fase</h2>
+      <p>Tudo de uma demanda mora numa pasta só: <code>sdd/discovery/&lt;id&gt;-&lt;nome&gt;/</code>. Escolha uma fase e veja quais arquivos aparecem, quais mudam e para que servem. No exemplo, a demanda é "notificações por e-mail", que recebeu o número 125.</p>
+    </div>
+    <div class="controle" id="fasesBtn" role="group" aria-label="Escolher fase"></div>
+    <div class="esteira">
+      <div>
+        <div class="arvore" id="arvore" aria-label="Pasta da iniciativa"></div>
+        <div class="legenda">
+          <span><i style="background:var(--g-chip)"></i>nasce nesta fase</span>
+          <span><i style="background:var(--borda)"></i>é atualizado</span>
+          <span><i style="border:1.5px solid var(--vazio)"></i>ainda não existe</span>
+        </div>
+      </div>
+      <div class="explica" id="explica" aria-live="polite"></div>
+    </div>
+
+    <div class="tabela">
+      <table>
+        <thead><tr><th>Arquivo</th><th>Discovery</th><th>Aprovação</th><th>Split</th><th>Implementar</th><th>Revisar</th><th>Archive</th></tr></thead>
+        <tbody>
+          <tr><th>discovery.md</th><td><span class="b c">cria</span></td><td><span class="b l">lê</span></td><td><span class="b x">·</span></td><td><span class="b x">·</span></td><td><span class="b x">·</span></td><td><span class="b l">guarda</span></td></tr>
+          <tr><th>criteria.md</th><td><span class="b c">cria</span></td><td><span class="b l">lê</span></td><td><span class="b l">lê</span></td><td><span class="b l">lê</span></td><td><span class="b l">lê</span></td><td><span class="b l">guarda</span></td></tr>
+          <tr><th>plan.md</th><td><span class="b c">cria</span></td><td><span class="b l">lê</span></td><td><span class="b l">lê</span></td><td><span class="b x">·</span></td><td><span class="b x">·</span></td><td><span class="b l">guarda</span></td></tr>
+          <tr><th>status.md</th><td><span class="b c">cria</span></td><td><span class="b a">atualiza</span></td><td><span class="b a">atualiza</span></td><td><span class="b a">atualiza</span></td><td><span class="b l">lê</span></td><td><span class="b a">compacta</span></td></tr>
+          <tr><th>features/feat-*.md</th><td><span class="b x">·</span></td><td><span class="b x">·</span></td><td><span class="b c">cria</span></td><td><span class="b l">lê</span></td><td><span class="b l">lê</span></td><td><span class="b l">guarda</span></td></tr>
+          <tr><th>queue.json (fila)</th><td><span class="b x">·</span></td><td><span class="b x">·</span></td><td><span class="b c">cria</span></td><td><span class="b a">atualiza</span></td><td><span class="b a">atualiza</span></td><td><span class="b l">lê</span></td></tr>
+          <tr><th>código e testes</th><td><span class="b x">·</span></td><td><span class="b x">·</span></td><td><span class="b x">·</span></td><td><span class="b c">cria</span></td><td><span class="b l">lê</span></td><td><span class="b x">·</span></td></tr>
+          <tr><th>parecer JSON</th><td><span class="b x">·</span></td><td><span class="b x">·</span></td><td><span class="b x">·</span></td><td><span class="b x">·</span></td><td><span class="b c">cria</span></td><td><span class="b x">·</span></td></tr>
+          <tr><th>releases/history.md</th><td><span class="b x">·</span></td><td><span class="b x">·</span></td><td><span class="b x">·</span></td><td><span class="b a">atualiza</span></td><td><span class="b x">·</span></td><td><span class="b x">·</span></td></tr>
+          <tr><th>memory/progress-log.md</th><td><span class="b x">·</span></td><td><span class="b x">·</span></td><td><span class="b x">·</span></td><td><span class="b x">·</span></td><td><span class="b x">·</span></td><td><span class="b a">atualiza</span></td></tr>
+          <tr><th>memory/constitution.md</th><td><span class="b l">lê</span></td><td><span class="b x">·</span></td><td><span class="b l">lê</span></td><td><span class="b l">lê</span></td><td><span class="b l">lê</span></td><td><span class="b x">·</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="terminal">
+  <div class="wrap">
+    <div class="cab">
+      <div class="eyebrow">05 · Só no terminal</div>
+      <h2>Fazendo tudo dentro do Claude Code, sem abrir o menu do Forge</h2>
+      <p>Você não precisa do menu <code>forge</code> nem das três janelas do pipeline. Basta abrir o Claude Code na pasta do projeto e digitar os comandos com barra, na ordem abaixo. O Claude faz o papel de cada estação, uma de cada vez, na mesma conversa. Avance passo a passo para ver o que aparece na tela e o que muda nos arquivos.</p>
+    </div>
+    <div class="term-grid">
+      <ol class="passos" id="passos"></ol>
+      <div>
+        <div class="terminal">
+          <div class="term-bar"><i></i><i></i><i></i><span id="termTitulo">claude · meu-projeto</span></div>
+          <div class="term-body" id="termBody" aria-live="polite"></div>
+          <div class="term-pe">
+            <div class="efeito" id="efeito"></div>
+            <div class="btns">
+              <button class="btn" id="ant" type="button">Anterior</button>
+              <button class="btn pri" id="prox" type="button">Próximo passo</button>
+            </div>
+          </div>
+        </div>
+        <p class="aviso-ex">As saídas são exemplos simplificados para ilustrar. Os textos reais variam conforme o projeto.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="modos">
+  <div class="wrap">
+    <div class="cab">
+      <div class="eyebrow">06 · Dois jeitos</div>
+      <h2>Uma conversa só, ou três sessões trabalhando juntas</h2>
+      <p>Os arquivos e as fases são os mesmos nos dois jeitos. Muda apenas quem executa cada estação e quantas janelas ficam abertas.</p>
+    </div>
+    <div class="dois">
+      <div class="modo rec">
+        <div class="selo">Recomendado para começar</div>
+        <h3>Sessão única no Claude Code</h3>
+        <p style="color:var(--muted);font-size:.92rem">Você conversa numa janela e o Claude cumpre as três missões em sequência. Ideal para aprender, para projetos pequenos e para quem não quer configurar nada além do projeto.</p>
+        <pre>cd meu-projeto
+claude
+/discovery &lt;sua ideia&gt;
+/split-features
+/implementar
+/revisar</pre>
+        <ul class="lista">
+          <li>Não precisa de <code>.forge/config/forge.json</code>.</li>
+          <li>Você vê cada passo e aprova na própria conversa.</li>
+          <li>Uma tarefa por vez, sem paralelismo.</li>
+        </ul>
+      </div>
+      <div class="modo">
+        <div class="selo">Para equipes e volume</div>
+        <h3>Pipeline com três sessões</h3>
+        <p style="color:var(--muted);font-size:.92rem">O menu <code>forge</code> abre três painéis: Discovery (você), Builder e Reviewer. Os dois últimos trabalham sozinhos a partir da fila e devolvem o PR pronto para você aprovar.</p>
+        <pre>forge-sdd pipeline init
+forge-sdd up --cli claude
+# no painel forge-discovery:
+/implementar nome-da-feature
+/inbox</pre>
+        <ul class="lista">
+          <li>Liga com <code>forge.json</code>; cada sessão pode usar outro agente.</li>
+          <li>Builder e Reviewer rodam em paralelo, com retrabalho automático.</li>
+          <li>Exige tmux ou janelas nativas do sistema.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="tabela" style="margin-top:20px">
+      <table>
+        <thead><tr><th>Pergunta</th><th>Sessão única (terminal do Claude)</th><th>Pipeline (menu forge)</th></tr></thead>
+        <tbody>
+          <tr><th>Quantas janelas?</th><td>Uma</td><td>Três (discovery, builder, reviewer)</td></tr>
+          <tr><th>Quem constrói?</th><td>O próprio Claude, quando você digita <code>/implementar</code></td><td>O worker do Builder, a partir da fila</td></tr>
+          <tr><th>Quem revisa?</th><td>O Claude, quando você digita <code>/revisar</code></td><td>O worker do Reviewer, sozinho</td></tr>
+          <tr><th>Onde vejo o andamento?</th><td><code>/status</code> ou <code>forge-sdd status</code></td><td><code>/status</code>, <code>/inbox</code> e <code>forge-sdd ps</code></td></tr>
+          <tr><th>Os arquivos mudam?</th><td colspan="2">Não. A mesma pasta <code>sdd/discovery/&lt;id&gt;-&lt;nome&gt;/</code> nos dois casos.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="glossario">
+  <div class="wrap">
+    <div class="cab">
+      <div class="eyebrow">07 · Glossário</div>
+      <h2>Palavras que aparecem no caminho</h2>
+    </div>
+    <div class="glos">
+      <div class="termo"><b>Iniciativa</b><p>Uma demanda inteira, com número e nome. Tudo dela fica em uma pasta.</p></div>
+      <div class="termo"><b>Constituição</b><p>O livro de regras do projeto (<code>constitution.md</code>). Cada regra tem um código, como <code>FLX-01</code>.</p></div>
+      <div class="termo"><b>Spec</b><p>A especificação: o conjunto <code>discovery.md</code>, <code>criteria.md</code> e <code>plan.md</code>.</p></div>
+      <div class="termo"><b>Aprovação da spec</b><p>O momento em que você lê a spec e responde Seguir ou Ajustar. Sem ela, nada é construído.</p></div>
+      <div class="termo"><b>Feature</b><p>Um pedaço testável sozinho, saído do plano. Vira um arquivo em <code>features/</code> e uma branch.</p></div>
+      <div class="termo"><b>Fila</b><p>A lista de tarefas na ordem certa (<code>queue.json</code>). Estados: na fila, aguardando revisão, aprovada, bloqueada.</p></div>
+      <div class="termo"><b>Branch</b><p>Uma cópia paralela do código onde a mudança é feita sem mexer na versão principal.</p></div>
+      <div class="termo"><b>PR</b><p>O pedido para juntar a branch na principal. Nasce em rascunho e só fica pronto após a revisão.</p></div>
+      <div class="termo"><b>Draft</b><p>Rascunho. O PR existe, mas está marcado como não pronto. O Claude abre todo PR assim.</p></div>
+      <div class="termo"><b>Parecer</b><p>O veredito da revisão: conforme ou violação. Sem parecer conforme, o PR não sai do draft.</p></div>
+      <div class="termo"><b>Merge</b><p>Juntar o PR na branch principal. Feito pelo Claude depois do seu Seguir ou Continuar.</p></div>
+      <div class="termo"><b>Camadas A, B e C</b><p>A: testes e <code>forge gate</code>. B: revisão das regras S-01 a S-07. C: o painel para você decidir.</p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>Baseado em <code>sdd/FLOW.md</code>, <code>docs/comandos.md</code>, <code>docs/pipeline.md</code> e nas skills de <code>.agents/skills/sdd-*</code>.</div>
+    <div>forge-sdd · Design System Forge-SDD</div>
+  </div>
+</footer>
+
+<script>
+(function(){
+const ETAPAS=[
+ {n:'01',t:'Demanda',c:'sua ideia',quem:'Você',
+  o:'Você descreve o que quer em linguagem comum, como faria com um colega. Antes da primeira demanda de um projeto novo, rode /constitution para registrar missão, stack e regras.',
+  le:['Nada ainda, só a sua ideia'],gera:['A frase que vai para o /discovery']},
+ {n:'02',t:'Discovery',c:'/discovery',quem:'Claude como PM e Arquiteto',
+  o:'O Claude lê o resumo do projeto (forge brief), tira dúvidas com você, ganha um número (forge next-id), cria a branch da spec e escreve a especificação.',
+  le:['constitution.md e o resumo do forge brief','ADRs e rules do tema','sdd/memory/clarify.md'],
+  gera:['discovery.md: problema, público, regras, escopo','criteria.md: restrições, o que já existe, diagramas','plan.md: tarefas na ordem, até 7 por onda','status.md: estado e próximo passo','Branch feat/<id>-<nome> e PR da spec aberto em draft, automático']},
+ {n:'03',t:'Aprovação da spec',c:'Seguir ou Ajustar',quem:'Você, no chat',gate:true,
+  o:'Você lê a spec e responde no chat. Seguir: o Claude tira o PR da spec do draft, junta na branch principal e a branch dela some. Ajustar: volta ao Discovery com seus comentários.',
+  le:['discovery.md, criteria.md e plan.md','O PR da spec em draft'],gera:['status.md com "Aprovação da spec: aprovada"','PR da spec fora do draft e mesclado na principal']},
+ {n:'04',t:'Split',c:'/split-features',quem:'Claude como Planejador',
+  o:'O plano aprovado vira tarefas pequenas, cada uma testável sozinha, de baixo para cima: infraestrutura, domínio, aplicação e interface.',
+  le:['plan.md e criteria.md aprovados','ADRs e rules aplicáveis'],
+  gera:['features/feat-<id>-<nn>-<nome>.md, uma por tarefa','queue.json: a fila, via forge queue enqueue','status.md atualizado']},
+ {n:'05',t:'Implementar',c:'/implementar',quem:'Claude como Builder',
+  o:'Para cada tarefa da fila, abre uma branch a partir da principal, programa, roda os testes e o forge gate, e marca a tarefa como concluída.',
+  le:['O arquivo da feature e seus critérios de aceitação','sdd/memory/lessons.md','A fila (forge queue next)'],
+  gera:['Código e testes na branch feat/<id>-<nome>-<sid>','Fila atualizada (forge queue complete)','Nota em sdd/releases/history.md','PR da feature aberto em draft, automático']},
+ {n:'06',t:'Revisar',c:'/revisar',quem:'Claude como Governança (só leitura)',
+  o:'Confere o que foi feito em três camadas: testes e forge gate, as regras S-01 a S-07 sobre o diff, e um painel para você decidir.',
+  le:['O diff da tarefa','A spec da feature, a Constituição e as rules'],
+  gera:['Parecer JSON: conforme ou violação','Registro na fila (forge queue review)']},
+ {n:'07',t:'Sai do draft e Archive',c:'Continuar · /archive',quem:'Você, no chat',gate:true,
+  o:'Com parecer conforme, você responde Continuar: o Claude tira o PR do draft e faz o merge. Ao fim da iniciativa, o /archive compacta o status e guarda o histórico; o comando forge archive move a pasta.',
+  le:['O parecer e o PR'],gera:['Código na branch principal','status.md compactado (até 1 KB)','progress-log.md atualizado','Com forge archive: pasta movida para sdd/archive/discovery/']}
+];
+const mapa=document.getElementById('mapaNos'),det=document.getElementById('detalhe');
+ETAPAS.forEach((e,i)=>{
+  const p=document.createElement('div');p.className='passo';
+  const b=document.createElement('button');b.className='no'+(e.gate?' gate':'');b.type='button';
+  b.setAttribute('aria-pressed',i===1?'true':'false');
+  b.innerHTML=`<span class="n">${e.n}${e.gate?' · portão':''}</span><span class="t">${e.t}</span><span class="c">${e.c}</span>`;
+  b.addEventListener('click',()=>selEtapa(i));
+  p.appendChild(b);
+  if(i<ETAPAS.length-1){const s=document.createElement('span');s.className='seta';s.innerHTML='<svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path d="M0 6h13M9 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';p.appendChild(s)}
+  mapa.appendChild(p);
+});
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function selEtapa(i){
+  mapa.querySelectorAll('.no').forEach((b,j)=>b.setAttribute('aria-pressed',j===i?'true':'false'));
+  const e=ETAPAS[i];
+  det.innerHTML=`<div><span class="rot">Etapa ${e.n}</span><h3>${e.t}</h3><span class="quem"><i></i>${e.quem}</span><p style="color:var(--muted);font-size:.93rem">${esc(e.o)}</p></div>
+  <div><span class="rot">Lê</span><ul class="lista entra">${e.le.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+  <div><span class="rot">Entrega</span><ul class="lista">${e.gera.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
+}
+selEtapa(1);
+
+/* esteira de arquivos */
+const ARQS=[
+ {id:'disc',nome:'discovery.md',ind:1},
+ {id:'crit',nome:'criteria.md',ind:1},
+ {id:'plan',nome:'plan.md',ind:1},
+ {id:'stat',nome:'status.md',ind:1},
+ {id:'feat',nome:'features/',ind:1,pasta:true},
+ {id:'f1',nome:'feat-125-01-modelo-de-envio.md',ind:2},
+ {id:'f2',nome:'feat-125-02-fila-de-emails.md',ind:2},
+ {id:'f3',nome:'feat-125-03-tela-de-preferencias.md',ind:2},
+ {id:'queue',nome:'queue.json',ind:1},
+ {id:'parecer',nome:'parecer da revisão (JSON)',ind:1}
+];
+const FASES=[
+ {t:'Discovery',novo:['disc','crit','plan','stat'],muda:[],
+  ex:[['discovery.md','O porquê. Qual problema, para quem, como a pessoa usa, regras de negócio, o que entra e o que fica de fora, riscos.'],
+      ['criteria.md','O como, do ponto de vista técnico. Regras da Constituição que valem aqui, o que já existe no código para reaproveitar, novas dependências e diagramas.'],
+      ['plan.md','A receita. Tarefas em ordem, quem depende de quem e quais regras cada uma segue.'],
+      ['status.md','A etiqueta da pasta. Em até 1 KB: situação, próximo passo e o que falta confirmar.']]},
+ {t:'Aprovação',novo:[],muda:['stat'],
+  ex:[['status.md','Recebe "Aprovação da spec: aprovada". O PR da spec sai do draft, a spec é mesclada na branch principal e a branch da spec deixa de existir.'],
+      ['Nenhum arquivo novo','Esta fase é uma decisão sua. Se você pedir ajustes, os três arquivos da spec são reescritos e o portão se repete.']]},
+ {t:'Split',novo:['feat','f1','f2','f3','queue'],muda:['stat'],
+  ex:[['features/feat-125-NN-*.md','Uma ficha por tarefa, com critérios de aceitação que podem ser testados, as regras que valem e o que já existe para reaproveitar.'],
+      ['queue.json','A fila. Cada tarefa entra como "na fila", na ordem de dependência, pelo comando forge queue enqueue.'],
+      ['status.md','Passa a apontar para a implementação como próximo passo.']]},
+ {t:'Implementar',novo:[],muda:['queue','stat'],
+  ex:[['Código e testes','Ficam fora desta pasta, no código do projeto, numa branch por feature: feat/125-notificacoes-email-<sid>.'],
+      ['queue.json','A tarefa sai de "na fila" e vai para "aguardando revisão" com forge queue complete.'],
+      ['status.md e history.md','O status mostra o que foi feito e a nota de entrega entra no topo de sdd/releases/history.md.']]},
+ {t:'Revisar',novo:['parecer'],muda:['queue'],
+  ex:[['Parecer JSON','O veredito: conforme ou violação, com cada regra conferida. A Governança não altera código, só escreve isso.'],
+      ['queue.json','Registra o parecer (forge queue review). Conforme: aprovada. Violação: volta para o Builder corrigir.']]},
+ {t:'Archive',novo:[],muda:['stat'],
+  ex:[['status.md','O /archive compacta para até 1 KB. O histórico antigo vai para sdd/memory/progress-log.md.'],
+      ['A pasta inteira','Com tudo aprovado, forge archive move a iniciativa para sdd/archive/discovery/125-notificacoes-email/.']]}
+];
+const fb=document.getElementById('fasesBtn'),arv=document.getElementById('arvore'),exp=document.getElementById('explica');
+FASES.forEach((f,i)=>{const b=document.createElement('button');b.className='chip';b.type='button';b.textContent=`${i+1}. ${f.t}`;b.addEventListener('click',()=>selFase(i));fb.appendChild(b)});
+function selFase(i){
+  fb.querySelectorAll('.chip').forEach((b,j)=>b.setAttribute('aria-pressed',j===i?'true':'false'));
+  const existentes=new Set();FASES.slice(0,i).forEach(f=>f.novo.forEach(x=>existentes.add(x)));
+  const f=FASES[i];
+  arv.innerHTML='<div class="raiz">sdd/discovery/125-notificacoes-email/</div>'+ARQS.map(a=>{
+    let cls='arq ind'+a.ind+(a.pasta?' pasta':'');
+    if(f.novo.includes(a.id))cls+=' novo';else if(existentes.has(a.id)){cls+=' existe';if(f.muda.includes(a.id))cls+=' muda'}
+    return `<div class="${cls}"><span class="ic"></span>${a.nome}<span class="tag">novo</span><span class="tag2">muda</span></div>`;
+  }).join('');
+  exp.innerHTML=`<span class="fase">Fase ${i+1} de ${FASES.length} · ${f.t}</span><dl>${f.ex.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`;
+}
+selFase(0);
+
+/* terminal */
+const P=[
+ {t:'Abrir o Claude Code no projeto',s:'claude',
+  l:[['p','$ '],['u','cd meu-projeto && claude\n'],['d','╭──────────────────────────────╮\n│ Claude Code · meu-projeto    │\n╰──────────────────────────────╯\n'],['o','CLAUDE.md carregado: forge-sdd, fluxo em sdd/FLOW.md\n'],['o','Comandos disponíveis: /discovery /split-features /implementar /revisar /status ...\n']],
+  e:'<b>Nenhum arquivo muda.</b> O Claude lê CLAUDE.md e descobre os comandos em .claude/commands/.'},
+ {t:'Primeira vez: a Constituição',s:'/constitution',
+  l:[['p','> '],['u','/constitution\n'],['o','Rodando forge brief --check ... '],['w','rascunho\n'],['o','Vamos registrar missão, stack, módulos, fluxos e decisões.\n'],['o','? Qual a missão do produto em uma frase?\n'],['ok','✓ sdd/memory/constitution.md e sdd/spec/ preenchidos\n']],
+  e:'<b>Só uma vez por projeto.</b> Grava as regras em sdd/memory/constitution.md. Depois disso, forge brief sai "pronta".'},
+ {t:'Descrever a demanda',s:'/discovery <ideia>',
+  l:[['p','> '],['u','/discovery Avisar o cliente por e-mail quando o pedido mudar de status\n'],['o','forge brief ... '],['ok','pronta\n'],['o','forge next-id → '],['f','125\n'],['o','Branch criada: '],['f','feat/125-notificacoes-email\n'],['q','? O e-mail vai para todos os clientes ou só quem optar?\n'],['u','  Só quem optar.\n'],['ok','✓ discovery.md  ✓ criteria.md  ✓ plan.md  ✓ status.md\n'],['o','PR da spec aberto em rascunho.\n']],
+  e:'<b>Nasce a pasta</b> sdd/discovery/125-notificacoes-email/ com os quatro arquivos da spec.'},
+ {t:'Aprovação da spec',s:'Seguir',
+  l:[['w','Aprovação da spec (FLX-01): revise antes de seguir.\n'],['o','PR da spec #11 em draft\n'],['o','  [Seguir]  [Ajustar]\n'],['p','> '],['u','Seguir\n'],['ok','✓ status.md: Aprovação da spec: aprovada\n'],['ok','✓ gh pr ready 11: saiu do draft\n'],['ok','✓ PR da spec mesclado na main\n'],['o','Próximo passo: /split-features\n']],
+  e:'<b>status.md é atualizado</b>, o PR sai do draft e a spec entra na main. Se você responder Ajustar, o Claude reescreve a spec.'},
+ {t:'Fatiar em tarefas',s:'/split-features',
+  l:[['p','> '],['u','/split-features\n'],['o','Lendo plan.md e criteria.md aprovados...\n'],['ok','✓ features/feat-125-01-modelo-de-envio.md\n✓ features/feat-125-02-fila-de-emails.md\n✓ features/feat-125-03-tela-de-preferencias.md\n'],['q','? Enfileirar as 3 tarefas nessa ordem? (s/n) '],['u','s\n'],['o','forge queue enqueue ... '],['ok','3 tarefas na fila\n']],
+  e:'<b>Nascem features/ e queue.json.</b> Cada tarefa vira uma ficha com critérios de aceitação.'},
+ {t:'Construir',s:'/implementar',
+  l:[['p','> '],['u','/implementar\n'],['o','Iniciativa 125 · 3 tarefas na fila. Confirmar? '],['u','s\n'],['o','Branch: '],['f','feat/125-notificacoes-email-a1\n'],['o','forge queue next → feat-125-01\n'],['d','  ✎ src/notificacao/modelo.ts\n  ✎ src/notificacao/modelo.test.ts\n'],['o','Testes ... '],['ok','12 passaram\n'],['o','forge gate ... '],['ok','sem falhas\n'],['ok','✓ forge queue complete feat-125-01\n'],['o','PR da feature aberto em rascunho.\n']],
+  e:'<b>Código e testes</b> numa branch por feature. O PR nasce em draft, sozinho, e a fila marca a tarefa como "aguardando revisão".'},
+ {t:'Revisar',s:'/revisar',
+  l:[['p','> '],['u','/revisar feat-125-01\n'],['o','Camada A: critérios e forge gate ... '],['ok','ok\n'],['o','Camada B: S-01 a S-07 sobre o diff\n'],['ok','  S-01 ✓  S-02 ✓  S-03 ✓  S-04 ✓  S-05 ✓  S-06 ✓  S-07 ✓\n'],['o','Parecer: '],['ok','conforme\n'],['o','forge queue review ... registrado\n'],['w','Camada C: sua decisão. [Continuar] marca o PR como pronto.\n']],
+  e:'<b>Nasce o parecer JSON</b> e a fila registra o veredito. Em "violação", a tarefa volta para corrigir.'},
+ {t:'Tirar do draft e juntar',s:'Continuar',
+  l:[['w','Parecer conforme para o commit a1f3c2e.\n'],['o','  [Continuar]  [Ver o PR]\n'],['p','> '],['u','Continuar\n'],['o','barreira pr_guard: parecer conforme para o HEAD ... '],['ok','ok\n'],['ok','✓ gh pr ready 12: PR saiu do draft\n'],['q','? Juntar na main agora? (s/n) '],['u','s\n'],['ok','✓ gh pr merge 12 --squash --delete-branch\n']],
+  e:'<b>O PR sai do draft</b> e entra na main. Sem parecer conforme, a barreira recusa e nada muda.'},
+ {t:'Acompanhar',s:'/status',
+  l:[['p','> '],['u','/status\n'],['d','─ 125-notificacoes-email ───────────────\n'],['o','Branch   feat/125-notificacoes-email-a1\n'],['o','Fila     '],['ok','1 aprovada'],['o',' · '],['q','2 na fila\n'],['o','Próximo  /implementar (feat-125-02)\n'],['d','Commits  a1f3c2e feat(125): modelo de envio\n']],
+  e:'<b>Só leitura.</b> Pode rodar a qualquer momento. No terminal comum, o equivalente é forge-sdd status.'},
+ {t:'Encerrar a iniciativa',s:'/archive',
+  l:[['p','> '],['u','/archive\n'],['o','Todas as tarefas aprovadas.\n'],['ok','✓ status.md compactado: 812 bytes\n'],['ok','✓ histórico movido para sdd/memory/progress-log.md\n'],['p','$ '],['u','forge-sdd archive --initiative 125-notificacoes-email\n'],['ok','✓ Iniciativa 125-notificacoes-email arquivada com sucesso em sdd/archive/discovery/125-notificacoes-email\n']],
+  e:'<b>O /archive deixa o status enxuto; quem move a pasta é o comando forge-sdd archive</b>, na branch principal ou na da iniciativa, com todas as tarefas aprovadas. O ciclo recomeça na próxima demanda.'}
+];
+const ol=document.getElementById('passos'),tb=document.getElementById('termBody'),ef=document.getElementById('efeito'),ant=document.getElementById('ant'),prox=document.getElementById('prox');
+P.forEach((p,i)=>{const li=document.createElement('li');const b=document.createElement('button');b.type='button';b.innerHTML=`<span class="num">${String(i+1).padStart(2,'0')}</span><span class="tt">${p.t}<span class="sub">${esc(p.s)}</span></span>`;b.addEventListener('click',()=>ir(i,true));li.appendChild(b);ol.appendChild(li)});
+const reduz=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let atual=0,timer=null;
+function render(i,anim){
+  clearTimeout(timer);tb.innerHTML='';
+  const segs=P[i].l;
+  if(!anim||reduz){segs.forEach(([c,t])=>{const s=document.createElement('span');s.className=c;s.textContent=t;tb.appendChild(s)});tb.insertAdjacentHTML('beforeend','<span class="cursor"></span>');return}
+  let si=0,ci=0,span=null;
+  const cur=document.createElement('span');cur.className='cursor';tb.appendChild(cur);
+  (function passo(){
+    if(si>=segs.length)return;
+    const [c,t]=segs[si];
+    if(ci===0){span=document.createElement('span');span.className=c;tb.insertBefore(span,cur)}
+    const rapido=c!=='u';const n=rapido?t.length:1;
+    span.textContent+=t.slice(ci,ci+n);ci+=n;
+    if(ci>=t.length){si++;ci=0}
+    timer=setTimeout(passo,rapido?140:22);
+  })();
+}
+function ir(i,anim){
+  atual=i;
+  ol.querySelectorAll('button').forEach((b,j)=>{if(j===i)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});
+  document.getElementById('termTitulo').textContent=`claude · meu-projeto · passo ${i+1} de ${P.length}`;
+  ef.innerHTML=P[i].e;ant.disabled=i===0;prox.disabled=i===P.length-1;
+  render(i,anim);
+}
+ant.addEventListener('click',()=>{if(atual>0)ir(atual-1,true)});
+prox.addEventListener('click',()=>{if(atual<P.length-1)ir(atual+1,true)});
+ir(2,false);
+})();
+</script>
+
+</body>
+</html>
