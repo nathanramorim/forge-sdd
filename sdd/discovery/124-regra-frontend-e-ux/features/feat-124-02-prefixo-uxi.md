@@ -1,7 +1,7 @@
 # feat-124-02 — Prefixo `UXI` reconhecido pelo forge
 
 **Depende de:** feat-124-01 (mesmo arquivo, `internal/gate/gate.go`)
-**Tamanho:** `P`. **Status:** `implementada` (aguarda Governança)
+**Tamanho:** `P`. **Status:** `aprovada` (parecer `conforme` no HEAD `3061ddb`, #312)
 
 ## Objetivo
 `forge context`, `forge rules`, `forge brief`, `forge lessons add` e o `P-23` tratam os quatro IDs `UXI` (texto em `../criteria.md`) como os demais. A lista de prefixos passa a ter definição única no pacote `gate`.
