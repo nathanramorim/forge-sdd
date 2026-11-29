@@ -3,7 +3,7 @@
   "branch": "claude/pensive-keller-wh9mmk",
   "base_branch": "main",
   "spec_status": "reviewed",
-  "updated_at": "2026-11-29T15:01:31Z",
+  "updated_at": "2026-11-29T15:15:08Z",
   "items": [
     {
       "task_id": "feat-125-01-adr-aprovacao-da-spec",
@@ -213,6 +213,22 @@
         ],
         "resumo": "Diff fiel à spec 125 e à ADR-0033; duas dúvidas baixas corrigidas."
       }
+    },
+    {
+      "task_id": "feat-125-06-guia-consolidado",
+      "title": "feat-125-06 — Guia consolidado em `docs/guia-forge-sdd.html`",
+      "spec_path": "sdd/discovery/125-aprovacao-da-spec-e-guias/features/feat-125-06-guia-consolidado.md",
+      "status": "review_pending",
+      "depends_on": [
+        "feat-125-04",
+        "feat-125-05"
+      ],
+      "rules": [
+        "DUP-02",
+        "SEG-07"
+      ],
+      "skills_used": [],
+      "attempts": 1
     }
   ]
 }
