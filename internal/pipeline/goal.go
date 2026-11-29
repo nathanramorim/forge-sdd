@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -275,29 +274,6 @@ func goalSteps(dir, initiative string) ([]Task, error) {
 	return steps, nil
 }
 
-// maxStatusBytes limita a leitura do status.md (dado não confiável, SEG-02).
-const maxStatusBytes = 64 << 10
-
-// gate1Marked diz se o status.md da iniciativa traz a Aprovação da spec (linha nova ou o
-// `Gate 1: aprovado` antigo), pela mesma leitura de LeGate1DoStatus. Link simbólico,
-// arquivo ausente ou id inválido valem como "não aprovado".
-func gate1Marked(dir, initiative string) bool {
-	path, err := layout.InitiativeStatus(dir, initiative)
-	if err != nil {
-		return false
-	}
-	if fi, err := os.Lstat(path); err != nil || !fi.Mode().IsRegular() {
-		return false
-	}
-	f, err := os.Open(path)
-	if err != nil {
-		return false
-	}
-	defer f.Close()
-	data, err := io.ReadAll(io.LimitReader(f, maxStatusBytes))
-	return err == nil && LeGate1DoStatus(string(data)).Aprovado()
-}
-
 // goalSpecApproved diz se a spec da iniciativa já passou no portão. No modo avançado, vale o parecer
 // aprovado do Reviewer; no normal, a Aprovação da spec humana: o marcador no status.md (que vem
 // da principal) ou, em iniciativa antiga, a queue.json que o antigo Gate 1 criava.
@@ -307,7 +283,7 @@ func goalSpecApproved(dir, initiative string, cfg config.ForgeConfig) bool {
 		if err != nil {
 			return false
 		}
-		if gate1Marked(dir, initiative) {
+		if gate.AprovacaoMarcada(dir, initiative) {
 			return true
 		}
 		_, err = os.Stat(filepath.Join(base, layout.QueueFileName)) // iniciativa antiga: criada pela aprovação humana

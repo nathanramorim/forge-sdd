@@ -1,0 +1,39 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/106-pr-draft-revisao-e-ci/fixes/fix-106-38-gate-exige-plan.md",
+  "agent_path": [
+    "builder"
+  ],
+  "tokens_input": 15304,
+  "tokens_output": 31709,
+  "turns": 0,
+  "duration_seconds": 0,
+  "criterio_atendido": true,
+  "model": "claude-sonnet-5-5",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    ".agents/rules/sdd-fluxo-e-portao.md",
+    ".agents/skills/sdd-concepcao/references/discovery.md",
+    "cmd/forge-sdd/gate.go",
+    "internal/gate/gate.go",
+    "internal/pipeline/gate1_marcador.go",
+    "internal/pipeline/gate1_marcador_test.go",
+    "internal/pipeline/goal.go",
+    "internal/pipeline/split.go",
+    "internal/scaffold/templates/.agents/rules/sdd-fluxo-e-portao.md.tmpl",
+    "internal/scaffold/templates/.agents/skills/sdd-concepcao/references/discovery.md.tmpl",
+    "internal/scaffold/testdata/golden/.agents/rules/sdd-fluxo-e-portao.md",
+    "internal/scaffold/testdata/golden/.agents/skills/sdd-concepcao/references/discovery.md",
+    "sdd/discovery/106-pr-draft-revisao-e-ci/status.md",
+    "internal/gate/aprovacao.go",
+    "internal/gate/aprovacao_test.go",
+    "internal/gate/p26_plano.go",
+    "internal/gate/p26_plano_test.go"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.3.0-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}
