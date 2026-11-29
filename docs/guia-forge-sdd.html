@@ -899,7 +899,7 @@ forge-sdd up --cli claude
     <div class="cab">
       <div class="eyebrow">01 · As três sessões</div>
       <h2>Uma tela, três papéis</h2>
-      <p>Com tmux, tudo abre numa janela só, com o nome do projeto e da branch na barra. Sem tmux, o Forge abre janelas nativas do sistema (abas no Windows Terminal, janelas no macOS e no Linux). Cada sessão pode usar um agente diferente.</p>
+      <p>Por padrão (<code>terminal: auto</code>), o Forge abre uma janela nativa do sistema por sessão (abas no Windows Terminal, janelas no macOS e no Linux). Com <code>terminal: tmux</code> ou <code>--terminal tmux</code>, tudo abre numa janela só, com o nome do projeto e da branch na barra, como no exemplo abaixo. Cada sessão pode usar um agente diferente.</p>
     </div>
     <div class="tmux" aria-label="Exemplo da tela do pipeline">
       <div class="tmux-bar"><span>forge:meu-projeto</span><span>[ meu-projeto │ main ]</span></div>
@@ -939,7 +939,7 @@ job enviado ao Builder.
     <div class="cab">
       <div class="eyebrow">02 · A viagem de um job</div>
       <h2>Do seu /implementar ao PR pronto, sem você empurrar</h2>
-      <p>Cada pedido vira um job numa fila em <code>.forge/runtime/&lt;papel&gt;/</code>. O Builder e o Reviewer pegam os jobs sozinhos. Se o Reviewer acha problema, devolve ao Builder com o feedback, até 3 vezes. Depois disso, ou em caso de dúvida, chama você.</p>
+      <p>Cada pedido vira um job numa fila em <code>.forge/runtime/queues/&lt;papel&gt;/</code>. O Builder e o Reviewer pegam os jobs sozinhos. Se o Reviewer acha problema, devolve ao Builder com o feedback, até 3 vezes. Depois disso, ou em caso de dúvida, chama você.</p>
     </div>
     <div class="viagem"><svg viewBox="0 0 980 330" role="img" aria-label="Viagem de um job no pipeline de três sessões">
 <defs><marker id="av" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#667089"/></marker><marker id="avw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f5b04a"/></marker><marker id="avg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3ecf8e"/></marker></defs>
@@ -964,7 +964,7 @@ job enviado ao Builder.
       <span class="pill" style="--o:#c9a7ff">processing: um worker pegou</span><span class="seta-t">→</span>
       <span class="pill" style="--o:#3ecf8e">done</span><span class="seta-t">ou</span><span class="pill" style="--o:#f2677a">failed</span>
     </div>
-    <p style="margin-top:12px;color:var(--muted);font-size:.92rem">Se o worker cai ou o agente bate o limite de uso (como o de 5 horas do Claude), o job volta para <code>pending</code> sem gastar tentativa, o inbox avisa e o worker retoma sozinho.</p>
+    <p style="margin-top:12px;color:var(--muted);font-size:.92rem">Se o agente bate o limite de uso (como o de 5 horas do Claude), o job volta para <code>pending</code> sem gastar tentativa, o inbox avisa e o worker retoma sozinho. Se o worker cai, o job fica em <code>processing</code> até o prazo de posse vencer (15 minutos); depois disso, um worker que volte a rodar, ou o comando <code>forge-sdd bus recover</code>, devolve o job para <code>pending</code>.</p>
   </div>
 </section>
 
@@ -988,7 +988,7 @@ forge-sdd status --live</pre></div></div>
         <thead><tr><th>Agente</th><th>Sessão Discovery</th><th>Worker (Builder e Reviewer)</th><th>Instruções que lê</th></tr></thead>
         <tbody>
           <tr><th>claude</th><td>sim</td><td><code>claude -p</code></td><td><code>CLAUDE.md</code></td></tr>
-          <tr><th>gemini</th><td>sim</td><td><code>gemini -p</code></td><td><code>GEMINI.md</code></td></tr>
+          <tr><th>gemini</th><td>sim</td><td><code>agy -p</code> (perfil gemini)</td><td><code>GEMINI.md</code></td></tr>
           <tr><th>copilot</th><td>sim</td><td><code>copilot -p</code></td><td><code>.github/copilot-instructions.md</code>, <code>AGENTS.md</code></td></tr>
           <tr><th>codex</th><td>sim</td><td><code>codex exec</code></td><td><code>AGENTS.md</code></td></tr>
         </tbody>
