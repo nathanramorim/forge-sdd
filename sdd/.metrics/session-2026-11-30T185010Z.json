@@ -1,0 +1,27 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/124-regra-frontend-e-ux/fixes/fix-124-01-globs-da-rule-de-frontend.md",
+  "phase": "124-01-fix",
+  "agent_path": [
+    "builder"
+  ],
+  "tokens_input": 45000,
+  "tokens_output": 7000,
+  "turns": 12,
+  "duration_seconds": 900,
+  "criterio_atendido": true,
+  "model": "claude-sonnet-5-5",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "internal/scaffold/templates/.agents/rules/sdd-frontend-e-ux.md.tmpl",
+    "internal/scaffold/testdata/golden/.agents/rules/sdd-frontend-e-ux.md",
+    "internal/scaffold/globs_frontend_test.go",
+    "sdd/discovery/124-regra-frontend-e-ux/status.md"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.3.0-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}
