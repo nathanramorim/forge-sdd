@@ -1,0 +1,39 @@
+package scaffold
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+
+	"github.com/forge-sdd/cli/internal/eol"
+)
+
+// regrasPublicadas mapeia, por caminho, o sha256 (em LF) de cada rule sdd-* e schema.json publicado
+// pelo forge depois da 5.0 para a primeira versão que o publicou ("próxima": está na main e sai na
+// release seguinte); os textos da 5.0 já estão em v50Table e os anteriores a ela ficam de fora.
+// Mudou um template gerenciado: acrescente a linha nova (um teste cobra). Linha de texto que saiu em
+// tag nunca é removida, senão o update volta a dizer "você editou" a quem não editou.
+var regrasPublicadas = map[string]map[string]string{
+	".agents/rules/sdd-fluxo-e-portao.md": {
+		"ef71a94485ffd098046e8ffa179350645b3c69d92f947b2543d667b09b5ea9ba": "5.2.1-beta",
+		"b6de66b5e0d09b8a3ad0e18011d0f6574d77dd450dc675a197715e000bc68f2f": "próxima",
+	},
+	".agents/rules/sdd-frontend-e-ux.md": {
+		"70733d2760221e367b8814e3d837c0f65f93881a38beae72285ecca17a17f0ba": "próxima",
+	},
+	schemaMetricasRel: {
+		"75bb3992ad68b9c7da8d571dc9b83b91f1ef7d00865a8ea78b338036719a853a": "5.1.0-beta",
+	},
+}
+
+// textoPublicado diz se conteudo é, ignorando CRLF x LF, um texto de regrasPublicadas para rel.
+// Os templates gerenciados não têm diretiva, então o arquivo gravado é igual ao template.
+func textoPublicado(rel string, conteudo []byte) bool {
+	_, ok := regrasPublicadas[rel][sha256LF(conteudo)]
+	return ok
+}
+
+// sha256LF é o sha256 em hexadecimal do conteúdo com quebras de linha em LF.
+func sha256LF(b []byte) string {
+	sum := sha256.Sum256(eol.LF(b))
+	return hex.EncodeToString(sum[:])
+}

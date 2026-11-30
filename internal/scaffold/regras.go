@@ -24,9 +24,9 @@ func regraGerenciada(rel string) bool {
 	return strings.HasPrefix(rel, ".agents/rules/sdd-") && strings.HasSuffix(rel, ".md")
 }
 
-// arquivoDoForge: o arquivo existente é regular e igual ao que o forge entregou na 5.0 (tabela embed,
-// reusa renderV50, DUP-06) ou ao template atual (nada a mudar), ignorando CRLF x LF. Qualquer outra
-// coisa é do usuário.
+// arquivoDoForge: o arquivo existente é regular e igual ao template atual (nada a mudar), a um texto
+// que o forge publicou para o caminho (textoPublicado) ou ao template da 5.0 renderizado (renderV50),
+// ignorando CRLF x LF. Qualquer outra coisa é do usuário.
 func arquivoDoForge(rel, dest string, atual []byte, cfg config.Config) bool {
 	fi, err := os.Lstat(dest)
 	if err != nil || !fi.Mode().IsRegular() {
@@ -36,7 +36,7 @@ func arquivoDoForge(rel, dest string, atual []byte, cfg config.Config) bool {
 	if err != nil {
 		return false
 	}
-	if eol.Iguais(got, atual) {
+	if eol.Iguais(got, atual) || textoPublicado(rel, got) {
 		return true
 	}
 	want, ok := renderV50(rel, cfg)

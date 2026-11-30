@@ -1,0 +1,26 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/118-upgrade-completo-da-beta/fixes/fix-118-05-rule-publicada-reconhecida.md",
+  "phase": "fix-118-05",
+  "agent_path": [
+    "builder"
+  ],
+  "tokens_input": 30000,
+  "tokens_output": 3000,
+  "turns": 0,
+  "duration_seconds": 0,
+  "criterio_atendido": true,
+  "model": "claude-sonnet-5-5",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "internal/scaffold/regras_publicadas.go",
+    "internal/scaffold/regras_publicadas_test.go",
+    "sdd/discovery/118-upgrade-completo-da-beta/status.md"
+  ],
+  "outcome": "blocked",
+  "sdd_version": "5.3.0-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}
