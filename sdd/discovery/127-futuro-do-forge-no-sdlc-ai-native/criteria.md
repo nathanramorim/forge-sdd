@@ -114,11 +114,12 @@ test -f "$D/discovery.md" && test -f "$D/criteria.md" && test -f "$D/plan.md" &&
 grep -q '^## O que é o "modelo SDCL"' "$D/discovery.md"
 grep -qE '^\| L2 ' "$D/discovery.md"
 grep -q '^### Manter' "$D/discovery.md" && grep -q '^### Mudar' "$D/discovery.md" && grep -q '^### Abandonar' "$D/discovery.md"
-test "$(grep -cE 'https://' "$D/discovery.md")" -ge 8
+test "$(grep -oE 'https://[^ )]+' "$D/discovery.md" | wc -l)" -ge 8
 grep -q 'Estágio' "$D/plan.md"
 # negativo: status.md acima de 1 KB reprova
 test "$(wc -c < "$D/status.md")" -le 1024
 grep -q 'spec-para-revisao' "$D/status.md" && grep -q 'A confirmar' "$D/status.md"
 # negativo: qualquer arquivo alterado fora da pasta da iniciativa (e da telemetria) reprova
-test -z "$(git diff --name-only origin/main...HEAD | grep -v "^$D/" | grep -v '^sdd/.metrics/')"
+FORA="$(git diff --name-only origin/main...HEAD | awk -v d="$D/" 'index($0, d) != 1 && index($0, "sdd/.metrics/") != 1')"
+test -z "$FORA"
 ```
