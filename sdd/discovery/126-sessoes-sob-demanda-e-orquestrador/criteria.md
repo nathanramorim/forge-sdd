@@ -1,7 +1,7 @@
 # Critérios: 126 sessões sob demanda e orquestrador
 
 ## Restrições (Constitution)
-A spec continua aprovada pelo humano antes do código; a forma passa a ser o merge do PR pelo dono, o que muda o texto de `FLX-01` (ADR-0035). `SEG-02` ganha o registro de nomes (ADR-0034). `FLX-02` e a Regra 15 mudam só na esteira fluida (ADR-0035). Todo texto da Constituição é aplicado no PR de implementação, com ADR (`GOV-01`). `ARQ-06` não muda: nenhum subcomando raiz novo; o que é novo entra sob `forge pipeline` e como flag de `up` e `worker`.
+A spec continua aprovada pelo humano antes do código; a forma passa a ser o merge do PR pelo dono, com a exceção explícita do `sem-humano` para a spec, o que muda o texto de `FLX-01` (ADR-0035). `SEG-02` ganha o registro de nomes (ADR-0034). `FLX-02` e a Regra 15 mudam só na esteira fluida (ADR-0035). Todo texto da Constituição é aplicado no PR de implementação, com ADR (`GOV-01`). `ARQ-06` não muda: nenhum subcomando raiz novo; o que é novo entra sob `forge pipeline` e como flag de `up` e `worker`.
 
 ## Modelo do módulo
 **Completo** (`ARQ-11`), sem pacote novo. Conceito dono: "Pipeline Multi-Sessão" (`internal/pipeline`, `DUP-01`), em arquivos separados por responsabilidade.
@@ -25,12 +25,27 @@ A spec continua aprovada pelo humano antes do código; a forma passa a ser o mer
 **Comandos:** `forge up` (abre orquestrador e condutor; `--todas`; `--dry-run`), `forge worker --role discovery|builder|reviewer --ocioso <duração>`, `forge pipeline pedir`, `forge pipeline responder` (só respostas a perguntas; não aprova nem mescla), `forge pipeline sessoes [--encerrar] [--liberar-nome]`, `forge pipeline observar [--dry-run]`.
 
 ### Aprovação pelo merge
-- O PR da spec, e o de cada fix, nasce em draft. A Conferência 1 é feita pelo agente com o PR em draft. O dono lê, marca pronto e mescla. Agente e Forge não marcam pronto nem mesclam esses PRs.
+- O PR da spec, e o de cada fix, nasce em draft. A Conferência 1 é feita pelo agente com o PR em draft. O dono lê, marca pronto e mescla. Agente e Forge não marcam pronto nem mesclam esses PRs, salvo a exceção abaixo.
 - **Como o marcador chega à principal** (confirmar no merge): o PR já traz a linha `Aprovação da spec: aprovada (vale com o merge deste PR pelo dono)`, no `status.md` da iniciativa para a spec e no próprio arquivo para o fix (assim dois fixes em lote não disputam a mesma linha). A leitura atual do marcador já aceita esse texto.
 - A linha **só vale lida da principal**: com remoto, da ref remota atualizada (`origin/<base>:<caminho>`); com VCS `nenhum`, da branch principal local. Na branch ou na árvore de trabalho ela não libera nada.
 - **Lote:** cada merge é independente. A cada passada o condutor atualiza a ref, avalia todas as specs e fixes com a linha na principal e as processa na ordem do ID, respeitando o WIP.
 - **VCS `nenhum`:** o dono faz o merge local.
-- **Limite:** um agente usando a conta do dono aparece como o dono. O `pr_guard` recusa o merge feito por agente só onde o hook roda. Recomendação para garantia forte: conta separada para os agentes e revisão obrigatória na principal (proteção de branch).
+- **Nenhum outro merge de agente:** agente e Forge não mesclam na principal em caso nenhum fora da exceção: spec, fix, código, PR final, release, hotfix e o fluxo em que o Reviewer comenta e libera o PR.
+- **O que o `pr_guard` recusa** (confirmar no merge o alcance): `gh pr merge` e `az repos pr update --status completed` com base principal, também sem número de PR; `git push` com destino na principal; `git merge` com a principal em uso, salvo `--ff-only` da própria ref remota. Base que não se consegue ler recusa o merge.
+- **Limite:** um agente usando a conta do dono aparece como o dono. O `pr_guard` só vale onde o hook roda, falha aberto se o invólucro quebrar (ADR-0027) e não reconhece outros caminhos (chamada direta à API, outra ferramenta). Recomendação para garantia forte: conta separada para os agentes e revisão obrigatória na principal (proteção de branch).
+
+### Exceção `sem-humano` (spec)
+Vale só com todas as condições; faltando uma, o merge é recusado e o dono mescla.
+
+| Condição | Detalhe |
+|---|---|
+| Desligada por padrão | `Modo de revisão humana` lido da principal é `sem-humano` (o padrão é `com-humano`); confirmar no merge a exigência do campo na principal |
+| Aviso aceito | riscos apresentados e aceitos na sessão (`ResolveModoDeRevisao`) e registrados no `status.md` |
+| Conferência 1 | parecer `conforme` para o HEAD |
+| É a spec | PR da branch `<prefixo>/<id>-<nome>`, base principal, só arquivos regulares em `sdd/discovery/<id>-<nome>/**` (`.md`, `.mmd`, `.png`, `.json`; sem `fixes/`), `sdd/spec/adr/*.md` e `sdd/.metrics/session-*.json` |
+| Alcance | marcar pronto e mesclar esse PR, como hoje; nada mais. Fix, código, release, hotfix e PR final continuam com o dono |
+
+Com VCS `nenhum` o comportamento atual se mantém: o Forge informa e o dono faz o merge local. A linha do marcador é a automática que já existe, lida da principal.
 
 ### O que pede aprovação e o que vai direto à fila
 | Situação | Efeito |
@@ -43,13 +58,13 @@ A spec continua aprovada pelo humano antes do código; a forma passa a ser o mer
 
 Detecção: pelo Go, para task fora do plano, manifesto de dependência alterado sem constar em `Dependências novas`, `discovery.md`, `criteria.md`, `plan.md`, Constituição ou ADR no diff do código sem previsão no plano. Comando, flag ou configuração nova depende do julgamento: Builder e Reviewer declaram `ampliacao` (tipo e evidência) no resultado e no parecer, e o Go para.
 
-**Orquestrador:** não aprova, não marca pronto, não mescla e não enfileira spec ou fix que não esteja aprovado na principal; diante de ampliação ou fix, enfileira a redação para a Discovery e avisa o dono com o PR. **Discovery:** escreve só em branch de spec ou de fix, abre o PR em draft, pede a Conferência 1; não marca pronto, não mescla e não cria job de Builder.
+**Orquestrador:** não aprova, não marca pronto, não mescla e não enfileira spec ou fix que não esteja aprovado na principal; diante de ampliação ou fix, enfileira a redação para a Discovery e avisa o dono com o PR. **Discovery:** escreve só em branch de spec ou de fix, abre o PR em draft, pede a Conferência 1; não marca pronto, não mescla (salvo a exceção `sem-humano` da spec) e não cria job de Builder.
 
 **Integração:** cada PR de task entra por commit de merge (`gh pr merge --merge --match-head-commit <sha>`; local `git merge --no-ff`), sem squash nem rebase. Antes do PR final, o Go confere que o `head_sha` de cada parecer aprovado é ancestral da integração. O método do merge final é escolha do dono.
 
 ## Decisões do projeto aplicadas
 - **ADR-0004:** o Go decide ordem, limites, estados e retorno; o barramento em arquivos continua sendo o único canal entre sessões. A 0034 acrescenta o papel `discovery` com fila e o orquestrador.
-- **106, RN-25:** substituída no que permitia ao Forge mesclar localmente; o código de hoje só informa, e assim fica.
+- **106, RN-25 e RN-14:** a RN-25 é substituída no que permitia ao Forge mesclar localmente (o código de hoje só informa, e assim fica); o modo `sem-humano` e o seu aviso seguem valendo, restritos na principal à spec.
 - **ADR-0005:** `CLIFor` e perfis por papel continuam o único ponto de escolha do agente; o orquestrador é mais um papel de sessão.
 - **ADR-0006 e 0008:** valem quando o tmux está ativo; sessão tmux por projeto mantida, painéis criados sob demanda.
 - **ADR-0007:** a Discovery segue iniciando por `forge brief`.
@@ -59,10 +74,10 @@ Detecção: pelo Go, para task fora do plano, manifesto de dependência alterado
 - **ADR-0024:** a 0034 substitui o item 1 (um worker por iniciativa, encerrado ao drenar) por um worker por papel por projeto, só em iniciativas ativas, encerrado por ociosidade (D5). Os itens 2 a 5 seguem como estão.
 - **ADR-0025:** nada instalado fora do projeto. A única escrita fora é o registro de nomes (sem executável nem configuração de agente), declarado na 0034, com texto novo de `SEG-02` (confirmar no merge).
 - **ADR-0026:** janelas do sistema por padrão.
-- **ADR-0027 e `pr_guard.py`:** a barreira passa a recusar todo merge na principal feito por agente, ganha a regra da integração e continua exigindo parecer do HEAD.
-- **ADR-0033:** o portão se chama Aprovação da spec; a resposta [Seguir]/[Ajustar] é substituída pelo merge do dono ou pelo pedido de ajuste (ADR-0035).
+- **ADR-0027 e `pr_guard.py`:** a barreira passa a recusar todo merge na principal feito por agente fora da exceção `sem-humano` da spec, ganha a regra da integração e continua exigindo parecer do HEAD.
+- **ADR-0033:** o portão se chama Aprovação da spec; a resposta [Seguir]/[Ajustar] é substituída pelo merge do dono ou pelo pedido de ajuste, e a resposta automática do `sem-humano` permanece como exceção (ADR-0035).
 - **ADR-0003:** definição do agente orquestrador até 420 bytes; o conteúdo vai em `references/` de `sdd-operacao`.
-- **ADR-0034 e 0035 (aceitas na Aprovação da spec).**
+- **ADR-0034 e 0035 (aceitas; valem com o merge deste PR pelo dono).**
 
 ## O que já existe
 | Procurei | Onde | Achei | Decisão | Justificativa |
@@ -84,7 +99,7 @@ Detecção: pelo Go, para task fora do plano, manifesto de dependência alterado
 | fila de revisão | `internal/queue` (`Review`, `Enqueue`) | recusa task fora da fila | **estender** | mensagem acionável |
 | notificação | `internal/notify` | toast, inbox, saneamento | **reusar** | chamar o dono |
 | agente da entrada | `.claude/agents/lider.md`, templates `lider.md.tmpl` e `orquestrador.chatmode.md.tmpl` (Copilot e Gemini) | o líder é a sessão Discovery; "orquestrador" já nomeia o adaptador do líder | **estender** | orquestrador e Discovery com papéis separados, sem segundo adaptador |
-| mescla na principal | `volta_da_spec.go` (`VoltaSpecParaPrincipal`), `queue/pr_ready.go` (`MesclarPR`), `vcs` (`Mesclar`, sem método de merge), `spec_review` no `bus` | há caminhos que mesclam; `spec_review` só no modo avançado | **estender** | recusar a principal, fixar o método e usar `spec_review` na Conferência 1; sai o que ficar sem chamador (`COD-04`) |
+| mescla na principal | `volta_da_spec.go` (`VoltaSpecParaPrincipal`), `gate1_marcador.go` (`MesclaAutomaticaNoModoSemHumano`), `modo_humano.go` (`ResolveModoDeRevisao`), `queue/pr_ready.go` (`MesclarPR`), `vcs` (`Mesclar`, sem método de merge), `spec_review` no `bus` | há caminhos que mesclam; `spec_review` só no modo avançado | **estender** | recusar a principal fora da exceção, que reusa o aviso e a função existentes; fixar o método; usar `spec_review` na Conferência 1; sai o que ficar sem chamador (`COD-04`) |
 | processos | `internal/monitor/ps.go` | infere papel por `worker --role` | **estender** | incluir `discovery` e nomes novos |
 | 6.0 beta | `claude/project-thread-kv01c3` | worker em segundo plano, worktree efêmero | não reusar agora | fora da base; ver discovery |
 
@@ -195,7 +210,7 @@ sequenceDiagram
 2. Um job enfileirado sem sessão viva gera uma abertura; dois jobs seguidos não geram a segunda.
 3. Projeto `Meu Projeto` gera `meu-projeto-builder`; uma segunda pasta com o mesmo nome gera `meu-projeto-<6 hex>-builder`; a primeira não muda.
 4. Sem os dois valores (`com-humano` ou `desligado`), o condutor abre sessões para jobs pedidos, não enfileira nem mescla código por conta própria, e o `[Continuar]` por onda continua.
-5. Com `no-fim` e `local`, uma iniciativa de duas ondas chega ao PR final sem pergunta, em teste de ponta a ponta com executor e VCS falsos; nenhuma chamada de merge tem a principal como destino, e o PR final só sai do draft com parecer do HEAD final.
+5. Com `no-fim` e `local`, uma iniciativa de duas ondas chega ao PR final sem pergunta, em teste de ponta a ponta com executor e VCS falsos; nenhuma chamada de merge tem a principal como destino (o modo é `no-fim`, não `sem-humano`), e o PR final só sai do draft com parecer do HEAD final.
 6. Transição: job em `processing` com lease de `forge-builder` conta como sessão viva do papel e é recuperado quando o lease vence; `--name forge-builder` continua aceito; o inbox antigo continua lido.
 
 ## Critérios de Aceitação Executáveis
@@ -251,7 +266,7 @@ go test -run 'TestAmpliacaoDeEscopoVoltaAAprovacao' ./internal/pipeline/
 # negativo: fix pendente segura só a task afetada e as dependentes; as independentes seguem
 go test -list 'TestFixEsperaMergeSemPararIndependentes' ./internal/pipeline/ | grep -F 'TestFixEsperaMergeSemPararIndependentes'
 go test -run 'TestFixEsperaMergeSemPararIndependentes' ./internal/pipeline/
-# negativo: orquestrador e Discovery não aprovam, não marcam pronto, não mesclam nem enfileiram o que não foi aprovado
+# negativo: orquestrador e Discovery não aprovam, não marcam pronto nem mesclam fora do sem-humano, e não enfileiram o que não foi aprovado
 go test -list 'TestOrquestradorEDiscoveryNaoAprovamNemEnfileiram' ./internal/pipeline/ | grep -F 'TestOrquestradorEDiscoveryNaoAprovamNemEnfileiram'
 go test -run 'TestOrquestradorEDiscoveryNaoAprovamNemEnfileiram' ./internal/pipeline/
 # negativo: junção na integração com squash ou rebase, ou de HEAD diferente do parecer, é recusada
@@ -263,13 +278,13 @@ go test -run 'TestRegistroOrfaoNaoPerdeNome' ./internal/pipeline/
 # negativo: PR final com parecer antigo, violação ou sem parecer do HEAD final não sai do draft
 go test -list 'TestPRFinalExigeRevisaoDoHEAD' ./internal/pipeline/ | grep -F 'TestPRFinalExigeRevisaoDoHEAD'
 go test -run 'TestPRFinalExigeRevisaoDoHEAD' ./internal/pipeline/
-# negativo: nenhum comando ou agente mescla na principal, nem spec nem fix nem código
+# negativo: fora da exceção sem-humano nenhum comando ou agente mescla na principal: spec, fix, código, release, hotfix e PR liberado pelo Reviewer
 go test -list 'TestEsteiraNuncaMesclaNaPrincipal' ./internal/pipeline/ | grep -F 'TestEsteiraNuncaMesclaNaPrincipal'
 go test -run 'TestEsteiraNuncaMesclaNaPrincipal' ./internal/pipeline/
 # negativo: teto, escopo alterado e informação ausente param e chamam o dono
 go test -list 'TestEsteiraParaEmTetoEscopoEInformacao' ./internal/pipeline/ | grep -F 'TestEsteiraParaEmTetoEscopoEInformacao'
 go test -run 'TestEsteiraParaEmTetoEscopoEInformacao' ./internal/pipeline/
-# negativo: pr_guard bloqueia todo merge de agente na principal, inclusive de PR só de documentação, e merge na integração sem parecer do HEAD
+# negativo: pr_guard bloqueia merge e push de agente na principal (com e sem número de PR, release, hotfix, base ilegível) e merge na integração sem parecer do HEAD
 go test -list 'TestPRGuardIntegracao' ./scripts/ | grep -F 'TestPRGuardIntegracao'
 go test -run 'TestPRGuardIntegracao' ./scripts/
 # negativo: valor desconhecido de revisão humana é recusado e no-fim não aprova a spec
@@ -326,6 +341,18 @@ go test -run 'TestInicioAutomaticoExigeSpecNaPrincipalWIPETeto|TestObservarSemVC
 go test -list 'TestObservarRecusaIntervaloAbaixoDoMinimoENuncaAprova' ./cmd/forge-sdd/ | grep -F 'TestObservarRecusaIntervaloAbaixoDoMinimoENuncaAprova'
 go test -list 'TestObservarEncerraLimpoEDryRunNaoEscreve' ./cmd/forge-sdd/ | grep -F 'TestObservarEncerraLimpoEDryRunNaoEscreve'
 go test -run 'TestObservarRecusaIntervaloAbaixoDoMinimoENuncaAprova|TestObservarEncerraLimpoEDryRunNaoEscreve' ./cmd/forge-sdd/
+# conforme: exceção sem-humano com campo na principal, aviso aceito, Conferência 1 e PR só da spec mescla uma vez
+go test -list 'TestExcecaoSemHumanoMesclaASpec' ./internal/pipeline/ | grep -F 'TestExcecaoSemHumanoMesclaASpec'
+go test -run 'TestExcecaoSemHumanoMesclaASpec' ./internal/pipeline/
+# negativo: exceção recusada com padrão com-humano, modo só na branch, aviso não aceito ou sem Conferência 1
+go test -list 'TestExcecaoSemHumanoDesligadaPorPadraoEExigeAviso' ./internal/pipeline/ | grep -F 'TestExcecaoSemHumanoDesligadaPorPadraoEExigeAviso'
+go test -run 'TestExcecaoSemHumanoDesligadaPorPadraoEExigeAviso' ./internal/pipeline/
+# negativo: exceção não alcança fix, código, Constituição, release, hotfix nem PR final
+go test -list 'TestExcecaoSemHumanoNaoAlcancaAlemDaSpec' ./internal/pipeline/ | grep -F 'TestExcecaoSemHumanoNaoAlcancaAlemDaSpec'
+go test -run 'TestExcecaoSemHumanoNaoAlcancaAlemDaSpec' ./internal/pipeline/
+# negativo: no pr_guard a exceção libera só o PR de spec nas mesmas condições; o resto continua bloqueado
+go test -list 'TestPRGuardSemHumanoSoSpec' ./scripts/ | grep -F 'TestPRGuardSemHumanoSoSpec'
+go test -run 'TestPRGuardSemHumanoSoSpec' ./scripts/
 # transição dos nomes forge-*
 go test -list 'TestTransicaoDosNomesFixos' ./internal/pipeline/ | grep -F 'TestTransicaoDosNomesFixos'
 go test -run 'TestTransicaoDosNomesFixos' ./internal/pipeline/

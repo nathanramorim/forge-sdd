@@ -20,7 +20,7 @@ Paralelo: 01, 02 e 07 juntas; depois 03 e 05; depois 04 e 06.
 ## Onda 2: orquestrador e sessões sob demanda
 | Task | Entrega | Templates, goldens e references | Depende de | Rules e IDs |
 |---|---|---|---|---|
-| feat-126-19 | Aprovação pelo merge do dono: marcador lido só da principal (spec e fix), lote, VCS `nenhum`; Forge e agente deixam de mesclar na principal (`pr_guard` recusa); texto novo de `FLX-01`, com a aplicação registrada na ADR-0035 no mesmo PR | `sdd-concepcao/references/` (`discovery.md`, `novo-fix.md`, `nova-feature.md`), `pr_guard.py.tmpl`, rule `sdd-fluxo-e-portao`, template e golden da Constituição | 07 | FLX-01, FLX-06, SEG-03, GOV-01, TST-02, TST-03 |
+| feat-126-19 | Aprovação pelo merge do dono: marcador lido só da principal (spec e fix), lote, VCS `nenhum`; Forge e agente deixam de mesclar na principal em qualquer caso (`pr_guard` recusa merge e push); exceção `sem-humano` restrita à spec, desligada por padrão e com aviso aceito; texto novo de `FLX-01`, com a aplicação registrada na ADR-0035 no mesmo PR | `sdd-concepcao/references/` (`discovery.md`, `novo-fix.md`, `nova-feature.md`), `sdd-operacao/references/inbox.md` (hoje oferece merge pelo agente), `upgrade-sdd.md`, `sdd/FLOW.md`, `pr_guard.py.tmpl`, rules `sdd-fluxo-e-portao` e de modos, template e golden da Constituição | 07 | FLX-01, FLX-06, FLX-07, SEG-03, GOV-01, TST-02, TST-03 |
 | feat-126-08 | Orquestrador; `forge pipeline pedir`, `responder` e `sessoes`; inbox no orquestrador (lê o caminho antigo); Conferência 1 como job; recusa de enfileirar o que não foi aprovado | `lider.md.tmpl`, chatmodes `orquestrador`, `sdd-operacao/references/` | 02, 05, 06, 19 | ARQ-06, FLX-01, SEG-06, SEG-08, DUP-10, TST-02 |
 | feat-126-09 | `forge up` abre orquestrador e condutor; `forge pipeline observar` na versão que só abre sessões (assume parte da 107-13); `--todas`; menu e mensagens | `forge-up.sh`, `forge-up.ps1`, `.forge/LEIA-ME.md`, `sdd-operacao/references/pipeline.md` | 03, 04, 08 | ARQ-05, SEG-03, TST-02, COD-04 |
 | feat-126-10 | tmux opcional com painéis sob demanda; `forge ps` reconhece os nomes e o papel `discovery` | `.forge/LEIA-ME.md` (tmux) | 09 | SEG-03, TST-02, TST-03 |
@@ -58,13 +58,13 @@ Limites do `P-24` e dos testes de orçamento (ADR-0003 e 0032), em bytes, medido
 | definição `lider` (Claude) | 337 / 420 | 08 |
 | chatmode `orquestrador` (Copilot) | 324 / 420 | 08 |
 | `CLAUDE.md` | 1428 / 1536 | nenhuma |
-| Constituição gerada | 9885 / 10240 (`FLX-01` soma 32, a Regra 15 soma 108: 10025) | 19, 12 |
-| conjunto de leitura de `/discovery` | 23483 / 24576 (folga 1093, dos quais 140 vêm da Constituição) | 07, 08, 19, 12 |
+| Constituição gerada | 9885 / 10240 (`FLX-01` leva a 9953, a Regra 15 a 10061) | 19, 12 |
+| conjunto de leitura de `/discovery` | 23483 / 24576 (folga 1093, dos quais 176 vêm da Constituição) | 07, 08, 19, 12 |
 
-Constituição do repositório: 9206 hoje; 9336 após a 01, 9371 após a 19 e 9499 após a 12 (limite 10240).
+Constituição do repositório: 9206 hoje; 9336 após a 01, 9411 após a 19 e 9539 após a 12 (limite 10240).
 
-## Pendência do dono
-O destino do modo `sem-humano`, que hoje mescla a spec sozinho, não está decidido. A task 19 não fecha sem essa resposta.
+## Exceção `sem-humano`
+Decidida pelo dono (1A): fica como exceção explícita só para mesclar a spec. Condições e testes no `criteria.md`; entrega na task 19, sem pendência.
 
 ## Colisões a sequenciar
 - 6.0 beta (`claude/project-thread-kv01c3`): `up.go`, `worker.go`, `review.go`, `dispatch.go`, `tmux.go`, `bus`, `config` (D7: a 126 vai primeiro).
