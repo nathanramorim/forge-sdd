@@ -4,7 +4,7 @@
 **Entrega:** PR em dois pontos, CI fora do draft, barreira de PR com parecer do HEAD, estado por feature, custo do CI e `/upgrade-sdd`.
 **Modo:** com-humano. **Atestado:** local.
 **Próximo passo:** dono ler o PR do 106-40; revisar o 106-38; `/archive`.
-Sinal: spec-para-revisao 2026-11-30T02:31:08Z
+Sinal: spec-para-revisao 2026-11-30T02:40:45Z
 **Colisões resolvidas:** 105 e 107 seguem com as suas ondas.
 **Gate 1:** aprovado (fixes 106-10, 106-11 e 106-12, 22/11/2026, `[Seguir]` do dono)
 **Fixes:** 106-10, 11 e 39 entregues; 106-12 em construção; 106-38 aguarda revisão; 106-40 em spec, pendente de merge do dono.
