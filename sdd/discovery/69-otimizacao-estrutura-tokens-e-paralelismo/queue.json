@@ -3,7 +3,7 @@
   "branch": "fix/69-01-skill-de-estacao-leitura-por-caminho",
   "base_branch": "main",
   "spec_status": "reviewed",
-  "updated_at": "2026-11-30T02:03:30Z",
+  "updated_at": "2026-11-30T18:00:23Z",
   "items": [
     {
       "task_id": "69-01",
@@ -252,6 +252,30 @@
         "TST-05",
         "FLX-01",
         "FLX-06"
+      ],
+      "skills_used": [],
+      "attempts": 1
+    },
+    {
+      "task_id": "fix-69-02",
+      "title": "fix-69-02 — O scaffold cita `sdd/FLOW.md` e o `forge init` não o cria",
+      "spec_path": "sdd/discovery/69-otimizacao-estrutura-tokens-e-paralelismo/fixes/fix-69-02-scaffold-cita-flow-ausente.md",
+      "status": "review_pending",
+      "rules": [
+        "ARQ-03",
+        "ARQ-11",
+        "COD-04",
+        "COD-05",
+        "DUP-02",
+        "DUP-10",
+        "SEG-02",
+        "SEG-07",
+        "TST-01",
+        "TST-02",
+        "TST-03",
+        "TST-05",
+        "FLX-01",
+        "FLX-03"
       ],
       "skills_used": [],
       "attempts": 1
