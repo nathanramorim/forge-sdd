@@ -1,10 +1,13 @@
 # Status — 97-finalizar-implementacoes-pendentes
 
 **Estado:** em_execucao
-**Atualizado:** 2026-11-22
+**Atualizado:** 2026-11-30
+**Sinal:** Aprovação da spec: aprovada (fix-97-02, [Seguir] do dono em 2026-11-30, alvo 5.3.2)
 
 **Feito:**
-- PR #213 (97-02, limpeza de worktrees) mesclado na `feat/97-finalizar-implementacoes-pendentes-feat-97-02` com `--admin`, por decisão do dono. Antes: removida função morta (lint) e isolado o teste POSIX do Windows; job `pronto?` passa a consultar `--repo`.
+- PR #213 (97-02, limpeza de worktrees) mesclado com `--admin`, por decisão do dono.
+- Spec `fixes/fix-97-02-up-repete-prompts-e-worktrees.md` (prompt único, listagem real, `/limpar-worktrees`, tmux silencioso); split 97-04 (M), 97-05 (M), 97-06 (S).
 
 **Pendências:**
-- macOS (`missing LC_UUID load command`, toolchain Go no runner) e Windows (suíte inteira) seguem vermelhos no `main`; não são desta iniciativa.
+- Split e construção do fix-97-02 (97-04, 97-05, 97-06).
+- macOS e Windows seguem vermelhos no `main`; não são desta iniciativa.
