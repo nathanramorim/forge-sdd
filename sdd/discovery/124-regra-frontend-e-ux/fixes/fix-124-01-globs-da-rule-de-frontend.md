@@ -3,7 +3,7 @@
 **Branch deste ajuste:** `fix/124-01-globs-da-rule-de-frontend`; **da correção:** uma branch própria, a partir da principal
 **Origem:** iniciativa 124, feat-124-03 (pendência no `status.md`)
 **Tamanho:** `S`
-**Status:** `spec-para-revisao`, **pendente de merge do dono** (D1 a D4 em aberto)
+**Status:** `spec` aprovada pelo dono em 30/11/2026 (D1 a D3 = sim; D4 não se aplica); entra na 5.3.1-beta
 
 ## Pré-condição
 
@@ -84,6 +84,15 @@ A rule é gerenciada pelo prefixo `sdd-`; só os caminhos com versão nova (`--u
 - No terceiro caso o aviso diz "você o editou" sem ser verdade. Remédio: apagar a rule e rodar o `update` de novo. O `.novo.md` também é `.md` com `regras:`, então `brief` e `context` o listam até ser apagado (comportamento atual das rules gerenciadas).
 - Neste repositório a rule não é adotada (G6): nada em `.agents/rules/` muda.
 
+## Convivência com o fix-118-05
+
+O fix-118-05 (spec no PR #324; em 30/11/2026 a branch da correção não estava no remoto) exige o sha256 de todo template gerenciado em `v50Table` ou na tabela de textos publicados por caminho (`TestTemplatesGerenciadosEstaoRegistrados`). Esta correção muda o template da rule; quem entrar por segundo ajusta a linha de `.agents/rules/sdd-frontend-e-ux.md`:
+
+- **fix-118-05 primeiro:** esta correção **troca** o sha256 registrado (`4072595f`, sem tag) pelo do template novo, troca que aquela spec permite para texto que não saiu em tag.
+- **esta correção primeiro:** o fix-118-05 registra só o sha256 do template novo.
+
+Nos dois casos o sha256 antigo fica fora da tabela (D3) e a tabela acima não muda.
+
 ## Alternativas
 
 | Opção | A favor | Contra | Veredito |
@@ -104,6 +113,7 @@ A rule é gerenciada pelo prefixo `sdd-`; só os caminhos com versão nova (`--u
 - `internal/scaffold/templates/.agents/rules/sdd-frontend-e-ux.md.tmpl` (linha `globs`).
 - `internal/scaffold/testdata/golden/.agents/rules/sdd-frontend-e-ux.md` (`TST-02`).
 - Arquivo de teste novo em `internal/scaffold`: lê a linha `globs` do template embutido e aplica a convenção acima a duas tabelas de caminhos. O conversor de padrão fica só no teste (`path.Match` não entende `**`).
+- Só se o fix-118-05 já estiver na principal: a linha da rule na tabela de textos publicados, em `internal/scaffold` (ver `Convivência com o fix-118-05`).
 
 ## Decisões do projeto aplicadas
 
@@ -160,12 +170,14 @@ Cobertura esperada: o primeiro teste cobre todos os caminhos de `Passam a casar`
 
 ## Decisões do dono
 
-| # | Pergunta | Recomendação |
-|---|---|---|
-| D1 | Adotar a opção A? | sim |
-| D2 | Aceitar as perdas e os falsos positivos de `Limites aceitos`, em vez de `**/*Activity.kt` ou `**/*App.swift`? | sim |
-| D3 | Entrar antes da próxima release, sem reconhecer o template antigo por hash? | sim |
-| D4 | Só se a rule sair numa release antes: o `update` reconhece o template antigo por sha256, como na 5.0? | sim, ajustando esta spec antes do código |
+Respondidas em 30/11/2026. D4 não se aplica: nenhuma tag leva a rule.
+
+| # | Pergunta | Recomendação | Decisão |
+|---|---|---|---|
+| D1 | Adotar a opção A? | sim | **sim** |
+| D2 | Aceitar as perdas e os falsos positivos de `Limites aceitos`, em vez de `**/*Activity.kt` ou `**/*App.swift`? | sim | **sim** |
+| D3 | Entrar antes da próxima release, sem reconhecer o template antigo por hash? | sim | **sim** |
+| D4 | Só se a rule sair numa release antes: o `update` reconhece o template antigo por sha256, como na 5.0? | sim, ajustando esta spec antes do código | **não se aplica** |
 
 ## Fora do escopo
 
