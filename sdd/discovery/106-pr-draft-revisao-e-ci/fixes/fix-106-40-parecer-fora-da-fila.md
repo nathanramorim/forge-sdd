@@ -3,7 +3,7 @@
 **Branch da spec:** `fix/106-40-parecer-fora-da-fila`; **da correção:** uma branch própria, a partir da principal
 **Origem:** iniciativa 106, barreira de PR (feat-106-11, 106-14 e 106-21)
 **Tamanho:** `M`
-**Aprovação da spec:** aprovada pelo dono em 30/11/2026, com G6, G7 e G8 como propostas; entra na 5.3.1-beta
+**Aprovação da spec:** aprovada pelo dono em 30/11/2026, com G6, G7 e G8 como propostas; entra na 5.3.1-beta. Ajustada depois por achados do Reviewer, sem mudar G6 a G8 (conferir no merge)
 
 ## Sintoma
 
@@ -35,7 +35,7 @@ A última linha é a régua: hoje forjar custa escrever um JSON de dois campos. 
 
 `forge queue review <alvo> --fora-da-fila --ponto spec|entrega --head <sha> --verdict-file <arquivo>` (ou `--verdict-json`), com a iniciativa por `--iniciativa` ou pela branch.
 
-1. Grava só `sdd/discovery/<id>-<nome>/verdicts/fora-da-fila-<ponto>-<alvo>-<sha12>.json`, no contrato `Parecer` atual. O Go preenche `head_sha`, `ponto`, `modo` e `feature` (o `<alvo>`). Nenhum campo novo no contrato.
+1. Grava só `sdd/discovery/<id>-<nome>/verdicts/fora-da-fila-<ponto>-<alvo>-<sha12>.json`, no contrato `Parecer` atual. O Go preenche `head_sha`, `ponto` (de `--ponto`), `modo` (`autonomy` do `forge.json`, ou o normal) e `feature` (o `<alvo>`) e descarta o que o JSON trouxer em `ponto`, `modo` e `feature`; o `head_sha` do JSON só é conferido (item 3). Nenhum campo novo no contrato.
 2. Não cria nem altera `queue.json`, job, `status.md` ou card; não notifica, não faz push, não abre PR, não marca pronto e não libera build.
 3. Recusa, sem gravar nada:
    - `--head` ausente, abreviado ou diferente do HEAD de `--dir`;
@@ -44,15 +44,15 @@ A última linha é a régua: hoje forjar custa escrever um JSON de dois campos. 
    - parecer fora do contrato estrito, inclusive `conforme` com achado `violacao`, e `violacao` ou `duvida` sem achado (as regras do pipeline, movidas para uma função de `internal/harness` chamada só na gravação);
    - `--ponto` fora do enum; `<alvo>` fora de `^[a-z0-9][a-z0-9.-]{0,79}$` ou com `..`;
    - iniciativa inexistente (nunca cria a pasta dela); pasta ou arquivo de destino que seja link simbólico;
-   - `<alvo>` que casa com task da fila: o caminho dela é o `queue review` sem a flag;
+   - `<alvo>` que casa (`matchesTask`, que ignora `feat-`) com task do `queue.json` da iniciativa de destino ou da fila antiga `sdd/.queue/queue.json`: o caminho dela é o `queue review` sem a flag; fila ilegível também recusa;
    - `conforme` barrado por uma violação (ver "Violação anterior").
-4. A gravação é atômica e por criação exclusiva. A saída mostra o caminho, o SHA e o veredito; ela e as mensagens de erro são saneadas.
+4. A gravação é atômica e por criação exclusiva, o que pede código novo ao lado de `queue.WriteFileAtomic` (que substitui o destino): temporário na mesma pasta, publicado com `os.Link`, que falha se o destino existe; sem suporte a hard link, é erro de escrita. A saída mostra o caminho, o SHA e o veredito; ela e as mensagens de erro são saneadas.
 5. Falha de escrita em qualquer destino termina com erro: não sobra `conforme` novo em `verdicts/`, a task não passa a `approved` e nenhum PR é aberto.
 6. O registro vale para o commit: um commit novo o invalida. Ele não é commitado antes do `ready` ou do merge, e é gravado na mesma cópia de trabalho em que o hook roda.
 
 ### Violação anterior impede `conforme` (G6, aprovada)
 
-Vale para as duas formas com `--head`. São consultados, em todas as iniciativas e na fila antiga, com qualquer alvo: `verdicts/*.json`, `verdicts/historico/*.json`, `queue.json` e `state/*.json`. Em cada task, o parecer vigente é o do `state/`; sem parecer ali, o do `queue.json`. O SHA da violação é o `head_sha` do parecer, não o do estado da feature.
+Vale para as duas formas com `--head`. São consultados, em todas as iniciativas e na fila antiga, com qualquer alvo: `verdicts/*.json`, `verdicts/historico/*.json`, `queue.json`, `state/*.json` e, da fila antiga, `sdd/.queue/queue.json` e `sdd/.queue/historico/*.json`. Em cada task, o parecer vigente é o do `state/`; sem parecer ali, o do `queue.json`. O SHA da violação é o `head_sha` do parecer, não o do estado da feature.
 
 | Violação encontrada | Efeito sobre um `conforme` |
 |---|---|
@@ -62,21 +62,38 @@ Vale para as duas formas com `--head`. São consultados, em todas as iniciativas
 | sem `head_sha`, em `verdicts/` ou no histórico (registro antigo ou superado) | não barra |
 
 - **Superar violação sem SHA:** com ela vigente, `queue review` da própria task, com ou sem `--head`, só aceita outro veredito com a task em `review_pending` (passou por `queue next` e `queue complete`). Em outro estado, só entra nova `violacao`; `conforme` e `duvida` são recusados. A anterior vai para o histórico antes da troca. Limite: o Go não prova que o retrabalho mudou o código.
-- Arquivo de fila, estado ou parecer ilegível ou inválido recusa o `conforme` e diz qual é. Registro antigo que decodifica, mesmo sem `head_sha`, não é ilegível.
+- Com ela vigente e a task fora de `review_pending`, a `violacao` nova entra, mas o vigente em `queue.json` ou `state/` fica **sem `head_sha`**, mesmo com `--head` (a cópia de `verdicts/` leva o SHA): trocar de parecer não tira a barreira.
+- **`head_sha` do JSON sem `--head`** é descartado antes de gravar, e o comando avisa. Sem isso, um SHA de outro commit trocaria a violação sem SHA por uma que não barra.
+
+**Leitura tolerante na consulta.** Ela não usa `harness.DecodeParecer`, que recusa campo extra (os 5 registros de `sdd/discovery/97-*/verdicts/` têm `task_id`). De cada registro lê só `veredito` e `head_sha` (na fila e no estado, `task_id` e o `governance_verdict` com esses dois) e ignora o resto. O `conforme` é recusado, dizendo o arquivo, só quando:
+
+- o arquivo não pode ser lido ou não é um único objeto JSON, ou `veredito`, `head_sha`, `items` ou `governance_verdict` vem com tipo errado (`null` conta como ausente); ou
+- há `violacao` que a tabela acima manda barrar.
+
+O `head_sha` é comparado em minúsculas e sem espaços nas pontas; fora de `^[0-9a-f]{7,64}$` conta como ausente.
 
 ### Histórico do mesmo HEAD (G7 e G8, aprovadas)
 
-- Nada é apagado nem sobrescrito. Cada parecer novo é um arquivo, com sufixo sequencial (`...-<sha12>-<n>.json`); repetir conteúdo idêntico não cria outro.
+- Nada é apagado nem sobrescrito. Cada parecer novo é um arquivo, com sufixo sequencial (`...-<sha12>-<n>.json`); repetir conteúdo idêntico ao de um arquivo de `verdicts/` não cria outro.
 - **Duas violações diferentes** do mesmo HEAD ficam as duas, mesmo com alvo, ponto ou achados distintos, e cada uma barra o `conforme`. Nenhuma substitui a outra.
 - `duvida` e `violacao` anteriores continuam gravadas. Uma `duvida` aceita um `conforme` de nova revisão; uma `violacao` do mesmo HEAD, não.
 - Uma `violacao` ou `duvida` nova move os `conforme` do mesmo HEAD de `verdicts/` para `verdicts/historico/`, que o guard não lê. Assim o negativo vale sem mudar o guard e sem perder o registro.
+  - Vale com e sem `--head`; sem a flag, o HEAD é o de `--dir`.
+  - Alcança `verdicts/*.json` de **todas as iniciativas** (leitura tolerante, mesmo prefixo); cada arquivo vai para o `historico/` da própria iniciativa, sem sobrescrever.
+  - O negativo é gravado antes da movida. Se não der para ler o HEAD, ler um registro de `verdicts/` ou mover, o comando termina com erro que diz o que o guard ainda pode aceitar; o negativo e o que já foi movido ficam, e repetir o comando completa a movida.
+  - O HEAD só é exigido quando há em `verdicts/` algum `conforme` com `head_sha` válido: sem nenhum não há o que tirar, e o `queue review` sem `--head` segue funcionando fora de um repositório git.
 - Na task da fila, o parecer vigente que for substituído é antes copiado para `verdicts/historico/`.
 
 ### Task na fila
 
-`forge queue review <task> --head <sha>` (sem `--fora-da-fila`) aplica as recusas de HEAD, árvore, contrato, destino e violação, grava o parecer carimbado no `queue.json` ou `state/` e em `verdicts/` (`ponto` padrão `entrega`) e segue o fluxo atual. Sem `--head`, o fluxo é o de hoje, salvo a regra de violação sem SHA e o histórico, e um `conforme` avisa que a barreira de PR não vê esse registro.
+`forge queue review <task> --head <sha>` (sem `--fora-da-fila`) aplica as recusas de HEAD, árvore, contrato, destino e violação, grava o parecer carimbado no `queue.json` ou `state/` (salvo a barreira sem SHA acima) e em `verdicts/` e segue o fluxo atual. `--ponto` é opcional (padrão `entrega`); `ponto`, `modo` e `feature` do JSON são descartados como no registro fora da fila, e `head_sha` divergente é recusa. Sem `--head`, o fluxo é o de hoje, salvo a regra de violação sem SHA, o descarte do `head_sha` do JSON, o histórico e a retirada dos `conforme` do HEAD por um negativo; um `conforme` avisa que a barreira de PR não vê esse registro.
 
 Sem `--fora-da-fila`, alvo fora da fila continua recusado. A mensagem aponta a flag para o que não vai à construção, além de dizer como enfileirar o que vai (feat-126-07).
+
+### Fila antiga (`sdd/.queue`, sem iniciativa ativa)
+
+- **`queue review` sem `--head`:** continua funcionando, com as regras acima. O parecer substituído é antes copiado para `sdd/.queue/historico/`, que o guard não lê; se a cópia falha, ele não é substituído.
+- **Com `--head`:** recusado sem gravar nada, porque não há iniciativa dona do `verdicts/`. A mensagem manda usar `--iniciativa` ou a branch da iniciativa; para o guard ver o registro, a task precisa estar na fila dela.
 
 ### Aceite humano
 
@@ -97,6 +114,7 @@ Não existe comando, flag ou veredito de "aceite humano": um agente também o ex
 - **ADR-0022 e 0023:** parecer preso ao `head_sha`; PR nasce em draft.
 - **ADR-0027:** o guard segue igual, com a mesma leitura e o mesmo fail-open.
 - **ADR-0035, D-4, D-8 e D-10, e RN-20 da 126:** o registro não aprova spec ou fix, não libera a fila e não autoriza merge que a ADR reserva ao dono. Ele grava um parecer com `head_sha`; as condições da exceção `sem-humano` e da integração são as da 126.
+- **126, RN-10:** toda entrega que a esteira revisa segue na fila antes do parecer, inclusive fix. `--fora-da-fila` é para o que está fora da esteira (spec e entrega avulsa) e não cumpre a RN-10; como a 126 cobra isso fica com ela (G3).
 - **106, RN-7** e **`FLX-06`:** a Camada B passa a ter registro verificável no chat.
 - **`ARQ-06` e Regra 10:** flags em `queue review`; nenhum subcomando novo.
 - **`SEG-06`:** o Reviewer segue somente leitura sobre código; quem escreve é o CLI.
@@ -111,14 +129,15 @@ Não existe comando, flag ou veredito de "aceite humano": um agente também o ex
 | regras extras do veredito | `internal/pipeline/review.go` (`validateVerdict`) | só no pipeline | **estender** em `harness` | uma casa (`DUP-06`) |
 | diagnóstico dos pareceres gravados | `internal/doctor/harness.go` (`checaPareceres`) | decodifica `verdicts/*.json` com `DecodeParecer` | **reusar** | `DecodeParecer` não passa a recusar registros antigos: as regras novas ficam fora dele |
 | estado por feature | `internal/queue/state.go` (`state/<sid>.json`) | guarda o parecer da task | **reusar** | a consulta de violação lê o mesmo estado |
-| gravação atômica | `queue.WriteJSONAtomic` | pronta | **reusar** | `SEG-02` |
+| gravação atômica | `queue.WriteFileAtomic`, `WriteJSONAtomic` | prontas, mas substituem o destino | **reusar** na fila e no estado; **criar** a publicação exclusiva ao lado | `SEG-02`; histórico não se sobrescreve |
+| leitura de registro antigo | `harness.DecodeParecer` | recusa campo extra (5 registros da 97) | **criar** em `harness` a leitura mínima da consulta | `DecodeParecer` não muda |
 | leitura do HEAD | `layout.Git` | pronta | **reusar** | argumentos explícitos (`SEG-03`) |
 | leitor | `scripts/pr_guard.py` | glob em `verdicts/` | **reusar sem mudar** | o arquivo novo já é lido |
 | mensagem de task fora da fila | spec 126, feat-126-07 | só orientação de enfileirar, ainda sem código | **estender** | as duas orientações convivem |
 
 ## Arquivos que toca
 
-`cmd/forge-sdd/queue.go`, `internal/queue/` (registro em arquivo próprio e `Review`), `internal/harness/parecer.go`, `internal/pipeline/review.go`, `scripts/pr_guard_test.go` (só teste), `revisar.md.tmpl`, golden, teste do texto em `internal/scaffold/` e `.agents/skills/sdd-governanca/references/revisar.md`.
+`cmd/forge-sdd/queue.go`, `internal/queue/` (registro em arquivo próprio, `Review`, `atomic.go` e `testdata/` com cópia de um registro antigo real da 97), `internal/harness/parecer.go`, `internal/pipeline/review.go`, `scripts/pr_guard_test.go` (só teste), `revisar.md.tmpl`, golden, teste do texto em `internal/scaffold/` e `.agents/skills/sdd-governanca/references/revisar.md`.
 
 Não toca: `pr_guard.py` e seu template, `veredito.md`, Constituição, rules, references da `sdd-concepcao` e artefatos da 126.
 
@@ -132,7 +151,8 @@ Não toca: `pr_guard.py` e seu template, `veredito.md`, Constituição, rules, r
 
 ## Impacto e riscos
 
-- Sem as flags novas, muda só isto: violação sem SHA não é trocada fora de `review_pending`, e o parecer substituído vai para o histórico. Pareceres antigos continuam lidos.
+- Sem as flags novas, muda só isto: violação sem SHA não é trocada fora de `review_pending`; o `head_sha` do JSON é descartado; o parecer substituído vai para o histórico; e `violacao` ou `duvida` retira os `conforme` do HEAD, podendo terminar em erro. Pareceres antigos continuam lidos.
+- Por consequência, toda `violacao` registrada sem `--head` é sem SHA e barra todo `conforme` com `--head` até a revisão da própria task (G6).
 - Uma violação sem SHA parada em outra iniciativa barra o `conforme`; a mensagem aponta a task a revisar.
 - Um agente com shell pode registrar o próprio `conforme`. O comando não identifica o revisor. É mais exigente que o arquivo à mão, que continua aceito.
 - Até a feat-126-19, um `conforme` de spec libera no guard o `ready` e o `merge` do agente, como o arquivo à mão já libera hoje. Isso não muda a ADR-0035: o merge de spec e fix é do dono.
@@ -173,7 +193,27 @@ go test ./internal/queue -run "$V" -count=1
 # negativo: duvida e duas violações diferentes ficam; conforme do HEAD vai ao histórico
 [ "$(go test ./internal/queue -list '^TestRegistroPreservaHistoricoDoHEAD$' | grep -o '^Test' | wc -l)" -eq 1 ]
 go test ./internal/queue -run '^TestRegistroPreservaHistoricoDoHEAD$' -count=1
-# registro antigo continua decodificado
+# registro antigo real da 97 não trava a consulta; negativo: ilegível, tipo errado ou violação do HEAD com campo extra recusa
+R='^(TestConsultaToleraRegistroAntigoReal|TestConsultaRecusaIlegivelOuViolacaoDoHEAD)$'
+[ "$(go test ./internal/queue -list "$R" | grep -o '^Test' | wc -l)" -eq 2 ]
+go test ./internal/queue -run "$R" -count=1
+# negativo: head_sha do JSON sem --head é descartado, e violacao nova fora de review_pending não tira a barreira
+S='^(TestReviewSemHeadDescartaHeadSHADoJSON|TestReviewNovaViolacaoForaDeRevisaoMantemBarreira)$'
+[ "$(go test ./internal/queue -list "$S" | grep -o '^Test' | wc -l)" -eq 2 ]
+go test ./internal/queue -run "$S" -count=1
+# negativo: violacao ou duvida sem --head retira os conforme do HEAD em todas as iniciativas; sem HEAD ou sem mover, erro
+M='^(TestNegativoRetiraConformeDoHEADEmTodasIniciativas|TestNegativoFalhaSemHeadLegivelOuSemMover|TestNegativoSemConformeFuncionaForaDeGit)$'
+[ "$(go test ./internal/queue -list "$M" | grep -o '^Test' | wc -l)" -eq 3 ]
+go test ./internal/queue -run "$M" -count=1
+# fila antiga: sem --head funciona e guarda histórico; negativo: com --head recusa
+L='^(TestReviewFilaAntigaSemHeadGuardaHistorico|TestReviewFilaAntigaComHeadRecusa)$'
+[ "$(go test ./internal/queue -list "$L" | grep -o '^Test' | wc -l)" -eq 2 ]
+go test ./internal/queue -run "$L" -count=1
+# negativo: campos do JSON descartados, destino nunca sobrescrito, duvida e violação de outro commit não barram
+P='^(TestRegistroDescartaPontoModoEFeatureDoJSON|TestRegistroNaoSobrescreveArquivo|TestRegistroAceitaConformeAposDuvidaOuOutroCommit)$'
+[ "$(go test ./internal/queue -list "$P" | grep -o '^Test' | wc -l)" -eq 3 ]
+go test ./internal/queue -run "$P" -count=1
+# DecodeParecer continua aceitando registro antigo sem head_sha
 [ "$(go test ./internal/harness -list '^TestDecodeParecerAceitaRegistroAntigo$' | grep -o '^Test' | wc -l)" -eq 1 ]
 go test ./internal/harness -run '^TestDecodeParecerAceitaRegistroAntigo$' -count=1
 # negativo: falha de escrita não deixa conforme nem aprova a task; fora da fila não toca fila nem VCS
