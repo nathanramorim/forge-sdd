@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/forge-sdd/cli/internal/config"
+	"github.com/forge-sdd/cli/internal/notify"
 	"github.com/forge-sdd/cli/internal/pipeline"
 	"github.com/forge-sdd/cli/internal/queue"
 	"github.com/forge-sdd/cli/internal/survey"
@@ -178,29 +179,75 @@ var queueReviewCmd = &cobra.Command{
 		case verdictFile != "":
 			raw, err = os.ReadFile(verdictFile)
 			if err != nil {
-				return fmt.Errorf("falha ao ler --verdict-file %q: %w", verdictFile, err)
+				return errors.New(saneado(fmt.Sprintf("falha ao ler --verdict-file %q: %v", verdictFile, err)))
 			}
 		default:
 			return fmt.Errorf("informe --verdict-file ou --verdict-json")
 		}
 
-		item, err := queue.Review(dir, taskID, raw)
-		if err != nil {
-			return err
+		fora, _ := cmd.Flags().GetBool("fora-da-fila")
+		op := queue.OpcoesRevisao{Modo: config.ModoDaSessao(dir)}
+		op.Ponto, _ = cmd.Flags().GetString("ponto")
+		// --head informado, mesmo vazio, nunca cai no fluxo sem commit.
+		if cmd.Flags().Changed("head") {
+			head, _ := cmd.Flags().GetString("head")
+			op.Head = &head
 		}
-		fmt.Printf("✓ Parecer registrado para %s: veredito=%s → status=%s\n", item.TaskID, item.GovernanceVerdict.Veredito, item.Status)
+		pontoInformado := cmd.Flags().Changed("ponto")
+		switch {
+		case fora && !pontoInformado:
+			return fmt.Errorf("--fora-da-fila exige --ponto spec|entrega")
+		case fora && op.Head == nil:
+			return fmt.Errorf("--fora-da-fila exige --head com o SHA completo do commit revisado")
+		case pontoInformado && op.Head == nil:
+			return fmt.Errorf("--ponto só vale junto com --head")
+		}
+
+		registrar := queue.Revisar
+		if fora {
+			registrar = queue.RegistrarForaDaFila
+		}
+		res, err := registrar(dir, taskID, raw, op)
+		if res != nil {
+			printRegistro(cmd.OutOrStdout(), taskID, res)
+		}
+		if err != nil {
+			return errors.New(saneado(err.Error()))
+		}
 
 		noPR, _ := cmd.Flags().GetBool("no-pr")
-		if item.GovernanceVerdict.Veredito == queue.VerdictConforme && !noPR {
+		if res.Item != nil && res.Parecer.Veredito == queue.VerdictConforme && !noPR {
 			q, loadErr := queue.Load(dir)
 			if loadErr == nil {
-				if prErr := queue.OpenPR(dir, q, item, os.Stdout); prErr != nil {
-					fmt.Fprintf(os.Stderr, "aviso: PR não criado: %v\n", prErr)
+				if prErr := queue.OpenPR(dir, q, res.Item, os.Stdout); prErr != nil {
+					fmt.Fprintf(os.Stderr, "aviso: PR não criado: %s\n", saneado(prErr.Error()))
 				}
 			}
 		}
 		return nil
 	},
+}
+
+// saneado tira controles de terminal de texto que mistura dados de arquivo e de argumento (SEG-01).
+func saneado(s string) string { return notify.Sanitize(s, 16<<10, false) }
+
+// printRegistro mostra o que foi gravado: caminho, SHA e veredito.
+func printRegistro(out io.Writer, alvo string, res *queue.Registro) {
+	if res.Item != nil {
+		fmt.Fprintf(out, "✓ Parecer registrado para %s: veredito=%s → status=%s\n",
+			saneado(res.Item.TaskID), saneado(res.Parecer.Veredito), saneado(res.Item.Status))
+	} else {
+		fmt.Fprintf(out, "✓ Parecer registrado fora da fila para %s: veredito=%s\n", saneado(alvo), saneado(res.Parecer.Veredito))
+	}
+	if res.Arquivo != "" {
+		fmt.Fprintf(out, "  sha: %s\n  arquivo: %s\n", saneado(res.Parecer.HeadSHA), saneado(res.Arquivo))
+	}
+	for _, retirado := range res.Retirados {
+		fmt.Fprintf(out, "  conforme do HEAD movido para o histórico: %s\n", saneado(retirado))
+	}
+	for _, aviso := range res.Avisos {
+		fmt.Fprintf(out, "aviso: %s\n", saneado(aviso))
+	}
 }
 
 var queueListCmd = &cobra.Command{
@@ -461,6 +508,9 @@ func init() {
 	queueReviewCmd.Flags().String("dir", ".", "Diretório alvo do projeto Forge-SDD")
 	queueReviewCmd.Flags().String("verdict-file", "", "Caminho para arquivo JSON com o parecer da Camada B")
 	queueReviewCmd.Flags().String("verdict-json", "", "String JSON com o parecer da Camada B")
+	queueReviewCmd.Flags().Bool("fora-da-fila", false, "Registra o parecer de spec ou entrega que não está na fila (exige --ponto e --head)")
+	queueReviewCmd.Flags().String("ponto", "", "Ponto revisado: spec ou entrega (com --head; na fila o padrão é entrega)")
+	queueReviewCmd.Flags().String("head", "", "SHA completo do commit revisado (o HEAD de --dir); grava o parecer em verdicts/")
 	queueReviewCmd.Flags().Bool("no-pr", false, "Pular criação automática de PR após veredito conforme")
 
 	queueListCmd.Flags().String("dir", ".", "Diretório alvo do projeto Forge-SDD")

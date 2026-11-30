@@ -1,0 +1,41 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/106-pr-draft-revisao-e-ci/fixes/fix-106-40-parecer-fora-da-fila.md",
+  "agent_path": [
+    "builder"
+  ],
+  "tokens_input": 24734,
+  "tokens_output": 51457,
+  "turns": 0,
+  "duration_seconds": 0,
+  "criterio_atendido": true,
+  "model": "",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    ".agents/skills/sdd-governanca/references/revisar.md",
+    "cmd/forge-sdd/queue.go",
+    "cmd/forge-sdd/queue_review_test.go",
+    "internal/config/forge.go",
+    "internal/harness/parecer.go",
+    "internal/harness/parecer_test.go",
+    "internal/pipeline/review.go",
+    "internal/queue/atomic.go",
+    "internal/queue/consulta.go",
+    "internal/queue/consulta_test.go",
+    "internal/queue/queue.go",
+    "internal/queue/registro.go",
+    "internal/queue/registro_test.go",
+    "internal/queue/testdata/parecer-antigo-97.json",
+    "internal/scaffold/revisar_test.go",
+    "internal/scaffold/templates/.agents/skills/sdd-governanca/references/revisar.md.tmpl",
+    "internal/scaffold/testdata/golden/.agents/skills/sdd-governanca/references/revisar.md",
+    "scripts/pr_guard_test.go",
+    "sdd/discovery/106-pr-draft-revisao-e-ci/status.md"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.3.0-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}

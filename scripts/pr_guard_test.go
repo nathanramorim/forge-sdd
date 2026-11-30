@@ -8,6 +8,10 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/forge-sdd/cli/internal/layout"
+	"github.com/forge-sdd/cli/internal/queue"
+	"github.com/forge-sdd/cli/internal/testutil"
 )
 
 // rodarPRGuard executa scripts/pr_guard.py com python3 -I, com stdin opcional.
@@ -311,4 +315,49 @@ func TestPRGuardExigeSeloLocalNaoAfetaMerge(t *testing.T) {
 	if rc != 0 {
 		t.Fatalf("completar PR não exige selo (o selo vale na saída do draft)")
 	}
+}
+
+// O guard não muda (fix-106-40): ele aceita o registro fora da fila do HEAD e volta a bloquear
+// depois de um commit novo ou de uma violação posterior, que tira o conforme de verdicts/.
+func TestPRGuardLeRegistroForaDaFila(t *testing.T) {
+	t.Setenv("FORGE_INICIATIVA", "")
+	layout.SetOverride("")
+	t.Cleanup(func() { layout.SetOverride("") })
+	raiz := t.TempDir()
+	testutil.InitRepo(t, raiz, "feat/90-registro")
+	if err := os.MkdirAll(filepath.Join(raiz, "sdd", "discovery", "90-registro"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	registrar := func(veredito string) {
+		t.Helper()
+		head := strings.TrimSpace(testutil.Git(t, raiz, "rev-parse", "HEAD"))
+		achados := ""
+		if veredito == "violacao" {
+			achados = `{"classificacao":"violacao","regra":"ARQ-01","arquivo":"a.go","linha":1,"evidencia":"x"}`
+		}
+		_, err := queue.RegistrarForaDaFila(raiz, "fix-90-01", []byte(`{"veredito":"`+veredito+`","resumo":"r","achados":[`+achados+`]}`),
+			queue.OpcoesRevisao{Head: &head, Ponto: "spec", Modo: "normal"})
+		if err != nil {
+			t.Fatalf("registrar %s: %v", veredito, err)
+		}
+	}
+	conferir := func(passa bool, momento string) {
+		t.Helper()
+		for _, c := range []string{"gh pr ready", "gh pr merge"} {
+			out, rc := rodarPRGuard(t, "", "--check", c, "--raiz", raiz)
+			if (rc == 0) != passa {
+				t.Fatalf("%s: %q deveria passar=%v: rc=%d out=%s", momento, c, passa, rc, out)
+			}
+		}
+	}
+
+	conferir(false, "sem registro")
+	registrar("conforme")
+	conferir(true, "registro do HEAD")
+	testutil.Git(t, raiz, "commit", "-q", "--allow-empty", "-m", "outro")
+	conferir(false, "commit novo")
+	registrar("conforme")
+	conferir(true, "registro do commit novo")
+	registrar("violacao")
+	conferir(false, "violação posterior")
 }

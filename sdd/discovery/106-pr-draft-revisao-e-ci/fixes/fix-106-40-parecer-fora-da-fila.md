@@ -95,6 +95,20 @@ Sem `--fora-da-fila`, alvo fora da fila continua recusado. A mensagem aponta a f
 - **`queue review` sem `--head`:** continua funcionando, com as regras acima. O parecer substituído é antes copiado para `sdd/.queue/historico/`, que o guard não lê; se a cópia falha, ele não é substituído.
 - **Com `--head`:** recusado sem gravar nada, porque não há iniciativa dona do `verdicts/`. A mensagem manda usar `--iniciativa` ou a branch da iniciativa; para o guard ver o registro, a task precisa estar na fila dela.
 
+### Escritores serializados (emenda de 30/11/2026)
+
+**Decisão do dono (30/11/2026):** corrigir antes do merge a falha de concorrência achada na revisão. O Reviewer reproduziu: `conforme` e `violacao` fora da fila gravados ao mesmo tempo no mesmo HEAD deixavam o guard aberto (15 de 40); reviews paralelos sem `--head` perdiam a violação no `queue.json` (11 de 20, também na `main`, mas a G6 depende dele); dois negativos simultâneos terminavam em erro (23 de 50).
+
+- **Uma trava por cópia de trabalho**, `sdd/.runtime/queue.lock`, vale entre processos e entre iniciativas, porque a consulta de violação é global. Cada worktree tem a sua, como o registro e o guard.
+- **Rodam inteiros com a trava:** `queue review` (com e sem `--head`, fora da fila, fila antiga, `state/`, cópia e movida para o histórico) e os outros que leem e regravam `queue.json` ou `state/`: `queue enqueue` (e `--base`), `queue next`, `queue complete`, a mudança de status e o bloqueio de tasks pelo pipeline, a origem e a inclusão de item pelo pipeline. Leitura (`list`, `panel`, `status`) não usa a trava. A abertura do PR depois do `conforme` fica fora dela.
+- **Criação exclusiva** (`O_EXCL`), só biblioteca padrão, em Linux, macOS e Windows. O comando espera até 30 segundos; sem a trava, termina com erro e **não grava nada**. No negativo, o erro avisa que o guard ainda pode aceitar um `conforme` anterior.
+- **Sem tomada automática de órfã**, nem por idade nem por processo morto. A mensagem mostra o caminho, o processo e a data da trava e manda apagar o arquivo quando nenhum comando forge estiver rodando. `harness.AdquirirLock` não é reusado: a recuperação dele admite dois donos (fix-104-18).
+- Link simbólico ou pasta no lugar da trava, e `sdd/.runtime` que seja link, são recusados na hora, sem seguir. O conteúdo da trava é dado não confiável: só o número do processo e a data entram na mensagem.
+- A trava é solta em sucesso, erro e pânico, e só por quem a criou. `SIGINT`, `SIGTERM` e `SIGHUP` durante a espera encerram na hora; com a trava, são repassados depois de soltá-la (no Windows, onde o sinal não pode ser reenviado, o comando sai com código 130). Encerramento forçado deixa a trava para trás.
+- **Fora da garantia:** o `pr_guard.py` lê sem a trava e pode ver o estado intermediário de um negativo em andamento (ou interrompido, até o comando ser repetido); a cópia do parecer pelo pipeline em `verdicts/` (uma única escrita atômica, sem leitura antes, que a trava só poderia fazer perder); `forge archive` e o arquivamento automático, `forge update`, edição à mão, operações do git e binário antigo; sistemas de arquivos sem criação exclusiva confiável. A `duvida` simultânea a um `conforme` pode terminar com o `conforme` valendo, quando ele entra depois: é a G8.
+
+**Reprodução sem a trava** (processos reais, 200 repetições por cenário, darwin/arm64, no HEAD anterior à emenda): `conforme` contra `violacao` falhou em 198; reviews sem `--head` em 200, na fila da iniciativa e na antiga; dois negativos em 195; demais escritores em 200. Os testes usam 20 repetições: mesmo com a taxa caindo a 50%, o código sem trava passaria com chance menor que um em um milhão.
+
 ### Aceite humano
 
 Não existe comando, flag ou veredito de "aceite humano": um agente também o executaria. A saída é o dono marcar pronto e mesclar **fora da sessão do agente** (interface do GitHub ou terminal próprio), onde o hook não roda; não precisa de parecer. O agente não grava `conforme` em nome do dono nem converte `duvida` aceita em `conforme` sem nova revisão. Para spec e fix isso é o merge do dono (ADR-0035, D-8).
@@ -134,10 +148,12 @@ Não existe comando, flag ou veredito de "aceite humano": um agente também o ex
 | leitura do HEAD | `layout.Git` | pronta | **reusar** | argumentos explícitos (`SEG-03`) |
 | leitor | `scripts/pr_guard.py` | glob em `verdicts/` | **reusar sem mudar** | o arquivo novo já é lido |
 | mensagem de task fora da fila | spec 126, feat-126-07 | só orientação de enfileirar, ainda sem código | **estender** | as duas orientações convivem |
+| trava entre processos (emenda) | `internal/harness/lock.go` (`AdquirirLock`) | lease com tomada de órfã | **criar** `internal/queue/trava.go` | a tomada admite dois donos (fix-104-18, não corrigido); aqui não há tomada |
+| pasta de execução fora do git (emenda) | `layout.Runtime` | `sdd/.runtime/`, já ignorada | **reusar** | a trava não entra no git |
 
 ## Arquivos que toca
 
-`cmd/forge-sdd/queue.go`, `internal/queue/` (registro em arquivo próprio, `Review`, `atomic.go` e `testdata/` com cópia de um registro antigo real da 97), `internal/harness/parecer.go`, `internal/pipeline/review.go`, `scripts/pr_guard_test.go` (só teste), `revisar.md.tmpl`, golden, teste do texto em `internal/scaffold/` e `.agents/skills/sdd-governanca/references/revisar.md`.
+`cmd/forge-sdd/queue.go`, `internal/queue/` (registro em arquivo próprio, `Review`, `atomic.go` e `testdata/` com cópia de um registro antigo real da 97; pela emenda, `trava.go`, `base.go` e `taskstatus.go`), `internal/layout/` (caminho da trava), `internal/config/forge.go` (modo da sessão), `internal/harness/parecer.go`, `internal/pipeline/review.go`, `scripts/pr_guard_test.go` (só teste), `revisar.md.tmpl`, golden, teste do texto em `internal/scaffold/` e `.agents/skills/sdd-governanca/references/revisar.md`.
 
 Não toca: `pr_guard.py` e seu template, `veredito.md`, Constituição, rules, references da `sdd-concepcao` e artefatos da 126.
 
@@ -158,6 +174,7 @@ Não toca: `pr_guard.py` e seu template, `veredito.md`, Constituição, rules, r
 - Até a feat-126-19, um `conforme` de spec libera no guard o `ready` e o `merge` do agente, como o arquivo à mão já libera hoje. Isso não muda a ADR-0035: o merge de spec e fix é do dono.
 - Fluxo em fila: o `queue review` altera o `queue.json`; commitá-lo depois muda o HEAD e invalida o registro, então o `ready` vem antes desse commit.
 - O projeto que relatou precisa da versão nova do binário e de `forge update`.
+- **Emenda (serialização):** os comandos que escrevem na fila podem esperar até 30 segundos e passam a falhar se a trava estiver ocupada ou esquecida; no pipeline o erro vem antes de o job ser concluído. Surge `sdd/.runtime/queue.lock` enquanto o comando roda (a pasta é criada se faltar). Projeto com `sdd/.runtime` por link simbólico passa a ser recusado. Binário antigo rodando ao mesmo tempo não respeita a trava. Formato dos arquivos, flags e saídas não mudam.
 
 ## Dependências novas
 
@@ -227,6 +244,14 @@ go test ./cmd/forge-sdd -run "$C" -count=1
 # barreira: aceita o registro do HEAD e bloqueia após commit novo ou violação posterior
 [ "$(go test ./scripts -list '^TestPRGuardLeRegistroForaDaFila$' | grep -o '^Test' | wc -l)" -eq 1 ]
 go test ./scripts -run '^TestPRGuardLeRegistroForaDaFila$' -count=1
+# emenda, negativo: trava ocupada, órfã, link ou sinal não grava, não é tomada e não é seguida
+K='^(TestTravaOcupadaRecusaTodosOsEscritores|TestTravaEsperaSerLiberada|TestTravaNaoSegueLinkSimbolico|TestTravaLiberadaEmErroEPanico|TestTravaNaoApagaADeOutroDono|TestTravaSinalAdiadoLibera|TestTravaInterrompidaNaEsperaNaoToca|TestTravaDeProcessoMortoNaoETomada)$'
+[ "$(go test ./internal/queue -list "$K" | grep -o '^Test' | wc -l)" -eq 8 ]
+go test ./internal/queue -run "$K" -count=1
+# emenda, negativo: processos simultâneos não deixam o guard aberto, não perdem violação nem falham
+Y='^(TestConcorrenciaConformeEViolacaoDeixamGuardFechado|TestConcorrenciaReviewsSemHeadNaoPerdemViolacao|TestConcorrenciaNegativosSimultaneosNaoFalham|TestConcorrenciaOutrosEscritoresNaoApagamViolacao)$'
+[ "$(go test ./internal/queue -list "$Y" | grep -o '^Test' | wc -l)" -eq 4 ]
+go test ./internal/queue -run "$Y" -count=1
 # instrução: texto do aceite humano no template e na cópia do repositório
 [ "$(go test ./internal/scaffold -list '^TestRevisarDocumentaAceiteHumano$' | grep -o '^Test' | wc -l)" -eq 1 ]
 go test ./internal/scaffold -run '^TestRevisarDocumentaAceiteHumano$' -count=1
@@ -240,6 +265,8 @@ grep -q -- '--fora-da-fila' internal/scaffold/templates/.agents/skills/sdd-gover
 Spec aprovada em 30/11/2026; G6, G7 e G8 como propostas.
 
 **Definições posteriores aceitas pelo dono em 30/11/2026:** violação sem `head_sha` trocada fora de `review_pending` continua sem `head_sha`; sem `--head`, o `head_sha` do JSON é descartado; `violacao` ou `duvida` sem `--head` retira os `conforme` do HEAD de `--dir`; a fila antiga recusa `--head`; o registro de entrega fora da fila continua permitido, com a cobrança da RN-10 deixada para a 126.
+
+**Emenda aceita pelo dono em 30/11/2026:** corrigir a concorrência antes do merge, com a serialização de "Escritores serializados". G6, G7 e G8 não mudam.
 
 | ID | Decisão | Recomendação |
 |---|---|---|

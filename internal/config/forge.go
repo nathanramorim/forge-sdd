@@ -37,6 +37,15 @@ const (
 	AutonomyAdvanced = "advanced"
 )
 
+// ModoDaSessao é o modo carimbado nos pareceres: a autonomy do forge.json ou, sem ele ou sem o
+// campo, o normal.
+func ModoDaSessao(dir string) string {
+	if cfg, found, err := LoadForgeConfig(dir); err == nil && found && cfg.Autonomy != "" {
+		return cfg.Autonomy
+	}
+	return AutonomyNormal
+}
+
 // ValidAutonomy diz se a é um modo de autonomia aceito (vazio vale normal).
 func ValidAutonomy(a string) bool {
 	return a == "" || a == AutonomyNormal || a == AutonomyAdvanced

@@ -1,7 +1,11 @@
 package harness
 
 import (
+	"bytes"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"regexp"
 	"strings"
 )
@@ -125,6 +129,80 @@ func validateRetorno(idx int, f Retorno) error {
 		return fmt.Errorf("contrato %s: achado[%d]: violação sem 'evidencia' explícita (violação sem evidência é inválida)", ContratoParecer, idx)
 	}
 	return nil
+}
+
+// ValidarGravacao soma ao contrato as regras de quem grava um parecer (pipeline e registro manual):
+// dúvida e violação exigem achado, e conforme não traz violação. Fica fora de DecodeParecer para
+// que registros antigos continuem lidos.
+func ValidarGravacao(v Parecer) error {
+	if err := ValidateParecer(v); err != nil {
+		return err
+	}
+	violacoes := 0
+	for _, f := range v.Achados {
+		if f.Classificacao == VereditoViolacao {
+			violacoes++
+		}
+	}
+	switch v.Veredito {
+	case VereditoConforme:
+		if violacoes > 0 {
+			return errors.New("veredito conforme não pode trazer achado classificado como violacao")
+		}
+	case VereditoViolacao:
+		if violacoes == 0 {
+			return errors.New("veredito violacao exige ao menos um achado classificado como violacao")
+		}
+	default:
+		if len(v.Achados) == 0 {
+			return fmt.Errorf("veredito %s exige ao menos um achado", v.Veredito)
+		}
+	}
+	return nil
+}
+
+// ParecerMinimo é tudo o que a consulta de violações lê de um registro gravado.
+type ParecerMinimo struct {
+	Veredito string
+	HeadSHA  string // em minúsculas e sem espaços; vazio quando ausente ou inválido
+}
+
+// DoCommit compara como o pr_guard: um dos SHAs é prefixo do outro, com 7 caracteres ou mais.
+func (p ParecerMinimo) DoCommit(head string) bool {
+	return p.HeadSHA != "" && head != "" && (strings.HasPrefix(head, p.HeadSHA) || strings.HasPrefix(p.HeadSHA, head))
+}
+
+// LerObjeto exige que data seja um único objeto JSON; as chaves são comparadas literalmente.
+func LerObjeto(data []byte) (map[string]json.RawMessage, error) {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	var m map[string]json.RawMessage
+	if err := dec.Decode(&m); err != nil {
+		return nil, fmt.Errorf("não é um objeto JSON: %w", err)
+	}
+	if m == nil {
+		return nil, errors.New("não é um objeto JSON: null")
+	}
+	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+		return nil, errors.New("não é um único objeto JSON: há conteúdo extra")
+	}
+	return m, nil
+}
+
+// LerParecerMinimo lê só veredito e head_sha, ignorando o resto: registros antigos têm campos
+// que DecodeParecer recusa. null conta como ausente; tipo errado é erro.
+func LerParecerMinimo(campos map[string]json.RawMessage) (ParecerMinimo, error) {
+	var p ParecerMinimo
+	for nome, destino := range map[string]*string{"veredito": &p.Veredito, "head_sha": &p.HeadSHA} {
+		if raw, ok := campos[nome]; ok {
+			if err := json.Unmarshal(raw, destino); err != nil {
+				return ParecerMinimo{}, fmt.Errorf("%s com tipo errado", nome)
+			}
+		}
+	}
+	if p.HeadSHA = strings.ToLower(strings.TrimSpace(p.HeadSHA)); !reSHA.MatchString(p.HeadSHA) {
+		p.HeadSHA = ""
+	}
+	return p, nil
 }
 
 // DecodeParecerSchema lê o Parecer estritamente, sem as regras semânticas.
