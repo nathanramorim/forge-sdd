@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "chave_conteudo": "517d94d026a15179",
-  "versao_historico": "a6df0d8",
+  "chave_conteudo": "1d47edd2b51d1508",
+  "versao_historico": "d096640",
   "versoes": [
     {
       "versao": "5.0.0",
@@ -62,6 +62,10 @@
           "texto": "Quatro regras para quem tem interface: voltar devolve a pessoa para onde estava, o texto fala a língua do público, o front é separado em módulos e camadas e a acessibilidade básica é cumprida (`UXI-01` a `UXI-04` e a rule `sdd-frontend-e-ux`; no projeto existente, a atualização acrescenta a seção na Constituição sem alterar as suas linhas)."
         },
         {
+          "titulo": "Agora a regra de frontend mira os arquivos de tela.",
+          "texto": "A rule aponta `.ts` e `.js` em pastas como `components`, `pages` e `views`, e `.kt` e `.swift` pela convenção de nomes e pastas de tela. É indicação para o agente e pode errar (um `views` de servidor entra, uma tela fora dessas pastas pode ficar de fora); ajuste os `globs` se o seu projeto for organizado de outro jeito."
+        },
+        {
           "titulo": "Agora a aprovação tem um nome que diz o que você está aprovando.",
           "texto": "\"Aprovação da spec\" substitui \"Gate 1\" nas skills, mensagens e modelos do forge, e o registro novo é `Aprovação da spec: aprovada`. A linha antiga `Gate 1: aprovado` continua sendo lida, nada é regravado nas suas iniciativas e a Constituição que você já tem não é reescrita (veja o aviso sobre outras formas de escrever)."
         },
@@ -78,6 +82,22 @@
           "texto": "Em projetos com a rule `sdd-fluxo-e-portao` no texto das versões 5.2.1-beta a 5.3.0-beta, ela passa a receber a versão nova, sem o aviso falso; quem editou a rule de verdade continua com o arquivo como está e recebe a versão nova num `.novo.md`."
         },
         {
+          "titulo": "Agora as instruções não apontam mais para um arquivo que não existe.",
+          "texto": "O forge não cria o `sdd/FLOW.md` e deixa de citá-lo nas instruções e na skill de operação; instrução que é sua mantém a citação, e um `sdd/FLOW.md` seu não é tocado."
+        },
+        {
+          "titulo": "Veja quando os seus arquivos são reescritos.",
+          "texto": "O `forge update` só reescreve as instruções e skills que já existem com `--upgrade`, `--version` ou a versão escolhida no modo interativo (ali o `--upgrade` só pré-seleciona). Acrescentar um agente sozinho não as reescreve; remarcar no modo interativo um agente já instalado reinstala os arquivos dele."
+        },
+        {
+          "titulo": "Agora dá para registrar o parecer da revisão sem o pipeline.",
+          "texto": "O `forge queue review` ganha `--head` e, para spec ou entrega fora da fila, `--fora-da-fila --ponto spec|entrega`: informe o SHA completo do commit revisado, sem mudança sem commit, e, na iniciativa da branch (ou de `--iniciativa`), a barreira de PR passa a ver o parecer. Ele vale só para esse commit e não aprova a spec nem libera a construção."
+        },
+        {
+          "titulo": "Agora o forge registra um parecer por vez em cada cópia do projeto.",
+          "texto": "Os comandos `forge queue` que escrevem na fila (como `enqueue`, `next`, `complete` e `review`) esperam a vez por até 30 segundos e, sem consegui-la, falham sem gravar. Se nenhum comando estiver rodando, apague `sdd/.runtime/queue.lock`. A cópia de parecer feita pelo pipeline e um forge antigo rodando junto ficam fora dessa trava, e `sdd/.runtime` como link simbólico passa a ser recusado."
+        },
+        {
           "titulo": "Atenção ao plano que falta",
           "texto": "projeto com iniciativa aprovada, com `discovery.md` e sem `plan.md`, passa a reprovar no portão, e o forge recusa abrir o PR em qualquer modo até o plano ser criado (passo 7 do `/discovery`). Reprova também quando a spec avaliada é de uma iniciativa com `discovery.md` e sem plano, mesmo antes da aprovação."
         },
@@ -86,8 +106,20 @@
           "texto": "textos livres como `Gate 1: aprovado hoje`, `aprovado - Fulano`, `aprovado com ressalvas`, `aprovado!` ou `aprovado;` deixam de contar. Use `Aprovação da spec: aprovada`, sozinha ou seguida de data, `por Fulano` ou um comentário entre parênteses. Exceção: fora do modo avançado, o `/toca-ai` ainda aceita a iniciativa que já tem `queue.json`."
         },
         {
+          "titulo": "Atenção à violação registrada sem commit",
+          "texto": "`violacao` vigente na fila sem commit (como a registrada sem `--head`, inclusive antes desta versão) barra todo `conforme` com `--head`, em qualquer iniciativa, mesmo após commit novo. Só sai quando a própria task passa por `queue next`, `queue complete` e nova revisão; antes disso, ela só aceita outra `violacao`. Já a registrada com `--head` barra aquele commit, e um commit novo libera."
+        },
+        {
+          "titulo": "Atenção ao parecer negativo e à fila antiga",
+          "texto": "`violacao` ou `duvida`, mesmo sem `--head`, tira de uso os `conforme` do commit atual em todas as iniciativas (vão para `verdicts/historico/`) e pode terminar em erro; sem `--head`, o `head_sha` escrito no JSON é descartado. A fila antiga (`sdd/.queue`) recusa `--head`: use a fila de uma iniciativa."
+        },
+        {
           "titulo": "Atenção se a sua Constituição não tem a lista de IDs das regras",
           "texto": "sem a seção `## IDs Canônicos`, o projeto recebe a rule nova, mas não a seção de frontend e UX, e o `P-23` reprova (inclusive na abertura de PR pelo forge) até você colar a seção `### Frontend e UX`; o texto está na Constituição de um projeto novo, criado com `forge init`."
+        },
+        {
+          "titulo": "Problemas conhecidos",
+          "texto": "uma linha de aprovação não reconhecida (como `ajustar o plano`) acima de uma `aprovada` é ignorada, e o `/toca-ai` e o `P-26` tratam a iniciativa como aprovada; o lock do coordenador do pipeline pode ter dois donos, em código que nenhum comando usa hoje."
         },
         {
           "titulo": "Como atualizar",

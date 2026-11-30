@@ -105,7 +105,7 @@ A telemetria é opcional e fica no seu projeto. No modo `forge worker --raw`, a 
 
 | Versão | Novidades |
 |---|---|
-| **5.3.1-beta** | Prévia (`@beta`): regras de frontend e UX para projetos com interface, "Aprovação da spec" no lugar de "Gate 1", o portão passa a cobrar o plano da iniciativa (`P-26`) e a atualização deixa de dizer que você editou uma rule que ninguém editou. Leia os avisos nas notas antes de atualizar. |
+| **5.3.1-beta** | Prévia (`@beta`): regras de frontend e UX para projetos com interface, "Aprovação da spec" no lugar de "Gate 1", o portão passa a cobrar o plano da iniciativa (`P-26`), o parecer da revisão pode ser registrado fora do pipeline (`forge queue review --head`) e a atualização deixa de dizer que você editou uma rule que ninguém editou. Leia os avisos nas notas antes de atualizar. |
 | **5.3.0-beta** | Prévia (`@beta`): no Windows, o diagnóstico deixa de reprovar o parecer da Governança e de marcar as rules como editadas por causa da quebra de linha (CRLF); o `forge update` grava um `.gitattributes` que mantém os arquivos do forge em LF. |
 | **5.2.3-beta** | Prévia (`@beta`): projeto novo ou atualizado passa no diagnóstico do início de sessão do Claude Code; acabou o erro ao abrir. |
 | **5.2.2-beta** | Prévia (`@beta`): o script da barreira de PR copiado à mão passa a ser atualizado pelo `forge update`, e o aviso ao abrir o Claude Code mostra o que está errado. |
