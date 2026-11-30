@@ -3,7 +3,7 @@
   "branch": "feat/124-regra-frontend-e-ux-01",
   "base_branch": "main",
   "spec_status": "reviewed",
-  "updated_at": "2026-11-29T17:02:36Z",
+  "updated_at": "2026-11-30T13:35:32Z",
   "items": [
     {
       "task_id": "feat-124-01",
@@ -82,7 +82,7 @@
       "task_id": "feat-124-04",
       "title": "feat-124-04 — O `update` acrescenta a seção nos projetos existentes",
       "spec_path": "sdd/discovery/124-regra-frontend-e-ux/features/feat-124-04-acrescimo-no-update.md",
-      "status": "review_pending",
+      "status": "approved",
       "depends_on": [
         "feat-124-03"
       ],
@@ -95,7 +95,15 @@
         "TST-04"
       ],
       "skills_used": [],
-      "attempts": 1
+      "attempts": 1,
+      "governance_verdict": {
+        "veredito": "conforme",
+        "achados": [],
+        "resumo": "Parecer conforme de Reviewer independente (subagente) sobre o HEAD bb57be4 (PR #314, mesclado em 9da4022), sem achados. Observações não bloqueantes: falha não identificada em 1 de 13 execuções da suíte; título '# ' em bloco de código dentro dos IDs Canônicos é lido como título; com link simbólico o dry-run promete o que o update recusa; título próprio começando por '### Frontend e UX' pula o acréscimo sem aviso; secao_uxi.go repete o caminho da Constituição; o passo dos campos de modo insere LF em arquivo CRLF; o dry-run sem versão lista o acréscimo que o update sem versão não faz; o queue.json aponta a branch da 01. Resumo redigido pelo agente que registrou o parecer.",
+        "head_sha": "bb57be4a6a12ffe4f74eddf132d2a99568fc135a",
+        "ponto": "entrega",
+        "feature": "feat-124-04"
+      }
     }
   ]
 }

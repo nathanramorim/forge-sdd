@@ -3,7 +3,7 @@
   "branch": "claude/pensive-keller-wh9mmk",
   "base_branch": "main",
   "spec_status": "reviewed",
-  "updated_at": "2026-11-29T15:28:17Z",
+  "updated_at": "2026-11-30T13:35:34Z",
   "items": [
     {
       "task_id": "feat-125-01-adr-aprovacao-da-spec",
@@ -218,7 +218,7 @@
       "task_id": "feat-125-06-guia-consolidado",
       "title": "feat-125-06 — Guia consolidado em `docs/guia-forge-sdd.html`",
       "spec_path": "sdd/discovery/125-aprovacao-da-spec-e-guias/features/feat-125-06-guia-consolidado.md",
-      "status": "review_pending",
+      "status": "approved",
       "depends_on": [
         "feat-125-04",
         "feat-125-05"
@@ -228,13 +228,21 @@
         "SEG-07"
       ],
       "skills_used": [],
-      "attempts": 1
+      "attempts": 1,
+      "governance_verdict": {
+        "veredito": "conforme",
+        "achados": [],
+        "resumo": "Coberta pela revisão do PR #307 inteiro por Reviewer independente (subagente): conforme sobre o HEAD cdfdf5b (mesclado em 9730561). Duas dúvidas de severidade baixa, não bloqueantes, do PR inteiro: vale a primeira linha de marcador reconhecida ('ajustar o plano' ou 'reprovado' acima de 'aprovada' liberam); os pareceres antigos das features 01 a 05 na fila não têm head_sha. Resumo redigido pelo agente que registrou o parecer; as dúvidas não foram transcritas como achados.",
+        "head_sha": "cdfdf5b18a95808deb467d114695a5c80317256c",
+        "ponto": "entrega",
+        "feature": "feat-125-06"
+      }
     },
     {
       "task_id": "feat-125-07-equipes-e-escala",
       "title": "feat-125-07 — Visão \"Equipes e escala\" no guia consolidado",
       "spec_path": "sdd/discovery/125-aprovacao-da-spec-e-guias/features/feat-125-07-equipes-e-escala.md",
-      "status": "review_pending",
+      "status": "approved",
       "depends_on": [
         "feat-125-06"
       ],
@@ -243,7 +251,15 @@
         "SEG-07"
       ],
       "skills_used": [],
-      "attempts": 1
+      "attempts": 1,
+      "governance_verdict": {
+        "veredito": "conforme",
+        "achados": [],
+        "resumo": "Coberta pela revisão do PR #307 inteiro por Reviewer independente (subagente): conforme sobre o HEAD cdfdf5b (mesclado em 9730561). Duas dúvidas de severidade baixa, não bloqueantes, do PR inteiro: vale a primeira linha de marcador reconhecida ('ajustar o plano' ou 'reprovado' acima de 'aprovada' liberam); os pareceres antigos das features 01 a 05 na fila não têm head_sha. Resumo redigido pelo agente que registrou o parecer; as dúvidas não foram transcritas como achados.",
+        "head_sha": "cdfdf5b18a95808deb467d114695a5c80317256c",
+        "ponto": "entrega",
+        "feature": "feat-125-07"
+      }
     }
   ]
 }
