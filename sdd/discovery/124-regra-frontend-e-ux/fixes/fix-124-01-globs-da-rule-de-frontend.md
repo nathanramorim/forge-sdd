@@ -86,12 +86,7 @@ A rule é gerenciada pelo prefixo `sdd-`; só os caminhos com versão nova (`--u
 
 ## Convivência com o fix-118-05
 
-O fix-118-05 (spec no PR #324; em 30/11/2026 a branch da correção não estava no remoto) exige o sha256 de todo template gerenciado em `v50Table` ou na tabela de textos publicados por caminho (`TestTemplatesGerenciadosEstaoRegistrados`). Esta correção muda o template da rule; quem entrar por segundo ajusta a linha de `.agents/rules/sdd-frontend-e-ux.md`:
-
-- **fix-118-05 primeiro:** esta correção **troca** o sha256 registrado (`4072595f`, sem tag) pelo do template novo, troca que aquela spec permite para texto que não saiu em tag.
-- **esta correção primeiro:** o fix-118-05 registra só o sha256 do template novo.
-
-Nos dois casos o sha256 antigo fica fora da tabela (D3) e a tabela acima não muda.
+A spec do fix-118-05 (PR #324, `83c792c`) declara que **esta correção entra antes**. Aqui não se registra sha256: o `4072595f` fica fora da tabela de textos publicados (D3) e o fix-118-05, mesclado depois, registra o do template novo e apaga a dispensa do teste dele. A tabela acima não muda.
 
 ## Alternativas
 
@@ -113,7 +108,6 @@ Nos dois casos o sha256 antigo fica fora da tabela (D3) e a tabela acima não mu
 - `internal/scaffold/templates/.agents/rules/sdd-frontend-e-ux.md.tmpl` (linha `globs`).
 - `internal/scaffold/testdata/golden/.agents/rules/sdd-frontend-e-ux.md` (`TST-02`).
 - Arquivo de teste novo em `internal/scaffold`: lê a linha `globs` do template embutido e aplica a convenção acima a duas tabelas de caminhos. O conversor de padrão fica só no teste (`path.Match` não entende `**`).
-- Só se o fix-118-05 já estiver na principal: a linha da rule na tabela de textos publicados, em `internal/scaffold` (ver `Convivência com o fix-118-05`).
 
 ## Decisões do projeto aplicadas
 
