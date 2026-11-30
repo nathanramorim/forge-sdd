@@ -2,6 +2,7 @@
 
 - **Data:** 2026-11-16
 - **Status:** `aceito` (2026-11-20, aprovado pelo dono no Gate 1 da 105)
+- **Substituída em parte por:** ADR-0035 (D-1, D-4 e D-6: o parecer do Reviewer não libera a fila sem a spec mesclada pelo dono, fora de `sem-humano`); vale com o merge do PR #316.
 - **Regras afetadas (IDs da constitution):** `FLX-01`, `FLX-05`, `FLX-06`, `GOV-01`, `SEG-06` (este ADR; nenhum ID foi criado ou removido)
 - **Autor / Responsável:** Líder (iniciativa `88-modo-pipeline-avancado`, `feat-88-03`)
 

@@ -2,6 +2,7 @@
 
 - **Data:** 2026-11-29
 - **Status:** `aceito` (aprovado pelo dono em 29/11/2026, iniciativa 125)
+- **Substituída em parte por:** ADR-0035 (a resposta `[Seguir]`/`[Ajustar]`; o nome do portão permanece); vale com o merge do PR #316.
 - **Regras afetadas (IDs da constitution):** `FLX-01` (só o texto; o ID não muda), `FLX-05`, `GOV-01`
 - **Autor / Responsável:** Discovery (iniciativa 125), dono do projeto
 
