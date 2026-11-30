@@ -3,7 +3,7 @@
 **Branch da spec:** `fix/69-02-scaffold-cita-flow-ausente`; **da correção:** uma branch própria, a partir da principal
 **Origem:** iniciativa 69, instruções e skills por estação (feat-69-06, ADR-0003)
 **Tamanho:** `S`
-**Status:** `spec`; vale com o merge do PR desta spec pelo dono
+**Status:** `spec` aprovada pelo dono em 30/11/2026, com a opção A; entra na 5.3.1-beta
 
 ## Sintoma
 
