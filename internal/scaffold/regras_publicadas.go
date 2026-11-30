@@ -8,16 +8,14 @@ import (
 )
 
 // regrasPublicadas mapeia, por caminho, o sha256 (em LF) de cada rule sdd-* e schema.json publicado
-// pelo forge depois da 5.0 para a primeira versão que o publicou; os textos da 5.0 já estão em
-// v50Table. Mudou um template gerenciado: acrescente a linha nova (um teste cobra). Linha de texto
-// que saiu em tag nunca é removida, senão o update volta a dizer "você editou" a quem não editou.
+// pelo forge depois da 5.0 para a primeira versão que o publicou ("próxima": está na main e sai na
+// release seguinte); os textos da 5.0 já estão em v50Table e os anteriores a ela ficam de fora.
+// Mudou um template gerenciado: acrescente a linha nova (um teste cobra). Linha de texto que saiu em
+// tag nunca é removida, senão o update volta a dizer "você editou" a quem não editou.
 var regrasPublicadas = map[string]map[string]string{
 	".agents/rules/sdd-fluxo-e-portao.md": {
 		"ef71a94485ffd098046e8ffa179350645b3c69d92f947b2543d667b09b5ea9ba": "5.2.1-beta",
 		"b6de66b5e0d09b8a3ad0e18011d0f6574d77dd450dc675a197715e000bc68f2f": "próxima",
-	},
-	".agents/rules/sdd-frontend-e-ux.md": {
-		"4072595ff05bf2da857ff837ad15e280a7d365208795210e535517c1236ffaa5": "próxima",
 	},
 	schemaMetricasRel: {
 		"75bb3992ad68b9c7da8d571dc9b83b91f1ef7d00865a8ea78b338036719a853a": "5.1.0-beta",
