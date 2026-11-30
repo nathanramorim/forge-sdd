@@ -1,8 +1,9 @@
 {
   "feature_id": "feat-69",
-  "branch": "feat/69-otimizacao-estrutura-tokens-e-paralelismo",
+  "branch": "fix/69-01-skill-de-estacao-leitura-por-caminho",
+  "base_branch": "main",
   "spec_status": "reviewed",
-  "updated_at": "2026-11-13T17:45:14Z",
+  "updated_at": "2026-11-30T02:03:30Z",
   "items": [
     {
       "task_id": "69-01",
@@ -231,6 +232,29 @@
         ],
         "resumo": "Camada A verde em ebe4998. SEG-01 corrigido e reverificado por PoC (absoluto, .., link simbolico recusados, relativo legitimo funciona). P-24 so reprova arquivos gerados e passa no proprio repositorio. ADR 0003 cobre a reescrita dos IDs e a medicao (65.934 B e 31.680 B reproduzidos; Builder cerca de 59%). 45 IDs fixados por teste."
       }
+    },
+    {
+      "task_id": "fix-69-01",
+      "title": "fix-69-01 — A skill de estação é chamada pela ferramenta Skill e não existe",
+      "spec_path": "sdd/discovery/69-otimizacao-estrutura-tokens-e-paralelismo/fixes/fix-69-01-skill-de-estacao-por-caminho.md",
+      "status": "review_pending",
+      "rules": [
+        "ARQ-03",
+        "ARQ-11",
+        "COD-05",
+        "DUP-02",
+        "DUP-06",
+        "DUP-10",
+        "SEG-07",
+        "TST-01",
+        "TST-02",
+        "TST-03",
+        "TST-05",
+        "FLX-01",
+        "FLX-06"
+      ],
+      "skills_used": [],
+      "attempts": 1
     }
   ]
 }

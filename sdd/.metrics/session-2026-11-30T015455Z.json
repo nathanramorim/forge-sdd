@@ -1,0 +1,32 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/69-otimizacao-estrutura-tokens-e-paralelismo/fixes/fix-69-01-skill-de-estacao-por-caminho.md",
+  "phase": "fix-69-01",
+  "agent_path": [
+    "builder"
+  ],
+  "tokens_input": 75000,
+  "tokens_output": 9000,
+  "turns": 30,
+  "duration_seconds": 900,
+  "criterio_atendido": true,
+  "model": "claude-sonnet-5-5",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "internal/pipeline/prompt.go",
+    "internal/pipeline/prompt_skill_test.go",
+    "internal/scaffold/skill_por_caminho_test.go",
+    "internal/scaffold/templates",
+    "internal/scaffold/testdata/golden",
+    ".agents/skills",
+    "CLAUDE.md",
+    "GEMINI.md",
+    ".github/copilot-instructions.md"
+  ],
+  "outcome": "blocked",
+  "sdd_version": "5.3.0-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}

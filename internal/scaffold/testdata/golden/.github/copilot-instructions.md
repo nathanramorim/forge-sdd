@@ -5,8 +5,8 @@ demo: stack go. Fluxo por feature em `sdd/FLOW.md`.
 
 ## Ciclo por comando
 1. **READ-MIN:** Discovery começa por `forge brief`; `forge status`; Builder e Governança leem também `sdd/memory/lessons.md`.
-2. **PLAN:** confirme intenção; priorize esteira (`forge status`) com handoff a Builder/Reviewer.
-3. **ACT:** siga a skill da estação em `.agents/skills/sdd-*`, só a referência do comando.
+2. **PLAN:** confirme intenção; priorize a esteira com handoff a Builder/Reviewer.
+3. **ACT:** leia o arquivo da skill em `.agents/skills/sdd-*` (sem a ferramenta Skill), só o do comando.
 4. **WRITE:** apenas arquivos do escopo.
 5. **CLOSE:** atualize o `status.md` da iniciativa e grave telemetria (`forge session record`).
 

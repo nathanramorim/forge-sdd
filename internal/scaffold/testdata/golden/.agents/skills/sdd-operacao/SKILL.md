@@ -25,6 +25,7 @@ Papel: Líder (Orquestrador). Coordena as estações, gerencia os gates humanos 
 
 ## Pipeline
 Concepção (`sdd-concepcao`) → Aprovação da spec, humana (`FLX-01`) → Planejamento (`sdd-planejamento`) → Build (`sdd-build`) → Governança (`sdd-governanca`, Camadas A, B e C). Fonte do fluxo: `sdd/FLOW.md`.
+Cada `sdd-*` é lida em `.agents/skills/<nome>/SKILL.md`, sem a ferramenta Skill.
 
 ## Regras do Líder
 - Cada estação recebe só as rules e skills da task ativa (`GOV-04`).
