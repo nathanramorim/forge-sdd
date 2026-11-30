@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "chave_conteudo": "1d47edd2b51d1508",
-  "versao_historico": "d096640",
+  "chave_conteudo": "eaebaee91ba59895",
+  "versao_historico": "b911dea",
   "versoes": [
     {
       "versao": "5.0.0",
@@ -99,7 +99,7 @@
         },
         {
           "titulo": "Atenção ao plano que falta",
-          "texto": "projeto com iniciativa aprovada, com `discovery.md` e sem `plan.md`, passa a reprovar no portão, e o forge recusa abrir o PR em qualquer modo até o plano ser criado (passo 7 do `/discovery`). Reprova também quando a spec avaliada é de uma iniciativa com `discovery.md` e sem plano, mesmo antes da aprovação."
+          "texto": "projeto com iniciativa aprovada, com `discovery.md` e sem `plan.md`, passa a reprovar no portão, e o PR aberto pelo pipeline é recusado até o plano ser criado (passo 7 do `/discovery`); o PR automático do `forge queue review` não passa pelo portão. Reprova também quando a spec avaliada é de uma iniciativa com `discovery.md` e sem plano, mesmo antes da aprovação."
         },
         {
           "titulo": "Atenção a como a aprovação está escrita",
@@ -115,7 +115,7 @@
         },
         {
           "titulo": "Atenção se a sua Constituição não tem a lista de IDs das regras",
-          "texto": "sem a seção `## IDs Canônicos`, o projeto recebe a rule nova, mas não a seção de frontend e UX, e o `P-23` reprova (inclusive na abertura de PR pelo forge) até você colar a seção `### Frontend e UX`; o texto está na Constituição de um projeto novo, criado com `forge init`."
+          "texto": "sem a seção `## IDs Canônicos`, o projeto recebe a rule nova, mas não a seção de frontend e UX, e o `P-23` reprova (inclusive no PR aberto pelo pipeline) até você colar a seção `### Frontend e UX`; o texto está na Constituição de um projeto novo, criado com `forge init`."
         },
         {
           "titulo": "Problemas conhecidos",
