@@ -25,9 +25,9 @@ parte dela:
 
 ## 3. Laço da fila
 Para cada task em ordem de dependência:
-1. `forge queue next` e implemente conforme `SKILL.md` do `sdd-build`.
+1. `forge queue next` e implemente conforme `.agents/skills/sdd-build/SKILL.md` (leia o arquivo, sem a ferramenta Skill).
 2. Rode os critérios da spec e `forge gate`; `forge queue complete <task-id>`.
-3. Camada B: acione o Analista de Governança (skill `sdd-governanca`); registre com `forge queue review`. Em `violacao`, corrija e repita a task; em `conforme`, siga.
+3. Camada B: acione o Analista de Governança (`.agents/skills/sdd-governanca/SKILL.md`: leia o arquivo, sem a ferramenta Skill); registre com `forge queue review`. Em `violacao`, corrija e repita a task; em `conforme`, siga.
 4. Pare ao esgotar a fila ou quando o portão falhar de forma que exija decisão humana.
 
 ## 4. Fechamento

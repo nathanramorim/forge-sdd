@@ -7,7 +7,7 @@
 3. **Branch da spec primeiro (`FLX-02`, Regra 15, ADR-0022):** pergunte a branch de partida (padrão `main`); rode `git branch --list feat/*` e pergunte se retoma uma existente; só então `git checkout -b feat/<id>-<nome>`, **a partir da principal**. Esta branch carrega **só a spec**. A construção terá outra branch, uma por feature do split, aberta pelo Builder.
 4. **ID:** `forge next-id`.
 5. **Local:** dentro de uma iniciativa existente, `sdd/discovery/<id>-<nome>/features/feat-<id>-<nn>-<nome>.md`. Sem discovery, crie uma iniciativa enxuta `sdd/discovery/<id>-<nome>/` com `status.md` e `features/`.
-6. **Conteúdo:** as seis seções obrigatórias da skill `sdd-concepcao` (incluindo `## Decisões do projeto aplicadas`).
+6. **Conteúdo:** as seis seções obrigatórias de `.agents/skills/sdd-concepcao/SKILL.md` (leia o arquivo, sem a ferramenta Skill; incluindo `## Decisões do projeto aplicadas`).
 
 **Issue/card (antes da Aprovação da spec):** rode `forge queue card --feature feat-<id>-<nn>-<nome>` na raiz do projeto. Gestor desligado: nada a fazer, em silêncio. GitHub: cria ou reaproveita a issue (`card-evidence.json`). MCP ativo em `sdd/memory/mcps.md`: crie o card e registre com `--provider/--id/--url`. Falha vira aviso e não bloqueia a spec.
 
