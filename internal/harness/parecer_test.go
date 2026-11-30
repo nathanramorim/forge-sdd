@@ -153,3 +153,20 @@ func TestParecerSemHeadSHARecusado(t *testing.T) {
 		})
 	}
 }
+
+// As regras de gravação ficam fora de DecodeParecer: registro antigo, sem head_sha e sem achado, continua lido.
+func TestDecodeParecerAceitaRegistroAntigo(t *testing.T) {
+	for _, raw := range []string{
+		`{"veredito":"violacao","resumo":"r","achados":[]}`,
+		`{"veredito":"duvida","resumo":"r"}`,
+		`{"veredito":"conforme","resumo":"r","achados":[{"classificacao":"violacao","regra":"ARQ-01","arquivo":"a.go","linha":1,"evidencia":"x"}]}`,
+	} {
+		v, err := DecodeParecer([]byte(raw))
+		if err != nil {
+			t.Fatalf("registro antigo recusado: %v (%s)", err, raw)
+		}
+		if err := ValidarGravacao(v); err == nil {
+			t.Fatalf("a gravação deveria recusar: %s", raw)
+		}
+	}
+}

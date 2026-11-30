@@ -505,38 +505,13 @@ func ValidateVerdict(v Verdict) error {
 	return harness.ValidateParecer(v)
 }
 
-// Review decodifica estritamente o JSON de parecer da Camada B, valida suas regras e atualiza o status da task na fila.
+// Review registra o parecer de uma task sem --head (Revisar sem opções).
 func Review(dir, taskID string, verdictJSON []byte) (*QueueItem, error) {
-	v, err := harness.DecodeParecer(verdictJSON)
-	if err != nil {
-		return nil, fmt.Errorf("parecer da task %s: %w", taskID, err)
-	}
-
-	q, err := Load(dir)
-	if err != nil {
+	res, err := Revisar(dir, taskID, verdictJSON, OpcoesRevisao{})
+	if res == nil {
 		return nil, err
 	}
-
-	for i := range q.Items {
-		if q.Items[i].TaskID == taskID || strings.HasPrefix(q.Items[i].TaskID, taskID+"-") {
-			q.Items[i].GovernanceVerdict = &v
-			switch v.Veredito {
-			case VerdictConforme:
-				q.Items[i].Status = StatusApproved
-			case VerdictViolacao:
-				q.Items[i].Status = StatusChangesRequested
-			case VerdictDuvida:
-				q.Items[i].Status = StatusReviewPending
-			}
-			if err := saveItem(dir, q, i); err != nil {
-				return nil, err
-			}
-			itemCopy := q.Items[i]
-			return &itemCopy, nil
-		}
-	}
-
-	return nil, fmt.Errorf("task %q não encontrada na fila", taskID)
+	return res.Item, err
 }
 
 // FormatExecutivePanel gera o Painel Executivo do Líder (Camada C) com as 4 seções obrigatórias.
