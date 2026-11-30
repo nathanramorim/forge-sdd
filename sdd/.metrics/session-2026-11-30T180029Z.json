@@ -1,0 +1,28 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/69-otimizacao-estrutura-tokens-e-paralelismo/fixes/fix-69-02-scaffold-cita-flow-ausente.md",
+  "phase": "fix-69-02",
+  "agent_path": [
+    "builder"
+  ],
+  "tokens_input": 80000,
+  "tokens_output": 8000,
+  "turns": 14,
+  "duration_seconds": 900,
+  "criterio_atendido": true,
+  "model": "claude-sonnet-5-5",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "internal/scaffold/flow_ausente_test.go",
+    "internal/scaffold/templates",
+    "internal/scaffold/testdata/golden",
+    "sdd/discovery/69-otimizacao-estrutura-tokens-e-paralelismo/queue.json",
+    "sdd/discovery/69-otimizacao-estrutura-tokens-e-paralelismo/status.md"
+  ],
+  "outcome": "blocked",
+  "sdd_version": "5.3.0-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}

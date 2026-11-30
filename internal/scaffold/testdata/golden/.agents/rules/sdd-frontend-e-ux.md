@@ -1,6 +1,6 @@
 ---
 description: Como fazer telas que preservam o contexto na navegação, falam a língua do público, separam o front em módulos e camadas e cumprem a acessibilidade básica.
-globs: ["**/*.html", "**/*.css", "**/*.scss", "**/*.jsx", "**/*.tsx", "**/*.vue", "**/*.svelte", "**/*.erb", "**/*.cshtml", "**/*.swift", "**/*.kt", "**/*.dart", "**/*.xaml"]
+globs: ["**/*.html", "**/*.css", "**/*.scss", "**/*.jsx", "**/*.tsx", "**/*.vue", "**/*.svelte", "**/*.erb", "**/*.cshtml", "**/*.dart", "**/*.xaml", "**/*.component.ts", "**/components/**/*.ts", "**/components/**/*.js", "**/pages/**/*.ts", "**/pages/**/*.js", "**/views/**/*.ts", "**/views/**/*.js", "**/screens/**/*.ts", "**/screens/**/*.js", "**/ui/**/*.ts", "**/ui/**/*.js", "**/frontend/**/*.ts", "**/frontend/**/*.js", "**/app/javascript/**/*.ts", "**/app/javascript/**/*.js", "web/**/*.ts", "web/**/*.js", "apps/web/**/*.ts", "apps/web/**/*.js", "client/**/*.ts", "client/**/*.js", "**/ui/**/*.kt", "**/MainActivity.kt", "**/*Fragment.kt", "**/*Screen.kt", "**/UI/**/*.swift", "**/Views/**/*.swift", "**/Screens/**/*.swift", "**/*View.swift", "**/*ViewController.swift", "**/*Screen.swift"]
 regras: [UXI-01, UXI-02, UXI-03, UXI-04]
 ---
 
