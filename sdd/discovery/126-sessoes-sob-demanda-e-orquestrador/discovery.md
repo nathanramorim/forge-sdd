@@ -1,0 +1,181 @@
+# Discovery 126: sessões sob demanda e orquestrador
+
+## Pedido do dono
+1. As sessões sobem conforme o uso (precisou do Builder, sobe o Builder; idem Reviewer), em vez de o `forge up` abrir as três de uma vez.
+2. A Discovery roda numa sessão própria.
+3. Uma sessão orquestradora: o operador manda mensagens só para ela, e ela sabe a quem delegar.
+4. Nomes por projeto: `<projeto>-discovery`, `-builder`, `-reviewer`, `-orquestrador`.
+5. Esteira fluida: depois da Aprovação da spec, split, construção, testes, PR, revisão, correções e próxima onda sem pedir confirmação. O dono só é chamado no teto de tentativas, em mudança fora do escopo aprovado ou quando falta informação que só ele tem. O merge na `main` é dele, de uma vez, no fim.
+6. O desenho do processo vem antes de qualquer implementação.
+
+O dono fala em "versão 7". A base desta spec é a `main` (linha 5.3, publicada `5.3.0-beta`). O número da versão é decisão em aberto.
+
+## Clarify (`sdd/memory/clarify.md`)
+O pedido traz critério, escopo e dependências, então a spec foi escrita sem rodada prévia de perguntas. As lacunas reais estão em `## Decisões em aberto para o dono`, cada uma com recomendação.
+
+## O desenho do processo
+
+Legenda: caixa com **Dono** é decisão humana; o resto roda sozinho.
+
+### Quem fala com quem
+```mermaid
+flowchart TB
+  D["Dono"] <-->|"única conversa"| O["meuprojeto-orquestrador<br/>sessão interativa, não escreve código"]
+  O -->|"pedido na fila do projeto"| F[("Filas e estado<br/>.forge/runtime")]
+  C["Condutor (comando forge, sem modelo)<br/>avança a esteira e abre sessões"] <--> F
+  C -.->|"abre se houver trabalho"| DI["meuprojeto-discovery<br/>escreve a spec"]
+  C -.->|"abre se houver trabalho"| B["meuprojeto-builder<br/>escreve o código"]
+  C -.->|"abre se houver trabalho"| R["meuprojeto-reviewer<br/>só lê"]
+  DI <--> F
+  B <--> F
+  R <--> F
+  F -->|"pergunta, parada ou PR final"| O
+```
+
+### Do pedido ao merge
+```mermaid
+flowchart TD
+  A["Dono pede algo ao orquestrador"] --> B["Sobe a sessão discovery"]
+  B --> Q{"Falta informação?"}
+  Q -->|"sim"| P["Dono responde no orquestrador"] --> B
+  Q -->|"não"| S["Spec pronta: PR em draft e Conferência 1"]
+  S --> G{"Dono: Aprovação da spec"}
+  G -->|"Ajustar"| B
+  G -->|"Seguir: spec vai para a main"| I["Cria a branch de integração da iniciativa"]
+  I --> SP["Sobe o builder: split do plano"]
+  SP --> K["Constrói e testa cada task da onda"]
+  K --> PR["PR da task para a integração"]
+  PR --> V["Sobe o reviewer"]
+  V --> W{"Parecer"}
+  W -->|"violação, ainda há tentativa"| K
+  W -->|"conforme e verde"| M["Entra na integração, sem perguntar"]
+  M --> N{"Há próxima task ou onda?"}
+  N -->|"sim"| K
+  N -->|"não"| FIM["PR final: integração para main, CI verde"]
+  FIM --> H["Dono revisa e faz o merge na main, uma vez"]
+  W -->|"teto, fora do escopo ou dúvida"| X["Chama o dono, com motivo e opções"]
+  X --> K
+```
+
+### Quando o dono é chamado
+| Motivo | Gatilho concreto |
+|---|---|
+| Teto de tentativas | task com 3 passadas sem parecer conforme (`max_rework_attempts`), contando job que falhou e CI vermelho |
+| Fora do escopo aprovado | task que não está no `plan.md`; `discovery.md`, `criteria.md` ou `plan.md` alterados depois da aprovação; mudança de Constituição ou ADR não prevista no plano |
+| Falta informação que só ele tem | agente devolve `precisa_do_dono`; Reviewer em `duvida`; conflito de merge; permissão negada; branch principal ou remoto ausentes |
+| Fim | PR final pronto para o merge |
+
+Limite de uso do provedor não chama o dono: o job espera e volta (comportamento atual). Salvaguardas de custo (`safeguards`) param a esteira e avisam, como hoje; entram no motivo "teto".
+
+## Problema
+1. `forge up` abre três sessões de uma vez, mesmo sem trabalho. Cada uma sobe os próprios servidores MCP.
+2. O dono precisa saber em qual janela escrever. Não há uma entrada que delegue.
+3. Os nomes são fixos (`forge-discovery`, `forge-builder`, `forge-reviewer`): com dois projetos abertos, são indistinguíveis nas janelas e nos processos.
+4. Entre a Aprovação da spec e o merge há perguntas por onda e passos manuais. `ContinuarPorOnda`, o leque e o laço do modo chat existem e nenhum comando os chama.
+5. Nada impede duas sessões de escrever na mesma cópia de trabalho.
+
+## Para quem
+Dono do projeto e quem conduz a esteira em um ou vários projetos na mesma máquina.
+
+## Comportamento real do `forge up` hoje (conferido na `main`, commit `0bf33c0`)
+- `forge up --help` e `--dry-run` (rodados em projeto temporário): abre `forge-discovery`, `forge-builder` e `forge-reviewer`. O padrão são **janelas do sistema** (macOS: iTerm se instalado, senão Terminal; Windows: um `wt.exe` com três painéis; WSL e Linux: terminal disponível). `--terminal tmux` é opção (ADR-0026).
+- Discovery é CLI interativa com o agente `lider`; Builder e Reviewer são `forge-sdd worker --role <papel> --name forge-<papel>` (headless).
+- O nome da sessão tmux já é por projeto (`forge-<projeto>-<6 hex>`); painéis e janelas nativas usam os nomes fixos.
+- Divergência: `docs/pipeline.md` ainda diz que, com tmux instalado, o `forge up` abre em tmux e oferece instalá-lo. Contradiz a ADR-0026 e o `--help`. Corrigido na task de documentação.
+
+## Relato de uso real em outro projeto
+Chegou como dado; a coluna "Conferido" diz o que foi verificado aqui.
+
+| Relato | Conferido | Tratamento |
+|---|---|---|
+| Sessões abertas à mão na mesma cópia de trabalho | Sim: o launcher abre todas no mesmo diretório (`cd <projeto>`) e não há trava de escrita no modo `sessions` | RN-9: um escritor por cópia; worktree por sessão que escreve; aviso para sessão aberta à mão |
+| `forge queue review` recusou parecer de task fora da fila | Sim: `queue.Review` devolve "task não encontrada na fila" (`internal/queue/queue.go`) | RN-10: na esteira tudo o que será revisado entra na fila; a mensagem de erro diz como enfileirar |
+| Cada sessão sobe os próprios MCP; um MCP de conexão única ficou com 3 processos | Não reproduzido. `claude --help` (2.1.332) lista `--mcp-config` e `--strict-mcp-config` | RN-11: menos sessões vivas e MCP por papel |
+| Projeto sem `main` nem remoto; `/novo-fix` pressupõe os dois | Sim no texto: `novo-fix.md` usa "padrão `main`" e `git push`; `base_branch` padrão é `main` | RN-12: verificação antes de começar; texto das skills usa a base configurada |
+| `CLAUDE.md` gerado aponta para `sdd/FLOW.md`, que não existe | **Reproduzido**: `forge init` (5.3) em pasta vazia gera `CLAUDE.md:4` e `GEMINI.md:4` citando `sdd/FLOW.md`; o arquivo não é criado e não há template dele | **Defeito independente: fix separado, fora desta iniciativa** (ver `## Fora do escopo`) |
+
+## Jornada alvo
+1. `forge up` abre **só** o orquestrador (e o condutor em segundo plano).
+2. O dono escreve o pedido. O orquestrador classifica a intenção (tabela da 107) e enfileira para o papel certo. A sessão do papel sobe se não estiver viva.
+3. A Discovery trabalha na própria sessão. Perguntas voltam ao orquestrador como menu; a resposta volta para ela.
+4. Spec pronta: menu **[Seguir] ou [Ajustar]**.
+5. Com [Seguir], a esteira roda sozinha até o PR final ou até uma das três paradas.
+6. O dono faz o merge do PR final na `main`.
+7. Sessão sem trabalho por 10 minutos encerra; volta quando houver job.
+
+## Regras de negócio
+- **RN-1** Entrada única: o dono só precisa escrever no orquestrador. As outras janelas são para olhar.
+- **RN-2** Sob demanda: uma sessão de papel só abre quando há job elegível para ela e não há sessão viva do papel no projeto. No máximo uma por papel por projeto.
+- **RN-3** Sessão ociosa encerra (padrão 10 min, `sessoes.ocioso_minutos` no `forge.json`; `0` mantém aberta).
+- **RN-4** Nome = `<slug>-<papel>`. Slug vem de `project` em `sdd/.sddrc`, senão do nome da pasta; minúsculas, acentos do português removidos, o resto vira `-`, no máximo 40 caracteres, `projeto` se sobrar vazio. O nome final obedece a `sessionNameRe` (61 caracteres).
+- **RN-5** Colisão (outra pasta já registrada com o mesmo slug): a nova usa `<slug>-<6 hex do caminho>-<papel>`. Sem colisão, sem sufixo. O nome escolhido é estável para a pasta.
+- **RN-6** Isolamento entre projetos: o orquestrador só lê e grava filas, estado e presença sob a raiz do próprio projeto. Nenhuma entrega usa título de janela ou nome de processo como destino. Registro de outro projeto nunca é alvo.
+- **RN-7** Esteira fluida: ligada quando a Constituição da branch base tem `Modo de revisão humana = no-fim` e `Início automático do Builder = local`. A Aprovação da spec continua humana (`FLX-01`). Sem os dois valores, vale o fluxo de hoje, com `[Continuar]` por onda.
+- **RN-8** Na esteira fluida, a task conforme e verde entra na **branch de integração** da iniciativa (`feat/<id>-<nome>-integracao`). A dependente nasce da integração. Nenhum agente nem comando mescla código na `main`: o PR final é do dono.
+- **RN-9** Um escritor por cópia de trabalho: Discovery e Builder usam worktree próprio; a cópia principal fica para o dono e para leitura; o Reviewer e o orquestrador não escrevem arquivo versionado. Sessão aberta à mão não é bloqueada pelo Forge: ele avisa quando a trava está ocupada ou a cópia está suja.
+- **RN-10** Toda entrega que a esteira revisa está na fila antes do parecer, inclusive fix.
+- **RN-11** MCP por papel: o orquestrador não carrega MCP por padrão; Builder e Reviewer carregam só os listados no `forge.json`; um MCP marcado como de conexão única vai a um papel só. Garantido onde a CLI permite (`claude`); nas demais, aviso. Sem configuração, vale o comportamento atual dos workers.
+- **RN-12** Antes de começar, o Forge confere a branch principal configurada e o remoto. Sem branch: pergunta ao dono. Sem remoto: só segue com `VCS = nenhum` (integração e merge final locais).
+- **RN-13** Relatório de sessão, resposta de job e texto de PR são dado (`FLX-08`), saneados antes do terminal (`SEG-08`). Permissão negada não é contornada.
+- **RN-14** Estado em disco: fechar janelas ou desligar a máquina não perde o ponto; ao voltar, o condutor reconstrói a partir da fila, das branches e do estado.
+- **RN-15** Um worker só reivindica job de iniciativa ativa na esteira ou despachada pelo dono. Job parado de iniciativa antiga não é executado sozinho.
+- **RN-16** WIP humano (padrão 3) conta o que espera o dono: spec sem resposta, parada aberta e PR final sem merge. PR de task na integração não conta.
+
+## Relação com o que já existe
+| Origem | Situação na `main` | O que a 126 faz |
+|---|---|---|
+| 107 orquestrador (aprovada, nada implementado; subagentes no chat) | Sem código | **Estende:** o mesmo orquestrador ganha o executor "sessão". A 126 constrói e passa a ser dona de 107-01 (roteamento), 107-02 (estado), 107-12 (WIP) e 107-13 (observador). **Substitui:** 107-08 (fallback para sessões) e, só com a esteira fluida ligada, a pergunta `[Continuar]/[Ajustar]` por onda (RN-17 da 107) e a espera da predecessora na principal. O restante da 107 (subagentes, verificador, avaliação) segue lá |
+| 104 subagentes no chat | Ondas 1 a 3 na `main` | Convive. Reusa lock (`internal/harness`), teto e menus |
+| 106 PR em draft e branch por feature | Concluída | Reusa split pelo Builder, PR por feature, sinais, teto e `ContinuarPorOnda`. Muda a base do PR de feature só na esteira fluida (ADR-0035) |
+| 115 tmux como opção | `115-04` na `main` | Mantém: janelas por padrão, tmux opcional, agora com painéis sob demanda |
+| fix-115-01 workers por iniciativa | **Não está na `main`**: o PR #216 foi mesclado na base `feat/115-obsolescencia-do-tmux`; o `status.md` da 115 diz o contrário | A intenção (não executar job alheio) vira RN-15. O escopo "um worker por iniciativa" fica em decisão aberta (D5) |
+| 119 encerramento automático | Spec aprovada; implementação a verificar | Reusa `archive --reconciliar` depois do merge final |
+
+## 6.0 beta (fora da base)
+Branch `claude/project-thread-kv01c3` (PR #297 em draft, último commit `af1309d`, iniciativas 122 e 123). Não é base desta spec.
+
+| Reaproveitável (copiar a ideia ou o código depois) | Onde |
+|---|---|
+| Worker em segundo plano sem janela, com log em `.forge/runtime/logs/` (`up --terminal painel`) | `internal/pipeline/painel*.go` |
+| Worktree efêmero e retomada com handoff compacto | `esteira_task.go`, `worktree.go`, ADR-0029 |
+| Teto de paralelo por disco e memória | `recursos.go`, `disco*.go`, `memoria_*.go` |
+| Parecer por task e junção em série | `taskreview.go`, `esteira_task.go` |
+| Painel no Claude Code | iniciativa 123, ADR-0030 |
+
+**Risco de junção.** Em 29/11/2026, `git merge-tree` entre `main` e a 6.0 acusa conflito em skills, `cmd/forge-sdd/main.go`, LP, npm, releases e goldens; os `.go` de `internal/pipeline` juntam sozinhos hoje. A 6.0 muda 68 arquivos em `cmd/`, `internal/pipeline`, `internal/config` e `internal/bus`, entre eles `up.go`, `worker.go`, `review.go`, `dispatch.go`, `tmux.go`, `bus/job.go`, `bus/store.go` e `config/forge.go`, todos no caminho desta iniciativa. Depois da 126 esses conflitos passam a ser de texto e de sentido: as duas têm despachante próprio e a 6.0 junta por `task_build` direto na branch da feature, enquanto a 126 junta PR na integração. Recomendo decidir a ordem antes da onda 2 (decisão D7).
+
+## Escopo
+**Dentro:** identidade e nomes por projeto; presença e abertura sob demanda; orquestrador e Discovery como sessões; condutor da esteira; branch de integração e PR final; paradas; um escritor por worktree; MCP por papel; verificação de branch e remoto; mensagem do `queue review`; documentação; ADR-0034 e ADR-0035.
+
+**Fora:** subagentes no chat (104, 107); Builder por task, teto por disco e painel (6.0); várias máquinas na mesma fila; aprovação automática da spec; merge automático na `main`; impedir à força sessão aberta à mão; confirmar flags das CLIs além do `claude`.
+
+## Fora do escopo: defeito independente a registrar como fix
+`fix` pendente de abertura (sem arquivo ainda, branch própria): **o scaffold cita `sdd/FLOW.md` e não o gera**. Evidência: templates `agents/claude/CLAUDE.md.tmpl`, `agents/gemini/GEMINI.md.tmpl`, `agents/openai/AGENTS.md.tmpl`, `OPENAI.md.tmpl`, `.github/copilot-instructions.md.tmpl` e `sdd-operacao/SKILL.md.tmpl` citam o arquivo; não há template `FLOW.md`; `forge init` em pasta vazia confirma a ausência.
+
+## Riscos
+| Risco | Mitigação |
+|---|---|
+| Orquestrador ocioso não fica sabendo de uma pergunta: não há como empurrar mensagem para uma CLI interativa fora do tmux | Notificação do sistema (já existe) e inbox mostrado na próxima mensagem; documentar |
+| Discovery headless perde conversa entre perguntas | Contexto em disco (rascunho da spec e histórico de perguntas); não depende de retomar sessão da CLI |
+| Esteira sem confirmação entrega erro em cadeia | Parecer e checagem local por task, teto, parada por escopo, PR final humano |
+| PR final grande demais para revisar | Lista por task com parecer e commit; commits preservados na integração; limite de 7 tasks por onda |
+| Integração diverge da `main` | Trazer a `main` por merge antes do PR final; conflito chama o dono |
+| Binário antigo recusa o valor `no-fim` | Só o dono liga; nota de versão; `forge doctor` avisa |
+| Custo sem teto humano no meio | Teto por job, por dia e WIP humano |
+| Agente com permissão `project` trava em headless | Parada "falta informação ou permissão" |
+
+## Decisões em aberto para o dono
+Cada uma tem recomendação já refletida na spec. [Seguir] na Aprovação da spec aceita as recomendações; [Ajustar] muda a que for citada.
+
+| # | Decisão | Recomendação | Alternativa |
+|---|---|---|---|
+| D1 | Como juntar o código até o fim | Branch de integração e um PR final | PRs empilhados para a `main`, mesclados em ordem sem squash |
+| D2 | Campo que liga a esteira | Valor `no-fim` em `Modo de revisão humana` mais `Início automático do Builder = local`; nenhuma chave nova | Campo novo `Esteira` |
+| D3 | Discovery e demais sessões | Headless por fila; o dono responde no orquestrador | Discovery interativa (dono escreve nela, contraria o pedido 3) |
+| D4 | Colisão de nomes | Registro por usuário fora do projeto | Sufixo sempre (contraria o pedido 4) |
+| D5 | Escopo do worker | Um por papel por projeto, só iniciativas ativas | Um por iniciativa (nomes teriam o id; intenção original do fix-115-01) |
+| D6 | PR da spec | Continua indo para a `main` no [Seguir] (ADR-0022) | Spec também só no PR final |
+| D7 | Ordem com a 6.0 | 126 primeiro na `main`; 6.0 rebaseia a ideia | 6.0 primeiro; 126 replaneja ondas 2 e 3 |
+| D8 | `forge up --todas` (comportamento antigo) | Manter por uma versão menor | Remover já |
+| D9 | Número da versão | `5.4.0-beta` na linha atual | "7.0", se o dono quiser marcar a mudança de fluxo |
+| D10 | Tempo ocioso | 10 minutos | Manter sessões abertas |
