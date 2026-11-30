@@ -3,7 +3,7 @@
 **Branch deste ajuste:** `fix/124-01-globs-da-rule-de-frontend`; **da correção:** uma branch própria, a partir da principal
 **Origem:** iniciativa 124, feat-124-03 (pendência no `status.md`)
 **Tamanho:** `S`
-**Status:** `spec` aprovada pelo dono em 30/11/2026 (D1 a D3 = sim; D4 não se aplica); entra na 5.3.1-beta
+**Status:** `spec` aprovada pelo dono em 30/11/2026 (D1 a D3 = sim; D4 não se aplica); entra na 5.3.1-beta. Critérios reforçados depois, por parecer do Reviewer, sem mudar os `globs`
 
 ## Pré-condição
 
@@ -66,7 +66,7 @@ Só a linha `globs` muda: `description`, `regras` e corpo ficam iguais.
 
 - **Telas que deixam de casar:** `LoginActivity.kt` fora de `ui/` (`**/*Activity.kt` pegaria *activities* de orquestradores de workflow no servidor), `PerfilViewModel.kt` fora de `ui/`, `LojaApp.swift` e outro `.kt`/`.swift` fora da convenção.
 - **Frontend que segue sem casar:** `.ts`/`.js` fora das pastas, como `src/lib/formatar.ts`, `src/App.ts` ou um `.service.ts` do Angular.
-- **Falsos positivos:** `pages/api/usuarios.ts` (servidor no Next.js) e `tests/pages/login.ts` (teste). O texto da rule já permite leitura no servidor.
+- **Falsos positivos:** `pages/api/usuarios.ts` (servidor no Next.js), `tests/pages/login.ts` (teste) e `server/views/relatorio.js` (`**/views/**/*.js`, e a de `.ts`, pegam *views* de servidor, como as de um MVC em Node). O texto da rule já permite leitura no servidor.
 - Quem tem outra estrutura ajusta os `globs`; a rule passa a ser tratada como editada (ver abaixo).
 
 ## Efeito no `forge update`
@@ -101,19 +101,19 @@ A spec do fix-118-05 (PR #324, `83c792c`) declara que **esta correção entra an
 
 ## Modelo do módulo
 
-**Enxuto** (`ARQ-11`): uma linha de template, o golden e um teste.
+**Enxuto** (`ARQ-11`): uma linha de template, o golden e um arquivo de teste.
 
 ## Arquivos que toca
 
 - `internal/scaffold/templates/.agents/rules/sdd-frontend-e-ux.md.tmpl` (linha `globs`).
 - `internal/scaffold/testdata/golden/.agents/rules/sdd-frontend-e-ux.md` (`TST-02`).
-- Arquivo de teste novo em `internal/scaffold`: lê a linha `globs` do template embutido e aplica a convenção acima a duas tabelas de caminhos. O conversor de padrão fica só no teste (`path.Match` não entende `**`).
+- Arquivo de teste novo em `internal/scaffold`, que lê a linha `globs` do template embutido. `TestGlobsDaRuleDeFrontendConjuntoExato` compara com o conjunto exato dos 42 padrões de `Comportamento esperado`, escritos no teste: reprova padrão a menos, a mais, trocado ou repetido. `TestGlobsDaRuleDeFrontend` e `TestGlobsDaRuleDeFrontendNaoPegaBackend` aplicam a convenção acima a duas tabelas de caminhos; o conversor de padrão fica só no teste (`path.Match` não entende `**`).
 
 ## Decisões do projeto aplicadas
 
 - ADR-0031: rule gerenciada pelo prefixo `sdd-`, preservada quando difere; a ADR não fixa `globs`, então não há ADR nova.
 - ADR-0032: nenhum limite muda.
-- `ARQ-03` (template via `embed.FS`), `GOV-04` (a rule segue citando os IDs), `DUP-06` (lista só no template), `TST-02` (golden no mesmo PR).
+- `ARQ-03` (template via `embed.FS`), `GOV-04` (a rule segue citando os IDs), `DUP-06` (em produção a lista fica só no template; as do teste e dos critérios são o valor esperado, como o golden), `TST-02` (golden no mesmo PR).
 
 ## O que já existe
 
@@ -132,7 +132,7 @@ Nenhuma (`SEG-07`).
 
 ## Rules e IDs da Constituição Aplicáveis
 
-Rules `sdd-arquitetura.md`, `sdd-codigo-e-testes.md`, `sdd-reuso-e-duplicacao.md`.
+Rules `sdd-arquitetura.md`, `sdd-codigo-e-testes.md`, `sdd-reuso-e-duplicacao.md`, `sdd-seguranca.md`.
 IDs: `ARQ-03`, `ARQ-11`, `DUP-02`, `DUP-06`, `GOV-04`, `SEG-07`, `TST-02`, `TST-03`, `TST-04`.
 
 ## Critérios de Aceitação Executáveis
@@ -150,8 +150,61 @@ go test ./internal/scaffold -list '^TestGlobsDaRuleDeFrontendNaoPegaBackend$' | 
 go test ./internal/scaffold -run '^TestGlobsDaRuleDeFrontendNaoPegaBackend$' -count=1
 for e in ts js kt swift; do ! grep -qF "\"**/*.$e\"" "$r" || exit 1; done
 
-# lista completa, golden e garantias de entrega
-[ "$(grep '^globs:' "$r" | grep -o '"[^"]*"' | wc -l)" -eq 42 ]
+# negativo: só o conjunto exato dos 42 padrões passa (nenhum a menos, a mais, trocado ou repetido)
+go test ./internal/scaffold -list '^TestGlobsDaRuleDeFrontendConjuntoExato$' | grep -x TestGlobsDaRuleDeFrontendConjuntoExato >/dev/null
+go test ./internal/scaffold -run '^TestGlobsDaRuleDeFrontendConjuntoExato$' -count=1
+esperado=$(printf '"%s"\n' \
+  '**/*.html' \
+  '**/*.css' \
+  '**/*.scss' \
+  '**/*.jsx' \
+  '**/*.tsx' \
+  '**/*.vue' \
+  '**/*.svelte' \
+  '**/*.erb' \
+  '**/*.cshtml' \
+  '**/*.dart' \
+  '**/*.xaml' \
+  '**/*.component.ts' \
+  '**/components/**/*.ts' \
+  '**/components/**/*.js' \
+  '**/pages/**/*.ts' \
+  '**/pages/**/*.js' \
+  '**/views/**/*.ts' \
+  '**/views/**/*.js' \
+  '**/screens/**/*.ts' \
+  '**/screens/**/*.js' \
+  '**/ui/**/*.ts' \
+  '**/ui/**/*.js' \
+  '**/frontend/**/*.ts' \
+  '**/frontend/**/*.js' \
+  '**/app/javascript/**/*.ts' \
+  '**/app/javascript/**/*.js' \
+  'web/**/*.ts' \
+  'web/**/*.js' \
+  'apps/web/**/*.ts' \
+  'apps/web/**/*.js' \
+  'client/**/*.ts' \
+  'client/**/*.js' \
+  '**/ui/**/*.kt' \
+  '**/MainActivity.kt' \
+  '**/*Fragment.kt' \
+  '**/*Screen.kt' \
+  '**/UI/**/*.swift' \
+  '**/Views/**/*.swift' \
+  '**/Screens/**/*.swift' \
+  '**/*View.swift' \
+  '**/*ViewController.swift' \
+  '**/*Screen.swift' | LC_ALL=C sort)
+[ "$(grep -o '^globs: \[.*\]$' "$r" | wc -l)" -eq 1 ]
+achado=$(grep '^globs:' "$r" | sed 's/^globs: \[//; s/\]$//' | tr ',' '\n' | sed 's/^ *//' | LC_ALL=C sort)
+[ "$achado" = "$esperado" ]
+
+# negativo: description, regras e corpo da rule não mudam (sha256 do template com o valor de globs apagado)
+resto=$(sed 's/^globs:.*/globs:/' "$r" | shasum -a 256 | cut -d' ' -f1)
+[ "$resto" = 68d43c4e233f7fd4f009119b54d005637cdadf0aa5da46bf301f0732d4740108 ]
+
+# golden e garantias de entrega
 cmp "$r" "$g"
 test ! -e internal/scaffold/testdata/golden/.gitattributes
 go test ./internal/scaffold -run '^(TestGoldenInit|TestRuleEditadaFicaIntocadaEGeraNovo|TestRegrasComCRLFNaoViramEditadas)$' -count=1
@@ -160,7 +213,7 @@ go vet ./...
 go test ./... -count=1
 ```
 
-Cobertura esperada: o primeiro teste cobre todos os caminhos de `Passam a casar` e `Continuam casando`; o segundo, os de `Deixam de casar` e `Seguem sem casar`.
+Cobertura esperada: `TestGlobsDaRuleDeFrontend` cobre todos os caminhos de `Passam a casar` e `Continuam casando`; `TestGlobsDaRuleDeFrontendNaoPegaBackend`, os de `Deixam de casar` e `Seguem sem casar`; `TestGlobsDaRuleDeFrontendConjuntoExato`, os 42 padrões. O sha256 é o do template da `main` em 30/11/2026 (`a6df0d8`): se outra mudança aprovada alterar o resto da rule antes, a spec é atualizada.
 
 ## Decisões do dono
 
