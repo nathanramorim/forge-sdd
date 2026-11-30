@@ -3,7 +3,7 @@
   "branch": "",
   "origem": "toca-ai",
   "spec_status": "reviewed",
-  "updated_at": "2026-11-30T23:16:20Z",
+  "updated_at": "2026-11-30T23:43:45Z",
   "items": [
     {
       "task_id": "feat-97-01",
@@ -146,6 +146,39 @@
         "DUP-02",
         "TST-01",
         "TST-02",
+        "TST-05"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-97-08",
+      "title": "feat-97-08: `gh` no lugar do MCP do git",
+      "spec_path": "sdd/discovery/97-finalizar-implementacoes-pendentes/features/feat-97-08-gh-no-lugar-do-mcp-git.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-97-06"
+      ],
+      "rules": [
+        "ARQ-01",
+        "ARQ-02",
+        "ARQ-04",
+        "ARQ-05",
+        "ARQ-11",
+        "COD-01",
+        "COD-03",
+        "COD-04",
+        "COD-05",
+        "DUP-01",
+        "DUP-02",
+        "DUP-06",
+        "SEG-02",
+        "SEG-03",
+        "SEG-05",
+        "TST-01",
+        "TST-02",
+        "TST-03",
+        "TST-04",
         "TST-05"
       ],
       "skills_used": [],
