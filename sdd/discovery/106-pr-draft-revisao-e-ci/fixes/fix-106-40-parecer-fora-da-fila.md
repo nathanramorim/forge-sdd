@@ -3,7 +3,7 @@
 **Branch da spec:** `fix/106-40-parecer-fora-da-fila`; **da correção:** uma branch própria, a partir da principal
 **Origem:** iniciativa 106, barreira de PR (feat-106-11, 106-14 e 106-21)
 **Tamanho:** `M`
-**Aprovação da spec:** aprovada (vale com o merge deste PR pelo dono)
+**Aprovação da spec:** aprovada pelo dono em 30/11/2026, com G6, G7 e G8 como propostas; entra na 5.3.1-beta
 
 ## Sintoma
 
@@ -50,7 +50,7 @@ A última linha é a régua: hoje forjar custa escrever um JSON de dois campos. 
 5. Falha de escrita em qualquer destino termina com erro: não sobra `conforme` novo em `verdicts/`, a task não passa a `approved` e nenhum PR é aberto.
 6. O registro vale para o commit: um commit novo o invalida. Ele não é commitado antes do `ready` ou do merge, e é gravado na mesma cópia de trabalho em que o hook roda.
 
-### Violação anterior impede `conforme` (confirmar no merge)
+### Violação anterior impede `conforme` (G6, aprovada)
 
 Vale para as duas formas com `--head`. São consultados, em todas as iniciativas e na fila antiga, com qualquer alvo: `verdicts/*.json`, `verdicts/historico/*.json`, `queue.json` e `state/*.json`. Em cada task, o parecer vigente é o do `state/`; sem parecer ali, o do `queue.json`. O SHA da violação é o `head_sha` do parecer, não o do estado da feature.
 
@@ -64,7 +64,7 @@ Vale para as duas formas com `--head`. São consultados, em todas as iniciativas
 - **Superar violação sem SHA:** com ela vigente, `queue review` da própria task, com ou sem `--head`, só aceita outro veredito com a task em `review_pending` (passou por `queue next` e `queue complete`). Em outro estado, só entra nova `violacao`; `conforme` e `duvida` são recusados. A anterior vai para o histórico antes da troca. Limite: o Go não prova que o retrabalho mudou o código.
 - Arquivo de fila, estado ou parecer ilegível ou inválido recusa o `conforme` e diz qual é. Registro antigo que decodifica, mesmo sem `head_sha`, não é ilegível.
 
-### Histórico do mesmo HEAD (confirmar no merge)
+### Histórico do mesmo HEAD (G7 e G8, aprovadas)
 
 - Nada é apagado nem sobrescrito. Cada parecer novo é um arquivo, com sufixo sequencial (`...-<sha12>-<n>.json`); repetir conteúdo idêntico não cria outro.
 - **Duas violações diferentes** do mesmo HEAD ficam as duas, mesmo com alvo, ponto ou achados distintos, e cada uma barra o `conforme`. Nenhuma substitui a outra.
@@ -195,7 +195,9 @@ grep -q -- '--fora-da-fila' .agents/skills/sdd-governanca/references/revisar.md
 grep -q -- '--fora-da-fila' internal/scaffold/templates/.agents/skills/sdd-governanca/references/revisar.md.tmpl
 ```
 
-## Decisões para o dono (confirmar no merge)
+## Decisões do dono
+
+Spec aprovada em 30/11/2026; G6, G7 e G8 como propostas.
 
 | ID | Decisão | Recomendação |
 |---|---|---|
@@ -203,10 +205,10 @@ grep -q -- '--fora-da-fila' internal/scaffold/templates/.agents/skills/sdd-gover
 | G2 | Corrigir também a task na fila (`--head`) | sim: é a mesma causa |
 | G3 | O que a 126-13 e a 126-19 aceitam como parecer | adiada para emenda própria da 126 |
 | G4 | Ordem | este fix, a emenda da 126 e então a feat-126-19 |
-| G5 | Sem ADR nova: contrato do parecer, guard e Constituição não mudam | confirmar |
-| G6 | Violação sem SHA barra todo `conforme` e só sai pela revisão da task em `review_pending` | confirmar |
-| G7 | `conforme` do HEAD vai para `verdicts/historico/` quando chega `violacao` ou `duvida` | confirmar |
-| G8 | `duvida` aceita `conforme` de nova revisão no mesmo HEAD | confirmar |
+| G5 | Sem ADR nova: contrato do parecer, guard e Constituição não mudam | sem ADR nova (spec aprovada) |
+| G6 | Violação sem SHA barra todo `conforme` e só sai pela revisão da task em `review_pending` | aprovada como proposta |
+| G7 | `conforme` do HEAD vai para `verdicts/historico/` quando chega `violacao` ou `duvida` | aprovada como proposta |
+| G8 | `duvida` aceita `conforme` de nova revisão no mesmo HEAD | aprovada como proposta |
 
 ## Fora do escopo
 
