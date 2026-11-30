@@ -3,7 +3,7 @@
 **Branch da spec:** `fix/106-40-parecer-fora-da-fila`; **da correção:** uma branch própria, a partir da principal
 **Origem:** iniciativa 106, barreira de PR (feat-106-11, 106-14 e 106-21)
 **Tamanho:** `M`
-**Aprovação da spec:** aprovada pelo dono em 30/11/2026, com G6, G7 e G8 como propostas; entra na 5.3.1-beta. Ajustada depois por achados do Reviewer, sem mudar G6 a G8 (conferir no merge)
+**Aprovação da spec:** aprovada pelo dono em 30/11/2026, com G6, G7 e G8 como propostas; entra na 5.3.1-beta. Ajustada depois por achados do Reviewer, sem mudar G6 a G8; o dono aceitou as definições posteriores em 30/11/2026
 
 ## Sintoma
 
@@ -238,6 +238,8 @@ grep -q -- '--fora-da-fila' internal/scaffold/templates/.agents/skills/sdd-gover
 ## Decisões do dono
 
 Spec aprovada em 30/11/2026; G6, G7 e G8 como propostas.
+
+**Definições posteriores aceitas pelo dono em 30/11/2026:** violação sem `head_sha` trocada fora de `review_pending` continua sem `head_sha`; sem `--head`, o `head_sha` do JSON é descartado; `violacao` ou `duvida` sem `--head` retira os `conforme` do HEAD de `--dir`; a fila antiga recusa `--head`; o registro de entrega fora da fila continua permitido, com a cobrança da RN-10 deixada para a 126.
 
 | ID | Decisão | Recomendação |
 |---|---|---|
