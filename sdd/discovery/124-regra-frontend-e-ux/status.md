@@ -5,5 +5,6 @@
 **Branch:** `feat/124-regra-frontend-e-ux-04`.
 **Pendências:** parecer da 04; release note e release (a note pede número de versão, não decidido); `globs` da rule (sem `.ts`/`.js`; `.kt`/`.swift` pegam back-end); `branch` do `queue.json` aponta a 01.
 **A confirmar:** nada.
+**fix-124-01 (`globs`):** `spec-para-revisao`, pendente de merge do dono (`fixes/`).
 **Próximo passo:** revisar e mesclar a 04; depois decidir a versão da release.
 **Depois:** replicar na linha 6.0 (`claude/project-thread-kv01c3`).
