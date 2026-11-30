@@ -1,0 +1,25 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/releases/history.md",
+  "phase": "release-5.3.1-beta",
+  "agent_path": [
+    "orquestrador"
+  ],
+  "tokens_input": 94157,
+  "tokens_output": 26268,
+  "turns": 0,
+  "duration_seconds": 0,
+  "criterio_atendido": true,
+  "model": "claude-sonnet-5-5",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "sdd/releases/history.md",
+    "docs/data/releases.json"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.3.1-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}
