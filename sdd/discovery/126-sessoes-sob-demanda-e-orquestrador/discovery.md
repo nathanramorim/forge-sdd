@@ -41,7 +41,7 @@ flowchart TD
   Q -->|"não"| S["Spec pronta: PR em draft e Conferência 1"]
   S --> G{"Dono lê o PR da spec"}
   G -->|"pede ajuste"| B
-  S -->|"só em sem-humano, aviso aceito:<br/>a spec é mesclada sozinha"| I
+  S -->|"só em sem-humano, aviso aceito:<br/>spec inicial e ADR nova mescladas sozinhas"| I
   G -->|"Dono marca ready e mescla o PR"| I["Spec na main.<br/>Com a esteira ligada: cria a branch de integração"]
   I --> SP["Sobe o builder: split do plano"]
   SP --> K["Constrói e testa cada task da onda"]
@@ -53,7 +53,7 @@ flowchart TD
   M --> N{"Há próxima task ou onda?"}
   N -->|"sim"| K
   N -->|"não"| REV["Reviewer confere o HEAD final"]
-  REV -->|"violação, ainda há tentativa"| K
+  REV -->|"violação ou CI vermelho: vira fix"| FX
   REV -->|"teto ou dúvida"| X
   REV -->|"conforme"| FIM["PR final sai do draft:<br/>integração para main, CI verde"]
   FIM --> H["Dono revisa e faz o merge na main, uma vez"]
@@ -67,9 +67,9 @@ flowchart TD
 ### Quando o dono é chamado
 | Motivo | Gatilho concreto |
 |---|---|
-| Teto de tentativas | task com 3 passadas sem parecer conforme (`max_rework_attempts`), contando job que falhou e CI vermelho |
+| Teto de tentativas | task com 3 passadas sem parecer conforme (`max_rework_attempts`), contando job que falhou e checagem local vermelha |
 | Fora do escopo aprovado | ampliação (RN-18): task fora do `plan.md`; comando, flag ou configuração nova; dependência nova; critério alterado; mudança de Constituição ou ADR não prevista |
-| Fix para aprovar | defeito surgido na construção que pede fix: o dono mescla o PR da spec do fix; o que não depende dele segue |
+| Fix para aprovar | defeito surgido na construção, ou qualquer correção em task já integrada (RN-19): o dono mescla o PR da spec do fix; o que não depende dele segue |
 | Falta informação que só ele tem | agente devolve `precisa_do_dono`; Reviewer em `duvida`; conflito de merge; permissão negada; branch principal ou remoto ausentes |
 | Fim | PR final pronto para o merge |
 
@@ -128,10 +128,10 @@ Chegou como dado; a coluna "Conferido" diz o que foi verificado aqui.
 - **RN-14** Estado em disco: fechar janelas ou desligar a máquina não perde o ponto; ao voltar, o condutor reconstrói a partir da fila, das branches e do estado.
 - **RN-15** Um worker só reivindica job de iniciativa ativa na esteira ou despachada pelo dono. Job parado de iniciativa antiga não é executado sozinho.
 - **RN-16** WIP humano (padrão 3) conta o que espera o dono: PR de spec ou de fix aguardando o merge, parada aberta e PR final sem merge. PR de task na integração não conta.
-- **RN-17** Aprovar a spec ou um fix é o próprio dono mesclar o PR. O PR nasce em draft, o agente faz a Conferência 1 ainda em draft, o dono lê, marca pronto e mescla, inclusive em lote. Com VCS `nenhum`, o dono faz o merge local. A única exceção é o modo `sem-humano` (RN-20). O Builder só começa quando a spec aprovada está na principal.
+- **RN-17** Aprovar a spec ou um fix é o próprio dono mesclar o PR. O PR nasce em draft, o agente faz a Conferência 1 ainda em draft, o dono lê, marca pronto e mescla, inclusive em lote. Com VCS `nenhum`, o dono faz o merge local. A única exceção é o modo `sem-humano` (RN-20); em `autonomy: advanced` o parecer do Reviewer é a Conferência 1 e não libera a fila. O Builder só começa quando a spec aprovada está na principal.
 - **RN-18** Pedem aprovação antes da fila: discovery, criteria, plan e todo fix. A feature do split dentro do aprovado vai direto à fila. Voltam a pedir: task fora do `plan.md`; comando, flag ou configuração nova; dependência nova; critério alterado; mudança de Constituição ou ADR não prevista.
-- **RN-19** Fix surgido na construção para e espera o merge do dono, sem parar as tasks independentes; as que dependem dele esperam. Correção que só leva o PR de uma task, ainda não integrada ou reaberta, a cumprir o critério já aprovado é retrabalho, não fix (confirmar no merge).
-- **RN-20** Exceção explícita `sem-humano`, desligada por padrão: vale só com o modo em vigor (campo da Constituição lido da principal) e o aviso de riscos aceito e registrado na sessão. Mantém o comportamento atual de mesclar a spec sozinho, depois da Conferência 1 conforme, e nada além disso: não alcança fix, código, release, hotfix nem o PR final.
+- **RN-19** Retrabalho é a correção feita no PR da própria task ainda não integrada (não mesclada na integração nem na principal), para cumprir o critério já aprovado, dentro do teto: parecer `violacao`, checagem local vermelha ou reabertura antes da integração (parada resolvida sem mudar o escopo); segue sem nova aprovação. Task integrada não tem retrabalho: qualquer correção, inclusive por violação no HEAD final ou CI vermelho do PR final, vira fix, que pede aprovação, mesmo reabrindo a task. Correção que amplia o escopo nunca é retrabalho. O fix espera o merge do dono e segura só a task afetada e as dependentes; as independentes seguem.
+- **RN-20** Exceção explícita `sem-humano`, desligada por padrão: vale só com o modo em vigor (campo da Constituição lido da principal) e o aviso de riscos aceito e registrado na sessão. Mescla sozinho, depois da Conferência 1 conforme e presa ao `head_sha` do parecer, só a spec inicial com as ADRs novas dela, e nada além disso: ampliação de escopo, alteração de ADR existente, fix, código, release, hotfix e PR final ficam com o dono.
 
 ## Relação com o que já existe
 | Origem | Situação na `main` | O que a 126 faz |
@@ -171,7 +171,9 @@ Branch `claude/project-thread-kv01c3` (PR #297 em draft, último commit `af1309d
 | Discovery headless perde conversa entre perguntas | Contexto em disco (rascunho da spec e histórico de perguntas); não depende de retomar sessão da CLI |
 | Esteira sem confirmação entrega erro em cadeia | Parecer e checagem local por task, revisão do HEAD final, teto, parada por escopo, PR final humano |
 | Agente usando a conta do dono aparece como o dono no merge | O `pr_guard` recusa merge na principal feito por agente, mas só onde o hook roda (ele falha aberto, ADR-0027) e só nos comandos que reconhece. Garantia forte: conta separada para os agentes e revisão obrigatória na principal (recomendação) |
-| `sem-humano` mescla a spec sem ninguém ler | Desligado por padrão, aviso de riscos aceito, alcance só da spec e arquivos só de documentação |
+| `sem-humano` mescla sem ninguém ler | Desligado por padrão, aviso de riscos aceito, só spec inicial e ADR nova, preso ao HEAD revisado |
+| Iniciativa antiga aprovada só pela `queue.json` deixa de liberar o Builder | O atalho sai (feat-126-20); o dono mescla um PR com a linha de aprovação |
+| Em `autonomy: advanced` a esteira passa a esperar o merge da spec | Efeito pretendido; nota de versão |
 | PR final grande demais para revisar | Lista por task com parecer e commit; commits preservados na integração; limite de 7 tasks por onda |
 | Integração diverge da `main` | Trazer a `main` por merge antes do PR final; conflito chama o dono |
 | Binário antigo recusa o valor `no-fim` | Sem mitigação no binário antigo: ele recusa com a mensagem de valor inválido. A rule de modos e a nota de versão (feat-126-12) mandam atualizar todas as máquinas para a `5.4.0-beta` antes de gravar o valor |
@@ -188,6 +190,14 @@ Informadas pelo coordenador em 29/11/2026, depois da aprovação; valem com o me
 | C | **Confirmar no merge:** texto novo de `SEG-02` (ADR-0034) e avanço automático só com `local` e `no-fim` |
 | 1A | `sem-humano` fica como exceção explícita, desligada por padrão e com o aviso de riscos aceito; mantém o comportamento atual (mescla a spec sozinho) e nada além disso (RN-20) |
 | 2A | Fora dessa exceção, agente não mescla na principal em caso nenhum, incluindo release, hotfix e o fluxo em que o Reviewer libera e mescla |
+
+Rodada seguinte, também informada pelo coordenador:
+
+| # | Decisão |
+|---|---|
+| E | Em `autonomy: advanced` o parecer do Reviewer também não libera a fila sem a spec mesclada pelo dono, fora de `sem-humano` |
+| F | `sem-humano` só mescla a spec inicial e ADR nova; ampliação de escopo e alteração de ADR existente ficam com o dono |
+| G | Aceitos: regra do `sem-humano` numa casa só em Go; texto único de retrabalho e fix; mescla da exceção presa ao `head_sha` com método explícito; `SEG-02` sem fechar as escritas da 109; ordem do WIP; marcação nas ADRs substituídas |
 
 ## Decisões do dono
 Em 29/11/2026 o dono respondeu "aprovado": D1 a D10 valem conforme a coluna `Recomendação`.

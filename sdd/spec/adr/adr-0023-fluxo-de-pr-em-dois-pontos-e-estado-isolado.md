@@ -2,6 +2,7 @@
 
 - **Data:** 2026-11-21
 - **Status:** `aceito` (complementa a ADR-0022; decisões do dono nos Gates 1 de 20 e 21/11/2026)
+- **Substituída em parte por:** ADR-0035 (quem mescla o PR da spec e o `[Seguir]`; em `no-fim`, base, `[Continuar]` e CI por feature); vale com o merge do PR #316.
 - **Regras afetadas (IDs da constitution):** `ARQ-06`, `FLX-01`, `FLX-02`, `FLX-03`, `FLX-06`, `FLX-07`, `GOV-03`, `GOV-04`
 - **Autor / Responsável:** Concepção e Builder da iniciativa 106, aprovado pelo dono
 
