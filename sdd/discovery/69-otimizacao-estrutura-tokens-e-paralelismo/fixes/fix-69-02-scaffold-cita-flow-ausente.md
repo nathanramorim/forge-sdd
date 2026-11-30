@@ -61,7 +61,11 @@ Simulação de 29/11/2026: com os seis templates alterados e o golden regenerado
 
 ## Efeito no `forge update`
 
-Vale quando o `update` re-renderiza (versão nova, `--upgrade` ou agente novo).
+O `update` reescreve os arquivos existentes quando tem versão alvo, e só ela vem de `--upgrade`, `--version` ou da versão escolhida no modo interativo, onde `--upgrade` só pré-seleciona (`runUpdateFlow`, `cmd/forge-sdd/main.go`). Decisão do dono em 30/11/2026: a spec descreve o gatilho real.
+
+Acrescentar agente sozinho não reescreve os arquivos existentes: grava os do agente acrescentado e não toca a skill de Operação. Ressalva do modo interativo sem versão alvo: marcar um agente **já instalado** reinstala os arquivos dele (`scaffold.RunAgents`), então a instrução com marcador sai sem a citação.
+
+Com versão alvo:
 
 | Arquivo do projeto | Efeito |
 |---|---|
@@ -71,7 +75,7 @@ Vale quando o `update` re-renderiza (versão nova, `--upgrade` ou agente novo).
 | `.agents/skills/sdd-operacao/SKILL.md` | reescrita |
 | `sdd/FLOW.md` criado pelo usuário | intacto, byte a byte |
 
-A nota da versão que levar o fix diz que o forge não cria o arquivo e que instrução própria mantém a citação.
+A nota da release que levar o fix diz que o forge não cria o arquivo, que instrução própria mantém a citação e que os arquivos existentes só são reescritos com `--upgrade`, `--version` ou a versão escolhida no modo interativo: acrescentar agente sozinho não os reescreve (remarcar no modo interativo um agente já instalado reinstala os arquivos dele).
 
 ## Relação com a iniciativa 126
 
