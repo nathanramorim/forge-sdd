@@ -3,7 +3,7 @@
 **Branch:** `fix/97-02-up-repete-prompts` (só a spec; a correção vai em uma branch por feature do split)
 **Origem:** Iniciativa 97, `feat-97-02` (`feat-96-01`, limpeza de worktrees, PR #103/#213) e o menu da iniciativa 71 (`71-menu-interativo-e-agente-por-sessao`, fluxo "Iniciar esteira")
 **Versão alvo:** 5.3.2
-**Tamanho:** `M` no total (três features `S`/`M`, ver Split)
+**Tamanho:** `M` no total por feature (cinco features `S`/`M`, ver Split)
 **Status:** `spec`
 
 ## Descrição de negócio (release notes)
@@ -12,6 +12,7 @@
 *   **Worktrees ociosos uma vez só:** a pergunta aparece no começo, antes de abrir; as janelas do Builder e do Reviewer não perguntam mais. A lista mostra só worktrees reais, e um worktree inteiro aparece como uma entrada (`fix-97-02`).
 *   **Limpeza como comando próprio:** `forge pipeline worktree gc` na CLI e `/limpar-worktrees` no chat (`fix-97-02`).
 *   **Sem tmux, sem aviso:** as sessões abrem direto em janelas do sistema (`fix-97-02`).
+*   **`gh` no lugar do MCP do git:** o projeto não instala mais o servidor MCP do git; as instruções usam o `gh` (PR, issue, checks) e o `git` pelo terminal. O `init`, o `update` e o `doctor` conferem o `gh` e o login e oferecem instalar, sempre com confirmação. O `update` tira a entrada `git` do `mcp.json` que você não alterou (`fix-97-02`).
 
 ## Sintoma
 
@@ -22,6 +23,7 @@ Relato do dono (literal): "quando escolho a opção do forge up, ele vai toda es
 3. A lista oferece `f50d-painel/.agents`, `f50d-painel/.claude`, `f50d-painel/.forge`, `f50d-painel/.gemini`, `f50d-painel/docs`, `f50d-painel/scripts` e `f50d-painel/sdd`, todos com "job não encontrado no barramento (orphan)". Nenhum deles é worktree: são as pastas de topo do worktree `f50d-painel`.
 4. A remoção falha nas sete, no `up` **e de novo** em cada janela do worker.
 5. Sem tmux, o fluxo imprime "tmux não encontrado..." e o comando de instalação.
+6. **Adendo do dono (2026-11-30, literal):** "já aproveita e coloca esse fix junto, mcp do git do forge não precisa, melhor pré-instalar o cli do github e usar ele." Todo projeto recebe o servidor `git` (`uvx mcp-server-git`) no `mcp.json`, que exige `uv` e duplica o que o `git` e o `gh` já fazem pelo terminal. Nada confere se o `gh`, que as skills mandam usar (`gh pr create --draft`, `gh pr ready`, `gh pr diff`), está instalado e autenticado.
 
 ## Evidência
 
@@ -48,6 +50,7 @@ Depois o `up` imprime os comandos `osascript` das três janelas (`forge-discover
 - **Causa-raiz 3, erros poluem a abertura:** `checkStaleWorktrees` imprime uma linha por erro (`up.go:183-187`) antes de abrir, e o worker repete tudo.
 - **Causa-raiz 4, fluxo do menu longo:** `startSessions` (`cmd/forge-sdd/menu.go:403-454`) sempre chama `chooseAgents` (`:414`), `choosePermissions` (`:419`), a checagem com confirmação de avisos (`:424-439`) e "Abrir agora?" (`:444`); só então chama `up` (`:453`), que pergunta os worktrees.
 - **Causa-raiz 5, aviso do tmux ausente:** `DecideTerminal` (`internal/pipeline/tmuxinstall.go:116`) imprime "tmux não encontrado; abrindo em janelas do sistema." (`:130`) e "Para usar o tmux, instale: ..." (`:132-134`). O `Preflight` (`internal/pipeline/preflight.go:129-142`) soma um `LevelWarn` com o mesmo assunto, o que dispara mais uma pergunta no menu ("Há avisos acima. Abrir mesmo assim?", `menu.go:433`).
+- **Causa-raiz 6, MCP do git sem uso e `gh` sem checagem (item 11):** os templates `internal/scaffold/templates/.vscode/mcp.json.tmpl:7-10` e `agents/gemini/.gemini/mcp.json.tmpl:7-10` publicam o servidor `git`, e as instruções dizem "MCPs `context7` e `git`" (`CLAUDE.md.tmpl:25`, `GEMINI.md.tmpl:25`, `AGENTS.md.tmpl:25`, `copilot-instructions.md.tmpl:25`). O `update` sobrescreve o `mcp.json` sempre (`shouldPreserve` devolve `false` para arquivo fora de `sdd/`, `internal/scaffold/scaffold.go:393`), inclusive o que o usuário editou. O único consumidor de `InstallPlan` some com a `feat-97-06`, e o `gh` não é conferido em lugar nenhum (só `internal/queue/pr.go:37`, em silêncio, na hora do PR).
 - **Achado extra (`ARQ-05`):** `up` chama `checkStaleWorktrees` (`up.go:42`) **antes** de ler `--dry-run` (`up.go:47`); um `forge up --dry-run` interativo pode remover worktrees.
 
 ## Relação com o fix-106-05
@@ -63,7 +66,7 @@ Também há a iniciativa 122 (worktree efêmero por task, 6.0.0-beta, commit `8c
 
 ## Modelo do módulo
 
-**Enxuto** (`ARQ-11`): estende `internal/pipeline/worktree_gc.go`, `worktree.go`, `tmuxinstall.go` e `preflight.go`, e ajusta `cmd/forge-sdd` (`up`, `worker`, `inbox`, `menu`, `pipeline worktree gc`). Não cria pacote nem subcomando de topo. A regra (o que é worktree e o que é seguro) fica em `internal/pipeline`. O `cmd` só pergunta e chama (`ARQ-01`). A dependência aponta para dentro (`ARQ-02`).
+**Enxuto** (`ARQ-11`): estende `internal/pipeline/worktree_gc.go`, `worktree.go`, `tmuxinstall.go` e `preflight.go`, e ajusta `cmd/forge-sdd` (`up`, `worker`, `inbox`, `menu`, `pipeline worktree gc`). Não cria subcomando de topo. O único pacote novo é `internal/ferramentas` (item 11): o instalador de `tmuxinstall.go` sai de `internal/pipeline` porque passa a servir ao `init`, ao `update` e ao `doctor`, que não são pipeline (`DUP-01`, `COD-01`). A regra (o que é worktree e o que é seguro) fica em `internal/pipeline`. O `cmd` só pergunta e chama (`ARQ-01`). A dependência aponta para dentro (`ARQ-02`).
 
 ## Decisões do projeto aplicadas
 
@@ -76,6 +79,7 @@ Também há a iniciativa 122 (worktree efêmero por task, 6.0.0-beta, commit `8c
 - ADR-0024: o tmux é opção. Sem tmux, as janelas do sistema abrem sem aviso nem dica de instalação. A dica continua no `doctor`/configuração, se existir lá; não fica no fluxo de abertura.
 - ADR-0005 e iniciativa 71: o menu continua sendo a porta de entrada. Muda só a ordem das perguntas.
 - `COD-05`: textos de interface em pt-BR, sem travessão longo.
+- Item 11: `SEG-03` (instalação por argv explícito, sem shell), `SEG-05` (a saída do `gh auth status` não é ecoada), `SEG-02` e o padrão do fix-118-05 (`textoPublicado`, `arquivoDoForge`) para só reescrever o `mcp.json` intocado. Instalar o `gh` com confirmação é política nova, registrada na ADR-0036 (a ADR-0026 D-4 continua: o tmux nunca é instalado pelo forge).
 - Regra do dono (fix-106-07): toda decisão é componente de ask. No chat, a escolha dos worktrees usa AskUserQuestion.
 
 ## O que já existe
@@ -94,6 +98,8 @@ Também há a iniciativa 122 (worktree efêmero por task, 6.0.0-beta, commit `8c
 | Slash command de operação | `.claude/commands/doctor.md.tmpl`, `.gemini/prompts/doctor.prompt.md.tmpl`, `.github/prompts/doctor.prompt.md.tmpl`, `sdd-operacao/references/doctor.md.tmpl`, tabela do `SKILL.md.tmpl` | padrão de comando que aponta para a referência | **copiar o padrão** para `/limpar-worktrees` |
 | Lista de comandos | `CLAUDE.md.tmpl:19`, `GEMINI.md.tmpl`, `AGENTS.md.tmpl`, `copilot-instructions.md.tmpl`, `sdd/README.md.tmpl`, `sdd/HOWTO.md.tmpl` | lista fixa | **estender**, dentro de `maxInstructionBytes` (`internal/scaffold/budget_test.go:101`) |
 | Conceitos e skills | `sdd/spec/concepts.md`, `.agents/skills/` | nenhuma skill de limpeza de worktrees | **criar** a referência na `sdd-operacao` |
+| Instalador de binário do sistema (item 11) | `internal/pipeline/tmuxinstall.go:15-97` (`InstallEnv`, `InstallPlan`, `InstallCommandLine`) | só tmux, tabela fixa, sem winget | **estender** e mover para `internal/ferramentas`, tabela por ferramenta (`gh`, `tmux`) |
+| Arquivo do forge intocado (item 11) | `internal/scaffold/regras.go:20-43` (`regraGerenciada`, `arquivoDoForge`), `regras_publicadas.go` (`textoPublicado`, fix-118-05) | só rules `sdd-*` e `schema.json` | **estender** aos dois `mcp.json` |
 
 ## Dependências novas (`SEG-07`)
 
@@ -118,6 +124,10 @@ Rules: `sdd-arquitetura`, `sdd-codigo-e-testes`, `sdd-fluxo-e-portao`.
   8. Sem TTY ou com `--dry-run`, não pergunta.
 - **D-b, limpeza como comando próprio:** na CLI, `forge pipeline worktree gc`, já coberto por `ARQ-06`, sem topo novo, com `--dry-run` para listar e `--remover <entrada>` para remover sem TTY. No chat, `/limpar-worktrees`. No menu, uma entrada "Limpar worktrees ociosos" em Diagnóstico, que chama o mesmo `gc`. Promover para `forge worktrees` fica para uma emenda de `ARQ-06`, se o dono quiser.
 - **D-c, sem tmux:** abre direto em janelas do sistema, sem aviso e sem dica de instalação no fluxo, nem na checagem do menu.
+- **D-d, `gh` no lugar do MCP do git (adendo, 2026-11-30):**
+  1. Checar e oferecer: o `forge init`, o `forge update` e o `forge doctor` conferem o `gh` e o `gh auth status`. Faltando o `gh`, oferecem instalar com o gerenciador do sistema (brew, apt, winget...), sempre pedindo confirmação, sem instalar nada sozinho. Sem terminal interativo (ou com `--yes`), só avisam.
+  2. Reaproveitar `InstallPlan`/`InstallCommandLine`, generalizados para outros binários (`DUP-01`); a `feat-97-06` não os apaga mais.
+  3. Remover no update: o `forge update` tira a entrada `git` do `mcp.json` só quando o arquivo é o que o forge publicou e não foi alterado (mesma detecção do fix-118-05).
 
 ## Correção
 
@@ -142,7 +152,7 @@ Rules: `sdd-arquitetura`, `sdd-codigo-e-testes`, `sdd-fluxo-e-portao`.
 7. **Tmux silencioso:**
    - `DecideTerminal` deixa de escrever em `Out` quando o tmux falta e devolve `native` com `Auto=true`.
    - `Preflight` deixa de emitir o `LevelWarn` do tmux.
-   - `InstallPlan` continua exportado (usado por quem mostra instalação fora do fluxo). Se ficar sem uso, sai (`COD-04`).
+   - `InstallPlan` e `InstallCommandLine` **ficam** (D-d): passam a servir ao `gh` e à dica de tmux do `doctor` (item 11). Sai só o que é exclusivo do fluxo de abertura (`installEnvFrom`, `TerminalPrompt.Geteuid`).
 8. **`gc` dedicado:**
    - `forge pipeline worktree gc` usa a lista nova.
    - Ganha `--remover <entrada>` (repetível; entrada é `job/task` ou `nome`), que remove só as escolhidas sem pedir confirmação, para o chat.
@@ -154,6 +164,13 @@ Rules: `sdd-arquitetura`, `sdd-codigo-e-testes`, `sdd-fluxo-e-portao`.
    - Espelhar no próprio repositório (`.claude/commands/`, `.agents/skills/sdd-operacao/`, `CLAUDE.md`) e atualizar os goldens de `internal/scaffold/testdata/golden` (`TST-02`).
 10. **Prevenção na origem:** em `worker-job.md` (template e cópia), passo 2, trocar a frase por "um worktree por tarefa com `forge pipeline worktree add --id <job> --task <task>`", que cria `<job>/<task>`. Assim o agente não cria worktree de um nível à mão.
 
+11. **`gh` no lugar do MCP do git (D-d):**
+   - **Pacote neutro:** `InstallEnv`, `DefaultInstallEnv`, `InstallPlan`, `InstallCommandLine` e a tabela saem de `internal/pipeline/tmuxinstall.go` para `internal/ferramentas`. A tabela vira por ferramenta (`GH`, `Tmux`), com `winget` no Windows para o `gh`. Nasce `Oferecer`, que confere o binário, mostra o comando e só roda com confirmação em terminal interativo; e `Autenticado`, que roda `gh auth status` sem ecoar a saída.
+   - **`init`, `update` e `doctor`:** com VCS `github` na Constituição, chamam `Oferecer(GH, ...)` e avisam se o `gh` não está autenticado ("rode `gh auth login`"). O `doctor` mostra também o comando de instalação do tmux quando `terminal: tmux` e o tmux falta (só texto; ADR-0026 D-4).
+   - **Templates:** sai a entrada `git` dos dois `mcp.json.tmpl`, a linha `git` de `sdd/memory/mcps.md.tmpl` e `mcps: [git]` de `migrator.chatmode.md.tmpl`. As instruções (`CLAUDE.md.tmpl`, `GEMINI.md.tmpl`, `AGENTS.md.tmpl`, `copilot-instructions.md.tmpl`) e as referências `doctor.md.tmpl` e `constitution.md.tmpl` passam a dizer "MCP `context7`; `gh` para PR, issue e checks e `git` pelo terminal". Espelhos do repositório e goldens no mesmo PR (`TST-02`). Os textos de `internal/scaffold/v50/` não mudam: são o retrato da 5.0 que o update usa para adotar o arquivo intocado.
+   - **Update:** os dois `mcp.json` viram arquivos gerenciados (`regraGerenciada`), com o sha256 do texto antigo (com `git`) e do novo em `regrasPublicadas`. Intocado: reescrito sem `git`. Alterado: preservado, com aviso e `mcp.novo.json` ao lado (`avisaRegraPreservada`).
+   - **Nova ADR-0036:** instalação do `gh` com confirmação e fim do MCP do git.
+
 **Fora do escopo:** origens fora de `.forge/runtime/worktrees` (é o fix-106-05); apagar branch de worktree de um nível; remover worktree sujo (o `git` recusa sem `--force` e a entrada aparece no resumo); o texto dos comandos `osascript` que o `up` imprime.
 
 ## Split proposto
@@ -162,7 +179,9 @@ Rules: `sdd-arquitetura`, `sdd-codigo-e-testes`, `sdd-fluxo-e-portao`.
 |---|---|---|---|
 | `feat-97-04` Listagem real e `gc` dedicado | 1, 2, 3, 4 (parte de domínio), 8, 9, 10 | `M` | nenhuma |
 | `feat-97-05` Prompt único e atalho do menu | 4 (linha única no fluxo), 5, 6, entrada "Limpar worktrees ociosos" no menu | `M` | `feat-97-04` (usa o retorno de falhas) |
-| `feat-97-06` Tmux silencioso | 7 | `S` | nenhuma (paralela) |
+| `feat-97-06` Tmux silencioso | 7 (mantém `InstallPlan`, D-d) | `S` | nenhuma (paralela) |
+| `feat-97-07` `/limpar-worktrees` no chat | 9 | `S` | `feat-97-04` |
+| `feat-97-08` `gh` no lugar do MCP do git | 11 | `M` | `feat-97-06` (move `InstallPlan` depois que ela tira os avisos) |
 
 Se a `feat-97-04` passar de `M` na estimativa do Builder, o item 9 (chat e goldens) vira uma feature `S` separada (`feat-97-07`), que depende da 97-04.
 
@@ -189,6 +208,11 @@ go test ./cmd/forge-sdd/... -count=1 -run 'TestCheckStaleWorktreesResumeFalhasEm
 # feat-97-06: sem tmux, nada é impresso e abre native; a checagem não avisa
 go test ./internal/pipeline/... -count=1 -run 'TestTerminalDecisao|TestDecideTerminalSemTmuxSilencioso|TestPreflightSemTmuxNaoAvisa'
 ! grep -n 'tmux não encontrado' internal/pipeline/tmuxinstall.go
+# feat-97-08: sem MCP do git nos templates e goldens; update remove só do mcp.json intocado; gh conferido e instalação só com confirmação
+! grep -rn 'mcp-server-git' internal/scaffold/templates internal/scaffold/testdata/golden .vscode .gemini || exit 1
+go test ./internal/ferramentas/... -count=1 -run 'TestInstallPlanGhPorSistema|TestOferecerSemTTYSoAvisa|TestOferecerSemConfirmacaoNaoRoda|TestAutenticadoNaoEcoaSaida'
+go test ./internal/scaffold/... -count=1 -run 'TestUpdateRemoveGitDoMcpIntocado|TestUpdatePreservaMcpAlterado|TestTemplatesGerenciadosEstaoRegistrados|TestGoldenInit'
+go test ./cmd/forge-sdd/... -count=1 -run 'TestDoctorAvisaSemGh|TestDoctorAvisaGhSemLogin|TestInitYesNaoOfereceGh'
 # todos
 go vet ./... && go test ./... -count=1
 ```
@@ -198,6 +222,7 @@ go vet ./... && go test ./... -count=1
   - Depois do sweep, `f50d-painel` some do `git worktree list`, e a saída não contém "inválido para worktree" nem "is not a working tree".
   - O mesmo worktree com arquivo não rastreado **continua em disco**.
   - `TestWorkerNaoPerguntaWorktrees` usa um `isInteractive` falso que devolve `true` e um `RunMultiSelect` falso que falha o teste se for chamado.
+  - `feat-97-08`: `Oferecer` com terminal interativo falso e `Confirmar` que devolve `false` não chama o `Rodar` (falso que falha o teste se chamado); sem terminal, nem pergunta. Um `.vscode/mcp.json` com uma entrada a mais do usuário continua byte a byte igual depois do `update`, e o `mcp.novo.json` aparece ao lado.
 - **Prova manual (dono, 5.3.2):** no `whatsapp-for-ia`, "Iniciar esteira" mostra no máximo uma pergunta de worktrees (com `f50d-painel` como uma entrada) e "Abrir com o salvo"; as janelas do Builder e do Reviewer abrem direto em `[forge-builder] agente: ...`, sem prompt nem erros; sem tmux, nenhuma linha sobre tmux.
 
 ## Riscos
@@ -206,3 +231,5 @@ go vet ./... && go test ./... -count=1
 - **R2, colisão com o fix-106-05:** ambos mexem em `worktree_gc.go`. Mitigação: o leitor nasce aqui e o 106-05 o estende (ver "Relação com o fix-106-05").
 - **R3, orçamento das instruções:** acrescentar `/limpar-worktrees` em `CLAUDE.md` e afins pode passar de `maxInstructionBytes`. Mitigação: `TestAdaptadoresEInstrucoesRaizRespeitamOrcamento` no critério; se passar, encurtar a linha de comandos.
 - **R4, iniciativa 122 fora da `main`:** se ela mudar o layout dos worktrees antes, o Builder ajusta o filtro de caminho.
+- **R5, instalar pacote na máquina do usuário (item 11):** mitigação: só com confirmação explícita em terminal interativo, argv sem shell, `sudo` visível no comando mostrado, e nunca com `--yes`, `--dry-run` ou `--harness`.
+- **R6, goldens em comum entre 97-07 e 97-08:** as duas regeneram `CLAUDE.md` e afins. Mitigação: quem entrar depois faz rebase e roda `go test ./internal/scaffold -run TestGoldenInit -update`.
