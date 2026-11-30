@@ -27,11 +27,6 @@ func DefaultInstallEnv() InstallEnv {
 	return InstallEnv{GOOS: runtime.GOOS, LookPath: exec.LookPath, Geteuid: os.Geteuid}
 }
 
-// installEnvFrom reaproveita o GOOS e o PATH do ambiente de abertura das sessões.
-func installEnvFrom(env LaunchEnv, geteuid func() int) InstallEnv {
-	return InstallEnv{GOOS: env.GOOS, LookPath: env.LookPath, Geteuid: geteuid}
-}
-
 func (e InstallEnv) has(name string) bool {
 	if e.LookPath == nil {
 		return false
@@ -98,42 +93,24 @@ func InstallCommandLine(argv []string) string { return strings.Join(argv, " ") }
 
 // TerminalPrompt é o que a decisão do terminal precisa; injetável nos testes.
 type TerminalPrompt struct {
-	Env     LaunchEnv
-	Geteuid func() int
-	Out     io.Writer
+	Env LaunchEnv
 }
 
-// TerminalDecision é onde as sessões abrem. Auto vale true quando a escolha não foi o tmux
-// explícito (então o tmux, se falhar, pode cair para as janelas do sistema).
+// TerminalDecision é onde as sessões abrem. Auto vale false só quando as sessões vão abrir no tmux
+// pedido; nas janelas do sistema (inclusive com o tmux pedido e ausente) vale true.
 type TerminalDecision struct {
 	Terminal string
 	Auto     bool
 }
 
 // DecideTerminal resolve o terminal (ResolveTerminal). O tmux é opção (ADR-0024): pedido e ausente,
-// avisa (com o comando de instalação, se houver) e segue em janelas do sistema, sem erro. Nunca
-// instala nada sozinho.
+// segue em janelas do sistema, sem erro, aviso ou dica de instalação.
 func DecideTerminal(flag string, cfg config.ForgeConfig, p TerminalPrompt) (TerminalDecision, error) {
-	out := p.Out
-	if out == nil {
-		out = io.Discard
-	}
-	choice := cfg.Terminal
-	if flag != "" {
-		choice = flag
-	}
 	term, err := ResolveTerminal(flag, cfg, p.Env)
 	if err != nil {
 		return TerminalDecision{}, err
 	}
-	d := TerminalDecision{Terminal: term, Auto: choice != config.TerminalTmux}
-	if choice == config.TerminalTmux && term != config.TerminalTmux {
-		fmt.Fprintln(out, "tmux não encontrado; abrindo em janelas do sistema.")
-		if argv, _, ok := InstallPlan(installEnvFrom(p.Env, p.Geteuid)); ok {
-			fmt.Fprintf(out, "Para usar o tmux, instale: %s\n", InstallCommandLine(argv))
-		}
-	}
-	return d, nil
+	return TerminalDecision{Terminal: term, Auto: term != config.TerminalTmux}, nil
 }
 
 // TmuxAttachError diz que a sessão tmux foi criada e está de pé, mas não deu para conectar a ela.
