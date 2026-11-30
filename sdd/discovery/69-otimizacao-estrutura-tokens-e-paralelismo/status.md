@@ -18,5 +18,5 @@ Skill de estação lida por caminho.
 Aprovação da spec: aprovada em 29/11/2026 (fix-69-01, com a ampliação)
 Sinal: spec-para-revisao 2026-11-30T00:31:46Z
 Construção: `fix/69-01-skill-de-estacao-leitura-por-caminho`, PR em draft.
-Fila em `building`: o isolamento do agente recusou `queue complete`.
-Pendente: concluir a task, Governança, Camada C e a nota na versão.
+Fila em `review_pending`. Governança em `c754564`: `duvida` só por este registro.
+Pendente: Camada C (merge do dono) e a nota na versão.
