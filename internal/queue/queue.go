@@ -97,7 +97,8 @@ func Load(dir string) (*Queue, error) {
 }
 
 // Save persiste a fila (no caminho de QueueFilePath) atualizando UpdatedAt de forma atômica
-// e sincronizando as filas das estações builder.json e governance.json.
+// e sincronizando as filas das estações builder.json e governance.json. Não trava: quem lê para
+// regravar faz isso dentro da trava da fila (travarFila).
 func Save(dir string, q *Queue) error {
 	path := QueueFilePath(dir)
 	if q.SpecStatus == "" {
@@ -219,6 +220,11 @@ func Enqueue(dir, featureID, branch, taskID, title, specPath string, rules []str
 	if err := ValidateSpecReuseCheck(dir, specPath); err != nil {
 		return err
 	}
+	liberar, err := travarFila(dir)
+	if err != nil {
+		return err
+	}
+	defer liberar()
 
 	q, err := Load(dir)
 	if err != nil {
@@ -461,6 +467,11 @@ func extractSpecTitle(dir, specPath, fallback string) string {
 // Next busca o primeiro item com status "queued" (ou "changes_requested"),
 // incrementa Attempts, muda status para "building", salva queue.json e retorna o item.
 func Next(dir string) (*QueueItem, error) {
+	liberar, err := travarFila(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer liberar()
 	q, err := Load(dir)
 	if err != nil {
 		return nil, err
@@ -483,6 +494,11 @@ func Next(dir string) (*QueueItem, error) {
 
 // Complete muda o status de uma task de "building" para "review_pending".
 func Complete(dir, taskID string) error {
+	liberar, err := travarFila(dir)
+	if err != nil {
+		return err
+	}
+	defer liberar()
 	q, err := Load(dir)
 	if err != nil {
 		return err

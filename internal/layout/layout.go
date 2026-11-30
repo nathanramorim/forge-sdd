@@ -35,6 +35,7 @@ const (
 	AutoPilotFileName    = ".sdd-auto-pilot"
 	QueueFileName        = "queue.json"
 	ActivityFileName     = "activity.json"
+	QueueLockFileName    = "queue.lock"
 	StatusFileName       = "status.md"
 	ConstitutionFileName = "constitution.md"
 	ProgressFileName     = "progress.md"
@@ -216,6 +217,9 @@ func StationsDir(dir string) string { return filepath.Join(Runtime(dir), Station
 
 // ActivityFile devolve sdd/.runtime/activity.json (estado de execução, fora do git).
 func ActivityFile(dir string) string { return filepath.Join(Runtime(dir), ActivityFileName) }
+
+// QueueLockFile devolve sdd/.runtime/queue.lock, a trava dos escritores da fila e dos pareceres.
+func QueueLockFile(dir string) string { return filepath.Join(Runtime(dir), QueueLockFileName) }
 
 // ActiveInitiative devolve o id e a pasta da iniciativa da branch atual, desde que a pasta
 // exista em sdd/discovery. Sem git, branch fora do padrão ou pasta ausente devolve ok=false.

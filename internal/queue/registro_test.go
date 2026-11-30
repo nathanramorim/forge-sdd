@@ -438,6 +438,8 @@ func fotografiaSemLinks(t *testing.T, dir string) map[string]string {
 			return err
 		}
 		switch {
+		case d.IsDir() && d.Name() == layout.RuntimeDirName:
+			return filepath.SkipDir // estado de execução (a trava mora aqui), fora do git
 		case d.Type()&os.ModeSymlink != 0:
 			dest, err := os.Readlink(p)
 			out[p] = "link " + dest

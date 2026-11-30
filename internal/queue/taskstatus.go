@@ -26,7 +26,8 @@ func matchesTask(itemID, id string) bool {
 // status. Zero com IDs informados indica IDs que não pertencem à fila (aviso, não erro).
 func CountMatches(dir, initiative string, taskIDs []string) (int, error) {
 	matched := 0
-	_, err := mutateTasks(dir, initiative, taskIDs, func(*QueueItem) bool {
+	// Só lê: não depende da trava.
+	_, err := aplicarEmTasks(dir, initiative, taskIDs, func(*QueueItem) bool {
 		matched++
 		return false
 	})
@@ -61,8 +62,21 @@ func BlockTasks(dir, initiative string, taskIDs []string, reason string) (int, e
 	})
 }
 
-// mutateTasks aplica fn às tasks citadas e grava a fila de forma atômica quando algo mudou.
+// mutateTasks aplica fn às tasks citadas, com a trava da fila, e grava quando algo mudou.
 func mutateTasks(dir, initiative string, taskIDs []string, fn func(*QueueItem) bool) (int, error) {
+	if len(taskIDs) == 0 || strings.TrimSpace(initiative) == "" {
+		return 0, nil
+	}
+	liberar, err := travarFila(dir)
+	if err != nil {
+		return 0, err
+	}
+	defer liberar()
+	return aplicarEmTasks(dir, initiative, taskIDs, fn)
+}
+
+// aplicarEmTasks é o miolo sem trava: grava de forma atômica só quando fn muda alguma task.
+func aplicarEmTasks(dir, initiative string, taskIDs []string, fn func(*QueueItem) bool) (int, error) {
 	if len(taskIDs) == 0 || strings.TrimSpace(initiative) == "" {
 		return 0, nil
 	}

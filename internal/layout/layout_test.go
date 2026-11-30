@@ -19,6 +19,7 @@ func TestPathsEstaveis(t *testing.T) {
 	assert.Equal(t, filepath.Join(d, "sdd", ".queue", "queue.json"), LegacyQueueFile(d))
 	assert.Equal(t, filepath.Join(d, "sdd", ".runtime", "stations"), StationsDir(d))
 	assert.Equal(t, filepath.Join(d, "sdd", ".runtime", "activity.json"), ActivityFile(d))
+	assert.Equal(t, filepath.Join(d, "sdd", ".runtime", "queue.lock"), QueueLockFile(d))
 	assert.Equal(t, filepath.Join(d, "sdd", "discovery"), Discovery(d))
 	assert.Equal(t, filepath.Join(d, "sdd", "archive"), Archive(d))
 	assert.Equal(t, filepath.Join(d, "sdd", ".runtime"), Runtime(d))

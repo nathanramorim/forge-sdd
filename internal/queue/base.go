@@ -53,6 +53,11 @@ func SetBase(dir, base string) error {
 	if err := ValidBranchName(base); err != nil {
 		return err
 	}
+	liberar, err := travarFila(dir)
+	if err != nil {
+		return err
+	}
+	defer liberar()
 	q, err := Load(dir)
 	if err != nil {
 		return err
@@ -63,6 +68,11 @@ func SetBase(dir, base string) error {
 
 // SetOrigem grava a origem da fila da iniciativa (ex.: "toca-ai"), sem depender da branch atual.
 func SetOrigem(dir, initiative, origem string) error {
+	liberar, err := travarFila(dir)
+	if err != nil {
+		return err
+	}
+	defer liberar()
 	q, path, err := loadInitiativeQueue(dir, initiative)
 	if err != nil || q == nil {
 		return err
@@ -144,6 +154,11 @@ func createdFrom(dir, branch string, git GitFunc) string {
 // AddItem acrescenta um item à fila da iniciativa (cria o arquivo se não existir). Idempotente: se o
 // task_id já está na fila, não muda nada. Usado pelo dispatch do fix, que não depende da branch atual.
 func AddItem(dir, initiative string, item QueueItem) error {
+	liberar, err := travarFila(dir)
+	if err != nil {
+		return err
+	}
+	defer liberar()
 	q, path, err := loadInitiativeQueue(dir, initiative)
 	if err != nil {
 		return err

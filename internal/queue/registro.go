@@ -46,7 +46,8 @@ type Registro struct {
 }
 
 // GravarParecerDoJob grava a cópia do parecer de um job do pipeline em
-// <iniciativa>/verdicts/<job>.json, substituindo a do mesmo job.
+// <iniciativa>/verdicts/<job>.json, substituindo a do mesmo job. É uma única escrita atômica,
+// sem leitura antes: não usa a trava, que só poderia fazer uma violação do pipeline se perder.
 func GravarParecerDoJob(initiativeDir, jobID string, v Verdict) error {
 	return WriteJSONAtomic(filepath.Join(initiativeDir, pastaVereditos, jobID+".json"), v, 0o644)
 }
@@ -61,6 +62,12 @@ func RegistrarForaDaFila(dir, alvo string, verdictJSON []byte, op OpcoesRevisao)
 	if err := validarPonto(op.Ponto); err != nil {
 		return nil, err
 	}
+	liberar, err := travarFila(dir)
+	if err != nil {
+		v, _ := harness.DecodeParecerSchema(verdictJSON) // só para dizer o risco de um negativo
+		return nil, avisarNegativoNaoGravado(v, err)
+	}
+	defer liberar()
 	id, base, err := iniciativaDoRegistro(dir)
 	if err != nil {
 		return nil, err
@@ -103,6 +110,12 @@ func Revisar(dir, taskID string, verdictJSON []byte, op OpcoesRevisao) (*Registr
 	if err != nil {
 		return nil, fmt.Errorf("parecer da task %s: %w", taskID, err)
 	}
+	// Da leitura da fila à retirada dos conforme, nenhum outro escritor entra.
+	liberar, err := travarFila(dir)
+	if err != nil {
+		return nil, avisarNegativoNaoGravado(v, err)
+	}
+	defer liberar()
 	res := &Registro{}
 	var head, base, ponto string
 	comHead := op.Head != nil
