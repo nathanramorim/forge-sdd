@@ -1,0 +1,21 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/124-regra-frontend-e-ux/fixes/fix-124-01-globs-da-rule-de-frontend.md",
+  "agent_path": null,
+  "tokens_input": 14058,
+  "tokens_output": 3515,
+  "turns": 0,
+  "duration_seconds": 0,
+  "criterio_atendido": false,
+  "model": "",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "sdd/discovery/124-regra-frontend-e-ux/fixes/fix-124-01-globs-da-rule-de-frontend.md"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.3.0-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}
