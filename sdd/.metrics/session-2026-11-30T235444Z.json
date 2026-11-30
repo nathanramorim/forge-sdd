@@ -1,0 +1,32 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/127-futuro-do-forge-no-sdlc-ai-native/discovery.md",
+  "agent_path": null,
+  "tokens_input": 12264,
+  "tokens_output": 5818,
+  "turns": 0,
+  "duration_seconds": 0,
+  "criterio_atendido": true,
+  "model": "",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "sdd/discovery/127-futuro-do-forge-no-sdlc-ai-native/discovery.md",
+    "sdd/discovery/127-futuro-do-forge-no-sdlc-ai-native/criteria.md",
+    "sdd/discovery/127-futuro-do-forge-no-sdlc-ai-native/plan.md",
+    "sdd/discovery/127-futuro-do-forge-no-sdlc-ai-native/status.md"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.3.1-beta",
+  "medicao": "estimado",
+  "complexidade": null,
+  "spec": {
+    "tipo": "discovery",
+    "iniciativa": "127-futuro-do-forge-no-sdlc-ai-native",
+    "bytes": 12264,
+    "criteria_bytes": 6527,
+    "plan_bytes": 3802,
+    "status_bytes": 676
+  }
+}
