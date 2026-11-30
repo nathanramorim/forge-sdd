@@ -8,10 +8,10 @@
 5. Esteira fluida: depois da Aprovação da spec, split, construção, testes, PR, revisão, correções e próxima onda sem pedir confirmação. O dono só é chamado no teto de tentativas, em mudança fora do escopo aprovado ou quando falta informação que só ele tem. O merge na `main` é dele, de uma vez, no fim.
 6. O desenho do processo vem antes de qualquer implementação.
 
-O dono fala em "versão 7". A base desta spec é a `main` (linha 5.3, publicada `5.3.0-beta`). O número da versão é decisão em aberto.
+O dono fala em "versão 7". A base desta spec é a `main` (linha 5.3, publicada `5.3.0-beta`). A versão decidida é `5.4.0-beta` (D9).
 
 ## Clarify (`sdd/memory/clarify.md`)
-O pedido traz critério, escopo e dependências, então a spec foi escrita sem rodada prévia de perguntas. As lacunas reais estão em `## Decisões em aberto para o dono`, cada uma com recomendação.
+O pedido traz critério, escopo e dependências, então a spec foi escrita sem rodada prévia de perguntas. As lacunas reais estão em `## Decisões do dono`.
 
 ## O desenho do processo
 
@@ -164,8 +164,8 @@ Branch `claude/project-thread-kv01c3` (PR #297 em draft, último commit `af1309d
 | Custo sem teto humano no meio | Teto por job, por dia e WIP humano |
 | Agente com permissão `project` trava em headless | Parada "falta informação ou permissão" |
 
-## Decisões em aberto para o dono
-Cada uma tem recomendação já refletida na spec. [Seguir] na Aprovação da spec aceita as recomendações; [Ajustar] muda a que for citada.
+## Decisões do dono
+Em 29/11/2026 o dono respondeu "aprovado": D1 a D10 valem conforme a coluna `Recomendação`.
 
 | # | Decisão | Recomendação | Alternativa |
 |---|---|---|---|

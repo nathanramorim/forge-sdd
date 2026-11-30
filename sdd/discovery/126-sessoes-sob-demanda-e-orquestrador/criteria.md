@@ -37,7 +37,7 @@
 - **ADR-0027 e `pr_guard.py`:** a barreira ganha a regra da integração e continua bloqueando merge sem parecer do HEAD.
 - **ADR-0033:** o portão se chama Aprovação da spec.
 - **ADR-0003:** definição do agente orquestrador até 420 bytes; o conteúdo vai em `references/` de `sdd-operacao`.
-- **ADR-0034 e 0035 (propostas nesta iniciativa).**
+- **ADR-0034 e 0035 (aceitas na Aprovação da spec).**
 
 ## O que já existe
 | Procurei | Onde | Achei | Decisão | Justificativa |

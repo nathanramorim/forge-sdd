@@ -1,7 +1,7 @@
 # ADR-0034: Sessões sob demanda, orquestrador e nomes por projeto
 
 - **Data:** 2026-11-29
-- **Status:** `proposto` (aguarda a Aprovação da spec da iniciativa 126)
+- **Status:** `aceito` (aprovado pelo dono em 29/11/2026, Aprovação da spec da iniciativa 126)
 - **Regras afetadas (IDs da constitution):** `ARQ-05`, `SEG-01`, `SEG-02`, `SEG-06`, `FLX-05`, `FLX-08` (nenhum ID criado ou alterado; `ARQ-06` não ganha subcomando raiz)
 - **Autor / Responsável:** Discovery (iniciativa 126), dono do projeto
 

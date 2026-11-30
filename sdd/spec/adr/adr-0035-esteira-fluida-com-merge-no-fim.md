@@ -1,7 +1,7 @@
 # ADR-0035: Esteira fluida com branch de integração e merge no fim
 
 - **Data:** 2026-11-29
-- **Status:** `proposto` (aguarda a Aprovação da spec da iniciativa 126)
+- **Status:** `aceito` (aprovado pelo dono em 29/11/2026, Aprovação da spec da iniciativa 126)
 - **Regras afetadas (IDs da constitution):** `FLX-02` e Regra 15 (texto muda no PR de implementação), `FLX-01` (não muda), `FLX-06`, `FLX-05`, `GOV-01`
 - **Autor / Responsável:** Discovery (iniciativa 126), dono do projeto
 
