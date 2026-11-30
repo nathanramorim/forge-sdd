@@ -3,10 +3,8 @@ package pipeline
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -182,34 +180,8 @@ func ApplyVerdict(dir, jobID, worker string, v queue.Verdict, deps notify.Deps, 
 	return res, nil
 }
 
-// validateVerdict aplica o contrato único do veredito (queue.ValidateVerdict, DUP-06) e as regras
-// extras do pipeline: dúvida e violação exigem achado, e conforme não pode trazer violação.
-func validateVerdict(v queue.Verdict) error {
-	if err := queue.ValidateVerdict(v); err != nil {
-		return err
-	}
-	violations := 0
-	for _, f := range v.Achados {
-		if f.Classificacao == queue.VerdictViolacao {
-			violations++
-		}
-	}
-	switch v.Veredito {
-	case queue.VerdictConforme:
-		if violations > 0 {
-			return errors.New("veredito conforme não pode trazer achado classificado como violacao")
-		}
-	case queue.VerdictViolacao:
-		if violations == 0 {
-			return errors.New("veredito violacao exige ao menos um achado classificado como violacao")
-		}
-	default:
-		if len(v.Achados) == 0 {
-			return fmt.Errorf("veredito %s exige ao menos um achado", v.Veredito)
-		}
-	}
-	return nil
-}
+// validateVerdict aplica o contrato único do veredito com as regras de gravação (harness, DUP-06).
+func validateVerdict(v queue.Verdict) error { return harness.ValidarGravacao(v) }
 
 // toFeedback converte os achados em feedback estruturado, sanitizado e limitado.
 func toFeedback(v queue.Verdict) []bus.Feedback {
@@ -313,11 +285,7 @@ func persistVerdict(dir string, job bus.Job, ponto string, v queue.Verdict) (que
 	if err != nil {
 		return v, fmt.Errorf("veredito sem head_sha: não foi possível ler o HEAD: %w", err)
 	}
-	modo := config.AutonomyNormal
-	if cfg, found, cerr := config.LoadForgeConfig(dir); cerr == nil && found && cfg.Autonomy != "" {
-		modo = cfg.Autonomy
-	}
-	v, err = v.ComProveniencia(sha, ponto, modo, job.Feature)
+	v, err = v.ComProveniencia(sha, ponto, config.ModoDaSessao(dir), job.Feature)
 	if err != nil {
 		return v, err
 	}
@@ -331,10 +299,6 @@ func persistVerdict(dir string, job bus.Job, ponto string, v queue.Verdict) (que
 	if info, err := os.Stat(base); err != nil || !info.IsDir() {
 		return v, nil // não cria iniciativa que não existe
 	}
-	vdir := filepath.Join(base, "verdicts")
-	if err := os.MkdirAll(vdir, 0o755); err != nil {
-		return v, nil
-	}
-	_ = queue.WriteJSONAtomic(filepath.Join(vdir, job.ID+".json"), v, 0o644)
+	_ = queue.GravarParecerDoJob(base, job.ID, v)
 	return v, nil
 }

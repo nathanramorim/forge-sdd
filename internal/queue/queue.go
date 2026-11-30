@@ -97,7 +97,8 @@ func Load(dir string) (*Queue, error) {
 }
 
 // Save persiste a fila (no caminho de QueueFilePath) atualizando UpdatedAt de forma atômica
-// e sincronizando as filas das estações builder.json e governance.json.
+// e sincronizando as filas das estações builder.json e governance.json. Não trava: quem lê para
+// regravar faz isso dentro da trava da fila (travarFila).
 func Save(dir string, q *Queue) error {
 	path := QueueFilePath(dir)
 	if q.SpecStatus == "" {
@@ -219,6 +220,11 @@ func Enqueue(dir, featureID, branch, taskID, title, specPath string, rules []str
 	if err := ValidateSpecReuseCheck(dir, specPath); err != nil {
 		return err
 	}
+	liberar, err := travarFila(dir)
+	if err != nil {
+		return err
+	}
+	defer liberar()
 
 	q, err := Load(dir)
 	if err != nil {
@@ -461,6 +467,11 @@ func extractSpecTitle(dir, specPath, fallback string) string {
 // Next busca o primeiro item com status "queued" (ou "changes_requested"),
 // incrementa Attempts, muda status para "building", salva queue.json e retorna o item.
 func Next(dir string) (*QueueItem, error) {
+	liberar, err := travarFila(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer liberar()
 	q, err := Load(dir)
 	if err != nil {
 		return nil, err
@@ -483,6 +494,11 @@ func Next(dir string) (*QueueItem, error) {
 
 // Complete muda o status de uma task de "building" para "review_pending".
 func Complete(dir, taskID string) error {
+	liberar, err := travarFila(dir)
+	if err != nil {
+		return err
+	}
+	defer liberar()
 	q, err := Load(dir)
 	if err != nil {
 		return err
@@ -505,38 +521,13 @@ func ValidateVerdict(v Verdict) error {
 	return harness.ValidateParecer(v)
 }
 
-// Review decodifica estritamente o JSON de parecer da Camada B, valida suas regras e atualiza o status da task na fila.
+// Review registra o parecer de uma task sem --head (Revisar sem opções).
 func Review(dir, taskID string, verdictJSON []byte) (*QueueItem, error) {
-	v, err := harness.DecodeParecer(verdictJSON)
-	if err != nil {
-		return nil, fmt.Errorf("parecer da task %s: %w", taskID, err)
-	}
-
-	q, err := Load(dir)
-	if err != nil {
+	res, err := Revisar(dir, taskID, verdictJSON, OpcoesRevisao{})
+	if res == nil {
 		return nil, err
 	}
-
-	for i := range q.Items {
-		if q.Items[i].TaskID == taskID || strings.HasPrefix(q.Items[i].TaskID, taskID+"-") {
-			q.Items[i].GovernanceVerdict = &v
-			switch v.Veredito {
-			case VerdictConforme:
-				q.Items[i].Status = StatusApproved
-			case VerdictViolacao:
-				q.Items[i].Status = StatusChangesRequested
-			case VerdictDuvida:
-				q.Items[i].Status = StatusReviewPending
-			}
-			if err := saveItem(dir, q, i); err != nil {
-				return nil, err
-			}
-			itemCopy := q.Items[i]
-			return &itemCopy, nil
-		}
-	}
-
-	return nil, fmt.Errorf("task %q não encontrada na fila", taskID)
+	return res.Item, err
 }
 
 // FormatExecutivePanel gera o Painel Executivo do Líder (Camada C) com as 4 seções obrigatórias.
