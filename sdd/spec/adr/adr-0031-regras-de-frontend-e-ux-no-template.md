@@ -1,7 +1,7 @@
 # ADR-0031: Regras de frontend e UX no template do projeto
 
 - **Data:** 2026-11-28
-- **Status:** `aceito` (Gate 1 revalidado pelo dono em 29/11/2026), com o prefixo `UXI`; a aceitação anterior era com o prefixo `UX`
+- **Status:** `aceito` (Gate 1 revalidado pelo dono em 29/11/2026), com o prefixo `UXI`; a aceitação anterior era com o prefixo `UX`; emendado em 30/11/2026 (fix-118-05)
 - **Regras afetadas (IDs da constitution):** novos `UXI-01` a `UXI-04` na Constituição do template; `GOV-04` (rule cita IDs, não reescreve); `SEG-02` (gravação segura na Constituição do usuário); `DUP-06` (lista única de prefixos); `FLX-05`
 - **Autor / Responsável:** Discovery (iniciativa 124), dono do projeto
 
@@ -30,6 +30,7 @@ Opção 3, com o prefixo `UXI`.
 - **Código:** `UXI` entra na lista de prefixos, com definição única no pacote `gate`, usada por `ruleIDRegex` e `constitutionIDLine`.
 - **Template:** a Constituição ganha a seção ``### Frontend e UX (`UXI`)`` com `UXI-01` a `UXI-04`, logo depois de `### Código e Testes`. Os IDs valem só quando o projeto tem interface.
 - **Rule:** nova `sdd-frontend-e-ux.md` em `.agents/rules/`. Pelo prefixo `sdd-`, ela é tratada como arquivo gerenciado (`regraGerenciada`): o `update` que atualiza a estrutura a grava se faltar; se existir e for diferente do que o forge reconhece como seu (o template atual ou o entregue na 5.0), mantém o arquivo e entrega a versão nova num `.novo.md`.
+- **Emenda de 30/11/2026 (fix-118-05), aprovada pelo dono:** os textos publicados desde a 5.0 contam como entregues pelo forge. Para as rules `sdd-*` e o `sdd/.metrics/schema.json`, "o que o forge reconhece como seu" passa a ser o template atual ou um texto que o forge publicou para o mesmo caminho da 5.0 em diante, ignorando CRLF e LF; no restante, o item **Rule** acima segue igual. Texto que só existiu na `main`, sem release, não conta como publicado.
 - **Projetos existentes:** no mesmo ponto do passo da ADR-0028 (depois de `Run`, quando o `update` recebe versão nova por `--upgrade`, `--version` ou pela escolha interativa), o `update` acrescenta a seção só se o marcador `### Frontend e UX` não existir, com gravação atômica (`writeFileSafe`). A seção entra no fim da subseção `### Código e Testes`; sem essa subseção, no fim da seção `## IDs Canônicos`. Nunca altera linha existente; segunda execução não grava; sem uma seção cujo título comece por `## IDs Canônicos`, não grava e avisa em stderr. O `--dry-run` mostra o acréscimo pela mesma decisão, sem gravar.
 
 ## Consequências
