@@ -1,7 +1,7 @@
 # Copilot Instructions — demo
 <!-- forge-sdd:generated -->
 
-demo: stack go. Fluxo por feature em `sdd/FLOW.md`.
+demo: stack go.
 
 ## Ciclo por comando
 1. **READ-MIN:** Discovery começa por `forge brief`; `forge status`; Builder e Governança leem também `sdd/memory/lessons.md`.

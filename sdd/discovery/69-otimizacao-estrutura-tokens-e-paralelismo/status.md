@@ -15,4 +15,5 @@ Mesclado (#317 e #318). Pendente: nota na versão.
 O scaffold cita `sdd/FLOW.md` e o `init` não o cria. Decisão: tirar a citação (opção A).
 Aprovação da spec: aprovada em 30/11/2026 (fix-69-02, opção A)
 Sinal: spec-para-revisao 2026-11-30T02:36:44Z
-Próximo passo: o dono mescla a spec; depois a correção, para a 5.3.1-beta.
+Spec mesclada (#321). Correção na branch `fix/69-02-flow-ausente-impl`, em `review_pending`.
+Próximo passo: revisão, PR e merge pelo dono, para a 5.3.1-beta. Pendente: nota na versão.
