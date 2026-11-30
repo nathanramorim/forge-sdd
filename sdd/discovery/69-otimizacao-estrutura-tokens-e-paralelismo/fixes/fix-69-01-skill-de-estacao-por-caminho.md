@@ -3,7 +3,7 @@
 **Branch da spec:** `fix/69-01-skill-de-estacao-por-caminho`; **da correção:** uma branch própria, a partir da principal
 **Origem:** iniciativa 69, skills por estação (feat-69-06, ADR-0003)
 **Tamanho:** `S`
-**Status:** spec para revisão; Aprovação da spec pendente
+**Status:** `spec` aprovada pelo dono em 29/11/2026, com a ampliação às citações por nome (itens 3 e 4)
 
 ## Sintoma
 

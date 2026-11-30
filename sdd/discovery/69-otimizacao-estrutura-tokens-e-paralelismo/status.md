@@ -14,5 +14,6 @@ Ao mesclar a 68: `internal/config/sddrc_io.go` usa caminhos `sdd/` a mao; trocar
 `queue.json` e `progress.md` conflitam com a 68 ate a mescla; a versao da 69 vence.
 
 ## Fix 69-01
-Skill de estação lida por caminho: spec para revisão; Aprovação da spec pendente.
+Skill de estação lida por caminho.
+Aprovação da spec: aprovada em 29/11/2026 (fix-69-01, com a ampliação)
 Sinal: spec-para-revisao 2026-11-30T00:31:46Z
