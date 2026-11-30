@@ -1,0 +1,35 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/releases/history.md",
+  "phase": "release-5.3.1-beta",
+  "agent_path": [
+    "builder"
+  ],
+  "tokens_input": 91061,
+  "tokens_output": 65909,
+  "turns": 0,
+  "duration_seconds": 0,
+  "criterio_atendido": false,
+  "model": "claude-sonnet-5-5",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "README.md",
+    "npm/README.md",
+    "npm/package.json",
+    "cmd/forge-sdd/main.go",
+    "cmd/forge-sdd/upgrade_de50_test.go",
+    "internal/scaffold/upgrade_de50_test.go",
+    "internal/scaffold/lp_chip_notas_test.go",
+    "internal/scaffold/lp_novidades_test.go",
+    "internal/scaffold/lp_versoes_test.go",
+    "docs/index.html",
+    "docs/data/releases.json",
+    "sdd/releases/history.md"
+  ],
+  "outcome": "blocked",
+  "sdd_version": "5.3.1-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}

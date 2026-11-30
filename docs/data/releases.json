@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "chave_conteudo": "fa3aedb22cfd08cd",
-  "versao_historico": "d4e326a",
+  "chave_conteudo": "517d94d026a15179",
+  "versao_historico": "a6df0d8",
   "versoes": [
     {
       "versao": "5.0.0",
@@ -52,22 +52,46 @@
       ]
     },
     {
-      "versao": "5.3.0",
-      "rotulo": "5.3.0-beta",
+      "versao": "5.3.1",
+      "rotulo": "5.3.1-beta",
       "canal": "beta",
-      "titulo": "No Windows, a Quebra de Linha Não Reprova Mais Nada (Beta)",
+      "titulo": "Regras para as Telas e Aprovação da Spec com Nome Claro (Beta)",
       "itens": [
         {
-          "titulo": "O diagnóstico aceita arquivos com quebra de linha do Windows.",
-          "texto": "Quando o git grava os arquivos com CRLF, o `forge doctor --harness` reprovava um `veredito.md` correto e o `forge doctor` dizia que as rules `sdd-*` tinham sido editadas sem ninguém ter mexido; agora a leitura ignora a diferença de quebra de linha e os dois avisos somem."
+          "titulo": "Agora o forge orienta também as telas do seu projeto.",
+          "texto": "Quatro regras para quem tem interface: voltar devolve a pessoa para onde estava, o texto fala a língua do público, o front é separado em módulos e camadas e a acessibilidade básica é cumprida (`UXI-01` a `UXI-04` e a rule `sdd-frontend-e-ux`; no projeto existente, a atualização acrescenta a seção na Constituição sem alterar as suas linhas)."
         },
         {
-          "titulo": "O projeto passa a fixar LF nos arquivos do forge.",
-          "texto": "O `forge init` e o `forge update` gravam um bloco no `.gitattributes` com `eol=lf` só para as pastas do forge (`sdd/`, `.agents/`, `.claude/`, `.forge/`); o código do seu projeto fica de fora, e o checkout no Windows não volta a trocar a quebra de linha."
+          "titulo": "Agora a aprovação tem um nome que diz o que você está aprovando.",
+          "texto": "\"Aprovação da spec\" substitui \"Gate 1\" nas skills, mensagens e modelos do forge, e o registro novo é `Aprovação da spec: aprovada`. A linha antiga `Gate 1: aprovado` continua sendo lida, nada é regravado nas suas iniciativas e a Constituição que você já tem não é reescrita (veja o aviso sobre outras formas de escrever)."
+        },
+        {
+          "titulo": "Agora o portão avisa quando falta o plano de uma iniciativa.",
+          "texto": "O `forge gate` confere o `plan.md` da iniciativa que tem `discovery.md`, quando a spec avaliada é dela ou quando ela já está aprovada (`P-26`). No modo de observação, que é o padrão, ele mostra a falha e segue; no de bloqueio, falha."
+        },
+        {
+          "titulo": "O agente passa a receber o caminho das instruções de cada etapa.",
+          "texto": "Os textos do forge mandam ler o arquivo em `.agents/skills/sdd-*`, sem a ferramenta Skill, para reduzir o erro `Unknown skill`; é orientação em texto e não impede o erro. Se o seu `CLAUDE.md` é próprio, copie a linha do passo ACT que vem no `CLAUDE.novo.md`: \"leia o arquivo da skill em `.agents/skills/sdd-*` (sem a ferramenta Skill), só o do comando\"."
+        },
+        {
+          "titulo": "A atualização deixa de dizer que você editou uma regra que ninguém editou.",
+          "texto": "Em projetos com a rule `sdd-fluxo-e-portao` no texto das versões 5.2.1-beta a 5.3.0-beta, ela passa a receber a versão nova, sem o aviso falso; quem editou a rule de verdade continua com o arquivo como está e recebe a versão nova num `.novo.md`."
+        },
+        {
+          "titulo": "Atenção ao plano que falta",
+          "texto": "projeto com iniciativa aprovada, com `discovery.md` e sem `plan.md`, passa a reprovar no portão, e o forge recusa abrir o PR em qualquer modo até o plano ser criado (passo 7 do `/discovery`). Reprova também quando a spec avaliada é de uma iniciativa com `discovery.md` e sem plano, mesmo antes da aprovação."
+        },
+        {
+          "titulo": "Atenção a como a aprovação está escrita",
+          "texto": "textos livres como `Gate 1: aprovado hoje`, `aprovado - Fulano`, `aprovado com ressalvas`, `aprovado!` ou `aprovado;` deixam de contar. Use `Aprovação da spec: aprovada`, sozinha ou seguida de data, `por Fulano` ou um comentário entre parênteses. Exceção: fora do modo avançado, o `/toca-ai` ainda aceita a iniciativa que já tem `queue.json`."
+        },
+        {
+          "titulo": "Atenção se a sua Constituição não tem a lista de IDs das regras",
+          "texto": "sem a seção `## IDs Canônicos`, o projeto recebe a rule nova, mas não a seção de frontend e UX, e o `P-23` reprova (inclusive na abertura de PR pelo forge) até você colar a seção `### Frontend e UX`; o texto está na Constituição de um projeto novo, criado com `forge init`."
         },
         {
           "titulo": "Como atualizar",
-          "texto": "`npm install -g @nathanramorim/forge-sdd@beta` para a prévia; nos projetos existentes, veja o plano com `forge update --dry-run`, rode `forge update --upgrade` (fora do agente, no terminal) e depois `/upgrade-sdd`. Rode `forge doctor` no fim para conferir."
+          "texto": "`npm install -g @nathanramorim/forge-sdd@beta` para a prévia; nos projetos existentes, veja o plano com `forge update --dry-run`, rode `forge update --upgrade` (fora do agente, no terminal) e depois `/upgrade-sdd`. Rode `forge doctor` e `forge gate` no fim para conferir."
         },
         {
           "titulo": "Avisos da beta",

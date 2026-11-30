@@ -4,6 +4,21 @@ Este arquivo registra o histórico de entregas de produto deste projeto.
 
 ## Entregas
 
+### Versão 5.3.1 — Regras para as Telas e Aprovação da Spec com Nome Claro (Beta)
+
+Compatível com a 5.0.0 e inclui tudo da 5.3.0-beta. O portão ficou mais exigente: leia os avisos abaixo antes de atualizar um projeto em andamento.
+
+*   **Agora o forge orienta também as telas do seu projeto.** Quatro regras para quem tem interface: voltar devolve a pessoa para onde estava, o texto fala a língua do público, o front é separado em módulos e camadas e a acessibilidade básica é cumprida (`UXI-01` a `UXI-04` e a rule `sdd-frontend-e-ux`; no projeto existente, a atualização acrescenta a seção na Constituição sem alterar as suas linhas).
+*   **Agora a aprovação tem um nome que diz o que você está aprovando.** "Aprovação da spec" substitui "Gate 1" nas skills, mensagens e modelos do forge, e o registro novo é `Aprovação da spec: aprovada`. A linha antiga `Gate 1: aprovado` continua sendo lida, nada é regravado nas suas iniciativas e a Constituição que você já tem não é reescrita (veja o aviso sobre outras formas de escrever).
+*   **Agora o portão avisa quando falta o plano de uma iniciativa.** O `forge gate` confere o `plan.md` da iniciativa que tem `discovery.md`, quando a spec avaliada é dela ou quando ela já está aprovada (`P-26`). No modo de observação, que é o padrão, ele mostra a falha e segue; no de bloqueio, falha.
+*   **O agente passa a receber o caminho das instruções de cada etapa.** Os textos do forge mandam ler o arquivo em `.agents/skills/sdd-*`, sem a ferramenta Skill, para reduzir o erro `Unknown skill`; é orientação em texto e não impede o erro. Se o seu `CLAUDE.md` é próprio, copie a linha do passo ACT que vem no `CLAUDE.novo.md`: "leia o arquivo da skill em `.agents/skills/sdd-*` (sem a ferramenta Skill), só o do comando".
+*   **A atualização deixa de dizer que você editou uma regra que ninguém editou.** Em projetos com a rule `sdd-fluxo-e-portao` no texto das versões 5.2.1-beta a 5.3.0-beta, ela passa a receber a versão nova, sem o aviso falso; quem editou a rule de verdade continua com o arquivo como está e recebe a versão nova num `.novo.md`.
+*   **Atenção ao plano que falta:** projeto com iniciativa aprovada, com `discovery.md` e sem `plan.md`, passa a reprovar no portão, e o forge recusa abrir o PR em qualquer modo até o plano ser criado (passo 7 do `/discovery`). Reprova também quando a spec avaliada é de uma iniciativa com `discovery.md` e sem plano, mesmo antes da aprovação.
+*   **Atenção a como a aprovação está escrita:** textos livres como `Gate 1: aprovado hoje`, `aprovado - Fulano`, `aprovado com ressalvas`, `aprovado!` ou `aprovado;` deixam de contar. Use `Aprovação da spec: aprovada`, sozinha ou seguida de data, `por Fulano` ou um comentário entre parênteses. Exceção: fora do modo avançado, o `/toca-ai` ainda aceita a iniciativa que já tem `queue.json`.
+*   **Atenção se a sua Constituição não tem a lista de IDs das regras:** sem a seção `## IDs Canônicos`, o projeto recebe a rule nova, mas não a seção de frontend e UX, e o `P-23` reprova (inclusive na abertura de PR pelo forge) até você colar a seção `### Frontend e UX`; o texto está na Constituição de um projeto novo, criado com `forge init`.
+*   **Como atualizar:** `npm install -g @nathanramorim/forge-sdd@beta` para a prévia; nos projetos existentes, veja o plano com `forge update --dry-run`, rode `forge update --upgrade` (fora do agente, no terminal) e depois `/upgrade-sdd`. Rode `forge doctor` e `forge gate` no fim para conferir.
+*   **Avisos da beta:** esta versão não substitui a estável; quem usa `npm install -g @nathanramorim/forge-sdd` sem `@beta` continua na 5.0.0. A 6.0 segue em teste, separada desta linha.
+
 ### Versão 5.3.0 — No Windows, a Quebra de Linha Não Reprova Mais Nada (Beta)
 
 Compatível com a 5.0.0 e inclui tudo da 5.2.3-beta. Corrige dois avisos falsos que apareciam em projetos abertos no Windows.
