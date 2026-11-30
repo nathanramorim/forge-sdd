@@ -1,0 +1,34 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/106-pr-draft-revisao-e-ci/fixes/fix-106-40-parecer-fora-da-fila.md",
+  "agent_path": [
+    "builder"
+  ],
+  "tokens_input": 30035,
+  "tokens_output": 43495,
+  "turns": 0,
+  "duration_seconds": 0,
+  "criterio_atendido": true,
+  "model": "",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "internal/layout/layout.go",
+    "internal/layout/layout_test.go",
+    "internal/queue/base.go",
+    "internal/queue/concorrencia_test.go",
+    "internal/queue/queue.go",
+    "internal/queue/registro.go",
+    "internal/queue/registro_test.go",
+    "internal/queue/taskstatus.go",
+    "internal/queue/trava.go",
+    "internal/queue/trava_test.go",
+    "sdd/discovery/106-pr-draft-revisao-e-ci/fixes/fix-106-40-parecer-fora-da-fila.md",
+    "sdd/discovery/106-pr-draft-revisao-e-ci/status.md"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.3.0-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}
