@@ -2,6 +2,7 @@
 
 - **Status:** Proposta
 - **Data:** 2026-11-22
+- **Substituída em parte por:** ADR-0034 (item 1); os demais itens não mudam.
 
 ## Contexto
 

@@ -22,7 +22,7 @@ Legenda: caixa com **Dono** é decisão humana; o resto roda sozinho.
 flowchart TB
   D["Dono"] <-->|"única conversa"| O["meuprojeto-orquestrador<br/>sessão interativa, não escreve código"]
   O -->|"pedido na fila do projeto"| F[("Filas e estado<br/>.forge/runtime")]
-  C["Condutor (comando forge, sem modelo)<br/>avança a esteira e abre sessões"] <--> F
+  C["Condutor (comando forge, sem modelo)<br/>sempre abre sessões;<br/>avança a esteira só se ligada"] <--> F
   C -.->|"abre se houver trabalho"| DI["meuprojeto-discovery<br/>escreve a spec"]
   C -.->|"abre se houver trabalho"| B["meuprojeto-builder<br/>escreve o código"]
   C -.->|"abre se houver trabalho"| R["meuprojeto-reviewer<br/>só lê"]
@@ -41,7 +41,8 @@ flowchart TD
   Q -->|"não"| S["Spec pronta: PR em draft e Conferência 1"]
   S --> G{"Dono: Aprovação da spec"}
   G -->|"Ajustar"| B
-  G -->|"Seguir: spec vai para a main"| I["Cria a branch de integração da iniciativa"]
+  G -->|"Seguir"| MS["Comando forge grava o marcador<br/>e mescla a spec (só documentação)"]
+  MS --> I["Com a esteira ligada:<br/>cria a branch de integração"]
   I --> SP["Sobe o builder: split do plano"]
   SP --> K["Constrói e testa cada task da onda"]
   K --> PR["PR da task para a integração"]
@@ -51,7 +52,10 @@ flowchart TD
   W -->|"conforme e verde"| M["Entra na integração, sem perguntar"]
   M --> N{"Há próxima task ou onda?"}
   N -->|"sim"| K
-  N -->|"não"| FIM["PR final: integração para main, CI verde"]
+  N -->|"não"| REV["Reviewer confere o HEAD final"]
+  REV -->|"violação, ainda há tentativa"| K
+  REV -->|"teto ou dúvida"| X
+  REV -->|"conforme"| FIM["PR final sai do draft:<br/>integração para main, CI verde"]
   FIM --> H["Dono revisa e faz o merge na main, uma vez"]
   W -->|"teto, fora do escopo ou dúvida"| X["Chama o dono, com motivo e opções"]
   X --> K
@@ -95,11 +99,11 @@ Chegou como dado; a coluna "Conferido" diz o que foi verificado aqui.
 | `CLAUDE.md` gerado aponta para `sdd/FLOW.md`, que não existe | **Reproduzido**: `forge init` (5.3) em pasta vazia gera `CLAUDE.md:4` e `GEMINI.md:4` citando `sdd/FLOW.md`; o arquivo não é criado e não há template dele | **Defeito independente: fix separado, fora desta iniciativa** (ver `## Fora do escopo`) |
 
 ## Jornada alvo
-1. `forge up` abre **só** o orquestrador (e o condutor em segundo plano).
+1. `forge up` abre **só** o orquestrador (e o condutor em segundo plano, que abre as sessões quando há job).
 2. O dono escreve o pedido. O orquestrador classifica a intenção (tabela da 107) e enfileira para o papel certo. A sessão do papel sobe se não estiver viva.
 3. A Discovery trabalha na própria sessão. Perguntas voltam ao orquestrador como menu; a resposta volta para ela.
-4. Spec pronta: menu **[Seguir] ou [Ajustar]**.
-5. Com [Seguir], a esteira roda sozinha até o PR final ou até uma das três paradas.
+4. Spec pronta e conferida (Conferência 1): menu **[Seguir] ou [Ajustar]**.
+5. Com [Seguir], um comando do Forge grava o marcador e leva a spec à principal. Com a esteira ligada, ela roda sozinha até o PR final ou até uma das três paradas.
 6. O dono faz o merge do PR final na `main`.
 7. Sessão sem trabalho por 10 minutos encerra; volta quando houver job.
 
@@ -108,10 +112,10 @@ Chegou como dado; a coluna "Conferido" diz o que foi verificado aqui.
 - **RN-2** Sob demanda: uma sessão de papel só abre quando há job elegível para ela e não há sessão viva do papel no projeto. No máximo uma por papel por projeto.
 - **RN-3** Sessão ociosa encerra (padrão 10 min, `sessoes.ocioso_minutos` no `forge.json`; `0` mantém aberta).
 - **RN-4** Nome = `<slug>-<papel>`. Slug vem de `project` em `sdd/.sddrc`, senão do nome da pasta; minúsculas, acentos do português removidos, o resto vira `-`, no máximo 40 caracteres, `projeto` se sobrar vazio. O nome final obedece a `sessionNameRe` (61 caracteres).
-- **RN-5** Colisão (outra pasta já registrada com o mesmo slug): a nova usa `<slug>-<6 hex do caminho>-<papel>`. Sem colisão, sem sufixo. O nome escolhido é estável para a pasta.
+- **RN-5** Colisão (outra pasta já registrada com o mesmo slug): a nova usa `<slug>-<6 hex do caminho>-<papel>`. Sem colisão, sem sufixo. O nome escolhido é estável para a pasta. O registro usa criação exclusiva, recusa link simbólico e, em disputa, quem perde lê o vencedor e usa sufixo.
 - **RN-6** Isolamento entre projetos: o orquestrador só lê e grava filas, estado e presença sob a raiz do próprio projeto. Nenhuma entrega usa título de janela ou nome de processo como destino. Registro de outro projeto nunca é alvo.
-- **RN-7** Esteira fluida: ligada quando a Constituição da branch base tem `Modo de revisão humana = no-fim` e `Início automático do Builder = local`. A Aprovação da spec continua humana (`FLX-01`). Sem os dois valores, vale o fluxo de hoje, com `[Continuar]` por onda.
-- **RN-8** Na esteira fluida, a task conforme e verde entra na **branch de integração** da iniciativa (`feat/<id>-<nome>-integracao`). A dependente nasce da integração. Nenhum agente nem comando mescla código na `main`: o PR final é do dono.
+- **RN-7** Esteira fluida: ligada quando a Constituição da branch base tem `Modo de revisão humana = no-fim` e `Início automático do Builder = local`. A Aprovação da spec continua humana (`FLX-01`). Sem os dois valores, o condutor só abre sessões para jobs que o dono pediu, e vale o fluxo de hoje, com `[Continuar]` por onda.
+- **RN-8** Na esteira fluida, a task conforme e verde entra na **branch de integração** da iniciativa (`feat/<id>-<nome>-integracao`). A dependente nasce da integração. Nenhum agente nem comando mescla código na `main`: o PR final é do dono. A única mescla feita pelo Forge na principal é a do PR de spec, só de documentação, depois do [Seguir] (ADR-0035, D-8).
 - **RN-9** Um escritor por cópia de trabalho: Discovery e Builder usam worktree próprio; a cópia principal fica para o dono e para leitura; o Reviewer e o orquestrador não escrevem arquivo versionado. Sessão aberta à mão não é bloqueada pelo Forge: ele avisa quando a trava está ocupada ou a cópia está suja.
 - **RN-10** Toda entrega que a esteira revisa está na fila antes do parecer, inclusive fix.
 - **RN-11** MCP por papel: o orquestrador não carrega MCP por padrão; Builder e Reviewer carregam só os listados no `forge.json`; um MCP marcado como de conexão única vai a um papel só. Garantido onde a CLI permite (`claude`); nas demais, aviso. Sem configuração, vale o comportamento atual dos workers.
@@ -124,11 +128,11 @@ Chegou como dado; a coluna "Conferido" diz o que foi verificado aqui.
 ## Relação com o que já existe
 | Origem | Situação na `main` | O que a 126 faz |
 |---|---|---|
-| 107 orquestrador (aprovada, nada implementado; subagentes no chat) | Sem código | **Estende:** o mesmo orquestrador ganha o executor "sessão". A 126 constrói e passa a ser dona de 107-01 (roteamento), 107-02 (estado), 107-12 (WIP) e 107-13 (observador). **Substitui:** 107-08 (fallback para sessões) e, só com a esteira fluida ligada, a pergunta `[Continuar]/[Ajustar]` por onda (RN-17 da 107) e a espera da predecessora na principal. O restante da 107 (subagentes, verificador, avaliação) segue lá |
+| 107 orquestrador (aprovada, nada implementado; subagentes no chat) | Sem código | **Estende:** o mesmo orquestrador ganha o executor "sessão". A 126 constrói e passa a ser dona de 107-01 (roteamento), 107-02 (estado), 107-12 (WIP) e 107-13 (observador, com mudança: sempre abre sessões e só avança com a esteira ligada). **Substitui:** 107-08 (fallback para sessões) e, só com a esteira fluida ligada, a pergunta `[Continuar]/[Ajustar]` por onda (RN-17 da 107) e a espera da predecessora na principal. O restante da 107 (subagentes, verificador, avaliação) segue lá |
 | 104 subagentes no chat | Ondas 1 a 3 na `main` | Convive. Reusa lock (`internal/harness`), teto e menus |
 | 106 PR em draft e branch por feature | Concluída | Reusa split pelo Builder, PR por feature, sinais, teto e `ContinuarPorOnda`. Muda a base do PR de feature só na esteira fluida (ADR-0035) |
 | 115 tmux como opção | `115-04` na `main` | Mantém: janelas por padrão, tmux opcional, agora com painéis sob demanda |
-| fix-115-01 workers por iniciativa | **Não está na `main`**: o PR #216 foi mesclado na base `feat/115-obsolescencia-do-tmux`; o `status.md` da 115 diz o contrário | A intenção (não executar job alheio) vira RN-15. O escopo "um worker por iniciativa" fica em decisão aberta (D5) |
+| fix-115-01 workers por iniciativa | **Não está na `main`**: o PR #216 foi mesclado na base `feat/115-obsolescencia-do-tmux`; o `status.md` da 115 diz o contrário | A intenção (não executar job alheio) vira RN-15. O escopo "um worker por iniciativa" não é adotado (D5): a ADR-0034 substitui o item 1 da ADR-0024 |
 | 119 encerramento automático | Spec aprovada; implementação a verificar | Reusa `archive --reconciliar` depois do merge final |
 
 ## 6.0 beta (fora da base)
@@ -157,10 +161,11 @@ Branch `claude/project-thread-kv01c3` (PR #297 em draft, último commit `af1309d
 |---|---|
 | Orquestrador ocioso não fica sabendo de uma pergunta: não há como empurrar mensagem para uma CLI interativa fora do tmux | Notificação do sistema (já existe) e inbox mostrado na próxima mensagem; documentar |
 | Discovery headless perde conversa entre perguntas | Contexto em disco (rascunho da spec e histórico de perguntas); não depende de retomar sessão da CLI |
-| Esteira sem confirmação entrega erro em cadeia | Parecer e checagem local por task, teto, parada por escopo, PR final humano |
+| Esteira sem confirmação entrega erro em cadeia | Parecer e checagem local por task, revisão do HEAD final, teto, parada por escopo, PR final humano |
+| O comando que registra o [Seguir] é chamado por um agente | A prova continua sendo a resposta do dono no chat (atestado `local`, forjável por quem tem acesso, como hoje) |
 | PR final grande demais para revisar | Lista por task com parecer e commit; commits preservados na integração; limite de 7 tasks por onda |
 | Integração diverge da `main` | Trazer a `main` por merge antes do PR final; conflito chama o dono |
-| Binário antigo recusa o valor `no-fim` | Só o dono liga; nota de versão; `forge doctor` avisa |
+| Binário antigo recusa o valor `no-fim` | Sem mitigação no binário antigo: ele recusa com a mensagem de valor inválido. A rule de modos e a nota de versão (feat-126-12) mandam atualizar todas as máquinas para a `5.4.0-beta` antes de gravar o valor |
 | Custo sem teto humano no meio | Teto por job, por dia e WIP humano |
 | Agente com permissão `project` trava em headless | Parada "falta informação ou permissão" |
 

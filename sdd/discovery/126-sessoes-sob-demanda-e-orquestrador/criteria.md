@@ -1,7 +1,7 @@
 # Critérios: 126 sessões sob demanda e orquestrador
 
 ## Restrições (Constitution)
-`FLX-01` fica como está: spec aprovada pelo humano antes do código. `FLX-02` e a Regra 15 mudam só na esteira fluida (ADR-0035, texto aplicado no PR de implementação, `GOV-01`). `ARQ-06` não muda: nenhum subcomando raiz novo; o que é novo entra sob `forge pipeline` e como flag de `up` e `worker`.
+`FLX-01` fica como está: spec aprovada pelo humano antes do código. `FLX-02` e a Regra 15 mudam só na esteira fluida (ADR-0035, texto aplicado no PR de implementação, `GOV-01`). A principal só recebe do Forge o PR de spec, só de documentação (ADR-0035, D-8). `ARQ-06` não muda: nenhum subcomando raiz novo; o que é novo entra sob `forge pipeline` e como flag de `up` e `worker`.
 
 ## Modelo do módulo
 **Completo** (`ARQ-11`), sem pacote novo. Conceito dono: "Pipeline Multi-Sessão" (`internal/pipeline`, `DUP-01`), em arquivos separados por responsabilidade.
@@ -12,7 +12,8 @@
 | Presença e abertura | `internal/pipeline/sessoes.go`, `launcher.go`, `tmux.go` | `.forge/runtime/sessoes/<papel>.json` (nome, pid, batimento) e lock `sessao-<papel>` |
 | Roteamento e delegações | `roteamento.go` e estado em `.forge/runtime/orquestrador/` (107-01, 107-02) | intenção, papel, tentativas |
 | Fila da Discovery | `internal/bus` (tipo `concepcao`, papel `discovery`) | job, perguntas e respostas |
-| Condutor | `internal/pipeline/condutor.go` | `.forge/runtime/esteira/<iniciativa>.json` (fase, onda, commit da aprovação, parada) |
+| Condutor | `internal/pipeline/condutor.go` | abre sessões sempre; avança a esteira só com os dois valores; `.forge/runtime/esteira/<iniciativa>.json` (fase, onda, commit da aprovação, parada) |
+| Aprovação e volta da spec | `internal/pipeline/volta_da_spec.go`, `gate1_marcador.go` | marcador e mescla a partir da cópia da spec |
 | Integração | `internal/pipeline/integracao.go` sobre `internal/vcs` | branch e PR final |
 | Config | `internal/config` | `sessoes.ocioso_minutos`, `mcp` por papel |
 | Modos | `internal/vcs/modos.go` | valor `no-fim` |
@@ -23,16 +24,21 @@
 
 **Comandos:** `forge up` (abre orquestrador e condutor; `--todas`; `--dry-run`), `forge worker --role discovery|builder|reviewer --ocioso <duração>`, `forge pipeline pedir`, `forge pipeline responder`, `forge pipeline sessoes [--encerrar]`, `forge pipeline observar [--dry-run]`.
 
+**Quem registra o [Seguir]:** `forge pipeline responder`, nunca o orquestrador editando arquivo. Ele confere a Conferência 1 para o HEAD, grava o marcador na cópia de trabalho da spec (o worktree da Discovery, `.forge/runtime/worktrees/sessoes/discovery`, sob a trava de escritor), faz o commit só do `status.md` e o push, e mescla o PR da spec pelo adaptador de VCS. Com VCS `nenhum`, mescla na cópia principal só se ela estiver limpa, na branch principal e com a trava livre; senão para e pede ao dono (RN-25 da 106). [Ajustar] grava o marcador e não mescla.
+
+**PR de spec (única exceção à recusa de mesclar na principal):** a branch é `<prefixo>/<id>-<nome>` (sem `-<sid>` nem `-integracao`), a base é a principal e todo arquivo do diff, inclusive origem e destino de renomeação, é arquivo regular em um destes caminhos: `sdd/discovery/<id>-<nome>/**` com extensão `.md`, `.mmd`, `.png` ou `.json`; `sdd/spec/adr/*.md`; `sdd/.metrics/session-*.json`. Qualquer outro arquivo (código, Constituição, rule, skill, link simbólico) tira o PR da exceção. A regra tem uma casa em Go; o `pr_guard.py` a repete com os mesmos casos de teste.
+
 ## Decisões do projeto aplicadas
 - **ADR-0004:** o Go decide ordem, limites, estados e retorno; o barramento em arquivos continua sendo o único canal entre sessões. A 0034 acrescenta o papel `discovery` com fila e o orquestrador.
+- **106, RN-25:** com VCS `nenhum`, o Forge pode mesclar localmente depois do [Seguir]; o código de hoje só informa.
 - **ADR-0005:** `CLIFor` e perfis por papel continuam o único ponto de escolha do agente; o orquestrador é mais um papel de sessão.
 - **ADR-0006 e 0008:** valem quando o tmux está ativo; sessão tmux por projeto mantida, painéis criados sob demanda.
 - **ADR-0007:** a Discovery segue iniciando por `forge brief`.
 - **ADR-0013:** no `autonomy: advanced` o Reviewer continua revisando a spec; esta iniciativa não amplia isso.
 - **ADR-0015 e 0016:** modo chat intacto; reuso do lock por arquivo.
 - **ADR-0022 e 0023:** spec em PR próprio, branch e PR por feature, sinais e teto. A 0035 substitui em parte, só com `no-fim`: base do PR de feature, `[Continuar]` e momento do CI.
-- **ADR-0024:** tmux opcional e escopo do trabalho; ver D5 do discovery.
-- **ADR-0025:** nada instalado fora do projeto. A única escrita fora é o registro de nomes (sem executável nem configuração de agente), declarado na 0034.
+- **ADR-0024:** a 0034 substitui o item 1 (um worker por iniciativa, encerrado ao drenar) por um worker por papel por projeto, só em iniciativas ativas, encerrado por ociosidade (D5). Os itens 2 a 5 seguem como estão.
+- **ADR-0025:** nada instalado fora do projeto. A única escrita fora é o registro de nomes (sem executável nem configuração de agente), declarado na 0034 com a leitura de `SEG-02`.
 - **ADR-0026:** janelas do sistema por padrão.
 - **ADR-0027 e `pr_guard.py`:** a barreira ganha a regra da integração e continua bloqueando merge sem parecer do HEAD.
 - **ADR-0033:** o portão se chama Aprovação da spec.
@@ -55,10 +61,11 @@
 | marcador da aprovação | `gate1_marcador.go` | grava e lê a Aprovação da spec | **reusar** | gatilho da esteira |
 | PR e VCS | `pr.go`, `pr_por_feature.go`, `internal/vcs` | base sempre principal | **estender** | base de integração só com `no-fim` |
 | modos | `internal/vcs/modos.go` | `RevisaoHumana`, `InicioAutomatico`, `WIPHumano`; início automático sem consumidor | **estender** | RN-7 sem campo novo |
-| roteamento, estado, observador | 107 (`plan.md`, tasks 01, 02, 12, 13) | só desenhados | **criar**, seguindo a 107 | um conceito, um dono |
+| roteamento, estado, observador | 107 (`plan.md`, tasks 01, 02, 12, 13) | só desenhados | **criar**, seguindo a 107; a 107-13 muda (ver plano) | um conceito, um dono |
 | fila de revisão | `internal/queue` (`Review`, `Enqueue`) | recusa task fora da fila | **estender** | mensagem acionável |
 | notificação | `internal/notify` | toast, inbox, saneamento | **reusar** | chamar o dono |
-| agente da entrada | `.claude/agents/lider.md` | é a sessão Discovery | **estender** | orquestrador e Discovery com papéis separados |
+| agente da entrada | `.claude/agents/lider.md`, templates `lider.md.tmpl` e `orquestrador.chatmode.md.tmpl` (Copilot e Gemini) | o líder é a sessão Discovery; "orquestrador" já nomeia o adaptador do líder | **estender** | orquestrador e Discovery com papéis separados, sem segundo adaptador |
+| volta da spec | `volta_da_spec.go` (`AutorizaVoltaDaSpec`, `VoltaSpecParaPrincipal`), `bus` (`spec_review`) | com `nenhum` só informa; `spec_review` só no modo avançado | **estender** | Conferência 1 e [Seguir] nas sessões |
 | processos | `internal/monitor/ps.go` | infere papel por `worker --role` | **estender** | incluir `discovery` e nomes novos |
 | 6.0 beta | `claude/project-thread-kv01c3` | worker em segundo plano, worktree efêmero | não reusar agora | fora da base; ver discovery |
 
@@ -126,12 +133,15 @@ C4Container
 sequenceDiagram
   actor D as Dono
   participant O as Orquestrador
+  participant F as Comando forge
   participant C as Condutor
   participant B as Builder
   participant R as Reviewer
   participant V as VCS
   D->>O: Seguir (Aprovação da spec)
-  O->>V: spec volta à principal
+  O->>F: forge pipeline responder (seguir)
+  F->>F: grava o marcador na cópia da spec
+  F->>V: mescla o PR da spec (só documentação)
   C->>V: cria a branch de integração
   C->>B: abre a sessão e despacha o split
   loop cada task, na ordem das dependências
@@ -147,20 +157,27 @@ sequenceDiagram
       O->>D: menu
     end
   end
-  C->>V: traz a principal, abre e libera o PR final
-  C->>O: PR pronto
-  D->>V: merge na principal
+  C->>V: traz a principal e abre o PR final em draft
+  C->>R: revisão do HEAD final
+  R-->>C: parecer com head_sha
+  alt conforme e checagem local verde
+    C->>V: tira o PR final do draft
+    C->>O: PR pronto
+    D->>V: merge na principal
+  else violação ou dúvida
+    C->>O: rework dentro do teto ou parada
+  end
   C->>C: reconcilia, arquiva e encerra sessões ociosas
 ```
 
 ## Critérios de Aceitação
 
 ### Comportamento
-1. `forge up --dry-run` mostra só o orquestrador e o condutor; com `--todas`, os quatro.
+1. `forge up --dry-run` mostra só o orquestrador e o condutor; com `--todas`, as quatro sessões e o condutor.
 2. Um job enfileirado sem sessão viva gera uma abertura; dois jobs seguidos não geram a segunda.
 3. Projeto `Meu Projeto` gera `meu-projeto-builder`; uma segunda pasta com o mesmo nome gera `meu-projeto-<6 hex>-builder`; a primeira não muda.
-4. Com `com-humano` ou `desligado`, o fluxo atual não muda.
-5. Com `no-fim` e `local`, uma iniciativa de duas ondas chega ao PR final sem pergunta, em teste de ponta a ponta com executor e VCS falsos; nenhuma chamada de merge tem a principal como destino.
+4. Sem os dois valores (`com-humano` ou `desligado`), o condutor abre sessões para jobs pedidos, não enfileira nem mescla código por conta própria, e o `[Continuar]` por onda continua.
+5. Com `no-fim` e `local`, uma iniciativa de duas ondas chega ao PR final sem pergunta, em teste de ponta a ponta com executor e VCS falsos; a única mescla com destino na principal é a do PR de spec, e o PR final só sai do draft com parecer do HEAD final.
 6. Transição: job em `processing` com lease de `forge-builder` conta como sessão viva do papel e é recuperado quando o lease vence; `--name forge-builder` continua aceito; o inbox antigo continua lido.
 
 ## Critérios de Aceitação Executáveis
@@ -195,19 +212,31 @@ go test -run 'TestConcepcaoPerguntaVoltaAoDonoERecusaContratoInvalido' ./interna
 # negativo: dois escritores no mesmo worktree: o segundo é recusado
 go test -list 'TestUmEscritorPorWorktree' ./internal/pipeline/ | grep -F 'TestUmEscritorPorWorktree'
 go test -run 'TestUmEscritorPorWorktree' ./internal/pipeline/
-# negativo: sem Aprovação da spec ou sem os dois valores da Constituição na branch base, o condutor não inicia
+# negativo: sem os dois valores o condutor abre sessão para job pedido e não enfileira nem mescla
+go test -list 'TestCondutorAbreSessoesSemAvancarEsteira' ./internal/pipeline/ | grep -F 'TestCondutorAbreSessoesSemAvancarEsteira'
+go test -run 'TestCondutorAbreSessoesSemAvancarEsteira' ./internal/pipeline/
+# negativo: sem Aprovação da spec ou sem os dois valores da Constituição na branch base, a esteira não avança
 go test -list 'TestCondutorExigeAprovacaoEModos' ./internal/pipeline/ | grep -F 'TestCondutorExigeAprovacaoEModos'
 go test -run 'TestCondutorExigeAprovacaoEModos' ./internal/pipeline/
 # ponta a ponta com executor e VCS falsos
 go test -list 'TestEsteiraFluidaDuasOndasAtePRFinal' ./internal/pipeline/ | grep -F 'TestEsteiraFluidaDuasOndasAtePRFinal'
 go test -run 'TestEsteiraFluidaDuasOndasAtePRFinal' ./internal/pipeline/
+# negativo: [Seguir] sem Conferência 1 do HEAD ou com a cópia da spec ocupada não grava nem mescla
+go test -list 'TestSeguirGravaMarcadorEMesclaSpecNaCopiaCerta' ./internal/pipeline/ | grep -F 'TestSeguirGravaMarcadorEMesclaSpecNaCopiaCerta'
+go test -run 'TestSeguirGravaMarcadorEMesclaSpecNaCopiaCerta' ./internal/pipeline/
+# negativo: PR com código, Constituição, rule, link simbólico ou branch de feature não é PR de spec
+go test -list 'TestMergeDeSpecRecusaArquivoForaDaDocumentacao' ./internal/pipeline/ | grep -F 'TestMergeDeSpecRecusaArquivoForaDaDocumentacao'
+go test -run 'TestMergeDeSpecRecusaArquivoForaDaDocumentacao' ./internal/pipeline/
+# negativo: PR final com parecer antigo, violação ou sem parecer do HEAD final não sai do draft
+go test -list 'TestPRFinalExigeRevisaoDoHEAD' ./internal/pipeline/ | grep -F 'TestPRFinalExigeRevisaoDoHEAD'
+go test -run 'TestPRFinalExigeRevisaoDoHEAD' ./internal/pipeline/
 # negativo: nenhum caminho mescla código na principal
 go test -list 'TestEsteiraNuncaMesclaNaPrincipal' ./internal/pipeline/ | grep -F 'TestEsteiraNuncaMesclaNaPrincipal'
 go test -run 'TestEsteiraNuncaMesclaNaPrincipal' ./internal/pipeline/
 # negativo: teto, escopo alterado e informação ausente param e chamam o dono
 go test -list 'TestEsteiraParaEmTetoEscopoEInformacao' ./internal/pipeline/ | grep -F 'TestEsteiraParaEmTetoEscopoEInformacao'
 go test -run 'TestEsteiraParaEmTetoEscopoEInformacao' ./internal/pipeline/
-# negativo: pr_guard bloqueia merge na integração sem parecer do HEAD e merge do PR final por agente em no-fim
+# negativo: pr_guard bloqueia merge na integração sem parecer do HEAD, merge do PR final por agente em no-fim e PR de spec com arquivo fora da lista
 go test -list 'TestPRGuardIntegracao' ./scripts/ | grep -F 'TestPRGuardIntegracao'
 go test -run 'TestPRGuardIntegracao' ./scripts/
 # negativo: valor desconhecido de revisão humana é recusado e no-fim não aprova a spec
@@ -222,6 +251,24 @@ go test -run 'TestReviewForaDaFilaOrienta' ./internal/queue/
 # negativo: MCP de conexão única em dois papéis é recusado; sem configuração o argv não muda
 go test -list 'TestMCPPorPapel' ./internal/config/ | grep -F 'TestMCPPorPapel'
 go test -run 'TestMCPPorPapel' ./internal/config/
+# negativo: registro de nomes recusa link simbólico, não sobrescreve registro alheio e a disputa de slug termina com um só dono
+go test -list 'TestRegistroDeNomesRecusaLinkEDisputa' ./internal/pipeline/ | grep -F 'TestRegistroDeNomesRecusaLinkEDisputa'
+go test -run 'TestRegistroDeNomesRecusaLinkEDisputa' ./internal/pipeline/
+# negativo: RN-13, instrução dentro de relatório não vira ação, controle é removido e permissão negada não é refeita por outro papel
+go test -list 'TestRelatorioDeSessaoEDadoSaneado' ./internal/pipeline/ | grep -F 'TestRelatorioDeSessaoEDadoSaneado'
+go test -run 'TestRelatorioDeSessaoEDadoSaneado' ./internal/pipeline/
+# negativo: RN-14, estado corrompido ou com campo desconhecido é recusado na retomada e nada é mesclado duas vezes
+go test -list 'TestEsteiraRetomaDoDiscoERecusaEstadoCorrompido' ./internal/pipeline/ | grep -F 'TestEsteiraRetomaDoDiscoERecusaEstadoCorrompido'
+go test -run 'TestEsteiraRetomaDoDiscoERecusaEstadoCorrompido' ./internal/pipeline/
+# negativo: RN-16, PR de task não conta no WIP e no limite nenhuma iniciativa nova começa
+go test -list 'TestWIPHumanoContaSoEsperaDoDono' ./internal/pipeline/ | grep -F 'TestWIPHumanoContaSoEsperaDoDono'
+go test -run 'TestWIPHumanoContaSoEsperaDoDono' ./internal/pipeline/
+# negativo: feat-126-10, painel existente não é duplicado e sem tmux cai para janelas
+go test -list 'TestTmuxSobDemandaSemDuplicar' ./internal/pipeline/ | grep -F 'TestTmuxSobDemandaSemDuplicar'
+go test -run 'TestTmuxSobDemandaSemDuplicar' ./internal/pipeline/
+# negativo: feat-126-10, ps não atribui ao projeto processo de outra raiz
+go test -list 'TestPsNaoAtribuiProcessoDeOutroProjeto' ./internal/monitor/ | grep -F 'TestPsNaoAtribuiProcessoDeOutroProjeto'
+go test -run 'TestPsNaoAtribuiProcessoDeOutroProjeto' ./internal/monitor/
 # transição dos nomes forge-*
 go test -list 'TestTransicaoDosNomesFixos' ./internal/pipeline/ | grep -F 'TestTransicaoDosNomesFixos'
 go test -run 'TestTransicaoDosNomesFixos' ./internal/pipeline/
