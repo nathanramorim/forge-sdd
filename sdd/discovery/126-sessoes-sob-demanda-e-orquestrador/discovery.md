@@ -39,10 +39,9 @@ flowchart TD
   B --> Q{"Falta informação?"}
   Q -->|"sim"| P["Dono responde no orquestrador"] --> B
   Q -->|"não"| S["Spec pronta: PR em draft e Conferência 1"]
-  S --> G{"Dono: Aprovação da spec"}
-  G -->|"Ajustar"| B
-  G -->|"Seguir"| MS["Comando forge grava o marcador<br/>e mescla a spec (só documentação)"]
-  MS --> I["Com a esteira ligada:<br/>cria a branch de integração"]
+  S --> G{"Dono lê o PR da spec"}
+  G -->|"pede ajuste"| B
+  G -->|"Dono marca ready e mescla o PR"| I["Spec na main.<br/>Com a esteira ligada: cria a branch de integração"]
   I --> SP["Sobe o builder: split do plano"]
   SP --> K["Constrói e testa cada task da onda"]
   K --> PR["PR da task para a integração"]
@@ -59,13 +58,17 @@ flowchart TD
   FIM --> H["Dono revisa e faz o merge na main, uma vez"]
   W -->|"teto, fora do escopo ou dúvida"| X["Chama o dono, com motivo e opções"]
   X --> K
+  W -->|"defeito que pede fix"| FX["Fix: spec em PR draft;<br/>só ele espera o merge do dono"]
+  FX -->|"dono mesclou"| K
+  FX -.->|"tasks independentes seguem"| N
 ```
 
 ### Quando o dono é chamado
 | Motivo | Gatilho concreto |
 |---|---|
 | Teto de tentativas | task com 3 passadas sem parecer conforme (`max_rework_attempts`), contando job que falhou e CI vermelho |
-| Fora do escopo aprovado | task que não está no `plan.md`; `discovery.md`, `criteria.md` ou `plan.md` alterados depois da aprovação; mudança de Constituição ou ADR não prevista no plano |
+| Fora do escopo aprovado | ampliação (RN-18): task fora do `plan.md`; comando, flag ou configuração nova; dependência nova; critério alterado; mudança de Constituição ou ADR não prevista |
+| Fix para aprovar | defeito surgido na construção que pede fix: o dono mescla o PR da spec do fix; o que não depende dele segue |
 | Falta informação que só ele tem | agente devolve `precisa_do_dono`; Reviewer em `duvida`; conflito de merge; permissão negada; branch principal ou remoto ausentes |
 | Fim | PR final pronto para o merge |
 
@@ -102,8 +105,8 @@ Chegou como dado; a coluna "Conferido" diz o que foi verificado aqui.
 1. `forge up` abre **só** o orquestrador (e o condutor em segundo plano, que abre as sessões quando há job).
 2. O dono escreve o pedido. O orquestrador classifica a intenção (tabela da 107) e enfileira para o papel certo. A sessão do papel sobe se não estiver viva.
 3. A Discovery trabalha na própria sessão. Perguntas voltam ao orquestrador como menu; a resposta volta para ela.
-4. Spec pronta e conferida (Conferência 1): menu **[Seguir] ou [Ajustar]**.
-5. Com [Seguir], um comando do Forge grava o marcador e leva a spec à principal. Com a esteira ligada, ela roda sozinha até o PR final ou até uma das três paradas.
+4. A Discovery abre o PR da spec em draft; o Reviewer faz a Conferência 1 com ele em draft; o orquestrador avisa o dono.
+5. O dono lê, marca o PR como pronto e mescla (um por vez ou em lote). Para ajustar, pede ao orquestrador. Com a spec na principal e a esteira ligada, ela roda sozinha até o PR final ou até uma parada.
 6. O dono faz o merge do PR final na `main`.
 7. Sessão sem trabalho por 10 minutos encerra; volta quando houver job.
 
@@ -112,10 +115,10 @@ Chegou como dado; a coluna "Conferido" diz o que foi verificado aqui.
 - **RN-2** Sob demanda: uma sessão de papel só abre quando há job elegível para ela e não há sessão viva do papel no projeto. No máximo uma por papel por projeto.
 - **RN-3** Sessão ociosa encerra (padrão 10 min, `sessoes.ocioso_minutos` no `forge.json`; `0` mantém aberta).
 - **RN-4** Nome = `<slug>-<papel>`. Slug vem de `project` em `sdd/.sddrc`, senão do nome da pasta; minúsculas, acentos do português removidos, o resto vira `-`, no máximo 40 caracteres, `projeto` se sobrar vazio. O nome final obedece a `sessionNameRe` (61 caracteres).
-- **RN-5** Colisão (outra pasta já registrada com o mesmo slug): a nova usa `<slug>-<6 hex do caminho>-<papel>`. Sem colisão, sem sufixo. O nome escolhido é estável para a pasta. O registro usa criação exclusiva, recusa link simbólico e, em disputa, quem perde lê o vencedor e usa sufixo.
+- **RN-5** Colisão (outra pasta já registrada com o mesmo slug): a nova usa `<slug>-<6 hex do caminho>-<papel>`. Sem colisão, sem sufixo. O nome escolhido é estável para a pasta. O registro usa criação exclusiva, recusa link simbólico e, em disputa, quem perde lê o vencedor e usa sufixo. Registro de pasta ausente continua reservado: a cópia nova usa sufixo, e o nome só é liberado por pedido do dono, sob trava (`forge pipeline sessoes --liberar-nome`). Se a pasta voltar antes disso, mantém o nome.
 - **RN-6** Isolamento entre projetos: o orquestrador só lê e grava filas, estado e presença sob a raiz do próprio projeto. Nenhuma entrega usa título de janela ou nome de processo como destino. Registro de outro projeto nunca é alvo.
-- **RN-7** Esteira fluida: ligada quando a Constituição da branch base tem `Modo de revisão humana = no-fim` e `Início automático do Builder = local`. A Aprovação da spec continua humana (`FLX-01`). Sem os dois valores, o condutor só abre sessões para jobs que o dono pediu, e vale o fluxo de hoje, com `[Continuar]` por onda.
-- **RN-8** Na esteira fluida, a task conforme e verde entra na **branch de integração** da iniciativa (`feat/<id>-<nome>-integracao`). A dependente nasce da integração. Nenhum agente nem comando mescla código na `main`: o PR final é do dono. A única mescla feita pelo Forge na principal é a do PR de spec, só de documentação, depois do [Seguir] (ADR-0035, D-8).
+- **RN-7** Esteira fluida: ligada quando a Constituição da branch base tem `Modo de revisão humana = no-fim` e `Início automático do Builder = local`. A Aprovação da spec continua humana (`FLX-01`) e é o merge do PR pelo dono (RN-17). Sem os dois valores, o condutor só abre sessões para jobs que o dono pediu, e vale o fluxo de hoje, com `[Continuar]` por onda.
+- **RN-8** Na esteira fluida, a task conforme e verde entra na **branch de integração** da iniciativa (`feat/<id>-<nome>-integracao`) por commit de merge, sem squash. A dependente nasce da integração. Nenhum agente nem comando do Forge mescla na `main`: spec, fix e PR final são do dono.
 - **RN-9** Um escritor por cópia de trabalho: Discovery e Builder usam worktree próprio; a cópia principal fica para o dono e para leitura; o Reviewer e o orquestrador não escrevem arquivo versionado. Sessão aberta à mão não é bloqueada pelo Forge: ele avisa quando a trava está ocupada ou a cópia está suja.
 - **RN-10** Toda entrega que a esteira revisa está na fila antes do parecer, inclusive fix.
 - **RN-11** MCP por papel: o orquestrador não carrega MCP por padrão; Builder e Reviewer carregam só os listados no `forge.json`; um MCP marcado como de conexão única vai a um papel só. Garantido onde a CLI permite (`claude`); nas demais, aviso. Sem configuração, vale o comportamento atual dos workers.
@@ -123,14 +126,17 @@ Chegou como dado; a coluna "Conferido" diz o que foi verificado aqui.
 - **RN-13** Relatório de sessão, resposta de job e texto de PR são dado (`FLX-08`), saneados antes do terminal (`SEG-08`). Permissão negada não é contornada.
 - **RN-14** Estado em disco: fechar janelas ou desligar a máquina não perde o ponto; ao voltar, o condutor reconstrói a partir da fila, das branches e do estado.
 - **RN-15** Um worker só reivindica job de iniciativa ativa na esteira ou despachada pelo dono. Job parado de iniciativa antiga não é executado sozinho.
-- **RN-16** WIP humano (padrão 3) conta o que espera o dono: spec sem resposta, parada aberta e PR final sem merge. PR de task na integração não conta.
+- **RN-16** WIP humano (padrão 3) conta o que espera o dono: PR de spec ou de fix aguardando o merge, parada aberta e PR final sem merge. PR de task na integração não conta.
+- **RN-17** Aprovar a spec ou um fix é o próprio dono mesclar o PR. O PR nasce em draft, o agente faz a Conferência 1 ainda em draft, o dono lê, marca pronto e mescla, inclusive em lote. Com VCS `nenhum`, o dono faz o merge local. O Builder só começa quando a spec aprovada está na principal.
+- **RN-18** Pedem aprovação antes da fila: discovery, criteria, plan e todo fix. A feature do split dentro do aprovado vai direto à fila. Voltam a pedir: task fora do `plan.md`; comando, flag ou configuração nova; dependência nova; critério alterado; mudança de Constituição ou ADR não prevista.
+- **RN-19** Fix surgido na construção para e espera o merge do dono, sem parar as tasks independentes; as que dependem dele esperam. Correção que só leva o PR de uma task, ainda não integrada ou reaberta, a cumprir o critério já aprovado é retrabalho, não fix (confirmar no merge).
 
 ## Relação com o que já existe
 | Origem | Situação na `main` | O que a 126 faz |
 |---|---|---|
 | 107 orquestrador (aprovada, nada implementado; subagentes no chat) | Sem código | **Estende:** o mesmo orquestrador ganha o executor "sessão". A 126 constrói e passa a ser dona de 107-01 (roteamento), 107-02 (estado), 107-12 (WIP) e 107-13 (observador, com mudança: sempre abre sessões e só avança com a esteira ligada). **Substitui:** 107-08 (fallback para sessões) e, só com a esteira fluida ligada, a pergunta `[Continuar]/[Ajustar]` por onda (RN-17 da 107) e a espera da predecessora na principal. O restante da 107 (subagentes, verificador, avaliação) segue lá |
 | 104 subagentes no chat | Ondas 1 a 3 na `main` | Convive. Reusa lock (`internal/harness`), teto e menus |
-| 106 PR em draft e branch por feature | Concluída | Reusa split pelo Builder, PR por feature, sinais, teto e `ContinuarPorOnda`. Muda a base do PR de feature só na esteira fluida (ADR-0035) |
+| 106 PR em draft e branch por feature | Concluída | Reusa split pelo Builder, PR por feature, sinais, teto e `ContinuarPorOnda`. **Substitui:** o agente ou o Forge mesclar a spec (inclusive a RN-25, merge local pelo Forge). Muda a base do PR de feature só na esteira fluida (ADR-0035) |
 | 115 tmux como opção | `115-04` na `main` | Mantém: janelas por padrão, tmux opcional, agora com painéis sob demanda |
 | fix-115-01 workers por iniciativa | **Não está na `main`**: o PR #216 foi mesclado na base `feat/115-obsolescencia-do-tmux`; o `status.md` da 115 diz o contrário | A intenção (não executar job alheio) vira RN-15. O escopo "um worker por iniciativa" não é adotado (D5): a ADR-0034 substitui o item 1 da ADR-0024 |
 | 119 encerramento automático | Spec aprovada; implementação a verificar | Reusa `archive --reconciliar` depois do merge final |
@@ -162,12 +168,23 @@ Branch `claude/project-thread-kv01c3` (PR #297 em draft, último commit `af1309d
 | Orquestrador ocioso não fica sabendo de uma pergunta: não há como empurrar mensagem para uma CLI interativa fora do tmux | Notificação do sistema (já existe) e inbox mostrado na próxima mensagem; documentar |
 | Discovery headless perde conversa entre perguntas | Contexto em disco (rascunho da spec e histórico de perguntas); não depende de retomar sessão da CLI |
 | Esteira sem confirmação entrega erro em cadeia | Parecer e checagem local por task, revisão do HEAD final, teto, parada por escopo, PR final humano |
-| O comando que registra o [Seguir] é chamado por um agente | A prova continua sendo a resposta do dono no chat (atestado `local`, forjável por quem tem acesso, como hoje) |
+| Agente usando a conta do dono aparece como o dono no merge | O `pr_guard` recusa merge na principal feito por agente, mas só onde o hook existe. Garantia forte: conta separada para os agentes e revisão obrigatória na principal (recomendação) |
 | PR final grande demais para revisar | Lista por task com parecer e commit; commits preservados na integração; limite de 7 tasks por onda |
 | Integração diverge da `main` | Trazer a `main` por merge antes do PR final; conflito chama o dono |
 | Binário antigo recusa o valor `no-fim` | Sem mitigação no binário antigo: ele recusa com a mensagem de valor inválido. A rule de modos e a nota de versão (feat-126-12) mandam atualizar todas as máquinas para a `5.4.0-beta` antes de gravar o valor |
 | Custo sem teto humano no meio | Teto por job, por dia e WIP humano |
 | Agente com permissão `project` trava em headless | Parada "falta informação ou permissão" |
+
+## Decisões posteriores do dono
+Informadas pelo coordenador em 29/11/2026, depois da aprovação; valem com o merge deste PR.
+
+| # | Decisão |
+|---|---|
+| A | A aprovação da spec e de todo fix é o merge do PR pelo dono. Saem a mescla pelo Forge e a exceção para PR de spec. Muda a D6: a spec continua indo para a `main` antes do código, mas pelo merge do dono, sem [Seguir] |
+| B | Discovery, criteria, plan e fix pedem aprovação; feature do split dentro do aprovado vai à fila; ampliação volta a pedir (RN-18, RN-19) |
+| C | **Confirmar no merge:** texto novo de `SEG-02` (ADR-0034) e avanço automático só com `local` e `no-fim` |
+
+**Pendência (não decidida):** o modo `sem-humano` hoje mescla a spec sozinho (`MesclaAutomaticaNoModoSemHumano`), o que contraria a decisão A. O dono precisa dizer se o modo é removido ou fica como exceção.
 
 ## Decisões do dono
 Em 29/11/2026 o dono respondeu "aprovado": D1 a D10 valem conforme a coluna `Recomendação`.
