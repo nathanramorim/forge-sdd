@@ -3,7 +3,7 @@
   "branch": "feat/106-pr-draft-revisao-e-ci",
   "base_branch": "main",
   "spec_status": "reviewed",
-  "updated_at": "2026-11-21T22:20:41Z",
+  "updated_at": "2026-12-01T10:39:42Z",
   "items": [
     {
       "task_id": "feat-106-01",
@@ -502,6 +502,102 @@
       "rules": [
         "TST-02",
         "FLX-07"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-106-41a",
+      "title": "feat-106-41a: assinatura do achado e lição gravada na repetição",
+      "spec_path": "sdd/discovery/106-pr-draft-revisao-e-ci/features/feat-106-41a-assinatura-e-licao-na-repeticao.md",
+      "status": "queued",
+      "rules": [
+        "ARQ-01",
+        "ARQ-02",
+        "ARQ-04",
+        "ARQ-11",
+        "DUP-01",
+        "DUP-02",
+        "DUP-10",
+        "FLX-06",
+        "SEG-01",
+        "SEG-06",
+        "COD-03",
+        "COD-04",
+        "TST-01",
+        "TST-02",
+        "TST-03"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-106-41c",
+      "title": "feat-106-41c: checagens determinísticas no gate (P-27, P-28, P-29) e selo no push forçado",
+      "spec_path": "sdd/discovery/106-pr-draft-revisao-e-ci/features/feat-106-41c-checagens-no-gate.md",
+      "status": "queued",
+      "rules": [
+        "ARQ-01",
+        "ARQ-11",
+        "DUP-02",
+        "DUP-10",
+        "FLX-03",
+        "FLX-06",
+        "FLX-07",
+        "SEG-01",
+        "SEG-02",
+        "COD-03",
+        "TST-01",
+        "TST-02",
+        "TST-03"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-106-41b",
+      "title": "feat-106-41b: Auto-Skill proposta pelo Go no fim da onda",
+      "spec_path": "sdd/discovery/106-pr-draft-revisao-e-ci/features/feat-106-41b-skill-proposta-no-fim-da-onda.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-106-41a"
+      ],
+      "rules": [
+        "ARQ-01",
+        "ARQ-02",
+        "ARQ-11",
+        "DUP-01",
+        "DUP-02",
+        "DUP-05",
+        "DUP-10",
+        "GOV-03",
+        "SEG-06",
+        "COD-03",
+        "TST-01",
+        "TST-02",
+        "TST-03"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-106-41d",
+      "title": "feat-106-41d: lições das regras da task no `forge context`",
+      "spec_path": "sdd/discovery/106-pr-draft-revisao-e-ci/features/feat-106-41d-licoes-no-contexto.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-106-41a"
+      ],
+      "rules": [
+        "ARQ-02",
+        "ARQ-11",
+        "DUP-01",
+        "DUP-02",
+        "DUP-10",
+        "COD-03",
+        "TST-01",
+        "TST-02",
+        "TST-03"
       ],
       "skills_used": [],
       "attempts": 0

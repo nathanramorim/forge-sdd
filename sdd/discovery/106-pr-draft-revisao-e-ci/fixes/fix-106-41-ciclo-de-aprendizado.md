@@ -4,8 +4,8 @@
 **Origem:** PRs #333 a #347 (2026-11-30 e 2026-12-01); lições por regra entregues pela 106 (task 1.2, `sdd/memory/licoes/`)
 **Alvo:** 5.3.4-beta
 **Tamanho:** `L` (quatro features)
-**Status:** `spec-para-revisao`
-**Aprovação da spec:** pendente
+**Status:** `split-feito` (features `feat-106-41a` a `feat-106-41d`)
+**Aprovação da spec:** aprovada ([Seguir] do dono em 2026-12-01, com as 4 recomendações; o P-27 só avisa no início)
 
 ## Problema
 
@@ -45,7 +45,7 @@ Flag nova `--base <ref>` (diff `merge-base(<ref>, HEAD)..HEAD` via `layout.Git`)
 
 | Check | Regra | Reprova quando | Não reprova |
 |---|---|---|---|
-| **P-27** | `FLX-03` | algum `## ` de `.github/pull_request_template.md` falta no corpo (`--pr-body`), aparece fora de ordem, ou uma linha-modelo ficou como estava (linha do template com `[...]` ou `feat-XX`, idêntica) | projeto sem template (passa, "sem template"); seções extras no corpo; comentário HTML do template removido |
+| **P-27** | `FLX-03` | (aviso na primeira versão, decisão 4) algum `## ` de `.github/pull_request_template.md` falta no corpo (`--pr-body`), aparece fora de ordem, ou uma linha-modelo ficou como estava (linha do template com `[...]` ou `feat-XX`, idêntica) | projeto sem template (passa, "sem template"); seções extras no corpo; comentário HTML do template removido |
 | **P-28** | `FLX-07` | linha `### ` adicionada no `sdd/releases/history.md` pela branch que não casa com `^### Em preparação para a \d+\.\d+\.\d+(-[a-z0-9.]+)?: .+`, ou que traz `### Versão X.Y.Z` | um commit de `base..HEAD` com assunto `^release: X.Y.Z` (o de release) e o `### Versão X.Y.Z` com a mesma versão; branch que não toca o `history.md` |
 | **P-29** | `DUP-10` | instrução raiz (`CLAUDE.md`, `GEMINI.md`, `OPENAI.md`, `AGENTS.md`, `.github/copilot-instructions.md`) **alterada pela branch** e, medida no HEAD, acima de `MaxInstructionBytes` (falha, não aviso: quem mexeu é dono) | instrução raiz acima do orçamento que a branch não tocou (continua aviso do P-24) |
 
@@ -177,7 +177,7 @@ go vet ./...
 - Migrar os pareceres antigos. Os 18 versionados não têm `padrao` e não contam. A semente vem das lições manuais com `--padrao`, registradas pelo Líder no release da 5.3.4: template do PR, ADR sem nota, orçamento depois do rebase e conflito no `history.md`.
 - Ler o corpo do PR pela rede dentro do `forge gate` (o gate continua local; o corpo vem por arquivo).
 
-## Decisões do dono (recomendação marcada)
+## Decisões do dono (aprovadas em 2026-12-01: valem as recomendações; no item 4, o P-27 só avisa na primeira versão)
 
 1. **Quem grava a lição:** o Go, no registro do parecer (recomendado; determinístico e mantém a Governança só lendo), **ou** o agente roda `forge lessons add` quando a saída do registro avisar.
 2. **O que conta como repetição:** outra feature com a mesma assinatura, `violacao` ou `duvida` (recomendado), **ou** só `violacao`.
