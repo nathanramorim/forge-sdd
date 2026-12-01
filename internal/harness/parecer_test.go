@@ -170,3 +170,29 @@ func TestDecodeParecerAceitaRegistroAntigo(t *testing.T) {
 		}
 	}
 }
+
+// TestParecer_PadraoInvalidoRecusado (fix-106-41a, TST-03): padrao com "/", "..", maiúscula, espaço
+// ou longo demais é recusado na gravação; slug válido e achado sem padrao passam.
+func TestParecer_PadraoInvalidoRecusado(t *testing.T) {
+	base := func(padrao, regra string) Parecer {
+		return Parecer{Veredito: VereditoDuvida, Resumo: "r", Achados: []Retorno{{
+			Classificacao: VereditoDuvida, Regra: regra, Padrao: padrao, Explicacao: "e",
+		}}}
+	}
+	for _, p := range []string{"pr/fora", "..", "a..b", "../x", "Pr-fora", "pr fora", "-pr", "pr-", "a-b-c-d-e-f-g", strings.Repeat("a", 49)} {
+		if err := ValidarGravacao(base(p, "FLX-03")); err == nil {
+			t.Errorf("padrao %q deveria ser recusado", p)
+		}
+		if err := ValidarPadrao(p); err == nil {
+			t.Errorf("ValidarPadrao(%q) deveria recusar", p)
+		}
+	}
+	if err := ValidarGravacao(base("pr-fora-do-template", "")); err == nil {
+		t.Error("padrao sem regra deveria ser recusado")
+	}
+	for _, p := range []string{"pr-fora-do-template", "a", "a-b-c-d-e-f", strings.Repeat("a", 48), ""} {
+		if err := ValidarGravacao(base(p, "FLX-03")); err != nil {
+			t.Errorf("padrao %q deveria passar: %v", p, err)
+		}
+	}
+}

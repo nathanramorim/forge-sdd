@@ -4,6 +4,13 @@ Este arquivo registra o histórico de entregas de produto deste projeto.
 
 ## Entregas
 
+### Em preparação para a 5.3.4: achado repetido em outra feature vira lição sozinho
+
+*   **O achado do parecer ganha identidade.** O campo opcional `padrao` (slug de até 48 caracteres) forma com a regra a assinatura `<regra>/<padrao>`, por exemplo `FLX-03/pr-fora-do-template`. O registro recusa slug com `/`, `..` ou maiúscula; parecer antigo, sem `padrao`, continua válido e não conta (feat-106-41a).
+*   **Quem grava a lição é o Go, no registro do parecer.** `forge queue review` (na fila e fora dela) e `forge bus review` conferem cada `violacao` ou `duvida` com `padrao`: se a assinatura já apareceu num parecer de outra feature, gravam a lição em `sdd/memory/licoes/<regra>.md` e no `lessons.md` com a marca `[<assinatura>]` e mostram `lição gravada: ...`. Rodadas da mesma feature contam uma vez, a lição não se repete e o orçamento de 2 KB continua valendo.
+*   **Vocabulário reaproveitado.** `forge lessons padroes [--rule <ID>] [--json]` lista as assinaturas já vistas, com as features e se já há lição; o reviewer reusa o slug da classe. `forge lessons add --padrao <slug>` (exige `--rule`) grava a marca numa lição manual, que entra na mesma contagem.
+*   A gravação de lições saiu de `cmd/` para `internal/licoes`, a casa única que a fila e o pipeline chamam. O `scripts/licoes.py` lê a marca e a preserva ao regravar.
+
 ### Em preparação para a 5.3.4: a fila sabe quando o PR da task foi mesclado
 
 *   **Novo status `merged`, terminal, depois de `approved`.** Cada task da fila ganha os campos opcionais `pr` e `merged_at` (RFC 3339); filas antigas seguem válidas e o estado por feature (`state/<sid>.json`) preserva os dois campos (feat-104-20a).

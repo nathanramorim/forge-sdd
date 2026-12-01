@@ -24,6 +24,7 @@ from pathlib import Path
 RE_RULE = re.compile(r"^[A-Z]{3}-\d{2}$")
 RE_RULE_FIND = re.compile(r"\b[A-Z]{3}-\d{2}\b")
 RE_CTRL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+RE_MARCA = re.compile(r" \[[A-Z]{3}-\d{2}/[a-z0-9]+(?:-[a-z0-9]+){0,5}\]$")
 ORCAMENTO_BYTES = 2 * 1024
 
 
@@ -85,12 +86,25 @@ def cabecalho_rule(rule_id):
     )
 
 
+def limpo_entrada(linha):
+    """Limpa a entrada preservando a marca [<regra>/<padrao>] do fim (fix-106-41a).
+
+    A marca é gravada pelo Go (`forge lessons add --padrao` e registro do parecer); o script
+    só a lê e a mantém intacta ao regravar o arquivo, sem gravar assinatura nova.
+    """
+    m = RE_MARCA.search(linha)
+    if not m:
+        return limpo(linha)
+    marca = m.group(0)
+    return limpo(linha[: m.start()])[: 400 - len(marca)] + marca
+
+
 def extrair_entradas(conteudo):
     entradas = []
     for linha in conteudo.splitlines():
         linha = linha.rstrip("\r")
         if linha.startswith("- "):
-            entradas.append(limpo(linha))
+            entradas.append(limpo_entrada(linha))
     return entradas
 
 

@@ -3,7 +3,7 @@
 **Iniciativa:** 106-pr-draft-revisao-e-ci
 **Origem:** `fix-106-41` (`fixes/fix-106-41-ciclo-de-aprendizado.md`), seção "A. Assinatura do achado e lição na repetição"
 **Versão alvo:** 5.3.4-beta
-**Status:** spec (enfileirada)
+**Status:** implementada (PR em draft, aguarda Camada B)
 **Tamanho:** L
 **Depende de:** nenhuma
 **Desbloqueia:** `feat-106-41b` (contagem por assinatura) e `feat-106-41d` (leitura da marca)

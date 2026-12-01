@@ -63,7 +63,8 @@ type SpecResult struct {
 	BuildJob       *bus.Job
 	Notification   *notify.Notification
 	Channels       map[string]string
-	Warning        string // aviso quando os TaskIDs do job não casam com nenhuma task da fila
+	Warning        string   // aviso quando os TaskIDs do job não casam com nenhuma task da fila
+	Licoes         []string // lições gravadas no registro do parecer (fix-106-41a)
 }
 
 // ApplySpecVerdict aplica o parecer do Reviewer sobre a spec (ADR-0013). O Go decide e grava, nunca
@@ -106,7 +107,7 @@ func ApplySpecVerdict(dir, jobID, worker string, v queue.Verdict, deps notify.De
 		return nil, err
 	}
 
-	v, err = persistVerdict(dir, job, harness.PontoSpec, v)
+	v, licoesGravadas, err := persistVerdict(dir, job, harness.PontoSpec, v)
 	if err != nil {
 		return nil, err
 	}
@@ -114,7 +115,7 @@ func ApplySpecVerdict(dir, jobID, worker string, v queue.Verdict, deps notify.De
 		return nil, err
 	}
 
-	res := &SpecResult{}
+	res := &SpecResult{Licoes: licoesGravadas}
 	switch {
 	case v.Veredito == queue.VerdictConforme:
 		res.Action = ActionApproved

@@ -74,6 +74,23 @@ type Retorno struct {
 	Evidencia      string `json:"evidencia"`
 	Explicacao     string `json:"explicacao"`
 	Correcao       string `json:"correcao"`
+	// Padrao é a classe do achado (fix-106-41): com a regra, forma a assinatura "<regra>/<padrao>".
+	// Opcional; achado sem padrao continua válido, mas não conta para repetição.
+	Padrao string `json:"padrao,omitempty"`
+}
+
+var rePadrao = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+){0,5}$`)
+
+// TamanhoMaxPadrao é o limite do slug do campo padrao.
+const TamanhoMaxPadrao = 48
+
+// ValidarPadrao aceita só o slug ^[a-z0-9]+(-[a-z0-9]+){0,5}$ com até 48 caracteres: sem "/",
+// "..", maiúscula nem espaço, porque ele vai para a marca da lição (SEG-01).
+func ValidarPadrao(p string) error {
+	if len(p) > TamanhoMaxPadrao || !rePadrao.MatchString(p) {
+		return fmt.Errorf("padrao inválido %q: use um slug de até %d caracteres entre a-z, 0-9 e hífen (ex.: pr-fora-do-template)", p, TamanhoMaxPadrao)
+	}
+	return nil
 }
 
 // CandidateSkill é uma proposta de auto-skill identificada durante a revisão.
@@ -139,7 +156,15 @@ func ValidarGravacao(v Parecer) error {
 		return err
 	}
 	violacoes := 0
-	for _, f := range v.Achados {
+	for idx, f := range v.Achados {
+		if f.Padrao != "" {
+			if err := ValidarPadrao(f.Padrao); err != nil {
+				return fmt.Errorf("contrato %s: achado[%d]: %w", ContratoParecer, idx, err)
+			}
+			if strings.TrimSpace(f.Regra) == "" {
+				return fmt.Errorf("contrato %s: achado[%d]: padrao exige 'regra' preenchida (a assinatura é <regra>/<padrao>)", ContratoParecer, idx)
+			}
+		}
 		if f.Classificacao == VereditoViolacao {
 			violacoes++
 		}

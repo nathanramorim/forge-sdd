@@ -14,7 +14,8 @@
       "linha": 42,
       "evidencia": "trecho literal do diff",
       "explicacao": "até três frases",
-      "correcao": "o que fazer, em uma frase"
+      "correcao": "o que fazer, em uma frase",
+      "padrao": "slug-da-classe-do-achado"
     }
   ],
   "candidate_skill": null,
@@ -25,6 +26,8 @@
   "feature": "id da feature (preenchido pelo Go)"
 }
 ```
+
+`padrao` (opcional) é a classe do achado em slug (`a-z`, `0-9` e hífen, até 48 caracteres); com a regra forma a assinatura `<regra>/<padrao>`. Antes do parecer rode `forge lessons padroes [--rule <ID>]` e reuse o slug quando a classe for a mesma; crie um novo só para classe nova. Se a assinatura já apareceu em outra feature, o registro do parecer grava a lição sozinho (`lição gravada: ...`).
 
 Quando `S-07` detectar padrão repetido, preencha `candidate_skill` com `{"name": "<slug>", "reason": "<DUP-05 ou GOV-03>", "proposed_path": ".agents/skills/<slug>/SKILL.md"}`.
 
