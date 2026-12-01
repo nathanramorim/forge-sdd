@@ -3,7 +3,7 @@
 **Iniciativa:** 115-obsolescencia-do-tmux
 **Versão alvo:** 5.3.3-beta
 **Tamanho:** S
-**Status:** spec-para-revisao
+**Status:** aprovada (split em feat-115-05)
 
 ## Problema
 
