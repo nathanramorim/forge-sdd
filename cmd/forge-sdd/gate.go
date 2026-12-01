@@ -98,7 +98,7 @@ func init() {
 	gateCmd.Flags().String("spec", "", "Caminho para a Spec da feature/task para validar P-02/P-03/P-14")
 	gateCmd.Flags().String("branch", "", "Nome da branch atual para validar P-01")
 	gateCmd.Flags().String("pr-body", "", "Caminho para arquivo com o corpo do PR para validar P-20 (constitution-exception) e P-27 (template)")
-	gateCmd.Flags().String("base", "", "Ref de comparação (ex.: origin/main) para P-28 e P-29 sobre merge-base(ref, HEAD)..HEAD")
+	gateCmd.Flags().String("base", "", "Ref de comparação (ex.: origin/main) para P-28, P-29 e P-30 sobre merge-base(ref, HEAD)..HEAD")
 	gateCmd.Flags().Bool("go-mod-changed", false, "Indica se go.mod foi alterado na branch (habilita P-14)")
 	gateCmd.Flags().String("mode", gate.ModeObservacao, "Modo de operação do portão: observacao | bloqueio")
 	gateCmd.Flags().Bool("criterios", false, "Verifica os critérios executáveis da Spec (P-25): bash -n, linha '# negativo:' e padrões ruins")
