@@ -19,7 +19,7 @@ Depois, faça os passos da versão de destino e de todas as versões entre a sua
 
 ## 5.3.5-beta
 
-**Antes de atualizar:** feche as janelas e os workers abertos por versões anteriores (passo 1). Os binários 5.3.1 a 5.3.4 não conhecem a guarda nova da fila e ainda podem apagar os campos `pr` e `merged_at` ao regravar o `queue.json`.
+**Antes de atualizar:** feche as janelas e os workers abertos por versões anteriores (passo 1). Nenhum binário até a 5.3.4 respeita a guarda nova da fila: os da 5.3.1 à 5.3.3 podem apagar os campos `pr` e `merged_at` ao regravar o `queue.json`, e a 5.3.4 apaga o campo novo `escrito_por`.
 
 **Depois de atualizar:**
 
