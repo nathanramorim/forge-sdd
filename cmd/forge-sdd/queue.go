@@ -204,20 +204,22 @@ var queueReconcileCmd = &cobra.Command{
 	Long: `A fila é cache; o estado do PR é a verdade. Lista os PRs mesclados pelo gh (uma chamada e no
 máximo 20 consultas avulsas, 10 s por chamada e 30 s no total) e promove a merged as tasks
 das iniciativas ativas (ou só de --iniciativa) com PR mesclado. Task sem PR registrado casa
-pela branch, fora da branch da spec; casos ambíguos não mudam. Status defasado (queued,
+pela branch do mesmo tipo (fix/ só com fix-), fora da branch da spec; casos ambíguos não
+mudam. As tasks approved sem PR candidato saem numa linha só; --verbose lista uma a uma. Status defasado (queued,
 review_pending...) com PR mesclado também é promovido, com aviso. Sem gh, sem rede ou com o
 prazo estourado, a fila fica intacta e só sai um aviso. --dry-run lista e não grava.`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		dir, _ := cmd.Flags().GetString("dir")
 		dry, _ := cmd.Flags().GetBool("dry-run")
+		verbose, _ := cmd.Flags().GetBool("verbose")
 		ini, _ := cmd.Flags().GetString("iniciativa")
 		out := cmd.OutOrStdout()
 		ad, err := vcs.DaConstituicao(dir, queueReconcileRunner)
 		if err != nil {
 			return err
 		}
-		rel, err := queue.Reconciliar(dir, queue.OpcoesReconciliar{Iniciativa: ini, DryRun: dry, Adaptador: ad})
+		rel, err := queue.Reconciliar(dir, queue.OpcoesReconciliar{Iniciativa: ini, DryRun: dry, Verbose: verbose, Adaptador: ad})
 		if err != nil {
 			return errors.New(saneado(err.Error()))
 		}
@@ -709,6 +711,7 @@ func init() {
 
 	queueReconcileCmd.Flags().String("dir", ".", "Diretório alvo do projeto Forge-SDD (a raiz principal)")
 	queueReconcileCmd.Flags().Bool("dry-run", false, "Lista o que seria promovido a merged sem gravar a fila")
+	queueReconcileCmd.Flags().Bool("verbose", false, "Lista uma a uma as tasks approved sem PR candidato")
 
 	queueMergedCmd.Flags().String("dir", ".", "Diretório alvo do projeto Forge-SDD (a raiz principal)")
 	queueMergedCmd.Flags().Int("pr", 0, "Número do PR mesclado (obrigatório com VCS github; proibido com nenhum)")

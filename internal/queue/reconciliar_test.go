@@ -192,7 +192,80 @@ func TestReconciliar_LegadoAmbiguoOuBranchDaSpecNaoMuda(t *testing.T) {
 	assert.Equal(t, antes, lerBytes(t, path))
 	avisos := strings.Join(rel.Avisos, "\n")
 	assert.Contains(t, avisos, "feat-77-08: sem PR registrado e mais de um PR mesclado casa com a branch (#10, #11)")
-	assert.Contains(t, avisos, "fix-77-20: sem PR registrado e nenhum PR mesclado")
+	assert.Contains(t, avisos, "1 task(s) approved sem PR candidato; use --verbose para listar")
+	assert.NotContains(t, avisos, "fix-77-20:", "sem --verbose, a task sem candidato só entra no resumo")
+
+	opts := opcoesTeste(adaptadorGh(t, g))
+	opts.Verbose = true
+	rel, err = Reconciliar(dir, opts)
+	require.NoError(t, err)
+	assert.Contains(t, strings.Join(rel.Avisos, "\n"), "fix-77-20: sem PR registrado e nenhum PR mesclado")
+}
+
+// Negativo: feat-N-01 e fix-N-01 na mesma fila e só o fix tem PR mesclado (fix/N-01-...): a
+// feature não casa com a branch do fix, nem quando o tipo vem só do nome da spec. Sem fix com o
+// mesmo número, a feature nascida de um fix casa com fix/N-03-... (convenção do projeto).
+func TestReconciliar_FeatEFixComMesmoNumeroNaoSeConfundem(t *testing.T) {
+	dir := t.TempDir()
+	path := writeInitiativeQueue(t, dir,
+		QueueItem{TaskID: "feat-77-01", Status: StatusApproved},
+		QueueItem{TaskID: "77-02", Status: StatusApproved, SpecPath: "sdd/discovery/" + testInitiative + "/features/feat-77-02-x.md"},
+		QueueItem{TaskID: "fix-77-01", Status: StatusReviewPending},
+		QueueItem{TaskID: "fix-77-02", Status: StatusApproved},
+		QueueItem{TaskID: "feat-77-03", Status: StatusApproved},
+	)
+	g := &ghFalso{lista: `[
+		{"number":318,"headRefName":"fix/77-01-skill-por-caminho","mergedAt":"2026-12-01T10:00:00Z","title":"a"},
+		{"number":321,"headRefName":"fix/77-02-flow","mergedAt":"2026-12-01T11:00:00Z","title":"b"},
+		{"number":330,"headRefName":"fix/77-03-de-um-fix","mergedAt":"2026-12-01T12:00:00Z","title":"c"}]`}
+	rel, err := Reconciliar(dir, opcoesTeste(adaptadorGh(t, g)))
+	require.NoError(t, err)
+
+	itens := lerItens(t, path)
+	assert.Equal(t, StatusApproved, itens["feat-77-01"].Status, "fix/ não casa com feat-")
+	assert.Zero(t, itens["feat-77-01"].PR)
+	assert.Equal(t, StatusApproved, itens["77-02"].Status, "o tipo vem da spec: feature")
+	assert.Equal(t, StatusMerged, itens["fix-77-01"].Status)
+	assert.Equal(t, 318, itens["fix-77-01"].PR)
+	assert.Equal(t, StatusMerged, itens["fix-77-02"].Status)
+	assert.Equal(t, 321, itens["fix-77-02"].PR)
+	assert.Equal(t, StatusMerged, itens["feat-77-03"].Status, "sem fix-77-03 na fila, fix/77-03 serve à feature")
+	assert.Equal(t, 330, itens["feat-77-03"].PR)
+	require.Len(t, rel.Promovidas, 3)
+}
+
+// Negativo: um PR mesclado que casa com duas tasks da iniciativa não decide nenhuma delas.
+func TestReconciliar_MesmoPRParaDuasTasksEhAmbiguo(t *testing.T) {
+	dir := t.TempDir()
+	path := writeInitiativeQueue(t, dir,
+		QueueItem{TaskID: "fix-77-03", Status: StatusApproved},
+		QueueItem{TaskID: "fix-77-03-repetida", Status: StatusApproved},
+		QueueItem{TaskID: "fix-77-04", Status: StatusApproved},
+		QueueItem{TaskID: "fix-77-05", Status: StatusApproved, PR: 90},
+	)
+	antes := lerBytes(t, path)
+	g := &ghFalso{lista: `[
+		{"number":80,"headRefName":"fix/77-03-a","mergedAt":"2026-12-01T10:00:00Z","title":"a"},
+		{"number":90,"headRefName":"fix/77-04-b","mergedAt":"2026-12-01T10:00:00Z","title":"b"}]`,
+		views: map[string]string{}}
+	opts := opcoesTeste(adaptadorGh(t, g))
+	opts.DryRun = true
+	rel, err := Reconciliar(dir, opts)
+	require.NoError(t, err)
+
+	promovidas := map[string]int{}
+	for _, p := range rel.Promovidas {
+		promovidas[p.TaskID] = p.PR
+	}
+	assert.NotContains(t, promovidas, "fix-77-03")
+	assert.NotContains(t, promovidas, "fix-77-03-repetida")
+	// O #90 já é o PR registrado da fix-77-05: não serve para a fix-77-04 pela branch.
+	assert.NotContains(t, promovidas, "fix-77-04")
+	assert.Equal(t, map[string]int{"fix-77-05": 90}, promovidas)
+	avisos := strings.Join(rel.Avisos, "\n")
+	assert.Contains(t, avisos, "fix-77-03: sem PR registrado e o PR #80 casa com mais de uma task da iniciativa")
+	assert.Contains(t, avisos, "fix-77-03-repetida: sem PR registrado e o PR #80 casa com mais de uma task da iniciativa")
+	assert.Equal(t, antes, lerBytes(t, path))
 }
 
 func TestReconciliar_DryRunNaoEscreve(t *testing.T) {

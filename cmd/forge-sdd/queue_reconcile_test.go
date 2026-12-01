@@ -21,7 +21,7 @@ func trocarRunnerDoReconcile(t *testing.T, r vcs.Runner) {
 
 func resetReconcileFlags(t *testing.T) {
 	t.Helper()
-	for _, nome := range []string{"dry-run", "dir"} {
+	for _, nome := range []string{"dry-run", "verbose", "dir"} {
 		f := queueReconcileCmd.Flags().Lookup(nome)
 		require.NotNil(t, f)
 		require.NoError(t, f.Value.Set(f.DefValue))
@@ -29,10 +29,13 @@ func resetReconcileFlags(t *testing.T) {
 	}
 }
 
-const listaMescladaDoReconcile = `[{"number":352,"headRefName":"fix/104-20a-x","mergedAt":"2026-12-01T10:00:00Z","title":"t"}]`
+const listaMescladaDoReconcile = `[{"number":352,"headRefName":"feat/104-20a-x","mergedAt":"2026-12-01T10:00:00Z","title":"t"}]`
 
 func TestQueueReconcileCmd_DryRunEGravacao(t *testing.T) {
 	dir, fila := projetoMerged(t, "github")
+	// O tipo da task (feat) vem do nome da spec: só casa com a branch feat/.
+	testutil.WriteFile(t, dir, "sdd/discovery/104-pipeline/queue.json",
+		`{"spec_status":"reviewed","items":[{"task_id":"104-20a","title":"t","status":"approved","spec_path":"features/feat-104-20a-x.md"}]}`)
 	trocarRunnerDoReconcile(t, func(_, name string, args ...string) (string, error) {
 		return listaMescladaDoReconcile, nil
 	})
@@ -87,4 +90,23 @@ func TestQueueOpcoes_AvisoAguardamMerge(t *testing.T) {
 	}
 	require.NoError(t, json.Unmarshal([]byte(out), &v), out)
 	assert.Contains(t, v.AguardamMerge, "1 task(s) aprovadas aguardam merge")
+}
+
+func TestQueueReconcileCmd_VerboseListaSemCandidato(t *testing.T) {
+	dir, _ := projetoMerged(t, "github")
+	trocarRunnerDoReconcile(t, func(_, name string, args ...string) (string, error) {
+		return `[]`, nil
+	})
+	resetReconcileFlags(t)
+	out, err := runRoot(t, "queue", "reconcile", "--dry-run", "--dir", dir)
+	require.NoError(t, err)
+	assert.Contains(t, out, "aviso: 1 task(s) approved sem PR candidato; use --verbose para listar")
+	assert.NotContains(t, out, "104-20a: sem PR registrado")
+
+	resetReconcileFlags(t)
+	out, err = runRoot(t, "queue", "reconcile", "--dry-run", "--verbose", "--dir", dir)
+	require.NoError(t, err)
+	assert.Contains(t, out, "aviso: 104-20a: sem PR registrado e nenhum PR mesclado com a branch da task; nada muda")
+	assert.NotContains(t, out, "use --verbose")
+	resetReconcileFlags(t)
 }

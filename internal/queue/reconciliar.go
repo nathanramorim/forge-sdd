@@ -29,6 +29,7 @@ const (
 type OpcoesReconciliar struct {
 	Iniciativa string
 	DryRun     bool
+	Verbose    bool // lista uma a uma as tasks concluídas sem PR candidato (senão, uma linha)
 	Adaptador  vcs.Adaptador
 	PrazoTotal time.Duration
 	Agora      func() time.Time
@@ -64,7 +65,8 @@ type candidata struct {
 
 // Reconciliar promove a merged as tasks cujo PR foi mesclado: a fila é cache, o PR é a verdade.
 // Task com PR registrado: o PR decide. Task sem PR (legado): um único PR mesclado cuja branch tem
-// o sufixo do task ID, fora da branch da spec. approved vira merged; outro status também, com o
+// o tipo e o número da task (fix/ só casa com fix-), fora da branch da spec e de PR já registrado
+// em outra task; PR que serve a mais de uma task, ou task com mais de um PR, é ambíguo. approved vira merged; outro status também, com o
 // aviso de estado defasado (a barreira da feat-106-21 garante que o merge prova o parecer). Sem
 // gh, sem rede, com o prazo estourado ou com VCS nenhum, a fila não é tocada e o motivo vai em
 // Avisos, sem erro. Erro só para falha local (ler ou gravar a fila).
@@ -81,7 +83,7 @@ func Reconciliar(dir string, opts OpcoesReconciliar) (Relatorio, error) {
 	if prazo <= 0 {
 		prazo = PrazoReconciliacao
 	}
-	cands, err := candidatas(dir, opts.Iniciativa)
+	cands, registrados, err := candidatas(dir, opts.Iniciativa)
 	if err != nil {
 		return rel, err
 	}
@@ -107,9 +109,14 @@ func Reconciliar(dir string, opts OpcoesReconciliar) (Relatorio, error) {
 	}
 	rel.Avisos = append(rel.Avisos, avisos...)
 
-	for _, c := range cands {
-		pr, quando, aviso := casar(c, porNumero, estados, mesclados)
-		if aviso != "" {
+	legados := candidatosLegados(cands, mesclados, registrados)
+	semCandidato := []string{}
+	for i, c := range cands {
+		pr, quando, aviso := casar(c, porNumero, estados, legados[i])
+		switch {
+		case aviso == avisoSemCandidato:
+			semCandidato = append(semCandidato, c.item.TaskID)
+		case aviso != "":
 			rel.Avisos = append(rel.Avisos, aviso)
 		}
 		if pr == 0 {
@@ -123,6 +130,7 @@ func Reconciliar(dir string, opts OpcoesReconciliar) (Relatorio, error) {
 		}
 		rel.Promovidas = append(rel.Promovidas, Promocao{Iniciativa: c.ini, TaskID: c.item.TaskID, De: c.item.Status, PR: pr, MergedAt: quando})
 	}
+	rel.Avisos = append(rel.Avisos, resumoSemCandidato(semCandidato, opts.Verbose)...)
 	if opts.DryRun || len(rel.Promovidas) == 0 {
 		return rel, nil
 	}
@@ -132,15 +140,24 @@ func Reconciliar(dir string, opts OpcoesReconciliar) (Relatorio, error) {
 	return rel, nil
 }
 
-// candidatas lê as tasks fora de merged da iniciativa pedida ou de todas as ativas.
-func candidatas(dir, iniciativa string) ([]candidata, error) {
+// filaDaIniciativa é o que o casamento legado precisa saber de todas as tasks da iniciativa,
+// inclusive as já merged: os PRs registrados (nunca casam com outra task) e os pares tipo/número
+// existentes ("fix/69-01"), que reservam a branch do tipo para a task desse tipo.
+type filaDaIniciativa struct {
+	prs   map[int]bool
+	tasks map[string]bool
+}
+
+// candidatas lê as tasks fora de merged da iniciativa pedida ou de todas as ativas, e o resumo
+// de cada iniciativa (filaDaIniciativa).
+func candidatas(dir, iniciativa string) ([]candidata, map[string]filaDaIniciativa, error) {
 	var inis []string
 	if strings.TrimSpace(iniciativa) != "" {
 		inis = []string{strings.TrimSpace(iniciativa)}
 	} else {
 		lista, err := layout.ListInitiatives(dir, false)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		for _, ini := range lista {
 			inis = append(inis, ini.ID)
@@ -148,13 +165,22 @@ func candidatas(dir, iniciativa string) ([]candidata, error) {
 		sort.Strings(inis)
 	}
 	var out []candidata
+	registrados := map[string]filaDaIniciativa{}
 	for _, ini := range inis {
 		q, err := LoadForInitiative(dir, ini)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
+		resumo := filaDaIniciativa{prs: map[int]bool{}, tasks: map[string]bool{}}
+		registrados[ini] = resumo
 		var spec map[string]bool
 		for _, it := range q.Items {
+			if it.PR > 0 {
+				resumo.prs[it.PR] = true
+			}
+			if tipo, num := tipoENumeroDaTask(it); tipo != "" {
+				resumo.tasks[tipo+"/"+num] = true
+			}
 			if Mesclada(it.Status) {
 				continue
 			}
@@ -171,7 +197,76 @@ func candidatas(dir, iniciativa string) ([]candidata, error) {
 			out = append(out, candidata{ini: ini, item: it, branchesSpec: doItem})
 		}
 	}
-	return out, nil
+	return out, registrados, nil
+}
+
+// candidatosLegados devolve, por índice de cands, os PRs mesclados que casam com cada task sem PR
+// registrado, fora da branch da spec e dos PRs já registrados na iniciativa. A branch precisa ter
+// o número da task e o tipo dela (fix/ com fix-, feat/ com feat-). A branch do outro tipo só vale
+// quando a iniciativa não tem task desse tipo com o mesmo número: é a convenção das features
+// nascidas de um fix (feat-104-19a em fix/104-19a-...); com feat-69-01 e fix-69-01 na mesma fila,
+// fix/69-01-... é só do fix.
+func candidatosLegados(cands []candidata, mesclados []vcs.PRMesclado, registrados map[string]filaDaIniciativa) []legado {
+	out := make([]legado, len(cands))
+	for i, c := range cands {
+		if c.item.PR > 0 {
+			continue
+		}
+		tipo, num := tipoENumeroDaTask(c.item)
+		if tipo == "" {
+			continue
+		}
+		for _, p := range mesclados {
+			if c.branchesSpec[p.Branch] || registrados[c.ini].prs[p.Numero] || !branchServe(p.Branch, tipo, num, registrados[c.ini].tasks) {
+				continue
+			}
+			out[i].achados = append(out[i].achados, p)
+		}
+	}
+	// Um PR que casa com mais de uma task da mesma iniciativa não decide nenhuma delas.
+	type chave struct {
+		ini string
+		pr  int
+	}
+	quantas := map[chave]int{}
+	for i, c := range cands {
+		for _, p := range out[i].achados {
+			quantas[chave{c.ini, p.Numero}]++
+		}
+	}
+	for i, c := range cands {
+		for _, p := range out[i].achados {
+			if quantas[chave{c.ini, p.Numero}] > 1 {
+				out[i].disputado = true
+			}
+		}
+	}
+	return out
+}
+
+// legado são os PRs candidatos de uma task sem PR registrado; disputado diz que algum deles casa
+// também com outra task da iniciativa.
+type legado struct {
+	achados   []vcs.PRMesclado
+	disputado bool
+}
+
+// avisoSemCandidato marca a task concluída sem PR candidato; vira uma linha de resumo sem Verbose.
+const avisoSemCandidato = "sem-candidato"
+
+// resumoSemCandidato lista as tasks concluídas sem PR candidato (Verbose) ou as resume numa linha.
+func resumoSemCandidato(ids []string, verbose bool) []string {
+	if len(ids) == 0 {
+		return nil
+	}
+	if !verbose {
+		return []string{fmt.Sprintf("%d task(s) approved sem PR candidato; use --verbose para listar", len(ids))}
+	}
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, id+": sem PR registrado e nenhum PR mesclado com a branch da task; nada muda")
+	}
+	return out
 }
 
 // consultarRegistrados consulta, uma a uma, os PRs registrados que não vieram na lista de
@@ -211,8 +306,9 @@ func consultarRegistrados(dir string, ad vcs.Adaptador, cands []candidata, porNu
 	return estados, avisos, nil
 }
 
-// casar decide o PR mesclado da task (0 quando nada muda) e o aviso, se houver.
-func casar(c candidata, porNumero map[int]vcs.PRMesclado, estados map[int]vcs.EstadoPR, mesclados []vcs.PRMesclado) (pr int, quando, aviso string) {
+// casar decide o PR mesclado da task (0 quando nada muda) e o aviso, se houver. achados são os
+// candidatos legados da task (candidatosLegados), com a disputa entre tasks marcada.
+func casar(c candidata, porNumero map[int]vcs.PRMesclado, estados map[int]vcs.EstadoPR, l legado) (pr int, quando, aviso string) {
 	if n := c.item.PR; n > 0 {
 		if p, ok := porNumero[n]; ok {
 			return n, p.MergedAt, ""
@@ -222,29 +318,22 @@ func casar(c candidata, porNumero map[int]vcs.PRMesclado, estados map[int]vcs.Es
 		}
 		return 0, "", ""
 	}
-	suf := sufixoDaTask(c.item.TaskID)
-	if suf == "" {
-		return 0, "", ""
-	}
-	var achados []vcs.PRMesclado
-	for _, p := range mesclados {
-		if c.branchesSpec[p.Branch] || !branchDaTask(p.Branch, suf) {
-			continue
-		}
-		achados = append(achados, p)
-	}
-	switch len(achados) {
-	case 0:
+	achados := l.achados
+	switch {
+	case len(achados) == 0:
 		if Concluida(c.item.Status) {
-			return 0, "", fmt.Sprintf("%s: sem PR registrado e nenhum PR mesclado com a branch da task; nada muda", c.item.TaskID)
+			return 0, "", avisoSemCandidato
 		}
 		return 0, "", ""
-	case 1:
+	case len(achados) == 1 && !l.disputado:
 		return achados[0].Numero, achados[0].MergedAt, ""
 	}
 	nums := make([]string, 0, len(achados))
 	for _, p := range achados {
 		nums = append(nums, fmt.Sprintf("#%d", p.Numero))
+	}
+	if len(achados) == 1 {
+		return 0, "", fmt.Sprintf("%s: sem PR registrado e o PR %s casa com mais de uma task da iniciativa; nada muda, rode forge queue merged --pr <n>", c.item.TaskID, nums[0])
 	}
 	return 0, "", fmt.Sprintf("%s: sem PR registrado e mais de um PR mesclado casa com a branch (%s); nada muda, rode forge queue merged --pr <n>", c.item.TaskID, strings.Join(nums, ", "))
 }
@@ -344,21 +433,50 @@ func primeiraLinha(s string) string {
 	return s
 }
 
-var sufixoDaTaskRe = regexp.MustCompile(`^(?:feat-|fix-)?([0-9]+-[0-9]+[a-z]?)(?:-|$)`)
+var (
+	numeroDaTaskRe = regexp.MustCompile(`^(?:(feat|fix)-)?([0-9]+-[0-9]+[a-z]?)(?:-|$)`)
+	tipoDaSpecRe   = regexp.MustCompile(`^(feat|fix)-`)
+)
 
-// sufixoDaTask devolve o núcleo do task ID ("feat-104-19c" e "fix-104-19c-nome" → "104-19c").
-func sufixoDaTask(taskID string) string {
-	m := sufixoDaTaskRe.FindStringSubmatch(strings.ToLower(strings.TrimSpace(taskID)))
+// tipoENumeroDaTask devolve o tipo (feat ou fix) e o número da task ("fix-104-19c-nome" →
+// "fix", "104-19c"). Sem prefixo no ID, o tipo vem do nome do arquivo da spec; sem tipo nenhum,
+// devolve "" e a task não casa por branch.
+func tipoENumeroDaTask(it QueueItem) (tipo, num string) {
+	m := numeroDaTaskRe.FindStringSubmatch(strings.ToLower(strings.TrimSpace(it.TaskID)))
 	if m == nil {
-		return ""
+		return "", ""
 	}
-	return m[1]
+	tipo = m[1]
+	if tipo == "" {
+		if t := tipoDaSpecRe.FindStringSubmatch(strings.ToLower(filepath.Base(filepath.ToSlash(it.SpecPath)))); t != nil {
+			tipo = t[1]
+		}
+	}
+	if tipo == "" {
+		return "", ""
+	}
+	return tipo, m[2]
 }
 
-// branchDaTask diz se a branch é da task: contém "/<sufixo>-" ou termina em "/<sufixo>".
-func branchDaTask(branch, suf string) bool {
-	b := strings.ToLower(branch)
-	return strings.Contains(b, "/"+suf+"-") || strings.HasSuffix(b, "/"+suf)
+// branchServe diz se a branch serve à task do tipo e número dados: do mesmo tipo, ou do outro tipo
+// quando nenhuma task desse outro tipo tem o mesmo número na iniciativa (tasks: "tipo/número").
+func branchServe(branch, tipo, num string, tasks map[string]bool) bool {
+	if branchDaTask(branch, tipo, num) {
+		return true
+	}
+	outro := "fix"
+	if tipo == "fix" {
+		outro = "feat"
+	}
+	return !tasks[outro+"/"+num] && branchDaTask(branch, outro, num)
+}
+
+// branchDaTask diz se a branch é da task: começa em "<tipo>/<número>-" ou é "<tipo>/<número>",
+// com um prefixo de dono opcional ("nome/fix/...").
+func branchDaTask(branch, tipo, num string) bool {
+	b, alvo := strings.ToLower(branch), tipo+"/"+num
+	return b == alvo || strings.HasPrefix(b, alvo+"-") ||
+		strings.HasSuffix(b, "/"+alvo) || strings.Contains(b, "/"+alvo+"-")
 }
 
 var branchDaSpecRe = regexp.MustCompile("(?m)^\\*\\*Branch da spec:\\*\\*\\s*`([^`]+)`")
