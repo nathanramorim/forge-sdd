@@ -348,6 +348,10 @@ func ParseDependsOn(content string) []string {
 	return nil
 }
 
+// CleanDependsOn expõe a limpeza de dependências usada por EligibleTasks, para quem compõe sobre o
+// DAG (pipeline.OpcoesDeHandoff) ler as dependências do mesmo jeito (DUP-01).
+func CleanDependsOn(deps []string) []string { return cleanDependsOn(deps) }
+
 // cleanDependsOn descarta lixo de filas antigas (`nenhuma`, `(usa`) na leitura, sem editar o arquivo.
 func cleanDependsOn(deps []string) []string {
 	var out []string

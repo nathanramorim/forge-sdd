@@ -1,0 +1,32 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-19c-handoff-do-implementar.md",
+  "phase": "feat-104-19c",
+  "agent_path": [
+    "lider",
+    "builder"
+  ],
+  "tokens_input": 120000,
+  "tokens_output": 14000,
+  "turns": 45,
+  "duration_seconds": 2400,
+  "criterio_atendido": true,
+  "model": "claude-opus-5-5",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "internal/pipeline/handoff.go",
+    "internal/pipeline/handoff_test.go",
+    "internal/queue/queue.go",
+    "cmd/forge-sdd/queue.go",
+    "cmd/forge-sdd/queue_opcoes_test.go",
+    ".agents/skills/sdd-build/references/implementar.md",
+    "internal/scaffold/templates/.agents/skills/sdd-build/references/implementar.md.tmpl",
+    "internal/scaffold/testdata/golden/.agents/skills/sdd-build/references/implementar.md",
+    "internal/scaffold/implementar_handoff_test.go"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.3.2-beta",
+  "complexidade": null
+}

@@ -142,6 +142,53 @@ var queueNextCmd = &cobra.Command{
 	},
 }
 
+var queueOpcoesCmd = &cobra.Command{
+	Use:   "opcoes",
+	Short: "Lista o que o /implementar pode executar: features inteiras, tasks soltas e as bloqueadas",
+	Long: `Só leitura. Mostra as features inteiras executáveis (uma branch e um PR cada), depois as tasks
+soltas, e as bloqueadas com o motivo. Não confunda com "queue handoff", depreciado (ADR-0021).`,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		dir, _ := cmd.Flags().GetString("dir")
+		asJSON, _ := cmd.Flags().GetBool("json")
+		q, err := queue.Load(dir)
+		if err != nil {
+			return err
+		}
+		h, err := pipeline.OpcoesDeHandoff(q, pipeline.EstadosDaFila(q))
+		if err != nil {
+			return err
+		}
+		out := cmd.OutOrStdout()
+		if asJSON {
+			data, err := json.MarshalIndent(h, "", "  ")
+			if err != nil {
+				return err
+			}
+			fmt.Fprintln(out, string(data))
+			return nil
+		}
+		imprimirOpcoes(out, h)
+		return nil
+	},
+}
+
+// imprimirOpcoes é a saída legível de `queue opcoes`, na mesma ordem da pergunta do /implementar.
+func imprimirOpcoes(out io.Writer, h pipeline.Handoff) {
+	if len(h.Features)+len(h.Tasks)+len(h.Bloqueadas) == 0 {
+		fmt.Fprintln(out, "Nenhuma task na fila para executar.")
+		return
+	}
+	for _, f := range h.Features {
+		fmt.Fprintf(out, "Feature inteira: %s (%s) [%s]\n", f.ID, f.Titulo, strings.Join(f.Tasks, ", "))
+	}
+	for _, t := range h.Tasks {
+		fmt.Fprintf(out, "Task solta: %s (%s)\n", t.ID, t.Titulo)
+	}
+	for _, b := range h.Bloqueadas {
+		fmt.Fprintf(out, "Bloqueada: %s (%s)\n", b.ID, b.Motivo)
+	}
+}
+
 var queueCompleteCmd = &cobra.Command{
 	Use:   "complete <task-id>",
 	Short: "Marca uma task em building como review_pending",
@@ -502,6 +549,9 @@ func init() {
 	queueNextCmd.Flags().Bool("batch", false, "Retorna a lista de tasks prontas para paralelizar (DAG)")
 	queueNextCmd.Flags().Bool("local", false, "Em modo pipeline, constrói nesta sessão (por sua conta); o padrão é deixar o Builder construir")
 
+	queueOpcoesCmd.Flags().String("dir", ".", "Diretório alvo do projeto Forge-SDD")
+	queueOpcoesCmd.Flags().Bool("json", false, "Exibir saída em formato JSON")
+
 	queueCompleteCmd.Flags().String("dir", ".", "Diretório alvo do projeto Forge-SDD")
 	queueCompleteCmd.Flags().Bool("local", false, "Em modo pipeline, conclui nesta sessão (por sua conta)")
 
@@ -537,6 +587,7 @@ func init() {
 
 	queueCmd.AddCommand(queueEnqueueCmd)
 	queueCmd.AddCommand(queueNextCmd)
+	queueCmd.AddCommand(queueOpcoesCmd)
 	queueCmd.AddCommand(queueCompleteCmd)
 	queueCmd.AddCommand(queueReviewCmd)
 	queueCmd.AddCommand(queueListCmd)

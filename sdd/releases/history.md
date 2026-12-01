@@ -4,6 +4,12 @@ Este arquivo registra o histórico de entregas de produto deste projeto.
 
 ## Entregas
 
+### Em preparação para a 5.3.3: o /implementar pergunta uma vez e roda em paralelo
+
+*   **O `/implementar` pergunta uma vez só o que você quer executar.** O novo `forge queue opcoes [--json]` lista as features inteiras executáveis, depois as tasks soltas e, por último, as bloqueadas com o motivo ("espera X mesclada"). A skill faz uma pergunta de seleção múltipla (até 4 opções por pergunta, paginando de 4 em 4) e o que depende de algo não mesclado não pode ser marcado (feat-104-19c).
+*   **Acabou a confirmação entre uma task e outra.** A seleção já é a confirmação: o que foi marcado roda em paralelo até `builder.max_parallel_tasks`, um worktree isolado por unidade, e cada feature inteira vira uma branch e um PR em draft com todas as tasks dela, com Camada A e Camada B.
+*   O `forge queue handoff`, depreciado pela ADR-0021, continua como estava; o comando novo tem outro nome para não quebrar quem ainda usa as flags antigas.
+
 ### Em preparação para a 5.3.3: o agente sobe o worker depois do despacho
 
 *   **Depois do `forge dispatch`, o agente segue sozinho até o parecer.** Sem worker ativo, o `dispatch` orienta o próprio agente a rodar `forge worker --role builder --once` em segundo plano e, ao chegar em `review_pending`, `forge worker --role reviewer --once`; com worker ativo, só manda acompanhar o job. Nenhuma das mensagens fala mais em outro terminal, painel ou `forge up` (feat-104-19b).

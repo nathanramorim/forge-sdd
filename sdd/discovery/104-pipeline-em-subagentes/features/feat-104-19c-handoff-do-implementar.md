@@ -3,7 +3,7 @@
 **Iniciativa:** 104-pipeline-em-subagentes
 **Origem:** `fix-104-19` (`fixes/fix-104-19-agente-executa-sozinho.md`), seção "Handoff do `/implementar` por pergunta" do Desenho
 **Versão alvo:** 5.3.3-beta
-**Status:** ready
+**Status:** review
 **Tamanho:** M
 **Depende de:** feat-104-19b
 
