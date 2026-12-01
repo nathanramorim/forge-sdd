@@ -170,9 +170,9 @@ func RunChecks(dir string, opts Options) ([]CheckResult, error) {
 		results = append(results, checkP27Template(dir, opts.PRBodyPath, opts.PRBodyText))
 	}
 
-	// P-28 (FLX-07) e P-29 (DUP-10): só com a ref de comparação
+	// P-28 (FLX-07), P-29 (DUP-10) e P-30 (guia de atualização no release): só com a ref de comparação
 	if opts.Base != "" {
-		results = append(results, checkP28History(dir, opts.Base), checkP29Instructions(dir, opts.Base))
+		results = append(results, checkP28History(dir, opts.Base), checkP29Instructions(dir, opts.Base), checkP30Guia(dir, opts.Base))
 	}
 
 	// P-21 (Regra 14 / Orçamento): sdd/memory/progress.md existe e <= 1024 bytes

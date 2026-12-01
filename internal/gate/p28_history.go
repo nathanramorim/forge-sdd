@@ -30,6 +30,24 @@ func branchMergeBase(dir, base string) (string, error) {
 	return strings.TrimSpace(out), nil
 }
 
+// releaseVersions devolve as versões X.Y.Z dos commits "release: X.Y.Z" em mb..HEAD, sem
+// repetição e na ordem do git log. É a detecção única de release do P-28 e do P-30 (DUP-01).
+func releaseVersions(dir, mb string) ([]string, error) {
+	logOut, err := layout.Git(dir, "log", "--format=%s", mb+"..HEAD")
+	if err != nil {
+		return nil, fmt.Errorf("não consegui ler os commits de %s..HEAD: %v", mb, err)
+	}
+	var out []string
+	visto := map[string]bool{}
+	for _, s := range strings.Split(logOut, "\n") {
+		if m := releaseRe.FindStringSubmatch(strings.TrimSpace(s)); m != nil && !visto[m[1]] {
+			visto[m[1]] = true
+			out = append(out, m[1])
+		}
+	}
+	return out, nil
+}
+
 // checkP28History confere as linhas "### " que a branch acrescenta ao history.md (FLX-07): entrada
 // de feature é "### Em preparação para a X.Y.Z: ..."; "### Versão X.Y.Z" só com o commit
 // "release: X.Y.Z" da mesma versão no intervalo merge-base(base, HEAD)..HEAD.
@@ -58,16 +76,14 @@ func checkP28History(dir, base string) CheckResult {
 		return res
 	}
 
-	releases := map[string]bool{}
-	logOut, err := layout.Git(dir, "log", "--format=%s", mb+"..HEAD")
+	versoes, err := releaseVersions(dir, mb)
 	if err != nil {
-		res.Evidence = fmt.Sprintf("não consegui ler os commits de %s..HEAD: %v", mb, err)
+		res.Evidence = err.Error()
 		return res
 	}
-	for _, s := range strings.Split(logOut, "\n") {
-		if m := releaseRe.FindStringSubmatch(strings.TrimSpace(s)); m != nil {
-			releases[m[1]] = true
-		}
+	releases := map[string]bool{}
+	for _, v := range versoes {
+		releases[v] = true
 	}
 
 	var bad []string
