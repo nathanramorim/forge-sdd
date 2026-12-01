@@ -3,7 +3,7 @@
 **Iniciativa:** 104-pipeline-em-subagentes
 **Origem:** `fix-104-19` (`fixes/fix-104-19-agente-executa-sozinho.md`), seções "Regra única" e "Instruções raiz" do Desenho
 **Versão alvo:** 5.3.3-beta
-**Status:** ready
+**Status:** review
 **Tamanho:** P
 **Depende de:** nenhuma
 
