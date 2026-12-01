@@ -411,6 +411,36 @@ func TestPRGuardPushComumPassa(t *testing.T) {
 	}
 }
 
+// Refspec com `+` força o push mesmo sem --force.
+func TestPRGuardPushRefspecComMaisEhForcado(t *testing.T) {
+	semSelo := t.TempDir()
+	comCILocal(t, semSelo)
+	casos := []string{
+		"git push origin +feat/x",
+		"git push origin +HEAD:feat/x",
+		"git push -u origin +feat/x",
+		"git push -o ci.skip origin +feat/x",
+	}
+	for _, c := range casos {
+		out, rc := rodarPRGuard(t, "", "--check", c, "--head", headFalso, "--raiz", semSelo)
+		if rc == 0 || !strings.Contains(out, "scripts/ci-local.sh") {
+			t.Fatalf("%q força o push e deveria exigir o selo: rc=%d out=%s", c, rc, out)
+		}
+	}
+	comSelo := raizComSelo(t, headFalso)
+	for _, c := range casos {
+		if out, rc := rodarPRGuard(t, "", "--check", c, "--head", headFalso, "--raiz", comSelo); rc != 0 {
+			t.Fatalf("%q com selo do HEAD deveria passar: rc=%d out=%s", c, rc, out)
+		}
+	}
+	// Negativo: valor de opção que começa com `+` não é refspec.
+	for _, c := range []string{"git push -o +x origin feat/x", "git push --push-option +x origin feat/x"} {
+		if out, rc := rodarPRGuard(t, "", "--check", c, "--head", headFalso, "--raiz", semSelo); rc != 0 {
+			t.Fatalf("%q não é push forçado: rc=%d out=%s", c, rc, out)
+		}
+	}
+}
+
 func TestPRGuardPushForcadoSemCiLocalPassa(t *testing.T) {
 	semScript := t.TempDir() // sem scripts/ci-local.sh: fail-open (ADR-0027)
 	for _, c := range []string{"git push --force", "git push -f", "git push --force-with-lease"} {

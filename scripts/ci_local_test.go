@@ -239,6 +239,37 @@ func TestCILocalPrefereLintDoForgeBin(t *testing.T) {
 	}
 }
 
+// Num worktree sem .forge/bin, o linter vem da raiz principal (pai do git-common-dir); com o
+// próprio .forge/bin, o do worktree vence.
+func TestCILocalAchaLintPeloDiretorioComum(t *testing.T) {
+	raiz := repoDeTeste(t, true)
+	principal := linterFalso(t, filepath.Join(raiz, ".forge", "bin"), versaoFixada)
+	wt := filepath.Join(t.TempDir(), "wt")
+	if out, err := exec.Command("git", "-C", raiz, "worktree", "add", "-q", "--detach", wt).CombinedOutput(); err != nil {
+		t.Fatalf("worktree add: %v %s", err, out)
+	}
+	outro := linterFalso(t, t.TempDir(), "2.15.0")
+	path := outro + string(os.PathListSeparator) + os.Getenv("PATH")
+	out, err := rodarCILocalCom(wt, path)
+	if err != nil || !temSelo(wt) {
+		t.Fatalf("deveria usar o linter da raiz principal e gravar o selo: %v %s", err, out)
+	}
+	if _, e := os.Stat(filepath.Join(principal, "lint-rodou")); e != nil {
+		t.Fatalf("o linter da raiz principal não rodou: %v %s", e, out)
+	}
+	_ = os.Remove(filepath.Join(principal, "lint-rodou"))
+	proprio := linterFalso(t, filepath.Join(wt, ".forge", "bin"), versaoFixada)
+	if out, err := rodarCILocalCom(wt, path); err != nil {
+		t.Fatalf("deveria usar o linter do worktree: %v %s", err, out)
+	}
+	if _, e := os.Stat(filepath.Join(proprio, "lint-rodou")); e != nil {
+		t.Fatalf("o linter do worktree não rodou: %v", e)
+	}
+	if _, e := os.Stat(filepath.Join(principal, "lint-rodou")); e == nil {
+		t.Fatalf("com linter no worktree, o da raiz principal não pode rodar")
+	}
+}
+
 func TestCILocalGotoolchainSoNoLint(t *testing.T) {
 	raiz := repoDeTeste(t, true)
 	goReal, err := exec.LookPath("go")

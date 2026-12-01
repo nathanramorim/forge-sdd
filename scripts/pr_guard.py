@@ -376,19 +376,35 @@ def git_push_args(tokens):
     return tokens[i + 1 :]
 
 
+# Opções longas do `git push` que consomem o argumento seguinte (o valor não é refspec).
+GIT_PUSH_LONGAS_COM_VALOR = {"--push-option", "--repo", "--receive-pack", "--exec"}
+
+
 def git_push_forcado(args):
-    """Diz se os argumentos do `git push` pedem força (`--force`, `-f`, `--force-with-lease`)."""
+    """Diz se os argumentos do `git push` pedem força: `--force`, `-f`, `--force-with-lease` ou
+    refspec com `+` (ex.: `+feat/x`, `+HEAD:feat/x`)."""
+    pular = False
     for a in args:
+        if pular:
+            pular = False
+            continue
         if a == "--":
             break
         if a in ("--force", "--force-with-lease") or a.startswith("--force-with-lease="):
             return True
+        if a in GIT_PUSH_LONGAS_COM_VALOR:
+            pular = True
+            continue
         if a.startswith("-") and not a.startswith("--"):
-            for c in a[1:]:
+            for idx, c in enumerate(a[1:], start=1):
                 if c == "f":
                     return True
                 if c in GIT_PUSH_CURTAS_COM_VALOR:
+                    pular = idx == len(a) - 1  # `-o valor`: o valor vem no argumento seguinte
                     break
+            continue
+        if a.startswith("+"):
+            return True
     return False
 
 
