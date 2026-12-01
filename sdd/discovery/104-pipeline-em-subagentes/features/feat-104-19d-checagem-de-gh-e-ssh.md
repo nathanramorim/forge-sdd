@@ -3,7 +3,7 @@
 **Iniciativa:** 104-pipeline-em-subagentes
 **Origem:** `fix-104-19` (`fixes/fix-104-19-agente-executa-sozinho.md`), seção "Preflight de `gh` e SSH" do Desenho
 **Versão alvo:** 5.3.3-beta
-**Status:** ready
+**Status:** implementada (aguarda revisão)
 **Tamanho:** M
 **Depende de:** nenhuma
 

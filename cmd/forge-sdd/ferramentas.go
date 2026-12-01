@@ -6,6 +6,7 @@ import (
 
 	"github.com/forge-sdd/cli/internal/config"
 	"github.com/forge-sdd/cli/internal/ferramentas"
+	"github.com/forge-sdd/cli/internal/pipeline"
 	"github.com/forge-sdd/cli/internal/vcs"
 )
 
@@ -16,6 +17,8 @@ type ferramentasDeps struct {
 	confirmar func(pergunta string) (bool, error)
 	rodar     func(argv []string) error
 	runGh     ferramentas.Runner
+	// execGh roda git e gh da checagem do GitHub, sem terminal.
+	execGh ferramentas.Executor
 }
 
 func ferramentasReais() ferramentasDeps {
@@ -24,22 +27,17 @@ func ferramentasReais() ferramentasDeps {
 		confirmar: func(p string) (bool, error) { return huhPrompter{}.Confirm(p, false) },
 		rodar:     ferramentas.RodarNoTerminal,
 		runGh:     ferramentas.RodarCalado,
+		execGh:    ferramentas.RodarSemTerminal,
 	}
 }
 
 // ferramentasEnv devolve as dependências da checagem; variável para os testes.
 var ferramentasEnv = ferramentasReais
 
-// usaGitHub diz se o VCS da Constituição de dir é o github (o único que usa o gh).
-func usaGitHub(dir string) bool {
-	nome, err := vcs.LeVCS(dir)
-	return err == nil && nome == "github"
-}
-
 // conferirGh roda no fim do init e do update: com VCS github, confere o gh e o login. Faltando o gh,
 // oferece instalar (só com terminal, sem --yes e sem --dry-run); tudo certo, não escreve nada.
 func conferirGh(w io.Writer, dir string, interativo, dryRun bool) {
-	if !usaGitHub(dir) {
+	if !vcs.EhGitHub(dir) {
 		return
 	}
 	deps := ferramentasEnv()
@@ -52,24 +50,33 @@ func conferirGh(w io.Writer, dir string, interativo, dryRun bool) {
 	}
 }
 
-// reportFerramentas é a seção do doctor: gh (com VCS github) e, com terminal tmux no forge.json, o
-// tmux. A oferta de instalar o gh só pergunta com terminal; o tmux só mostra o comando (ADR-0026 D-4).
+// itensGitHub roda ferramentas.ChecarGitHub a partir do mesmo ambiente do preflight do forge up
+// (pipeline.AmbienteGitHub) e converte com a mesma função, para o doctor e o forge up mostrarem o
+// mesmo resultado (DUP-01). Só aqui há terminal para oferecer o gh auth setup-git.
+func itensGitHub(dir string, deps ferramentasDeps, interativo bool) []pipeline.Item {
+	amb := pipeline.AmbienteGitHub(dir)
+	amb.Rodar = deps.execGh
+	amb.LookPath = deps.install.LookPath
+	amb.Interativo = interativo
+	amb.Confirmar = deps.confirmar
+	amb.RodarNoTerminal = deps.rodar
+	return pipeline.ItensGitHub(ferramentas.ChecarGitHub(amb))
+}
+
+// reportFerramentas é a seção do doctor: gh, login, escopo workflow, credencial e push (com VCS
+// github) e, com terminal tmux no forge.json, o tmux. As ofertas (instalar o gh, gh auth setup-git)
+// só perguntam com terminal; o tmux só mostra o comando (ADR-0026 D-4).
 func reportFerramentas(w io.Writer, dir string, interativo bool) {
 	deps := ferramentasEnv()
 	fmt.Fprintln(w, "\n🧰 Ferramentas do sistema:")
-	if usaGitHub(dir) {
-		switch {
-		case deps.install.Tem(ferramentas.GH.Nome) && ferramentas.Autenticado(deps.runGh):
-			fmt.Fprintln(w, "  ✓ 'gh' instalado e autenticado")
-		case deps.install.Tem(ferramentas.GH.Nome):
-			fmt.Fprintln(w, "  ⚠️  'gh' instalado, mas sem login; rode `gh auth login`")
-		default:
-			if ferramentas.Oferecer(ferramentas.GH, ferramentas.OfertaEnv{
-				Install: deps.install, Interativo: interativo,
-				Confirmar: deps.confirmar, Rodar: deps.rodar, Saida: w, Prefixo: "  ⚠️  ",
-			}) {
-				fmt.Fprintln(w, "  ✓ 'gh' instalado; rode `gh auth login` para entrar")
-			}
+	if vcs.EhGitHub(dir) {
+		presente := deps.install.Tem(ferramentas.GH.Nome) || ferramentas.Oferecer(ferramentas.GH, ferramentas.OfertaEnv{
+			Install: deps.install, Interativo: interativo,
+			Confirmar: deps.confirmar, Rodar: deps.rodar, Saida: w, Prefixo: "  ⚠️  ",
+		})
+		if presente {
+			fmt.Fprintln(w, pipeline.MsgConferindoGitHub)
+			fmt.Fprint(w, pipeline.FormatPreflight(itensGitHub(dir, deps, interativo)))
 		}
 	} else {
 		fmt.Fprintln(w, "  ℹ️  VCS diferente de github: o 'gh' não é conferido")

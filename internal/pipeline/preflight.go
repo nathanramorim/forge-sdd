@@ -2,14 +2,18 @@ package pipeline
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 
+	"github.com/forge-sdd/cli/internal/bus"
 	"github.com/forge-sdd/cli/internal/config"
+	"github.com/forge-sdd/cli/internal/ferramentas"
 	"github.com/forge-sdd/cli/internal/gate"
 	"github.com/forge-sdd/cli/internal/layout"
+	"github.com/forge-sdd/cli/internal/vcs"
 )
 
 // Nível de um item da checagem prévia.
@@ -32,14 +36,68 @@ type Item struct {
 type PreflightEnv struct {
 	LookPath func(string) (string, error)
 	Exists   func(string) bool
+	// GitHub devolve os itens da checagem do gh e do git com VCS github; nil não confere.
+	GitHub func(dir string) []Item
+	// Progresso recebe a linha MsgConferindoGitHub antes da checagem do GitHub, que vai à rede.
+	Progresso io.Writer
 }
 
-// DefaultPreflightEnv usa o PATH e o sistema de arquivos reais.
+// MsgConferindoGitHub avisa, no preflight e no doctor, que a checagem do GitHub está rodando.
+const MsgConferindoGitHub = "  conferindo gh e acesso de push…"
+
+// DefaultPreflightEnv usa o PATH, o sistema de arquivos e a checagem do GitHub reais.
 func DefaultPreflightEnv() PreflightEnv {
 	return PreflightEnv{
-		LookPath: exec.LookPath,
-		Exists:   func(p string) bool { _, err := os.Stat(p); return err == nil },
+		LookPath:  exec.LookPath,
+		Exists:    func(p string) bool { _, err := os.Stat(p); return err == nil },
+		GitHub:    func(dir string) []Item { return ItensGitHub(ferramentas.ChecarGitHub(AmbienteGitHub(dir))) },
+		Progresso: os.Stdout,
 	}
+}
+
+// AmbienteGitHub é o ambiente padrão da checagem do GitHub: executor real, sem terminal (só avisa,
+// nunca corrige) e as specs dos jobs do builder ainda não concluídos. O doctor parte dele.
+func AmbienteGitHub(dir string) ferramentas.AmbienteGitHub {
+	return ferramentas.AmbienteGitHub{Dir: dir, SpecsPendentes: SpecsPendentesDoBuilder(dir)}
+}
+
+// SpecsPendentesDoBuilder lê as specs dos jobs do builder em pending e processing (um job em
+// processing de um worker que caiu volta para pending). Spec fora do projeto ou ilegível é ignorada.
+func SpecsPendentesDoBuilder(dir string) []string {
+	var specs []string
+	for _, state := range []string{layout.StatePending, layout.StateProcessing} {
+		entries, err := bus.List(dir, layout.RoleBuilder, state)
+		if err != nil {
+			continue
+		}
+		for _, e := range entries {
+			if e.Job.SpecPath == "" {
+				continue
+			}
+			p, err := gate.ConfineToDir(dir, e.Job.SpecPath)
+			if err != nil {
+				continue
+			}
+			if data, err := os.ReadFile(p); err == nil {
+				specs = append(specs, string(data))
+			}
+		}
+	}
+	return specs
+}
+
+// ItensGitHub converte os achados do GitHub em itens do preflight; o doctor usa a mesma conversão
+// para os dois mostrarem o mesmo resultado (DUP-01).
+func ItensGitHub(achados []ferramentas.AchadoGitHub) []Item {
+	items := make([]Item, 0, len(achados))
+	for _, a := range achados {
+		action := a.Correcao
+		if a.ExigeHumano && action != "" {
+			action = "rode você mesmo (o forge não roda): " + action
+		}
+		items = append(items, Item{Session: "github", Level: a.Nivel, Message: a.Mensagem, Action: action})
+	}
+	return items
 }
 
 // agentFiles são os arquivos de instrução que cada CLI lê (documentação oficial) e o agente do
@@ -124,6 +182,13 @@ func Preflight(dir string, cfg config.ForgeConfig, env PreflightEnv) []Item {
 				}
 			}
 		}
+	}
+
+	if env.GitHub != nil && vcs.EhGitHub(dir) {
+		if env.Progresso != nil {
+			fmt.Fprintln(env.Progresso, MsgConferindoGitHub)
+		}
+		items = append(items, env.GitHub(dir)...)
 	}
 
 	if _, err := os.Stat(filepath.Join(dir, "sdd", "memory", "constitution.md")); err == nil {

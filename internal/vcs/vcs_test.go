@@ -117,6 +117,13 @@ func TestLeVCSDaConstituicao(t *testing.T) {
 	assert.Equal(t, "github", got)
 }
 
+func TestEhGitHub(t *testing.T) {
+	assert.True(t, EhGitHub(constituicao(t, "github")))
+	assert.True(t, EhGitHub(t.TempDir()), "sem Constituição vale github (projeto legado)")
+	assert.False(t, EhGitHub(constituicao(t, "azure-devops")))
+	assert.False(t, EhGitHub(constituicao(t, "nenhum")))
+}
+
 func TestVCSDesconhecidoRecusado(t *testing.T) {
 	_, err := Novo("gitlab", (&dubla{}).run)
 	require.Error(t, err)
