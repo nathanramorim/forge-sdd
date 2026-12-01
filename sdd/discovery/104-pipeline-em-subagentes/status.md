@@ -6,3 +6,4 @@
 **Fix pendente:** fix-104-14 (README com a esteira duplicada), aguarda Gate 1.
 **fix-104-18/19/20:** mescladas e entregues na 5.3.3 e 5.3.4-beta.
 **fix-104-21** (uma versão do forge em todas as janelas; alvo 5.3.5-beta): Aprovação da spec: aprovada ([Seguir] do dono com as 4 recomendações, 2026-12-01). Split enfileirado: 21a e 21d (sem dependência), 21b e 21c (dependem da 21a).
+**feat-104-21d:** construída (aviso do cache no launcher npm, `npm/test/run.test.js` e seção `## 5.3.5-beta` do guia); PR em draft, aguarda o Portão.

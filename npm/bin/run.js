@@ -44,6 +44,33 @@ function cacheDir() {
   return path.join(base, 'forge-sdd', VERSION);
 }
 
+// Nome de pasta que parece versão (X.Y.Z, com sufixo opcional como -beta).
+const VERSAO_PASTA = /^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/;
+
+// Avisa uma vez por versão que há binários de outras versões no cache.
+// Não executa nem apaga nada; grava só o marcador .avisado-<versão> na pasta
+// da versão atual. Qualquer erro é silencioso e não muda o código de saída.
+function avisarOutrasVersoes(base, versao, stderr) {
+  try {
+    const atual = path.join(base, versao);
+    const novas = fs.readdirSync(base, { withFileTypes: true })
+      .filter((e) => e.isDirectory() && e.name !== versao && VERSAO_PASTA.test(e.name))
+      .map((e) => e.name)
+      .filter((v) => !fs.existsSync(path.join(atual, `.avisado-${v}`)))
+      .sort();
+    if (novas.length === 0) {
+      return;
+    }
+    stderr.write(`forge-sdd: há binários de outras versões em ${base} (${novas.join(', ')}); se uma janela ainda usa um deles, rode forge up --reiniciar\n`);
+    fs.mkdirSync(atual, { recursive: true });
+    for (const v of novas) {
+      fs.writeFileSync(path.join(atual, `.avisado-${v}`), '');
+    }
+  } catch (err) {
+    // Aviso é opcional: pasta ilegível ou sem permissão não interrompe o comando
+  }
+}
+
 function binaryPath(dir) {
   const name = process.platform === 'win32' ? 'forge-sdd.exe' : 'forge-sdd';
   return path.join(dir, name);
@@ -170,13 +197,22 @@ async function ensureBinary() {
   return bin;
 }
 
-ensureBinary()
-  .then((bin) => {
-    const args = process.argv.slice(2);
-    const result = spawnSync(bin, args, { stdio: 'inherit' });
-    process.exit(result.status ?? 1);
-  })
-  .catch((err) => {
-    console.error(`forge-sdd error: ${err.message}`);
-    process.exit(1);
-  });
+function main() {
+  ensureBinary()
+    .then((bin) => {
+      avisarOutrasVersoes(path.dirname(cacheDir()), VERSION, process.stderr);
+      const args = process.argv.slice(2);
+      const result = spawnSync(bin, args, { stdio: 'inherit' });
+      process.exit(result.status ?? 1);
+    })
+    .catch((err) => {
+      console.error(`forge-sdd error: ${err.message}`);
+      process.exit(1);
+    });
+}
+
+if (require.main === module) {
+  main();
+}
+
+module.exports = { avisarOutrasVersoes };
