@@ -1,0 +1,24 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/115-obsolescencia-do-tmux/features/",
+  "agent_path": null,
+  "tokens_input": 4000,
+  "tokens_output": 4752,
+  "turns": 0,
+  "duration_seconds": 0,
+  "criterio_atendido": true,
+  "model": "",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "sdd/discovery/115-obsolescencia-do-tmux/features/feat-115-05-terminal-no-menu.md",
+    "sdd/discovery/115-obsolescencia-do-tmux/status.md",
+    "sdd/discovery/115-obsolescencia-do-tmux/queue.json",
+    "sdd/discovery/115-obsolescencia-do-tmux/fixes/fix-115-02-terminal-no-menu.md"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.3.2-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}

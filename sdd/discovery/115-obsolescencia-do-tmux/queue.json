@@ -2,7 +2,7 @@
   "feature_id": "115-obsolescencia-do-tmux",
   "branch": "",
   "spec_status": "reviewed",
-  "updated_at": "2026-11-22T01:27:40Z",
+  "updated_at": "2026-12-01T02:30:18Z",
   "items": [
     {
       "task_id": "fix-115-01",
@@ -10,6 +10,29 @@
       "spec_path": "sdd/discovery/115-obsolescencia-do-tmux/fixes/fix-115-01-workers-por-iniciativa.md",
       "status": "queued",
       "rules": [],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-115-05",
+      "title": "feat-115-05: escolher o terminal pelo menu de Configurações",
+      "spec_path": "sdd/discovery/115-obsolescencia-do-tmux/features/feat-115-05-terminal-no-menu.md",
+      "status": "queued",
+      "rules": [
+        "ARQ-01",
+        "ARQ-10",
+        "ARQ-11",
+        "COD-01",
+        "COD-03",
+        "COD-05",
+        "DUP-01",
+        "DUP-02",
+        "FLX-01",
+        "GOV-01",
+        "TST-01",
+        "TST-03",
+        "TST-05"
+      ],
       "skills_used": [],
       "attempts": 0
     }
