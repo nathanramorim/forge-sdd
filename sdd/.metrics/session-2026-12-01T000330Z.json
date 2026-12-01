@@ -1,0 +1,33 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/128-navegacao-do-cli/discovery.md",
+  "agent_path": null,
+  "tokens_input": 14251,
+  "tokens_output": 10061,
+  "turns": 0,
+  "duration_seconds": 0,
+  "criterio_atendido": true,
+  "model": "",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "sdd/discovery/128-navegacao-do-cli/discovery.md",
+    "sdd/discovery/128-navegacao-do-cli/criteria.md",
+    "sdd/discovery/128-navegacao-do-cli/plan.md",
+    "sdd/discovery/128-navegacao-do-cli/status.md",
+    "sdd/discovery/128-navegacao-do-cli/adr-rascunho-navegacao-do-cli.md"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.3.1-beta",
+  "medicao": "estimado",
+  "complexidade": null,
+  "spec": {
+    "tipo": "discovery",
+    "iniciativa": "128-navegacao-do-cli",
+    "bytes": 14251,
+    "criteria_bytes": 15210,
+    "plan_bytes": 6215,
+    "status_bytes": 674
+  }
+}
