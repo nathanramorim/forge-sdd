@@ -3,7 +3,8 @@
 **Branch da spec:** `fix/104-18-lock-orfao-dois-donos` (só spec; o código vai em outra branch, pelo Builder)
 **Origem:** `TestLock_ConcorrenciaUmSoVence` intermitente na `main` (29/11/2026); lock criado na feat-104-06 (#117)
 **Tamanho:** `M`
-**Status:** `spec` (Aprovação da spec pendente)
+**Status:** `split-feito` (feature `feat-104-18a`)
+**Aprovação da spec:** aprovada ([Seguir] do dono em 2026-12-01; recomendações das "Decisões do dono" adotadas)
 
 ## Problema
 
@@ -40,6 +41,8 @@ publicou ...o3        <- segundo dono
 | `main`, 16 processos disputando o órfão, 300 rodadas | 1 rodada com número de vencedores diferente de 1 |
 
 O relato de origem (2 em 200, 1%) é compatível.
+
+**Evidência de 2026-12-01:** o mesmo teste falhou em 2 de 5 rodadas do CI no GitHub (Linux) e em 1 de 250 execuções no macOS, sempre no caso órfão, com mais de um processo vencendo `AdquirirLock`. A causa acima (J1) cobre o sintoma; o critério de repetição com `-race` foi acrescentado abaixo.
 
 ### A correção estreita não basta
 
@@ -80,7 +83,7 @@ A API exportada não muda além de `ErrGuardaOcupada` e do campo `Posse`; `laco.
 
 ## ADR
 
-A ADR-0016 rejeitou `flock` como lock (opção C, portabilidade) e a D-2 diz que o vencido é tomado por `os.Rename`, o que o código nunca fez. A implementação abre uma ADR nova (`adr-<n>-guarda-do-lock-no-kernel.md`; 0036 livre em 30/11/2026, reconferir no merge) que substitui a D-2: lease em arquivo mantida; guarda curto do sistema, com uma implementação por sistema. Atualizar só a linha D19 de `sdd/spec/decisions.md` e o trecho de `modules.md` se citarem o mecanismo.
+A ADR-0016 rejeitou `flock` como lock (opção C, portabilidade) e a D-2 diz que o vencido é tomado por `os.Rename`, o que o código nunca fez. A implementação abre uma ADR nova (`adr-<n>-guarda-do-lock-no-kernel.md`; 0036 foi ocupada pela `gh-no-lugar-do-mcp-git`, 0037 livre em 2026-12-01, reconferir no merge) que substitui a D-2: lease em arquivo mantida; guarda curto do sistema, com uma implementação por sistema. Atualizar só a linha D19 de `sdd/spec/decisions.md` e o trecho de `modules.md` se citarem o mecanismo.
 
 ## Modelo do módulo
 
@@ -177,6 +180,7 @@ go test ./internal/harness -run 'TestLock_ProcessosDisputamOrfaoUmSoVence' -coun
 # o teste intermitente, repetido (ver "Repetições")
 go test ./internal/harness -run 'TestLock_ConcorrenciaUmSoVence$' -count=2000 -timeout 9m
 go test -race ./internal/harness -run 'TestLock_Concorrencia|TestLock_Remocao|TestLock_RenovarELiberar' -count=20
+go test -race ./internal/harness -run 'TestLock_ConcorrenciaUmSoVence$' -count=500 -timeout 9m
 # sem regressão e três sistemas compilando
 go test ./internal/harness ./internal/pipeline -count=1
 GOOS=linux go vet ./internal/harness
@@ -195,7 +199,7 @@ O bloco roda depois da implementação; a estimativa é de 6 a 8 min, perto do l
 
 API de presença da 126; coordenadores em sistema de arquivos de rede; relógios divergentes entre máquinas; job de Windows no CI (decisão do dono, abaixo).
 
-## Decisões do dono (pendentes, com recomendação)
+## Decisões do dono (aprovadas em 2026-12-01: valem as recomendações)
 
 1. **Alcance:** corrigir J1 a J6 com o guarda do sistema (recomendado) ou só J1, em uma condição em `tomar` (resolve o teste intermitente, deixa J2 a J6 abertas para a 126).
 2. **ADR nova** substituindo a D-2 da ADR-0016 (recomendado; sem ela o fix contraria a decisão vigente).
