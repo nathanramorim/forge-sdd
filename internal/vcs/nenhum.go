@@ -21,6 +21,10 @@ func (n *nenhum) CriarIssue(string, NovaIssue) (Issue, error) { return Issue{}, 
 
 func (n *nenhum) ProcurarIssueAberta(string, string) (*Issue, error) { return nil, ErrSemPR }
 
+func (n *nenhum) ListarPRsMesclados(string, int) ([]PRMesclado, error) { return nil, ErrSemPR }
+
+func (n *nenhum) EstadoDoPR(string, int) (EstadoPR, error) { return EstadoPR{}, ErrSemPR }
+
 // Mesclar faz o merge local de Branch na base, só se a base já é a branch atual (não troca de
 // branch nem mexe na árvore de trabalho de outra).
 func (n *nenhum) Mesclar(dir string, m Mescla) error {

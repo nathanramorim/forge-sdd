@@ -147,9 +147,9 @@ func featureDaTask(it queue.QueueItem) (id, nome string) {
 	return m[1], strings.TrimSuffix(base, ".md")
 }
 
-// EstadosDaFila traduz o status da fila para o estado da onda que PodeComecar entende. `merged`
-// vale como mesclada; `approved` também, só nesta etapa transitória da fix-104-20 (o mesmo marco
-// que EligibleTasks aceita): a feat-104-20b passa a exigir só merged.
+// EstadosDaFila traduz o status da fila para o estado da onda que PodeComecar entende. Só `merged`
+// é mesclada (queue.Mesclada, o mesmo marco de EligibleTasks); `approved` tem parecer conforme mas
+// o PR ainda não foi mesclado, então segue em andamento e a dependente espera (fix-104-20).
 func EstadosDaFila(q *queue.Queue) map[string]string {
 	estados := map[string]string{}
 	if q == nil {
@@ -157,12 +157,12 @@ func EstadosDaFila(q *queue.Queue) map[string]string {
 	}
 	for _, it := range q.Items {
 		var e string
-		switch it.Status {
-		case queue.StatusMerged, queue.StatusApproved:
+		switch {
+		case queue.Mesclada(it.Status):
 			e = TaskMesclada
-		case queue.StatusQueued:
+		case it.Status == queue.StatusQueued:
 			e = TaskPendente
-		case queue.StatusBlocked:
+		case it.Status == queue.StatusBlocked:
 			e = OndaBloqueada
 		default:
 			e = OndaEmAndamento
@@ -293,7 +293,7 @@ func OpcoesDeHandoff(q *queue.Queue, estados map[string]string) (Handoff, error)
 			continue
 		}
 		if !elegivel[id] {
-			h.Bloqueadas = append(h.Bloqueadas, Bloqueio{ID: it.TaskID, Motivo: "dependência ainda não aprovada na fila"})
+			h.Bloqueadas = append(h.Bloqueadas, Bloqueio{ID: it.TaskID, Motivo: "dependência ainda não mesclada na fila"})
 			continue
 		}
 		h.Tasks = append(h.Tasks, OpcaoHandoff{ID: it.TaskID, Titulo: it.Title, Tasks: []string{it.TaskID}})

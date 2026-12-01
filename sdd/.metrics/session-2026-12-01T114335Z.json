@@ -1,0 +1,21 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "feat-104-20b",
+  "agent_path": [
+    "builder"
+  ],
+  "tokens_input": 9475,
+  "tokens_output": 500,
+  "turns": 0,
+  "duration_seconds": 0,
+  "criterio_atendido": true,
+  "model": "",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": null,
+  "outcome": "approved",
+  "sdd_version": "5.3.3-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}

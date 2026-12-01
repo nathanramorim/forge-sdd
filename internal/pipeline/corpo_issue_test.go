@@ -295,3 +295,9 @@ func TestCriarIssueConcepcaoEvidenciaDeOutraFeatureNaoImpede(t *testing.T) {
 		t.Fatalf("err=%v criadas=%d res=%+v", err, ad.criadas, res)
 	}
 }
+
+func (a *adFake) ListarPRsMesclados(string, int) ([]vcs.PRMesclado, error) {
+	return nil, vcs.ErrSemPR
+}
+
+func (a *adFake) EstadoDoPR(string, int) (vcs.EstadoPR, error) { return vcs.EstadoPR{}, vcs.ErrSemPR }

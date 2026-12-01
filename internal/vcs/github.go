@@ -69,6 +69,63 @@ func (g *github) Mesclar(dir string, m Mescla) error {
 	return err
 }
 
+// ListarPRsMesclados roda `gh pr list --state merged` uma vez, por argv (SEG-03).
+func (g *github) ListarPRsMesclados(dir string, limite int) ([]PRMesclado, error) {
+	if limite <= 0 {
+		return nil, fmt.Errorf("limite de PRs inválido: %d", limite)
+	}
+	out, err := g.run(dir, "gh", "pr", "list", "--state", "merged", "--limit", strconv.Itoa(limite),
+		"--json", "number,headRefName,mergedAt,title")
+	if err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(out) == "" {
+		return nil, nil
+	}
+	var list []struct {
+		Number      int    `json:"number"`
+		HeadRefName string `json:"headRefName"`
+		MergedAt    string `json:"mergedAt"`
+		Title       string `json:"title"`
+	}
+	if err := json.Unmarshal([]byte(jsonDaSaida(out)), &list); err != nil {
+		return nil, fmt.Errorf("saída do gh pr list --state merged inválida: %w", err)
+	}
+	prs := make([]PRMesclado, 0, len(list))
+	for _, p := range list {
+		prs = append(prs, PRMesclado{Numero: p.Number, Branch: p.HeadRefName, MergedAt: p.MergedAt, Titulo: p.Title})
+	}
+	return prs, nil
+}
+
+// EstadoDoPR roda `gh pr view <n> --json state,mergedAt`, por argv (SEG-03).
+func (g *github) EstadoDoPR(dir string, numero int) (EstadoPR, error) {
+	if numero <= 0 {
+		return EstadoPR{}, fmt.Errorf("número de PR inválido: %d", numero)
+	}
+	out, err := g.run(dir, "gh", "pr", "view", strconv.Itoa(numero), "--json", "state,mergedAt")
+	if err != nil {
+		return EstadoPR{}, err
+	}
+	var v struct {
+		State    string `json:"state"`
+		MergedAt string `json:"mergedAt"`
+	}
+	if err := json.Unmarshal([]byte(jsonDaSaida(out)), &v); err != nil {
+		return EstadoPR{}, fmt.Errorf("saída do gh pr view %d inválida: %w", numero, err)
+	}
+	return EstadoPR{Estado: strings.ToUpper(strings.TrimSpace(v.State)), MergedAt: v.MergedAt}, nil
+}
+
+// jsonDaSaida corta avisos que um executor de saída combinada (stdout e stderr juntos) põe antes
+// do JSON: começa no primeiro '[' ou '{'.
+func jsonDaSaida(out string) string {
+	if i := strings.IndexAny(out, "[{"); i > 0 {
+		return out[i:]
+	}
+	return out
+}
+
 func ultimaLinha(s string) string {
 	l := strings.Split(strings.TrimSpace(s), "\n")
 	return strings.TrimSpace(l[len(l)-1])

@@ -157,3 +157,11 @@ func (a *adaptadorDeLeque) CriarIssue(string, vcs.NovaIssue) (vcs.Issue, error) 
 func (a *adaptadorDeLeque) ProcurarIssueAberta(string, string) (*vcs.Issue, error) {
 	return nil, vcs.ErrSemPR
 }
+
+func (a *adaptadorDeLeque) ListarPRsMesclados(string, int) ([]vcs.PRMesclado, error) {
+	return nil, vcs.ErrSemPR
+}
+
+func (a *adaptadorDeLeque) EstadoDoPR(string, int) (vcs.EstadoPR, error) {
+	return vcs.EstadoPR{}, vcs.ErrSemPR
+}

@@ -160,3 +160,11 @@ func (a *adaptadorFalso) CriarIssue(string, vcs.NovaIssue) (vcs.Issue, error) {
 func (a *adaptadorFalso) ProcurarIssueAberta(string, string) (*vcs.Issue, error) {
 	return nil, vcs.ErrSemPR
 }
+
+func (a *adaptadorFalso) ListarPRsMesclados(string, int) ([]vcs.PRMesclado, error) {
+	return nil, vcs.ErrSemPR
+}
+
+func (a *adaptadorFalso) EstadoDoPR(string, int) (vcs.EstadoPR, error) {
+	return vcs.EstadoPR{}, vcs.ErrSemPR
+}

@@ -135,3 +135,11 @@ func (a *adaptadorDeFeature) CriarIssue(string, vcs.NovaIssue) (vcs.Issue, error
 func (a *adaptadorDeFeature) ProcurarIssueAberta(string, string) (*vcs.Issue, error) {
 	return nil, vcs.ErrSemPR
 }
+
+func (a *adaptadorDeFeature) ListarPRsMesclados(string, int) ([]vcs.PRMesclado, error) {
+	return nil, vcs.ErrSemPR
+}
+
+func (a *adaptadorDeFeature) EstadoDoPR(string, int) (vcs.EstadoPR, error) {
+	return vcs.EstadoPR{}, vcs.ErrSemPR
+}

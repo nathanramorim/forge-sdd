@@ -234,6 +234,31 @@ func TestFormatExecutivePanel(t *testing.T) {
 	assert.Contains(t, panel, "constitution-id-linter")
 }
 
+// Negativo (fix-104-20): approved é parecer conforme com o PR ainda aberto; a dependente segue
+// fora da lista de elegíveis.
+func TestEligibleTasks_DependenciaApprovedNaoLibera(t *testing.T) {
+	q := &Queue{Items: []QueueItem{
+		{TaskID: "feat-79-01", Status: StatusApproved, PR: 12},
+		{TaskID: "feat-79-02-dep", Status: StatusQueued, DependsOn: []string{"79-01"}},
+		{TaskID: "feat-79-03-solta", Status: StatusQueued},
+	}}
+	eligible, err := EligibleTasks(q, 0)
+	require.NoError(t, err)
+	require.Len(t, eligible, 1)
+	assert.Equal(t, "feat-79-03-solta", eligible[0].TaskID, "approved com PR aberto não é dependência pronta")
+}
+
+func TestEligibleTasks_DependenciaMergedLibera(t *testing.T) {
+	q := &Queue{Items: []QueueItem{
+		{TaskID: "feat-79-01", Status: StatusMerged, PR: 12, MergedAt: "2026-12-01T10:00:00Z"},
+		{TaskID: "feat-79-02-dep", Status: StatusQueued, DependsOn: []string{"79-01"}},
+	}}
+	eligible, err := EligibleTasks(q, 0)
+	require.NoError(t, err)
+	require.Len(t, eligible, 1)
+	assert.Equal(t, "feat-79-02-dep", eligible[0].TaskID)
+}
+
 func TestQueueDAGParallelEligibility(t *testing.T) {
 	// 1. Duas tasks com DependsOn: [] são retornadas simultaneamente como elegíveis
 	q := &Queue{
@@ -256,8 +281,8 @@ func TestQueueDAGParallelEligibility(t *testing.T) {
 	require.Len(t, limited, 1)
 	assert.Equal(t, "79-01", limited[0].TaskID)
 
-	// 2. Task 79-03 com DependsOn: ["79-01"] só se torna elegível após a aprovação da 79-01
-	q.Items[0].Status = StatusApproved
+	// 2. Task 79-03 com DependsOn: ["79-01"] só se torna elegível após o merge da 79-01
+	q.Items[0].Status = StatusMerged
 	eligibleAfterApproval, err := EligibleTasks(q, 0)
 	require.NoError(t, err)
 	require.Len(t, eligibleAfterApproval, 2)

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/forge-sdd/cli/internal/config"
+	"github.com/forge-sdd/cli/internal/ferramentas"
 	"github.com/forge-sdd/cli/internal/notify"
 	"github.com/forge-sdd/cli/internal/pipeline"
 	"github.com/forge-sdd/cli/internal/queue"
@@ -159,9 +160,13 @@ soltas, e as bloqueadas com o motivo. Não confunda com "queue handoff", depreci
 		if err != nil {
 			return err
 		}
+		aviso := avisoAguardamMerge(q)
 		out := cmd.OutOrStdout()
 		if asJSON {
-			data, err := json.MarshalIndent(h, "", "  ")
+			data, err := json.MarshalIndent(struct {
+				pipeline.Handoff
+				AguardamMerge string `json:"aguardam_merge,omitempty"`
+			}{h, aviso}, "", "  ")
 			if err != nil {
 				return err
 			}
@@ -169,8 +174,90 @@ soltas, e as bloqueadas com o motivo. Não confunda com "queue handoff", depreci
 			return nil
 		}
 		imprimirOpcoes(out, h)
+		if aviso != "" {
+			fmt.Fprintln(out, "aviso: "+aviso)
+		}
 		return nil
 	},
+}
+
+// avisoAguardamMerge conta as tasks approved (parecer conforme, PR ainda não mesclado na fila) e
+// devolve o aviso de `queue opcoes`, ou "" quando não há. Só lê a fila, sem rede (ADR-0021).
+func avisoAguardamMerge(q *queue.Queue) string {
+	n := 0
+	if q != nil {
+		for _, it := range q.Items {
+			if it.Status == queue.StatusApproved {
+				n++
+			}
+		}
+	}
+	if n == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%d task(s) aprovadas aguardam merge; depois do merge rode forge queue merged ou forge queue reconcile", n)
+}
+
+var queueReconcileCmd = &cobra.Command{
+	Use:   "reconcile",
+	Short: "Promove a merged as tasks cujo PR foi mesclado (consulta o gh uma vez, com prazo)",
+	Long: `A fila é cache; o estado do PR é a verdade. Lista os PRs mesclados pelo gh (uma chamada e no
+máximo 20 consultas avulsas, 10 s por chamada e 30 s no total) e promove a merged as tasks
+das iniciativas ativas (ou só de --iniciativa) com PR mesclado. Task sem PR registrado casa
+pela branch do mesmo tipo (fix/ só com fix-), fora da branch da spec; casos ambíguos não
+mudam. As tasks concluídas sem PR candidato saem numa linha só; --verbose lista uma a uma. Status defasado (queued,
+review_pending...) com PR mesclado também é promovido, com aviso. Sem gh, sem rede ou com o
+prazo estourado, a fila fica intacta e só sai um aviso. --dry-run lista e não grava.`,
+	Args: cobra.NoArgs,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		dir, _ := cmd.Flags().GetString("dir")
+		dry, _ := cmd.Flags().GetBool("dry-run")
+		verbose, _ := cmd.Flags().GetBool("verbose")
+		ini, _ := cmd.Flags().GetString("iniciativa")
+		out := cmd.OutOrStdout()
+		ad, err := vcs.DaConstituicao(dir, queueReconcileRunner)
+		if err != nil {
+			return err
+		}
+		rel, err := queue.Reconciliar(dir, queue.OpcoesReconciliar{Iniciativa: ini, DryRun: dry, Verbose: verbose, Adaptador: ad})
+		if err != nil {
+			return errors.New(saneado(err.Error()))
+		}
+		imprimirReconciliacao(out, rel)
+		return nil
+	},
+}
+
+// queueReconcileRunner é o executor do gh na reconciliação: ferramentas.RodarSemTerminal (sem
+// TTY, sem prompt, 10 s por chamada). Injetável nos testes (TST-04).
+var queueReconcileRunner vcs.Runner = func(dir, name string, args ...string) (string, error) {
+	out, err := ferramentas.RodarSemTerminal(dir, ferramentas.AmbienteNaoInterativo, name, args...)
+	if err != nil {
+		return "", fmt.Errorf("%s %s: %w: %s", name, strings.Join(args[:min(2, len(args))], " "), err, strings.TrimSpace(out))
+	}
+	return out, nil
+}
+
+// imprimirReconciliacao mostra as promoções (ou o que mudaria, no dry-run) e os avisos.
+func imprimirReconciliacao(out io.Writer, rel queue.Relatorio) {
+	verbo := "promovida"
+	if rel.DryRun {
+		verbo = "promoveria"
+	}
+	for _, p := range rel.Promovidas {
+		fmt.Fprintf(out, "%s: %s (%s) %s → merged pelo PR #%d\n", verbo, saneado(p.TaskID), saneado(p.Iniciativa), saneado(p.De), p.PR)
+	}
+	for _, a := range rel.Avisos {
+		fmt.Fprintln(out, "aviso: "+saneado(a))
+	}
+	if rel.Pulada {
+		return
+	}
+	if rel.DryRun {
+		fmt.Fprintf(out, "%d task(s) seriam promovidas a merged (--dry-run: nada gravado)\n", len(rel.Promovidas))
+		return
+	}
+	fmt.Fprintf(out, "✓ %d task(s) promovida(s) a merged\n", len(rel.Promovidas))
 }
 
 // imprimirOpcoes é a saída legível de `queue opcoes`, na mesma ordem da pergunta do /implementar.
@@ -622,6 +709,10 @@ func init() {
 	queueReviewCmd.Flags().Bool("no-pr", false, "Pular criação automática de PR após veredito conforme")
 	queueReviewCmd.Flags().Int("pr", 0, "Número do PR da task (opcional); gravado no item da fila")
 
+	queueReconcileCmd.Flags().String("dir", ".", "Diretório alvo do projeto Forge-SDD (a raiz principal)")
+	queueReconcileCmd.Flags().Bool("dry-run", false, "Lista o que seria promovido a merged sem gravar a fila")
+	queueReconcileCmd.Flags().Bool("verbose", false, "Lista uma a uma as tasks concluídas sem PR candidato")
+
 	queueMergedCmd.Flags().String("dir", ".", "Diretório alvo do projeto Forge-SDD (a raiz principal)")
 	queueMergedCmd.Flags().Int("pr", 0, "Número do PR mesclado (obrigatório com VCS github; proibido com nenhum)")
 
@@ -653,6 +744,7 @@ func init() {
 	queueCmd.AddCommand(queueCompleteCmd)
 	queueCmd.AddCommand(queueReviewCmd)
 	queueCmd.AddCommand(queueMergedCmd)
+	queueCmd.AddCommand(queueReconcileCmd)
 	queueCmd.AddCommand(queueListCmd)
 	queueCmd.AddCommand(queuePanelCmd)
 	queueCmd.AddCommand(queueHandoffCmd)
