@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/forge-sdd/cli/internal/layout"
+	"github.com/forge-sdd/cli/internal/licoes"
 	"github.com/forge-sdd/cli/internal/skills"
 )
 
@@ -32,7 +33,22 @@ type ContextPack struct {
 	IDs      []ContextID
 	Rules    []ContextRule
 	Skills   []string
+	// Licoes são as entradas de sdd/memory/licoes/<ID>.md dos IDs citados, na ordem dos IDs e,
+	// dentro de cada um, da mais recente para a mais antiga (feat-106-41d). O Render apara a 1 KB.
+	Licoes []ContextLicoes
 }
+
+// ContextLicoes são as lições gravadas para um ID citado pela task.
+type ContextLicoes struct {
+	ID       string
+	Entradas []string
+}
+
+// MaxLicoesBytes é o teto da seção de lições no contexto renderizado (feat-106-41d).
+const MaxLicoesBytes = 1024
+
+// minCorteLicao é o menor resto do orçamento que ainda vale uma entrada cortada com reticências.
+const minCorteLicao = 64
 
 var (
 	constitutionIDLine = regexp.MustCompile(`^\s*[-*]\s+\*\*((?:` + rulePrefixes + `)-\d{2}):?\*\*:?\s*(.*)$`)
@@ -107,6 +123,15 @@ func BuildContext(dir, specPath string, extraIDs []string, station string) (Cont
 
 	pack.Rules = applicableRules(dir, ids, pack.Spec)
 	pack.Skills = applicableSkills(dir, station, pack.Spec)
+	for _, id := range ids {
+		entradas, err := licoes.LicoesDaRegra(dir, id)
+		if err != nil {
+			return pack, fmt.Errorf("contexto: lições de %s: %w", id, err)
+		}
+		if len(entradas) > 0 {
+			pack.Licoes = append(pack.Licoes, ContextLicoes{ID: id, Entradas: entradas})
+		}
+	}
 	return pack, nil
 }
 
@@ -226,6 +251,11 @@ func (p ContextPack) Render() string {
 		}
 	}
 
+	if secao := renderLicoes(p.Licoes); secao != "" {
+		b.WriteString("\n")
+		b.WriteString(secao)
+	}
+
 	b.WriteString("\n## Skills a carregar\n\n")
 	if len(p.Skills) == 0 {
 		b.WriteString("- (nenhuma)\n")
@@ -234,4 +264,58 @@ func (p ContextPack) Render() string {
 		fmt.Fprintf(&b, "- %s\n", s)
 	}
 	return b.String()
+}
+
+// renderLicoes monta a seção de lições dentro de MaxLicoesBytes. Escolhe por rodada (a mais recente
+// de cada ID, depois a segunda de cada um...), para um ID não esgotar o teto sozinho; dentro do ID a
+// ordem do arquivo se mantém. A entrada que não cabe fecha o ID: é cortada com reticências se ainda
+// sobra espaço útil, e nenhuma mais antiga dele entra depois. Sem entradas, devolve "".
+func renderLicoes(grupos []ContextLicoes) string {
+	escolhidas := make([][]string, len(grupos))
+	fechado := make([]bool, len(grupos))
+	for rodada := 0; ; rodada++ {
+		houve := false
+		for i, g := range grupos {
+			if fechado[i] || rodada >= len(g.Entradas) {
+				continue
+			}
+			houve = true
+			entrada := g.Entradas[rodada]
+			escolhidas[i] = append(escolhidas[i], entrada)
+			excesso := len(montarLicoes(grupos, escolhidas)) - MaxLicoesBytes
+			if excesso <= 0 {
+				continue
+			}
+			escolhidas[i] = escolhidas[i][:len(escolhidas[i])-1]
+			fechado[i] = true
+			if cabe := len(entrada) - excesso; cabe >= minCorteLicao {
+				escolhidas[i] = append(escolhidas[i], licoes.Cortar(entrada, cabe))
+				if len(montarLicoes(grupos, escolhidas)) > MaxLicoesBytes {
+					escolhidas[i] = escolhidas[i][:len(escolhidas[i])-1]
+				}
+			}
+		}
+		if !houve {
+			break
+		}
+	}
+	return montarLicoes(grupos, escolhidas)
+}
+
+func montarLicoes(grupos []ContextLicoes, escolhidas [][]string) string {
+	var blocos []string
+	for i, g := range grupos {
+		if len(escolhidas[i]) == 0 {
+			continue
+		}
+		bloco := fmt.Sprintf("lições: %d de %s\n", len(escolhidas[i]), g.ID)
+		for _, e := range escolhidas[i] {
+			bloco += e + "\n"
+		}
+		blocos = append(blocos, bloco)
+	}
+	if len(blocos) == 0 {
+		return ""
+	}
+	return "## Lições das regras\n\n" + strings.Join(blocos, "\n")
 }
