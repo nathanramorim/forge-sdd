@@ -12,7 +12,9 @@ import (
 var gateCmd = &cobra.Command{
 	Use:   "gate",
 	Short: "Executa a Camada A Determinística do Portão de Governança (checks P-xx)",
-	Long: `Valida determinísticamente as regras da Constituição e do fluxo SDD (P-01..P-26).
+	Long: `Valida determinísticamente as regras da Constituição e do fluxo SDD (P-01..P-29).
+Com --base <ref>, roda também o P-28 (history.md) e o P-29 (instruções raiz) sobre merge-base(ref, HEAD)..HEAD.
+Com --pr-body, roda o P-20 e o P-27 (corpo do PR contra o template; nesta versão só avisa).
 Em modo 'observacao', imprime o relatório e retorna exit 0.
 Em modo 'bloqueio', retorna erro (exit != 0) caso alguma verificação falhe.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -25,6 +27,7 @@ Em modo 'bloqueio', retorna erro (exit != 0) caso alguma verificação falhe.`,
 		asJSON, _ := cmd.Flags().GetBool("json")
 		criterios, _ := cmd.Flags().GetBool("criterios")
 		executar, _ := cmd.Flags().GetBool("executar-criterios")
+		base, _ := cmd.Flags().GetString("base")
 
 		if (criterios || executar) && specPath == "" {
 			return fmt.Errorf("--criterios exige --spec")
@@ -45,6 +48,7 @@ Em modo 'bloqueio', retorna erro (exit != 0) caso alguma verificação falhe.`,
 			Now:          time.Now().UTC(),
 			Criteria:     criterios || executar,
 			CriteriaExec: executar,
+			Base:         base,
 		})
 		if err != nil {
 			return err
@@ -93,7 +97,8 @@ func init() {
 	gateCmd.Flags().String("dir", ".", "Diretório alvo do projeto Forge-SDD")
 	gateCmd.Flags().String("spec", "", "Caminho para a Spec da feature/task para validar P-02/P-03/P-14")
 	gateCmd.Flags().String("branch", "", "Nome da branch atual para validar P-01")
-	gateCmd.Flags().String("pr-body", "", "Caminho para arquivo com o corpo do PR para validar P-20 (constitution-exception)")
+	gateCmd.Flags().String("pr-body", "", "Caminho para arquivo com o corpo do PR para validar P-20 (constitution-exception) e P-27 (template)")
+	gateCmd.Flags().String("base", "", "Ref de comparação (ex.: origin/main) para P-28 e P-29 sobre merge-base(ref, HEAD)..HEAD")
 	gateCmd.Flags().Bool("go-mod-changed", false, "Indica se go.mod foi alterado na branch (habilita P-14)")
 	gateCmd.Flags().String("mode", gate.ModeObservacao, "Modo de operação do portão: observacao | bloqueio")
 	gateCmd.Flags().Bool("criterios", false, "Verifica os critérios executáveis da Spec (P-25): bash -n, linha '# negativo:' e padrões ruins")

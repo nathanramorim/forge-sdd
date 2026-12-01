@@ -144,6 +144,41 @@ func TestCILocalPassaEGravaSeloComHEAD(t *testing.T) {
 	}
 }
 
+// gateFalso grava em raiz um cmd/forge-sdd que registra os argumentos em raiz/gate-args e sai com 1
+// quando raiz/reprovar existe; no forge-sdd real, o ci-local.sh roda o gate a partir desse pacote.
+func gateFalso(t *testing.T, raiz string) {
+	t.Helper()
+	dir := filepath.Join(raiz, "cmd", "forge-sdd")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	src := "package main\n\nimport (\n\t\"os\"\n\t\"strings\"\n)\n\nfunc main() {\n" +
+		"\t_ = os.WriteFile(\"gate-args\", []byte(strings.Join(os.Args[1:], \" \")), 0o644)\n" +
+		"\tif _, err := os.Stat(\"reprovar\"); err == nil {\n\t\tos.Exit(1)\n\t}\n}\n"
+	if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCILocalRodaOGateComBaseAntesDoSelo(t *testing.T) {
+	raiz := repoDeTeste(t, true)
+	gateFalso(t, raiz)
+	out, err := rodarCILocal(t, raiz)
+	if err != nil || !temSelo(raiz) {
+		t.Fatalf("gate aprovado deveria gravar o selo: %v %s", err, out)
+	}
+	args, _ := os.ReadFile(filepath.Join(raiz, "gate-args"))
+	if string(args) != "gate --base origin/main --mode bloqueio" {
+		t.Fatalf("argumentos do gate: %q", args)
+	}
+	// Negativo: gate reprovado não grava selo.
+	_ = os.WriteFile(filepath.Join(raiz, "reprovar"), nil, 0o644)
+	out, err = rodarCILocal(t, raiz)
+	if err == nil || temSelo(raiz) {
+		t.Fatalf("gate reprovado não pode gravar selo: %v %s", err, out)
+	}
+}
+
 func TestCILocalSeloNaoVersionado(t *testing.T) {
 	dir, _ := os.Getwd()
 	gi, err := os.ReadFile(filepath.Join(dir, "..", ".gitignore"))
@@ -201,6 +236,37 @@ func TestCILocalPrefereLintDoForgeBin(t *testing.T) {
 	}
 	if _, e := os.Stat(filepath.Join(local, "lint-rodou")); e != nil {
 		t.Fatalf("o de .forge/bin não rodou: %v", e)
+	}
+}
+
+// Num worktree sem .forge/bin, o linter vem da raiz principal (pai do git-common-dir); com o
+// próprio .forge/bin, o do worktree vence.
+func TestCILocalAchaLintPeloDiretorioComum(t *testing.T) {
+	raiz := repoDeTeste(t, true)
+	principal := linterFalso(t, filepath.Join(raiz, ".forge", "bin"), versaoFixada)
+	wt := filepath.Join(t.TempDir(), "wt")
+	if out, err := exec.Command("git", "-C", raiz, "worktree", "add", "-q", "--detach", wt).CombinedOutput(); err != nil {
+		t.Fatalf("worktree add: %v %s", err, out)
+	}
+	outro := linterFalso(t, t.TempDir(), "2.15.0")
+	path := outro + string(os.PathListSeparator) + os.Getenv("PATH")
+	out, err := rodarCILocalCom(wt, path)
+	if err != nil || !temSelo(wt) {
+		t.Fatalf("deveria usar o linter da raiz principal e gravar o selo: %v %s", err, out)
+	}
+	if _, e := os.Stat(filepath.Join(principal, "lint-rodou")); e != nil {
+		t.Fatalf("o linter da raiz principal não rodou: %v %s", e, out)
+	}
+	_ = os.Remove(filepath.Join(principal, "lint-rodou"))
+	proprio := linterFalso(t, filepath.Join(wt, ".forge", "bin"), versaoFixada)
+	if out, err := rodarCILocalCom(wt, path); err != nil {
+		t.Fatalf("deveria usar o linter do worktree: %v %s", err, out)
+	}
+	if _, e := os.Stat(filepath.Join(proprio, "lint-rodou")); e != nil {
+		t.Fatalf("o linter do worktree não rodou: %v", e)
+	}
+	if _, e := os.Stat(filepath.Join(principal, "lint-rodou")); e == nil {
+		t.Fatalf("com linter no worktree, o da raiz principal não pode rodar")
 	}
 }
 

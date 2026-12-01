@@ -3,7 +3,7 @@
 **Iniciativa:** 106-pr-draft-revisao-e-ci
 **Origem:** `fix-106-41` (`fixes/fix-106-41-ciclo-de-aprendizado.md`), seção "C. Checagens determinísticas no `forge gate`"
 **Versão alvo:** 5.3.4-beta
-**Status:** spec (enfileirada)
+**Status:** implementada (PR em draft)
 **Tamanho:** L
 **Depende de:** nenhuma
 

@@ -41,4 +41,6 @@ parte dela:
   **Nunca** use `gh pr create --fill` sozinho: sem `--draft` o PR nasce pronto.
 - **Marcar pronto é outra etapa:** só depois da Conferência 2 e do `[Continuar]`, com parcel
   `conforme` para o **HEAD atual** (feat-106-21). `gh pr ready` antes disso é recusado.
+  Antes dele: `gh pr view --json body -q .body > .forge/runtime/pr-body.md` e
+  `forge gate --base origin/main --mode bloqueio --pr-body .forge/runtime/pr-body.md`.
 - Telemetria por task: `forge session record --feature "<spec>" --phase "<id>" --agent-path "lider,builder,governance" --outcome approved|rejected|blocked --criterio-atendido=true|false --tokens-input <n> --tokens-output <n> --turns <n> --duration-seconds <n> --model "<modelo>" --files-touched "<arquivos>"`. Estime os tokens de forma realista (1 token ≈ 4 caracteres) e nunca zerados se houve interação. Sessão interrompida, cancelada ou com timeout: `--outcome blocked --criterio-atendido=false`.

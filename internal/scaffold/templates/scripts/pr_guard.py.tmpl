@@ -13,6 +13,8 @@ Regras (RN-7, SEG-01, SEG-03, FLX-08):
 - `gh pr create`: permitido somente com `--draft` ou `-d`.
 - `gh pr ready` (e `az repos pr update --draft false`) exige também o selo de `scripts/ci-local.sh` do HEAD,
   mas só quando esse script existe no projeto; sem ele, exige apenas o veredito.
+- `git push` com `--force`, `-f` ou `--force-with-lease` (o push que vem depois do rebase) exige o selo
+  de `scripts/ci-local.sh` do HEAD, nas mesmas condições do `gh pr ready` (feat-106-41c, ADR-0027).
 - `gh pr ready` e `gh pr merge`: bloqueados sem veredito `conforme` válido para o HEAD atual.
 - `gh pr merge`: bloqueado quando a base do PR não é a principal. Um PR com base em outra branch
   entra por squash e deixa os commits de cima órfãos — o arquivo some da principal (feat-106-24d).
@@ -348,6 +350,64 @@ def extrair_subcomando_gh_pr(tokens):
     return None
 
 
+# Opções globais do git que consomem o argumento seguinte (ex.: `git -C dir push`).
+GIT_GLOBAIS_COM_VALOR = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"}
+# Opções curtas do `git push` que consomem valor quando aparecem num grupo (ex.: `-o x`).
+GIT_PUSH_CURTAS_COM_VALOR = set("o")
+
+
+def git_push_args(tokens):
+    """Se `tokens` for `git ... push ...`, devolve os argumentos do push; senão None."""
+    if not tokens or Path(tokens[0]).name.lower() not in ("git", "git.exe"):
+        return None
+    i = 1
+    n = len(tokens)
+    while i < n:
+        t = tokens[i]
+        if t in GIT_GLOBAIS_COM_VALOR:
+            i += 2
+            continue
+        if t.startswith("-"):
+            i += 1
+            continue
+        break
+    if i >= n or tokens[i] != "push":
+        return None
+    return tokens[i + 1 :]
+
+
+# Opções longas do `git push` que consomem o argumento seguinte (o valor não é refspec).
+GIT_PUSH_LONGAS_COM_VALOR = {"--push-option", "--repo", "--receive-pack", "--exec"}
+
+
+def git_push_forcado(args):
+    """Diz se os argumentos do `git push` pedem força: `--force`, `-f`, `--force-with-lease` ou
+    refspec com `+` (ex.: `+feat/x`, `+HEAD:feat/x`)."""
+    pular = False
+    for a in args:
+        if pular:
+            pular = False
+            continue
+        if a == "--":
+            break
+        if a in ("--force", "--force-with-lease") or a.startswith("--force-with-lease="):
+            return True
+        if a in GIT_PUSH_LONGAS_COM_VALOR:
+            pular = True
+            continue
+        if a.startswith("-") and not a.startswith("--"):
+            for idx, c in enumerate(a[1:], start=1):
+                if c == "f":
+                    return True
+                if c in GIT_PUSH_CURTAS_COM_VALOR:
+                    pular = idx == len(a) - 1  # `-o valor`: o valor vem no argumento seguinte
+                    break
+            continue
+        if a.startswith("+"):
+            return True
+    return False
+
+
 def extrair_subcomando_az_pr(tokens):
     """Se `tokens` for `az repos pr <acao> ...`, devolve (acao, resto_args), senão None."""
     if not tokens:
@@ -399,6 +459,12 @@ def avaliar_segmento(seg, veredito_ok, raiz=".", selo_ok=None):
                             f"{AVISO_COBERTURA}"
                         )
             return None
+        return None
+
+    push = git_push_args(tokens)
+    if push is not None:
+        if git_push_forcado(push) and selo_ok is not None and not selo_ok():
+            return MSG_SELO.format(cmd="git push --force") + f" {AVISO_COBERTURA}"
         return None
 
     az_info = extrair_subcomando_az_pr(tokens)
