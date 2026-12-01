@@ -32,7 +32,7 @@ func TestRuleNaoEditadaEAtualizada(t *testing.T) {
 	dir, cfg := projeto50(t)
 	_, err := Run(cfg, dir)
 	require.NoError(t, err)
-	assert.Contains(t, lerRel(t, dir, regraRel), "Modo de trabalho")
+	assert.Contains(t, lerRel(t, dir, regraRel), "**Quem executa:**")
 	_, err = os.Stat(filepath.Join(dir, ".agents/rules/sdd-fluxo-e-portao.novo.md"))
 	assert.True(t, os.IsNotExist(err))
 	antes := lerRel(t, dir, regraRel)
@@ -49,7 +49,7 @@ func TestRuleEditadaFicaIntocadaEGeraNovo(t *testing.T) {
 		_, err := Run(cfg, dir)
 		require.NoError(t, err)
 		assert.Equal(t, editado, lerRel(t, dir, regraRel))
-		assert.Contains(t, lerRel(t, dir, ".agents/rules/sdd-fluxo-e-portao.novo.md"), "Modo de trabalho")
+		assert.Contains(t, lerRel(t, dir, ".agents/rules/sdd-fluxo-e-portao.novo.md"), "**Quem executa:**")
 	}
 	_, manter := PlanoRegras(dir, cfg)
 	assert.Contains(t, manter, regraRel)

@@ -4,7 +4,7 @@ forge-sdd: stack go. Fluxo por feature em `sdd/FLOW.md`.
 
 ## Ciclo por comando
 1. **READ-MIN:** `forge-sdd status`; Builder e Governança leem também `sdd/memory/lessons.md`.
-2. **PLAN:** reporte a intenção, aguarde confirmação e pergunte se vai para um subagente.
+2. **PLAN:** só pergunte em produto, gate humano ou ação irreversível; execute o resto.
 3. **ACT:** leia o arquivo da skill em `.agents/skills/sdd-*` (sem a ferramenta Skill), só o do comando.
 4. **WRITE:** apenas arquivos do escopo.
 5. **CLOSE:** atualize o `status.md` da iniciativa e grave telemetria (`forge-sdd session record`).
@@ -20,5 +20,5 @@ forge-sdd: stack go. Fluxo por feature em `sdd/FLOW.md`.
 ## Regras
 - Nunca commite em `main`; uma branch por iniciativa.
 - Uma estação, uma responsabilidade; a Governança só lê.
-- Respostas de planejamento até 500 tokens; o detalhe vai para as skills.
+- Planejamento até 500 tokens.
 - MCP `context7` (`sdd/memory/mcps.md`); `gh` e `git` no terminal.

@@ -4,6 +4,11 @@ Este arquivo registra o histórico de entregas de produto deste projeto.
 
 ## Entregas
 
+### Em preparação para a 5.3.3: o agente executa sozinho o que não precisa de você
+
+*   **Acabou a pergunta a cada comando.** O agente só para quando a decisão é sua: produto, gate humano (Aprovação da spec, [Seguir], [Continuar], merge) ou ação irreversível; o resto ele executa, confere e relata (passo PLAN das instruções raiz, feat-104-19a).
+*   **Agora o agente não manda você abrir outro terminal.** Login interativo do `gh`, decisão de produto, gates e ação bloqueada por permissão continuam com você; `gh auth setup-git`, `forge gate`, subir o worker ou os subagentes e abrir o PR em draft ficam com ele (regra "Quem executa" em `.agents/rules/sdd-fluxo-e-portao.md`, no lugar de "Modo de trabalho"; o `/toca-ai` aponta para ela).
+
 ### Em preparação para a 5.3.3: o terminal pelo menu de Configurações
 
 Conserta o menu que prometia "Configurações (agentes, terminal, modo ao vivo/headless)" sem nenhuma opção para escolher o terminal (fix-115-02, feat-115-05).
