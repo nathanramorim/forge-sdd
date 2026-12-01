@@ -32,7 +32,7 @@ func TestMenu_UpGesto_DireitaLiga(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, cfg.IsAdvanced())
 	assert.Equal(t, config.PermissionFull, cfg.Permissions)
-	assert.Equal(t, [][]string{{"up", "--dir", dir}}, rl.calls)
+	assert.Equal(t, [][]string{{"up", "--dir", dir, "--sem-limpeza"}}, rl.calls)
 	var abrir string
 	for _, a := range p.asked {
 		if strings.HasPrefix(a, "Abrir agora?") {

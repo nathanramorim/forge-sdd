@@ -265,6 +265,7 @@ func (e *menuEnv) diagMenu() error {
 			{Label: "Processos ativos e consumo (ps)", Value: "ps"},
 			{Label: "Diagnóstico do pipeline (CLI instalada, arquivos do agente)", Value: "pipeline"},
 			{Label: "Recuperar jobs presos", Value: "recover"},
+			{Label: "Limpar worktrees ociosos", Value: "gc"},
 			{Label: "Voltar", Value: valBack},
 		}, "doctor")
 		if errors.Is(err, errBack) || choice == valBack {
@@ -282,6 +283,8 @@ func (e *menuEnv) diagMenu() error {
 			e.act("ps", "--dir", e.dir)
 		case "pipeline":
 			e.diagnose()
+		case "gc":
+			e.act("pipeline", "worktree", "gc", "--dir", e.dir)
 		case "recover":
 			for _, r := range []string{"builder", "reviewer"} {
 				if err := e.run("bus", "recover", "--dir", e.dir, "--role", r); err != nil {
@@ -402,8 +405,8 @@ func (e *menuEnv) applyAutonomyGesture(cfg config.ForgeConfig, gesture string) (
 	return cfg, true
 }
 
-// startSessions é o fluxo principal: escolher, checar, confirmar, gravar e abrir. gesture vem do
-// menu principal (→ liga e ← desliga o modo avançado).
+// startSessions é o fluxo principal: limpar worktrees, abrir com o salvo ou reconfigurar, gravar e
+// abrir. gesture vem do menu principal (→ liga e ← desliga o modo avançado).
 func (e *menuEnv) startSessions(gesture string) {
 	cfg, ok := e.loadPipeline()
 	if !ok {
@@ -415,38 +418,25 @@ func (e *menuEnv) startSessions(gesture string) {
 		_ = e.p.Pause("Enter para voltar ao menu")
 		return
 	}
-	cfg, err := e.chooseAgents(cfg)
-	if err != nil {
-		return
-	}
-	if !cfg.IsAdvanced() { // o avançado força permissions full
-		cfg, err = e.choosePermissions(cfg)
+	checkStaleWorktrees(e.dir, e.out)
+	abrir := false
+	if len(cfg.Sessions) > 0 {
+		choice, err := e.p.Select("Abrir com o salvo ("+e.openLine(cfg)+")?", []menuOption{
+			{Label: "Abrir", Value: "abrir"},
+			{Label: "Reconfigurar", Value: "reconfigurar"},
+		}, "abrir")
 		if err != nil {
 			return
 		}
+		abrir = choice == "abrir"
 	}
-	items := pipeline.Preflight(e.dir, cfg, e.preflightEnv)
-	fmt.Fprintf(e.out, "\nChecagem antes de abrir:\n%s\n", pipeline.FormatPreflight(items))
-	if pipeline.PreflightBlocked(items) {
-		fmt.Fprintln(e.out, "✗ Há bloqueios: nada foi aberto nem gravado. Resolva e tente de novo (ou escolha outro agente).")
-		_ = e.p.Pause("Enter para voltar ao menu")
-		return
-	}
-	for _, it := range items {
-		if it.Level == pipeline.LevelWarn {
-			ok, err := e.p.Confirm("Há avisos acima. Abrir mesmo assim?", false)
-			if err != nil || !ok {
-				return
-			}
-			break
+	if abrir {
+		items := pipeline.Preflight(e.dir, cfg, e.preflightEnv)
+		if pipeline.PreflightBlocked(items) {
+			e.reportBlocked(items)
+			return
 		}
-	}
-	mode := ""
-	if cfg.IsAdvanced() {
-		mode = " · avançado"
-	}
-	ok, err = e.p.Confirm("Abrir agora? "+summary(cfg)+" · permissões "+cfg.Permissions+mode+" · "+e.terminalLabel(cfg), true)
-	if err != nil || !ok {
+	} else if !e.reconfigure(&cfg) {
 		return
 	}
 	if err := config.SaveForgeConfig(e.dir, cfg); err != nil {
@@ -454,7 +444,58 @@ func (e *menuEnv) startSessions(gesture string) {
 		_ = e.p.Pause("Enter para voltar ao menu")
 		return
 	}
-	e.act("up", "--dir", e.dir)
+	e.act("up", "--dir", e.dir, "--sem-limpeza")
+}
+
+// reconfigure pergunta agentes e permissões, checa e confirma; false cancela sem gravar.
+func (e *menuEnv) reconfigure(cfg *config.ForgeConfig) bool {
+	next, err := e.chooseAgents(*cfg)
+	if err != nil {
+		return false
+	}
+	if !next.IsAdvanced() { // o avançado força permissions full
+		next, err = e.choosePermissions(next)
+		if err != nil {
+			return false
+		}
+	}
+	items := pipeline.Preflight(e.dir, next, e.preflightEnv)
+	if pipeline.PreflightBlocked(items) {
+		e.reportBlocked(items)
+		return false
+	}
+	fmt.Fprintf(e.out, "\nChecagem antes de abrir:\n%s\n", pipeline.FormatPreflight(items))
+	for _, it := range items {
+		if it.Level == pipeline.LevelWarn {
+			ok, err := e.p.Confirm("Há avisos acima. Abrir mesmo assim?", false)
+			if err != nil || !ok {
+				return false
+			}
+			break
+		}
+	}
+	ok, err := e.p.Confirm("Abrir agora? "+e.openLine(next), true)
+	if err != nil || !ok {
+		return false
+	}
+	*cfg = next
+	return true
+}
+
+// openLine resume o que vai abrir: agentes, permissões, modo e onde.
+func (e *menuEnv) openLine(cfg config.ForgeConfig) string {
+	mode := ""
+	if cfg.IsAdvanced() {
+		mode = " · avançado"
+	}
+	return summary(cfg) + " · permissões " + cfg.Permissions + mode + " · " + e.terminalLabel(cfg)
+}
+
+// reportBlocked mostra a checagem com bloqueio: nada foi aberto nem gravado.
+func (e *menuEnv) reportBlocked(items []pipeline.Item) {
+	fmt.Fprintf(e.out, "\nChecagem antes de abrir:\n%s\n", pipeline.FormatPreflight(items))
+	fmt.Fprintln(e.out, "✗ Há bloqueios: nada foi aberto nem gravado. Resolva e tente de novo (ou escolha outro agente).")
+	_ = e.p.Pause("Enter para voltar ao menu")
 }
 
 func (e *menuEnv) configMenu() error {

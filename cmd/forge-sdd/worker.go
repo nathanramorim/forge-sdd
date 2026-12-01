@@ -37,7 +37,6 @@ Reviewer: exige que o agente aplique o veredito (forge bus review).`,
 		if dir == "" {
 			dir = "."
 		}
-		checkStaleWorktrees(dir, cmd.OutOrStdout())
 		role, _ := cmd.Flags().GetString("role")
 		name, _ := cmd.Flags().GetString("name")
 		once, _ := cmd.Flags().GetBool("once")
