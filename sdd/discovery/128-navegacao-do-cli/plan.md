@@ -3,7 +3,8 @@
 Quebra de baixo para cima, strangler tela por tela atrás do `internal/survey`; no máximo 7 tasks por onda. Cada task deixa `go vet ./...` e `go test ./...` verdes e pode ser revertida sozinha.
 
 ## Pré-requisito (fora desta iniciativa)
-- `feat-97-05` (prompt único e "Abrir com o salvo") e `feat-97-06` (tmux silencioso) na `main` antes da onda 2. A onda 1 não toca `startSessions` e pode correr em paralelo com a 97.
+- `feat-97-05` (prompt único e "Abrir com o salvo") e `feat-97-06` (tmux silencioso): **já na `main`** desde a 5.3.2-beta. Nada bloqueia a onda 2.
+- Onda 5: decisão D6 (licença do arsenal) antes da 128-15.
 
 ## Onda 1: contrato de teclas, modo e ajuda (huh v0.3, sem trocar versão)
 | Task | O que entrega | Arquivos | Depende de | Rules e IDs |
@@ -15,12 +16,12 @@ Quebra de baixo para cima, strangler tela por tela atrás do `internal/survey`; 
 
 Paralelismo: 128-04 corre junto com 128-01; 128-02 e 128-03 em sequência (mesmo `main.go`).
 
-## Onda 2: menu navegável (huh v0.3; depois da 97-05 na `main`)
+## Onda 2: menu navegável (huh v0.3)
 | Task | O que entrega | Arquivos | Depende de | Rules e IDs |
 |---|---|---|---|---|
-| 128-05 | `survey.Navegador` (pilha, trilha, cursor por tela) e `menuTree` em dados; os 4 menus atuais migram para a árvore sem mudar ações | `internal/survey/navegador.go`, `cmd/forge-sdd/menu.go` e testes | 128-01, 97-05 | `ARQ-01`, `DUP-01`, `TST-03`; `sdd-arquitetura`, `sdd-reuso-e-duplicacao` |
+| 128-05 | `survey.Navegador` (pilha, trilha, cursor por tela, atalhos declarados como dados com tecla, rótulo e ação) e `menuTree` em dados; os 4 menus atuais migram para a árvore sem mudar ações | `internal/survey/navegador.go`, `cmd/forge-sdd/menu.go` e testes | 128-01 (97-05 já na `main`) | `ARQ-01`, `DUP-01`, `TST-03`; `sdd-arquitetura`, `sdd-reuso-e-duplicacao` |
 | 128-06 | menu por intenção (Começar, Acompanhar, Diagnosticar, Configurar, Ajuda); próximo passo no topo pelo estado; "Configurações" e "Settings" viram "Configurar"; "Fila" abre o drill-down; pausa de uma tecla | `cmd/forge-sdd/menu.go`, `internal/survey/select.go` e testes | 128-05 | `COD-05`, `DUP-03`, `TST-03`; `sdd-codigo-e-testes` |
-| 128-07 | modo avançado como item de Configurar (ADR-0013); gesto ← → sai do menu principal; aviso único para quem usava o gesto | `cmd/forge-sdd/menu.go`, `menu_autonomy_test.go` | 128-06, D2 | `COD-04`, `TST-03`; `sdd-codigo-e-testes` |
+| 128-07 | **o gesto fica e aparece:** ← → no menu principal continuam ligando e desligando o modo avançado (confirmação da ADR-0013 ao ligar), agora declarados como atalhos da tela raiz e escritos no rodapé ("→ modo avançado · ← modo normal", com o estado atual); item "Modo avançado" também em Configurar; os dois caminhos chamam o mesmo `applyAutonomyGesture` | `cmd/forge-sdd/menu.go`, `internal/survey/gesture.go`, `menu_autonomy_test.go` | 128-05, 128-06 (D2 decidida) | `COD-04`, `TST-03`; `sdd-codigo-e-testes` |
 | 128-08 | "Ajuda" no menu: lista dos grupos da 128-03, Enter mostra o `--help` do comando, Esc volta | `cmd/forge-sdd/menu.go` e testes | 128-03, 128-05 | `DUP-04`, `ARQ-01`; `sdd-arquitetura` |
 
 128-07 e 128-08 podem correr em paralelo depois da 128-06 (blocos diferentes do `menu.go`; quem entrar depois faz rebase).
@@ -39,14 +40,29 @@ Paralelismo: 128-04 corre junto com 128-01; 128-02 e 128-03 em sequência (mesmo
 |---|---|---|---|---|
 | 128-12 | fila como modelo bubbletea: abas por ← →, Esc no detalhe volta à mesma linha; laço sai de `cmd/forge-sdd/queue.go` para `survey`; `status -i`, `queue -i` e `queue panel -i` chamam o mesmo ponto | `internal/survey/queue_drilldown.go`, `task_detail.go`, `cmd/forge-sdd/queue.go`, `status.go` e testes | 128-09 | `ARQ-01`, `DUP-01`, `TST-03`; `sdd-arquitetura` |
 | 128-13 | painel vivo como modelo bubbletea (tick de 2 s; `q`/Esc sai; `f` abre a fila); render por função vinda de `pipeline.FormatRichDashboard`; `--once` e sem TTY seguem iguais | `internal/survey/painel.go`, `internal/pipeline/status_live.go`, `cmd/forge-sdd/status.go` e testes | 128-12 | `ARQ-02`, `TST-03`; `sdd-arquitetura` |
-| 128-14 | remoção do código substituído: ANSI manual de `status_live.go` e `queue.go`, `gestureModel`, itens "⇄ Trocar Aba"; `go mod tidy` | `internal/pipeline/status_live.go`, `internal/survey/gesture.go`, `cmd/forge-sdd/queue.go`, `go.mod` | 128-13 | `COD-04`, `TST-05`; `sdd-codigo-e-testes` |
+| 128-14 | remoção do código substituído: ANSI manual de `status_live.go` e `queue.go`, itens "⇄ Trocar Aba"; `go mod tidy`. O gesto ← → do menu principal **fica** (D2) | `internal/pipeline/status_live.go`, `cmd/forge-sdd/queue.go`, `go.mod` | 128-13 | `COD-04`, `TST-05`; `sdd-codigo-e-testes` |
+
+## Onda 5: catálogo de harness e escolha guiada (contexto delimitado `internal/catalogo`)
+Sem dependência nova de módulo (`SEG-07`); conteúdo do arsenal `ccdfc92` embutido via `embed.FS` (`ARQ-03`). Pode começar depois da onda 1; só a 128-17 espera a 128-11.
+
+| Task | O que entrega | Arquivos | Depende de | Rules e IDs |
+|---|---|---|---|---|
+| 128-15 | sincronizador: copia a lista fechada de documentos do arsenal (seção "Catálogo de harness" do `discovery.md`) de um checkout e commit dados, sem editar; grava `ORIGEM.json` (repositório, commit, data, sha256 por arquivo, links para fora da lista); falha em arquivo sem frontmatter ou fora da lista | `scripts/sincronizar_arsenal.py`, `scripts/sincronizar_arsenal_test.go`, `internal/catalogo/arsenal/` (conteúdo sincronizado) | D6 | `DUP-01`, `SEG-05`, `TST-02`; `sdd-reuso-e-duplicacao`, `sdd-seguranca` |
+| 128-16 | pacote `internal/catalogo`: `embed.FS` da pasta, `catalogo.json` (categorias, opções, documentos, fundamentos, conectores banco × stack), `Opcoes(categoria)`, `Documentos(escolha)`, `Conector(banco, stack)`, `Validar(valor)`; opção sem documento não é listada; lib sugerida precisa aparecer num documento embutido; linha nova em `sdd/spec/concepts.md` e `modules.md` | `internal/catalogo/`, `sdd/spec/concepts.md`, `sdd/spec/modules.md` e testes | 128-15 | `ARQ-02`, `ARQ-03`, `DUP-01`, `TST-03`; `sdd-arquitetura` |
+| 128-17 | escolha guiada no `init` interativo: página "Projeto" com Stack, Arquitetura, Backend, Frontend e Banco vindos de `catalogo.Opcoes`, cada lista com "Outro" (pede o nome); ao escolher banco, mostra conector e libs da stack escolhida; o plano da 128-11 lista os documentos que serão instalados | `internal/survey/survey.go`, `internal/config/config.go` (`backend`, `frontend`, `arquitetura` opcionais no `.sddrc`) e testes | 128-16, 128-11 | `ARQ-01`, `ARQ-10`, `TST-03`, `TST-04`; `sdd-codigo-e-testes` |
+| 128-18 | instalação: `scaffold` grava em `.agents/arsenal/<caminho no arsenal>` os fundamentos e os documentos das opções escolhidas (sem render); `sdd/spec/stack.md` do projeto ganha "Escolhas" e "Camada de dados" (RN-10), com "Outro" marcado "sem harness no forge"; `--dry-run` só lista; `forge update` reinstala com backup; `doctor` mostra o commit e a data do catálogo | `internal/scaffold/`, `internal/scaffold/templates/sdd/spec/stack.md.tmpl`, `internal/doctor/` e testes | 128-16 | `ARQ-03`, `ARQ-05`, `DUP-01`, `TST-04`; `sdd-arquitetura` |
+| 128-19 | flags e `/constitution`: `--stack` e `--db` validados pelo catálogo e novas `--arquitetura`, `--backend`, `--frontend`; valor fora do catálogo vira `outro:<nome>` com aviso (RN-9); `forge init --listar-opcoes [--json]` imprime o catálogo sem tocar o disco; a referência `/constitution` (template e cópia local) lista as opções por esse comando e oferece "Outro" | `cmd/forge-sdd/main.go`, `internal/config/config.go`, `internal/scaffold/templates/.agents/skills/sdd-concepcao/references/constitution.md.tmpl`, `.agents/skills/sdd-concepcao/references/constitution.md` e testes | 128-16, 128-02 | `ARQ-01`, `ARQ-05`, `ARQ-06`, `TST-02`; skill `novo-subcomando-cli-sdd` |
+
+128-17, 128-18 e 128-19 em paralelo depois da 128-16 (arquivos diferentes; `config.go` é tocado pela 128-17 e pela 128-19: quem entrar depois faz rebase). Release própria, independente das ondas 3 e 4.
 
 ## Fatias e validação
 - Cada task roda o trecho dela no bloco de `criteria.md` e, no fim, `go vet ./... && go test ./... -count=1`.
 - **Reversão:** `git revert` do PR da task. A 128-09 é a única que mexe em `go.mod`; revertê-la exige reverter antes as tasks das ondas 3 e 4 que já entraram.
-- **Release:** ondas 1 e 2 cabem numa beta sem mudança de dependência; ondas 3 e 4 em outra.
+- **Release:** ondas 1 e 2 cabem numa beta sem mudança de dependência; ondas 3 e 4 em outra; onda 5 em outra (sem dependência nova).
+- **Atualizar o catálogo depois:** rodar `scripts/sincronizar_arsenal.py` com o commit novo do arsenal num PR próprio; o teste de hash e o de lib citada mostram o que mudou.
 
 ## Fora do plano
 - Fluxo "Iniciar esteira", worktrees, tmux e `gh` (fix-97-02).
 - charm.land v2; trocar o cobra; subcomando de topo novo.
-- Adotar os IDs `UXI` neste repositório.
+- Adotar os IDs `UXI` ou `MOD` neste repositório.
+- Editar o arsenal; embutir `governanca/`, `decisoes/`, `conteudo/` e `plataformas/claude-code/`; gerar código de adaptador de banco.
