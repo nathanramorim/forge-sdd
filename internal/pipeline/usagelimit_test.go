@@ -117,7 +117,7 @@ func TestWorker_MotivoLegivel(t *testing.T) {
 		return RunResult{ExitCode: 1}, nil
 	}
 	var term bytes.Buffer
-	require.NoError(t, RunWorker(context.Background(), WorkerOptions{Dir: dir, Role: layout.RoleBuilder, Once: true, Out: &term, Runner: r, WatchEvery: -1, Now: func() time.Time { return now }}))
+	require.NoError(t, RunWorker(context.Background(), WorkerOptions{PS: semProcessos, Dir: dir, Role: layout.RoleBuilder, Once: true, Out: &term, Runner: r, WatchEvery: -1, Now: func() time.Time { return now }}))
 	failed, _ := bus.List(dir, layout.RoleBuilder, layout.StateFailed)
 	require.Len(t, failed, 1)
 	last := failed[0].Job.Events[len(failed[0].Job.Events)-1].Note
@@ -143,6 +143,7 @@ func TestWorker_LimiteDeUso(t *testing.T) {
 	var outcomes []string
 	var term bytes.Buffer
 	require.NoError(t, RunWorker(context.Background(), WorkerOptions{
+		PS:  semProcessos,
 		Dir: dir, Role: layout.RoleBuilder, Once: true, Out: &term, Runner: r, WatchEvery: -1,
 		Now:       func() time.Time { return cur },
 		Sleep:     func(_ context.Context, d time.Duration) bool { slept = append(slept, d); cur = cur.Add(d); return true },
@@ -185,7 +186,7 @@ func TestWorker_LimiteDeUsoSemMatchOuComSaidaZeroNaoPausa(t *testing.T) {
 	}}
 	var slept int
 	var term bytes.Buffer
-	require.NoError(t, RunWorker(context.Background(), WorkerOptions{Dir: dir, Role: layout.RoleBuilder, Once: true, Out: &term, Runner: r, WatchEvery: -1,
+	require.NoError(t, RunWorker(context.Background(), WorkerOptions{PS: semProcessos, Dir: dir, Role: layout.RoleBuilder, Once: true, Out: &term, Runner: r, WatchEvery: -1,
 		Now: func() time.Time { return now }, Sleep: func(context.Context, time.Duration) bool { slept++; return true }}))
 	assert.Equal(t, 0, slept)
 	assert.NotContains(t, term.String(), "⏸")
@@ -197,7 +198,7 @@ func TestWorker_LimiteDeUsoSemMatchOuComSaidaZeroNaoPausa(t *testing.T) {
 		_, _ = io.WriteString(out, "falhou por outro motivo\n")
 		return RunResult{ExitCode: 2}, nil
 	}}
-	require.NoError(t, RunWorker(context.Background(), WorkerOptions{Dir: dir2, Role: layout.RoleBuilder, Once: true, Out: io.Discard, Runner: r2, WatchEvery: -1, Now: func() time.Time { return now }}))
+	require.NoError(t, RunWorker(context.Background(), WorkerOptions{PS: semProcessos, Dir: dir2, Role: layout.RoleBuilder, Once: true, Out: io.Discard, Runner: r2, WatchEvery: -1, Now: func() time.Time { return now }}))
 	failed, _ := bus.List(dir2, layout.RoleBuilder, layout.StateFailed)
 	assert.Len(t, failed, 1)
 }
@@ -211,7 +212,7 @@ func TestWorker_LimiteAcimaDoTetoFalhaComOMotivo(t *testing.T) {
 		_, _ = io.WriteString(out, "You've hit your weekly limit · resets 9am (America/Sao_Paulo)\n")
 		return RunResult{ExitCode: 1}, nil
 	}}
-	require.NoError(t, RunWorker(context.Background(), WorkerOptions{Dir: dir, Role: layout.RoleBuilder, Once: true, Out: io.Discard, Runner: r, WatchEvery: -1,
+	require.NoError(t, RunWorker(context.Background(), WorkerOptions{PS: semProcessos, Dir: dir, Role: layout.RoleBuilder, Once: true, Out: io.Discard, Runner: r, WatchEvery: -1,
 		Now: func() time.Time { return cur }, Sleep: func(context.Context, time.Duration) bool { t.Fatal("não pode pausar"); return true }}))
 	failed, _ := bus.List(dir, layout.RoleBuilder, layout.StateFailed)
 	require.Len(t, failed, 1)
@@ -259,7 +260,7 @@ func TestWorker_TetoDeDevolucoesPorJob(t *testing.T) {
 		return RunResult{ExitCode: 1}, nil
 	}}
 	var term bytes.Buffer
-	require.NoError(t, RunWorker(context.Background(), WorkerOptions{Dir: dir, Role: layout.RoleBuilder, Once: true, Out: &term, Runner: r, WatchEvery: -1,
+	require.NoError(t, RunWorker(context.Background(), WorkerOptions{PS: semProcessos, Dir: dir, Role: layout.RoleBuilder, Once: true, Out: &term, Runner: r, WatchEvery: -1,
 		Now: func() time.Time { return cur }, Sleep: func(_ context.Context, d time.Duration) bool { cur = cur.Add(d); return true }}))
 	assert.Equal(t, maxUsageLimitDeferrals+1, r.calls, "três devoluções e a quarta falha: o limite que não passa não prende o job para sempre")
 	failed, _ := bus.List(dir, layout.RoleBuilder, layout.StateFailed)

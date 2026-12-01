@@ -3,7 +3,7 @@
 **Iniciativa:** 104-pipeline-em-subagentes
 **Origem:** `fix-104-21` (`fixes/fix-104-21-versao-unica-nas-janelas.md`), itens 3 e 5 do Desenho
 **Versão alvo:** 5.3.5-beta
-**Status:** enfileirada
+**Status:** implementada (PR em draft, aguarda Governança)
 **Tamanho:** M
 **Depende de:** feat-104-21a
 

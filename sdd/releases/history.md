@@ -6,6 +6,14 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
+### Em preparação para a 5.3.5: a fila recusa ser regravada por um forge mais antigo
+
+*   **A fila guarda a versão que a gravou.** `queue.json` e os arquivos de `state/` ganham o campo `escrito_por`. Todo ponto que grava a fila (`Save`, `WriteFeatureState`, a mudança de status das tasks, `SetOrigem` e `AddItem`) carimba a própria versão e, antes de gravar, confere a do arquivo em disco (feat-104-21b).
+*   **Forge mais antigo não apaga campos novos.** Se a fila ou o estado foram gravados por uma versão mais nova, o comando falha com "a fila foi gravada pela 5.3.6-beta e este binário é a 5.3.5-beta; atualize o forge e reabra as janelas com forge up --reiniciar", e o arquivo fica intacto. Mesma versão, versão mais antiga, arquivo sem carimbo e binário `dev` gravam como antes.
+*   **Worker mais antigo sai sem gravar.** Ao iniciar, o `forge worker` compara a própria versão com a dos outros workers vivos e com a das filas. Se algum for mais novo, ele avisa, apaga o próprio registro e sai com erro, sem reivindicar job nem tocar o barramento. Se só houver workers mais antigos, ele avisa e segue.
+*   Binários 5.3.1 a 5.3.4 não conhecem o campo: contra eles valem o aviso do worker novo, o `doctor` e o `forge up`.
+*   **Modo por feature (`state/`):** depois que a 5.3.5 grava um `state/<sid>.json`, um binário anterior para com `unknown field "escrito_por"` em vez de apagar campos; voltar a uma versão anterior exige editar esses arquivos à mão.
+
 ### Em preparação para a 5.3.5: o `forge up` não reaproveita janelas de outra versão e ganha `--reiniciar`
 
 *   **Conferência antes de reconectar ou abrir.** O `forge up` lista os workers vivos do projeto (`monitor.WorkersAtivos`) antes de reconectar à sessão tmux existente ou de abrir as janelas do sistema. Com todos na versão do binário, reconecta como antes, sem aviso. Com algum de outra versão, ou anterior à 5.3.5, não reconecta: imprime cada worker (nome, PID, versão, origem) e sai com erro, por exemplo "a sessão forge já tem workers da 5.3.1-beta; rode forge up --reiniciar para fechá-la e abrir com a 5.3.5-beta". Binário `dev` não compara versão (feat-104-21c).

@@ -148,7 +148,7 @@ func TestDeliver_StopEncerraSemGirar(t *testing.T) {
 	require.NoError(t, os.MkdirAll(filepath.Dir(StopFile(dir)), 0o755))
 	require.NoError(t, os.WriteFile(StopFile(dir), nil, 0o644))
 	var out bytes.Buffer
-	err := RunDeliverWorker(context.Background(), WorkerOptions{Dir: dir, Role: layout.RoleBuilder,
+	err := RunDeliverWorker(context.Background(), WorkerOptions{PS: semProcessos, Dir: dir, Role: layout.RoleBuilder,
 		DeliverTarget: "=t:f.1", Deliverer: &fakeTmuxDeliverer{}, Out: &out, Now: func() time.Time { return now },
 		Sleep: func(context.Context, time.Duration) bool { t.Fatal("não deve dormir"); return false }})
 	require.NoError(t, err)
@@ -161,7 +161,7 @@ func TestDeliver_PausaEntaoStopEncerra(t *testing.T) {
 	var out bytes.Buffer
 	done := make(chan error, 1)
 	go func() {
-		done <- RunDeliverWorker(context.Background(), WorkerOptions{Dir: dir, Role: layout.RoleBuilder,
+		done <- RunDeliverWorker(context.Background(), WorkerOptions{PS: semProcessos, Dir: dir, Role: layout.RoleBuilder,
 			DeliverTarget: "=t:f.1", Deliverer: &fakeTmuxDeliverer{}, Out: &out, Now: func() time.Time { return now },
 			Sleep: func(context.Context, time.Duration) bool {
 				sleeps++
