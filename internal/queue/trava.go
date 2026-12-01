@@ -5,7 +5,8 @@ package queue
 // processos e entre iniciativas. É um arquivo criado com exclusividade (O_EXCL, que não segue
 // link simbólico), igual em Linux, macOS e Windows. Não há tomada automática de trava órfã:
 // quem não a obtém no prazo falha sem gravar, e só uma pessoa apaga uma trava esquecida.
-// harness.AdquirirLock não serve aqui: a recuperação dele admite dois donos (fix-104-18).
+// A trava é independente de harness.AdquirirLock (lease e recuperação de órfão), que desde a
+// fix-104-18 (ADR-0037) fica sob guarda do kernel; aqui não há recuperação automática.
 
 import (
 	"crypto/rand"
