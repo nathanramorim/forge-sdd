@@ -34,16 +34,10 @@ func ferramentasReais() ferramentasDeps {
 // ferramentasEnv devolve as dependências da checagem; variável para os testes.
 var ferramentasEnv = ferramentasReais
 
-// usaGitHub diz se o VCS da Constituição de dir é o github (o único que usa o gh).
-func usaGitHub(dir string) bool {
-	nome, err := vcs.LeVCS(dir)
-	return err == nil && nome == "github"
-}
-
 // conferirGh roda no fim do init e do update: com VCS github, confere o gh e o login. Faltando o gh,
 // oferece instalar (só com terminal, sem --yes e sem --dry-run); tudo certo, não escreve nada.
 func conferirGh(w io.Writer, dir string, interativo, dryRun bool) {
-	if !usaGitHub(dir) {
+	if !vcs.EhGitHub(dir) {
 		return
 	}
 	deps := ferramentasEnv()
@@ -75,12 +69,13 @@ func itensGitHub(dir string, deps ferramentasDeps, interativo bool) []pipeline.I
 func reportFerramentas(w io.Writer, dir string, interativo bool) {
 	deps := ferramentasEnv()
 	fmt.Fprintln(w, "\n🧰 Ferramentas do sistema:")
-	if usaGitHub(dir) {
+	if vcs.EhGitHub(dir) {
 		presente := deps.install.Tem(ferramentas.GH.Nome) || ferramentas.Oferecer(ferramentas.GH, ferramentas.OfertaEnv{
 			Install: deps.install, Interativo: interativo,
 			Confirmar: deps.confirmar, Rodar: deps.rodar, Saida: w, Prefixo: "  ⚠️  ",
 		})
 		if presente {
+			fmt.Fprintln(w, pipeline.MsgConferindoGitHub)
 			fmt.Fprint(w, pipeline.FormatPreflight(itensGitHub(dir, deps, interativo)))
 		}
 	} else {

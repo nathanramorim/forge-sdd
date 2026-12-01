@@ -13,6 +13,7 @@ Antes, as janelas do `forge up` travavam na autenticação do `gh` e do `git`, q
 *   **Sem o escopo `workflow`, o aviso vira bloqueio quando um job pendente do Builder mexe em `.github/workflows/`.** Com a pasta no projeto e nenhum job tocando nela, fica só o aviso.
 *   **O forge nunca roda `gh auth login` nem `gh auth refresh`.** Os dois aparecem só como ação para você rodar. O `gh auth setup-git` é oferecido no `forge doctor`, com confirmação e só com terminal; sem terminal, com `--yes` ou com `--dry-run`, só aparece o aviso.
 *   **A conta e os escopos do token nunca aparecem na saída** (`SEG-05`). Uma falha de SSH vira um motivo legível: chave recusada, `SSH_AUTH_SOCK` ausente (comum no tmux) ou host fora do `known_hosts`.
+*   **Sem rede, sai um aviso e as janelas abrem.** DNS que não resolve, rede inalcançável ou prazo estourado viram o aviso "sem rede", sem sugerir `gh auth login`. Antes de conferir, o forge mostra "conferindo gh e acesso de push…", e cada comando tem prazo de 10 s.
 
 ### Em preparação para a 5.3.3: o agente executa sozinho o que não precisa de você
 

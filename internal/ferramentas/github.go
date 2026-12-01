@@ -2,6 +2,7 @@ package ferramentas
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -51,10 +52,13 @@ type AchadoGitHub struct {
 // combinada, que nunca é impressa. Injetável nos testes (TST-04).
 type Executor func(dir string, env []string, name string, args ...string) (string, error)
 
-// limiteComando corta um git ls-remote ou gh repo view preso na rede.
-const limiteComando = 30 * time.Second
+// limiteComando corta um gh auth status, git ls-remote ou gh repo view preso na rede.
+const limiteComando = 10 * time.Second
 
-// RodarSemTerminal é o Executor real: argv explícito, sem shell, stdin vazio e prazo de 30 s.
+// ErrPrazo marca o comando cortado por limiteComando; ChecarGitHub o trata como sem rede.
+var ErrPrazo = errors.New("o comando passou do prazo de 10 s")
+
+// RodarSemTerminal é o Executor real: argv explícito, sem shell, stdin vazio e prazo de 10 s.
 func RodarSemTerminal(dir string, env []string, name string, args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), limiteComando)
 	defer cancel()
@@ -63,7 +67,52 @@ func RodarSemTerminal(dir string, env []string, name string, args ...string) (st
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), env...)
 	out, err := cmd.CombinedOutput()
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return string(out), fmt.Errorf("%s %s: %w", name, strings.Join(args, " "), ErrPrazo)
+	}
 	return string(out), err
+}
+
+// sinaisSemRede são trechos (em minúsculas) das falhas de rede do git, do ssh e do gh.
+var sinaisSemRede = []string{
+	"could not resolve host",
+	"could not resolve hostname",
+	"temporary failure in name resolution",
+	"name or service not known",
+	"nodename nor servname provided",
+	"network is unreachable",
+	"no route to host",
+	"connection timed out",
+	"operation timed out",
+	"failed to connect to",
+	"error connecting to",
+	"dial tcp",
+	"no such host",
+}
+
+// semRede diz se a falha é falta de rede (DNS, rota, prazo) e não de credencial ou permissão.
+func semRede(out string, err error) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, ErrPrazo) || errors.Is(err, context.DeadlineExceeded) {
+		return true
+	}
+	baixo := strings.ToLower(out)
+	for _, s := range sinaisSemRede {
+		if strings.Contains(baixo, s) {
+			return true
+		}
+	}
+	return false
+}
+
+// achadoSemRede é o aviso de quem não conseguiu conferir por falta de rede: nunca bloqueia e
+// nunca sugere gh auth login.
+func achadoSemRede(nome, oQue string) AchadoGitHub {
+	return AchadoGitHub{Nome: nome, Nivel: NivelAviso,
+		Mensagem: "sem rede: " + oQue + " não foi conferido; as janelas vão precisar de rede para o push e o PR",
+		Correcao: "confira a conexão e rode forge doctor de novo"}
 }
 
 // AmbienteGitHub é o que ChecarGitHub precisa; tudo injetável.
@@ -110,13 +159,17 @@ func ChecarGitHub(a AmbienteGitHub) []AchadoGitHub {
 	}
 
 	var status string
+	var errStatus error
 	logado := Autenticado(func(name string, args ...string) (string, error) {
 		out, err := a.rodar(name, args...)
-		status = out
+		status, errStatus = out, err
 		return out, err
 	})
+	offline := !logado && semRede(status, errStatus)
 	var achados []AchadoGitHub
-	if !logado {
+	if offline {
+		achados = append(achados, achadoSemRede(AchadoGhLogin, "o login do gh"))
+	} else if !logado {
 		achados = append(achados, AchadoGitHub{Nome: AchadoGhLogin, Nivel: NivelBloqueio,
 			Mensagem: "o gh está sem login; as janelas não abrem PR nem fazem push por HTTPS",
 			Correcao: CorrecaoLogin, ExigeHumano: true})
@@ -132,7 +185,7 @@ func ChecarGitHub(a AmbienteGitHub) []AchadoGitHub {
 			Mensagem: "o repositório não tem o remoto origin; o push das janelas não foi conferido",
 			Correcao: "git remote add origin <url>"})
 	}
-	if logado && strings.HasPrefix(remoto, "https://github.com/") {
+	if (logado || offline) && strings.HasPrefix(remoto, "https://github.com/") {
 		achados = append(achados, a.checarCredencial())
 	}
 	return append(achados, a.checarPush(remoto, logado)...)
@@ -202,9 +255,10 @@ func escoposDaContaAtiva(status string) (map[string]bool, bool) {
 	return nil, false
 }
 
-// temHelperGh diz se o git usa o gh como credencial do github.com por HTTPS.
+// temHelperGh diz se o git usa o gh como credencial do github.com por HTTPS. O --get-urlmatch
+// resolve a seção do host e o credential.helper global, como o git faz no push.
 func (a AmbienteGitHub) temHelperGh() bool {
-	out, err := a.rodar("git", "config", "--get-all", "credential.https://github.com.helper")
+	out, err := a.rodar("git", "config", "--get-urlmatch", "credential.helper", "https://github.com")
 	return err == nil && strings.Contains(out, "gh auth git-credential")
 }
 
@@ -243,12 +297,18 @@ var permissoesDePush = map[string]bool{"WRITE": true, "MAINTAIN": true, "ADMIN":
 // não é ecoada (pode trazer a URL com credencial); só o motivo classificado.
 func (a AmbienteGitHub) checarPush(remoto string, logado bool) []AchadoGitHub {
 	if out, err := a.rodar("git", "ls-remote", "origin", "HEAD"); err != nil {
+		if semRede(out, err) {
+			return []AchadoGitHub{achadoSemRede(AchadoGitPush, "o acesso de push ao origin")}
+		}
 		return []AchadoGitHub{a.motivoLsRemote(remoto, out)}
 	}
 	if !logado {
 		return []AchadoGitHub{{Nome: AchadoGitPush, Nivel: NivelOK, Mensagem: "o git alcança o origin sem prompt (permissão de push não conferida sem o gh)"}}
 	}
 	out, err := a.rodar("gh", "repo", "view", "--json", "viewerPermission", "--jq", ".viewerPermission")
+	if semRede(out, err) {
+		return []AchadoGitHub{achadoSemRede(AchadoGitPush, "a permissão de push no repositório")}
+	}
 	if err != nil {
 		return []AchadoGitHub{{Nome: AchadoGitPush, Nivel: NivelAviso,
 			Mensagem: "git-push: o gh repo view falhou; a permissão de push não foi conferida",

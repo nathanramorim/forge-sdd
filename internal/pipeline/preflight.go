@@ -2,6 +2,7 @@ package pipeline
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -37,14 +38,20 @@ type PreflightEnv struct {
 	Exists   func(string) bool
 	// GitHub devolve os itens da checagem do gh e do git com VCS github; nil não confere.
 	GitHub func(dir string) []Item
+	// Progresso recebe a linha MsgConferindoGitHub antes da checagem do GitHub, que vai à rede.
+	Progresso io.Writer
 }
+
+// MsgConferindoGitHub avisa, no preflight e no doctor, que a checagem do GitHub está rodando.
+const MsgConferindoGitHub = "  conferindo gh e acesso de push…"
 
 // DefaultPreflightEnv usa o PATH, o sistema de arquivos e a checagem do GitHub reais.
 func DefaultPreflightEnv() PreflightEnv {
 	return PreflightEnv{
-		LookPath: exec.LookPath,
-		Exists:   func(p string) bool { _, err := os.Stat(p); return err == nil },
-		GitHub:   func(dir string) []Item { return ItensGitHub(ferramentas.ChecarGitHub(AmbienteGitHub(dir))) },
+		LookPath:  exec.LookPath,
+		Exists:    func(p string) bool { _, err := os.Stat(p); return err == nil },
+		GitHub:    func(dir string) []Item { return ItensGitHub(ferramentas.ChecarGitHub(AmbienteGitHub(dir))) },
+		Progresso: os.Stdout,
 	}
 }
 
@@ -91,12 +98,6 @@ func ItensGitHub(achados []ferramentas.AchadoGitHub) []Item {
 		items = append(items, Item{Session: "github", Level: a.Nivel, Message: a.Mensagem, Action: action})
 	}
 	return items
-}
-
-// usaGitHub diz se o VCS da Constituição de dir é o github.
-func usaGitHub(dir string) bool {
-	nome, err := vcs.LeVCS(dir)
-	return err == nil && nome == "github"
 }
 
 // agentFiles são os arquivos de instrução que cada CLI lê (documentação oficial) e o agente do
@@ -183,7 +184,10 @@ func Preflight(dir string, cfg config.ForgeConfig, env PreflightEnv) []Item {
 		}
 	}
 
-	if env.GitHub != nil && usaGitHub(dir) {
+	if env.GitHub != nil && vcs.EhGitHub(dir) {
+		if env.Progresso != nil {
+			fmt.Fprintln(env.Progresso, MsgConferindoGitHub)
+		}
 		items = append(items, env.GitHub(dir)...)
 	}
 

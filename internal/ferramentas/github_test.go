@@ -1,8 +1,10 @@
 package ferramentas
 
 import (
+	"context"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -46,9 +48,9 @@ func execTudoCerto() *execFalso {
 	return &execFalso{respostas: map[string]resposta{
 		"gh auth status":            {out: statusComWorkflow},
 		"git remote get-url origin": {out: "https://github.com/dono/repo.git\n"},
-		"git config --get-all credential.https://github.com.helper":   {out: "\n!/usr/bin/gh auth git-credential\n"},
-		"git ls-remote origin HEAD":                                   {out: "abc123\tHEAD\n"},
-		"gh repo view --json viewerPermission --jq .viewerPermission": {out: "WRITE\n"},
+		"git config --get-urlmatch credential.helper https://github.com": {out: "\n!/usr/bin/gh auth git-credential\n"},
+		"git ls-remote origin HEAD":                                      {out: "abc123\tHEAD\n"},
+		"gh repo view --json viewerPermission --jq .viewerPermission":    {out: "WRITE\n"},
 	}}
 }
 
@@ -118,7 +120,7 @@ func TestChecarGitHubSemGhNoPath(t *testing.T) {
 
 func TestChecarGitHubSemHelperOfereceSetupGit(t *testing.T) {
 	ex := execTudoCerto()
-	delete(ex.respostas, "git config --get-all credential.https://github.com.helper")
+	delete(ex.respostas, "git config --get-urlmatch credential.helper https://github.com")
 	amb := ambiente(t, ex)
 	amb.Interativo = true
 	var pergunta string
@@ -126,7 +128,7 @@ func TestChecarGitHubSemHelperOfereceSetupGit(t *testing.T) {
 	amb.Confirmar = func(p string) (bool, error) { pergunta = p; return true, nil }
 	amb.RodarNoTerminal = func(argv []string) error {
 		rodou = argv
-		ex.respostas["git config --get-all credential.https://github.com.helper"] = resposta{out: "!gh auth git-credential\n"}
+		ex.respostas["git config --get-urlmatch credential.helper https://github.com"] = resposta{out: "!gh auth git-credential\n"}
 		return nil
 	}
 	cred := achado(t, ChecarGitHub(amb), AchadoGitCredencial)
@@ -138,7 +140,7 @@ func TestChecarGitHubSemHelperOfereceSetupGit(t *testing.T) {
 
 func TestChecarGitHubSetupGitRecusadoSoAvisa(t *testing.T) {
 	ex := execTudoCerto()
-	delete(ex.respostas, "git config --get-all credential.https://github.com.helper")
+	delete(ex.respostas, "git config --get-urlmatch credential.helper https://github.com")
 	amb := ambiente(t, ex)
 	amb.Interativo = true
 	amb.Confirmar = func(string) (bool, error) { return false, nil }
@@ -157,7 +159,7 @@ func TestChecarGitHubSemTTYNaoCorrige(t *testing.T) {
 	for nome, ajuste := range casos {
 		t.Run(nome, func(t *testing.T) {
 			ex := execTudoCerto()
-			delete(ex.respostas, "git config --get-all credential.https://github.com.helper")
+			delete(ex.respostas, "git config --get-urlmatch credential.helper https://github.com")
 			amb := ambiente(t, ex) // Confirmar e RodarNoTerminal falham o teste se chamados
 			ajuste(&amb)
 			cred := achado(t, ChecarGitHub(amb), AchadoGitCredencial)
@@ -177,7 +179,7 @@ func TestChecarGitHubHelperSoComRemotoHTTPS(t *testing.T) {
 	for _, a := range achados {
 		assert.NotEqual(t, AchadoGitCredencial, a.Nome)
 	}
-	assert.NotContains(t, ex.chamadas, "git config --get-all credential.https://github.com.helper")
+	assert.NotContains(t, ex.chamadas, "git config --get-urlmatch credential.helper https://github.com")
 }
 
 func TestChecarGitHubSemWorkflowComJobQueCitaWorkflowsBloqueia(t *testing.T) {
@@ -309,6 +311,109 @@ func TestChecarGitHubNaoEcoaEscopos(t *testing.T) {
 					assert.NotContains(t, a.Mensagem, s, a.Nome)
 					assert.NotContains(t, a.Correcao, s, a.Nome)
 				}
+			}
+		})
+	}
+}
+
+func TestChecarGitHubSemRedeAvisaSemPedirLogin(t *testing.T) {
+	falhaGh := resposta{out: "github.com\n  X Failed to log in to github.com using token (GH_TOKEN)\n  - error connecting to api.github.com\n", err: errors.New("exit status 1")}
+	cenarios := map[string]struct {
+		remoto, lsRemote string
+		errLs            error
+		semAgente        bool
+	}{
+		"HTTPS sem DNS":       {"https://github.com/dono/repo.git", "fatal: unable to access 'https://github.com/dono/repo.git/': Could not resolve host: github.com", errors.New("exit status 128"), false},
+		"SSH sem DNS":         {"git@github.com:dono/repo.git", "ssh: Could not resolve hostname github.com: nodename nor servname provided, or not known", errors.New("exit status 128"), true},
+		"rede inalcançável":   {"https://github.com/dono/repo.git", "fatal: unable to access: Failed to connect to github.com port 443: Network is unreachable", errors.New("exit status 128"), false},
+		"prazo do ls-remote":  {"git@github.com:dono/repo.git", "", ErrPrazo, true},
+		"SSH com prazo vazio": {"git@github.com:dono/repo.git", "", context.DeadlineExceeded, false},
+	}
+	for nome, c := range cenarios {
+		t.Run(nome, func(t *testing.T) {
+			ex := execTudoCerto()
+			ex.respostas["gh auth status"] = falhaGh
+			ex.respostas["git remote get-url origin"] = resposta{out: c.remoto}
+			ex.respostas["git ls-remote origin HEAD"] = resposta{out: c.lsRemote, err: c.errLs}
+			amb := ambiente(t, ex)
+			if c.semAgente {
+				amb.Getenv = func(string) string { return "" }
+			}
+			achados := ChecarGitHub(amb)
+
+			login := achado(t, achados, AchadoGhLogin)
+			assert.Equal(t, NivelAviso, login.Nivel)
+			assert.Contains(t, login.Mensagem, "sem rede")
+			push := achado(t, achados, AchadoGitPush)
+			assert.Equal(t, NivelAviso, push.Nivel)
+			assert.Contains(t, push.Mensagem, "sem rede")
+			for _, a := range achados {
+				// O Abrir do forge up (pipeline.PreflightBlocked) só para em bloqueio.
+				assert.NotEqual(t, NivelBloqueio, a.Nivel, "%s: falta de rede não bloqueia o Abrir", a.Nome)
+				assert.NotContains(t, a.Correcao, CorrecaoLogin, a.Nome)
+				assert.False(t, a.ExigeHumano, a.Nome)
+				assert.NotContains(t, a.Mensagem, "SSH_AUTH_SOCK", a.Nome)
+				assert.NotContains(t, a.Mensagem, "por HTTPS sem prompt", a.Nome)
+			}
+		})
+	}
+	t.Run("gh repo view sem rede", func(t *testing.T) {
+		ex := execTudoCerto()
+		ex.respostas["gh repo view --json viewerPermission --jq .viewerPermission"] = resposta{out: "error connecting to api.github.com", err: errors.New("exit status 1")}
+		push := achado(t, ChecarGitHub(ambiente(t, ex)), AchadoGitPush)
+		assert.Equal(t, NivelAviso, push.Nivel)
+		assert.Contains(t, push.Mensagem, "sem rede")
+	})
+	t.Run("login recusado com rede continua bloqueando", func(t *testing.T) {
+		ex := execTudoCerto()
+		ex.respostas["gh auth status"] = resposta{out: "  X Failed to log in to github.com: the token in GH_TOKEN is invalid.", err: errors.New("exit status 1")}
+		login := achado(t, ChecarGitHub(ambiente(t, ex)), AchadoGhLogin)
+		assert.Equal(t, NivelBloqueio, login.Nivel)
+		assert.Equal(t, CorrecaoLogin, login.Correcao)
+	})
+}
+
+// TestChecarGitHubHelperGlobalReconhecido usa o git de verdade num repositório em t.TempDir(), com
+// um gitconfig global falso (GIT_CONFIG_GLOBAL): o credential.helper global do gh também vale.
+func TestChecarGitHubHelperGlobalReconhecido(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git fora do PATH")
+	}
+	casos := map[string]struct {
+		global string
+		ok     bool
+	}{
+		"helper global do gh":      {"[credential]\n\thelper = !gh auth git-credential\n", true},
+		"helper do host do gh":     {"[credential]\n\thelper = osxkeychain\n[credential \"https://github.com\"]\n\thelper =\n\thelper = !/opt/bin/gh auth git-credential\n", true},
+		"só o keychain do sistema": {"[credential]\n\thelper = osxkeychain\n", false},
+	}
+	for nome, c := range casos {
+		t.Run(nome, func(t *testing.T) {
+			raiz := t.TempDir()
+			global := filepath.Join(raiz, "gitconfig")
+			require.NoError(t, os.WriteFile(global, []byte(c.global), 0o600))
+			isolado := []string{"GIT_CONFIG_GLOBAL=" + global, "GIT_CONFIG_NOSYSTEM=1", "HOME=" + raiz}
+			repo := filepath.Join(raiz, "repo")
+			require.NoError(t, os.MkdirAll(repo, 0o755))
+			for _, args := range [][]string{{"init", "-q"}, {"remote", "add", "origin", "https://github.com/dono/repo.git"}} {
+				_, err := RodarSemTerminal(repo, isolado, "git", args...)
+				require.NoError(t, err)
+			}
+			falso := execTudoCerto()
+			amb := ambiente(t, falso)
+			amb.Dir = repo
+			amb.Rodar = func(dir string, env []string, name string, args ...string) (string, error) {
+				if name == "git" && len(args) > 0 && (args[0] == "config" || args[0] == "remote") {
+					return RodarSemTerminal(dir, append(append([]string{}, env...), isolado...), name, args...)
+				}
+				return falso.rodar(dir, env, name, args...)
+			}
+			cred := achado(t, ChecarGitHub(amb), AchadoGitCredencial)
+			if c.ok {
+				assert.Equal(t, NivelOK, cred.Nivel)
+			} else {
+				assert.Equal(t, NivelAviso, cred.Nivel)
+				assert.Equal(t, CorrecaoSetupGit, cred.Correcao)
 			}
 		})
 	}

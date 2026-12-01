@@ -52,9 +52,9 @@ func execGhFalso(troca map[string]string) ferramentas.Executor {
 	respostas := map[string]string{
 		"gh auth status":            "  ✓ Logged in to github.com account contasecreta (keyring)\n  - Active account: true\n  - Token scopes: 'repo', 'workflow'\n",
 		"git remote get-url origin": "https://github.com/dono/repo.git",
-		"git config --get-all credential.https://github.com.helper":   "!gh auth git-credential",
-		"git ls-remote origin HEAD":                                   "abc\tHEAD",
-		"gh repo view --json viewerPermission --jq .viewerPermission": "WRITE",
+		"git config --get-urlmatch credential.helper https://github.com": "!gh auth git-credential",
+		"git ls-remote origin HEAD":                                      "abc\tHEAD",
+		"gh repo view --json viewerPermission --jq .viewerPermission":    "WRITE",
 	}
 	for k, v := range troca {
 		respostas[k] = v
@@ -117,7 +117,11 @@ func TestDoctorEPreflightMostramMesmoGitHub(t *testing.T) {
 		"sem login":    {"gh auth status": "ERRO:not logged in"},
 		"push negado":  {"gh repo view --json viewerPermission --jq .viewerPermission": "READ"},
 		"sem workflow": {"gh auth status": "  ✓ Logged in to github.com account contasecreta (keyring)\n  - Active account: true\n  - Token scopes: 'repo'\n"},
-		"sem helper":   {"git config --get-all credential.https://github.com.helper": "ERRO:"},
+		"sem helper":   {"git config --get-urlmatch credential.helper https://github.com": "ERRO:"},
+		"sem rede": {
+			"gh auth status":            "ERRO:  X Failed to log in to github.com\n  - error connecting to api.github.com",
+			"git ls-remote origin HEAD": "ERRO:fatal: unable to access: Could not resolve host: github.com",
+		},
 	}
 	for nome, troca := range casos {
 		t.Run(nome, func(t *testing.T) {
@@ -135,8 +139,11 @@ func TestDoctorEPreflightMostramMesmoGitHub(t *testing.T) {
 				Exists:   func(string) bool { return true },
 				GitHub:   func(dir string) []pipeline.Item { return itensGitHub(dir, ferramentasEnv(), false) },
 			}
+			var progresso bytes.Buffer
+			env.Progresso = &progresso
+			items := pipeline.Preflight(dir, config.DefaultForgeConfig(), env)
 			var doPreflight []pipeline.Item
-			for _, it := range pipeline.Preflight(dir, config.DefaultForgeConfig(), env) {
+			for _, it := range items {
 				if it.Session == "github" {
 					doPreflight = append(doPreflight, it)
 				}
@@ -144,6 +151,12 @@ func TestDoctorEPreflightMostramMesmoGitHub(t *testing.T) {
 			require.NotEmpty(t, doPreflight)
 			assert.Contains(t, doctor.String(), pipeline.FormatPreflight(doPreflight), "o doctor mostra exatamente as linhas do preflight")
 			assert.NotContains(t, doctor.String(), "contasecreta")
+			assert.Equal(t, pipeline.MsgConferindoGitHub+"\n", progresso.String(), "o preflight avisa antes de ir à rede")
+			assert.Contains(t, doctor.String(), pipeline.MsgConferindoGitHub+"\n"+pipeline.FormatPreflight(doPreflight), "o doctor avisa antes das linhas")
+			if nome == "sem rede" {
+				assert.False(t, pipeline.PreflightBlocked(items), "falta de rede não bloqueia o Abrir:\n%s", pipeline.FormatPreflight(items))
+				assert.NotContains(t, doctor.String(), "gh auth login")
+			}
 		})
 	}
 }

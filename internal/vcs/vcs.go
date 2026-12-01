@@ -95,6 +95,13 @@ func DaConstituicao(dir string, run Runner) (Adaptador, error) {
 
 var vcsLinhaRe = regexp.MustCompile(`(?m)^\|\s*VCS / Work Item System\s*\|\s*([^|]*?)\s*\|`)
 
+// EhGitHub diz se o VCS da Constituição de dir é o github, o único que usa o gh. Constituição
+// ilegível vale não.
+func EhGitHub(dir string) bool {
+	nome, err := LeVCS(dir)
+	return err == nil && nome == "github"
+}
+
 // LeVCS lê o valor de `VCS / Work Item System` em sdd/memory/constitution.md. Sem arquivo ou sem
 // a linha, vale `github` (projeto legado, comportamento anterior).
 func LeVCS(dir string) (string, error) {
