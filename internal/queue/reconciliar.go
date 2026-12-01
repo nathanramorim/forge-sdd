@@ -204,7 +204,7 @@ func candidatas(dir, iniciativa string) ([]candidata, conhecidos, error) {
 }
 
 var (
-	origemFixRe    = regexp.MustCompile("(?m)^\\*\\*Origem:\\*\\*.*\\bfix-[0-9]")
+	origemFixRe    = regexp.MustCompile(`(?m)^\*\*Origem:\*\*.*\bfix-[0-9]`)
 	nomeDeFixRe    = regexp.MustCompile(`^fix-([0-9]+-[0-9]+[a-z]?)(?:-|\.md$|$)`)
 	pastaDoArquivo = filepath.Join("sdd", "archive")
 	pastaDiscovery = filepath.Join("sdd", "discovery")
