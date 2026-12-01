@@ -239,7 +239,7 @@ func TestWorker_TerminalLimpoELogBruto(t *testing.T) {
 		return RunResult{}, err
 	}
 	var term bytes.Buffer
-	require.NoError(t, RunWorker(context.Background(), WorkerOptions{Dir: dir, Role: layout.RoleBuilder, Once: true, Out: &term, Runner: runner, WatchEvery: -1, Now: func() time.Time { return now }}))
+	require.NoError(t, RunWorker(context.Background(), WorkerOptions{PS: semProcessos, Dir: dir, Role: layout.RoleBuilder, Once: true, Out: &term, Runner: runner, WatchEvery: -1, Now: func() time.Time { return now }}))
 	out := term.String()
 	assert.Contains(t, out, "▶ job auth-oauth · feature_build · tentativa 1 · claude · permissões project")
 	assert.Contains(t, out, "  agente falso rodando", "a saída do agente aparece limpa")
@@ -261,7 +261,7 @@ func TestWorker_RawNaoUsaAVisaoLimpa(t *testing.T) {
 		return RunResult{}, err
 	}}
 	var term bytes.Buffer
-	require.NoError(t, RunWorker(context.Background(), WorkerOptions{Dir: dir, Role: layout.RoleBuilder, Once: true, Raw: true, Out: &term, Runner: runner, WatchEvery: -1, Now: func() time.Time { return now }}))
+	require.NoError(t, RunWorker(context.Background(), WorkerOptions{PS: semProcessos, Dir: dir, Role: layout.RoleBuilder, Once: true, Raw: true, Out: &term, Runner: runner, WatchEvery: -1, Now: func() time.Time { return now }}))
 	assert.Contains(t, term.String(), "agente falso rodando\n", "sem o recuo da visão limpa")
 }
 

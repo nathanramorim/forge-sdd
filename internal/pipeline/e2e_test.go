@@ -61,7 +61,7 @@ func TestE2E_PipelineCompleto(t *testing.T) {
 	}}
 
 	runWorker := func(role string, r Runner) {
-		require.NoError(t, RunWorker(context.Background(), WorkerOptions{Dir: dir, Role: role, Once: true, Out: io.Discard, Runner: r, Now: clock}))
+		require.NoError(t, RunWorker(context.Background(), WorkerOptions{PS: semProcessos, Dir: dir, Role: role, Once: true, Out: io.Discard, Runner: r, Now: clock}))
 	}
 
 	// 2. Builder -> Reviewer (reprova) -> Builder (rework, high) -> Reviewer (aprova).
@@ -165,6 +165,7 @@ func TestE2E_WorkerVisaoLimpaELimiteDeUso(t *testing.T) {
 	run := func(role string, r Runner) string {
 		var term bytes.Buffer
 		require.NoError(t, RunWorker(context.Background(), WorkerOptions{
+			PS:  semProcessos,
 			Dir: dir, Role: role, Once: true, Out: &term, Runner: r, Now: clock, WatchEvery: -1,
 			Sleep: func(_ context.Context, d time.Duration) bool { cur = cur.Add(d); return true },
 		}))

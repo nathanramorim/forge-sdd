@@ -38,7 +38,7 @@ func TestWorker_PerfilDaSessao(t *testing.T) {
 	} {
 		runner := &fakeRunner{fn: func(RunSpec) (RunResult, error) { return RunResult{}, nil }}
 		var out strings.Builder
-		require.NoError(t, RunWorker(context.Background(), WorkerOptions{Dir: dir, Role: role, Once: true, Out: &out, Runner: runner, Now: func() time.Time { return now }}))
+		require.NoError(t, RunWorker(context.Background(), WorkerOptions{PS: semProcessos, Dir: dir, Role: role, Once: true, Out: &out, Runner: runner, Now: func() time.Time { return now }}))
 		assert.Contains(t, out.String(), "agente: "+want, role)
 		require.Len(t, runner.specs, 1, role)
 		assert.Equal(t, config.PermissionArgs(want, config.PermissionProject, config.DefaultForgeConfig().AllowCommands), runner.specs[0].Permissions, role)
@@ -50,7 +50,7 @@ func TestWorker_FlagCLISobrescreveASessao(t *testing.T) {
 	seedJob(t, dir, layout.RoleBuilder, "job-b", bus.TypeFeatureBuild, bus.PriorityNormal, now)
 	runner := &fakeRunner{fn: func(RunSpec) (RunResult, error) { return RunResult{}, nil }}
 	var out strings.Builder
-	require.NoError(t, RunWorker(context.Background(), WorkerOptions{Dir: dir, Role: layout.RoleBuilder, CLI: config.CLICopilot, Once: true, Out: &out, Runner: runner, Now: func() time.Time { return now }}))
+	require.NoError(t, RunWorker(context.Background(), WorkerOptions{PS: semProcessos, Dir: dir, Role: layout.RoleBuilder, CLI: config.CLICopilot, Once: true, Out: &out, Runner: runner, Now: func() time.Time { return now }}))
 	assert.Contains(t, out.String(), "agente: copilot")
 	assert.Contains(t, out.String(), "TOTAL", "o nível full é avisado ao iniciar")
 	assert.Equal(t, []string{"--allow-all-tools"}, runner.specs[0].Permissions)
@@ -58,6 +58,6 @@ func TestWorker_FlagCLISobrescreveASessao(t *testing.T) {
 
 func TestWorker_AgenteInvalidoNaoInicia(t *testing.T) {
 	dir := sessionProject(t, nil, config.PermissionProject)
-	err := RunWorker(context.Background(), WorkerOptions{Dir: dir, Role: layout.RoleBuilder, CLI: "gpt", Once: true})
+	err := RunWorker(context.Background(), WorkerOptions{PS: semProcessos, Dir: dir, Role: layout.RoleBuilder, CLI: "gpt", Once: true})
 	assert.Error(t, err)
 }

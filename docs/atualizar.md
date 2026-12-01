@@ -38,6 +38,7 @@ Depois, faça os passos da versão de destino e de todas as versões entre a sua
 - **Worker mais antigo para sem gravar.** Um comando 5.3.5 ou mais novo não regrava uma fila gravada por versão mais nova: ele para sem gravar e pede para atualizar o forge.
 - **Aviso do cache do npm.** O launcher do npm avisa uma vez quando há binários de outras versões no cache (`~/.cache/forge-sdd/`) e lembra do `forge up --reiniciar`. Ele não apaga nada; apagar as pastas antigas à mão (passo 3) continua opcional.
 - **Relógio do sistema ajustado.** No Linux, se o relógio pular mais de 10 s depois que um worker começou (ajuste do NTP, WSL voltando da suspensão), o forge pode deixar de reconhecê-lo pelo registro e o `forge up` recusar sem motivo. Rode `forge up --reiniciar`; nada é encerrado por engano.
+- No modo por feature (`state/`), um binário anterior à 5.3.5 deixa de ler a fila depois que a 5.3.5 grava nela (erro `unknown field "escrito_por"`); voltar a uma versão anterior exige editar esses arquivos à mão.
 
 ## 5.3.4-beta
 

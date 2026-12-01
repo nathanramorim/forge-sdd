@@ -68,7 +68,7 @@ func seedJob(t *testing.T, dir, role, id, typ, prio string, at time.Time) {
 func runOnce(t *testing.T, dir, role string, r Runner, done func(bus.Job, string)) string {
 	t.Helper()
 	var out strings.Builder
-	require.NoError(t, RunWorker(context.Background(), WorkerOptions{Dir: dir, Role: role, Once: true, Out: &out, Runner: r, Now: func() time.Time { return now }, OnJobDone: done}))
+	require.NoError(t, RunWorker(context.Background(), WorkerOptions{PS: semProcessos, Dir: dir, Role: role, Once: true, Out: &out, Runner: r, Now: func() time.Time { return now }, OnJobDone: done}))
 	return out.String()
 }
 
@@ -184,14 +184,14 @@ func TestWorker_ProcessaReworkAntesDeNormalEInformaFeedbackComoDadoNaoConfiavel(
 }
 
 func TestWorker_Violacoes(t *testing.T) {
-	err := RunWorker(context.Background(), WorkerOptions{Dir: t.TempDir(), Role: layout.RoleBuilder, Once: true})
+	err := RunWorker(context.Background(), WorkerOptions{PS: semProcessos, Dir: t.TempDir(), Role: layout.RoleBuilder, Once: true})
 	assert.ErrorIs(t, err, ErrNotPipelineMode)
 
 	dir := workerProject(t)
 	for _, role := range []string{"", "discovery", "../x", "Builder"} {
-		assert.Error(t, RunWorker(context.Background(), WorkerOptions{Dir: dir, Role: role, Once: true, Runner: &fakeRunner{}}), role)
+		assert.Error(t, RunWorker(context.Background(), WorkerOptions{PS: semProcessos, Dir: dir, Role: role, Once: true, Runner: &fakeRunner{}}), role)
 	}
-	assert.Error(t, RunWorker(context.Background(), WorkerOptions{Dir: dir, Role: layout.RoleBuilder, Name: "nome com espaço", Once: true, Runner: &fakeRunner{}}))
+	assert.Error(t, RunWorker(context.Background(), WorkerOptions{PS: semProcessos, Dir: dir, Role: layout.RoleBuilder, Name: "nome com espaço", Once: true, Runner: &fakeRunner{}}))
 }
 
 func TestWorker_OciosoMostraMensagemERespeitaCancelamento(t *testing.T) {
@@ -202,7 +202,7 @@ func TestWorker_OciosoMostraMensagemERespeitaCancelamento(t *testing.T) {
 	w := &lockedWriter{w: &out, mu: &mu}
 	done := make(chan error, 1)
 	go func() {
-		done <- RunWorker(ctx, WorkerOptions{Dir: dir, Role: layout.RoleBuilder, Out: w, Poll: 10 * time.Millisecond, Runner: &fakeRunner{}})
+		done <- RunWorker(ctx, WorkerOptions{PS: semProcessos, Dir: dir, Role: layout.RoleBuilder, Out: w, Poll: 10 * time.Millisecond, Runner: &fakeRunner{}})
 	}()
 	require.Eventually(t, func() bool {
 		mu.Lock()
@@ -291,6 +291,7 @@ func TestWorker_AgenteIndisponivel(t *testing.T) {
 	var outcomes []string
 	var out strings.Builder
 	err := RunWorker(context.Background(), WorkerOptions{
+		PS:     semProcessos,
 		Dir:    dir,
 		Role:   layout.RoleBuilder,
 		CLI:    config.CLIGemini,
@@ -353,6 +354,7 @@ func TestWorker_AgenteIndisponivelRequeueFalha(t *testing.T) {
 	var out strings.Builder
 	// O worker encerra sem erro retornado do processJob porque caiu no bus.Fail (falha normal)
 	_ = RunWorker(context.Background(), WorkerOptions{
+		PS:     semProcessos,
 		Dir:    dir,
 		Role:   layout.RoleBuilder,
 		CLI:    config.CLIGemini,
@@ -406,6 +408,7 @@ func TestUsageLimit_Inalterado(t *testing.T) {
 	defer cancel()
 
 	_ = RunWorker(ctx, WorkerOptions{
+		PS:     semProcessos,
 		Dir:    dir,
 		Role:   layout.RoleBuilder,
 		CLI:    config.CLIGemini,
