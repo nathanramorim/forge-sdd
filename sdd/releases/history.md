@@ -4,48 +4,36 @@ Este arquivo registra o histórico de entregas de produto deste projeto.
 
 ## Entregas
 
-### Em preparação para a 5.3.3: o lock da iniciativa tem um dono só, mesmo quando fica órfão
+### Versão 5.3.3 — O Agente Executa Sozinho e o Terminal Volta ao Menu (Beta)
 
-*   **Dois coordenadores não recebem mais o mesmo lock.** Na recuperação de um lock vencido, um podia apagar o lock que outro acabara de criar, e os dois seguiam como donos. Agora toda leitura seguida de mudança do lock (adquirir, renovar e liberar) acontece sob um guarda do sistema operacional, `<iniciativa>.lock.guarda`: `flock` no Linux e no macOS, `CreateFile` exclusivo no Windows, só com a biblioteca padrão (feat-104-18a, ADR-0037).
-*   **Processo que morre solta o guarda sozinho.** Não há mais descarte por idade: o guarda antigo `.tomada` e o laço de tentativas saíram. Se o guarda não sai em 10 s, o erro é "guarda do lock ocupado", que conta como lock ocupado e nunca como posse perdida.
-*   **Erro de leitura não apaga lock válido.** Só lock vencido, ilegível ou que não é arquivo regular é recuperado; um erro de E/S volta para quem chamou. Cada aquisição tem a sua `posse`: uma aquisição antiga do mesmo dono e PID não renova nem libera a nova.
-*   Encerre os coordenadores antes de atualizar: um binário antigo não respeita o guarda. O teste que falhava às vezes passou 500 vezes seguidas com `-race`.
+Compatível com a 5.0.0 e inclui tudo da 5.3.2-beta. O agente passa a fazer o que não precisa de você (subir o worker, rodar o gate, abrir o PR em draft, conferir o `gh`), o `/implementar` pergunta uma vez e roda em paralelo, o terminal volta a ser escolhido pelo menu e o lock da iniciativa deixa de ter dois donos (fix-104-19, fix-115-02 e fix-104-18).
 
-### Em preparação para a 5.3.3: o /implementar pergunta uma vez e roda em paralelo
-
-*   **O `/implementar` pergunta uma vez só o que você quer executar.** O novo `forge queue opcoes [--json]` lista as features inteiras executáveis, depois as tasks soltas e, por último, as bloqueadas com o motivo ("espera X mesclada"). A skill faz uma pergunta de seleção múltipla (até 4 opções por pergunta, paginando de 4 em 4) e o que depende de algo não mesclado não pode ser marcado (feat-104-19c).
-*   **Acabou a confirmação entre uma task e outra.** A seleção já é a confirmação: o que foi marcado roda em paralelo até `builder.max_parallel_tasks`, um worktree isolado por unidade, e cada feature inteira vira uma branch e um PR em draft com todas as tasks dela, com Camada A e Camada B.
-*   O `forge queue handoff`, depreciado pela ADR-0021, continua como estava; o comando novo tem outro nome para não quebrar quem ainda usa as flags antigas.
-
-### Em preparação para a 5.3.3: o agente sobe o worker depois do despacho
-
+*   **Acabou a pergunta a cada comando.** O agente só para quando a decisão é sua: produto, gate humano (Aprovação da spec, [Seguir], [Continuar], merge) ou ação irreversível; o resto ele executa, confere e relata (passo PLAN das instruções raiz, feat-104-19a).
+*   **Agora o agente não manda você abrir outro terminal.** Login interativo do `gh`, decisão de produto, gates e ação bloqueada por permissão continuam com você; `gh auth setup-git`, `forge gate`, subir o worker ou os subagentes e abrir o PR em draft ficam com ele (regra "Quem executa" em `.agents/rules/sdd-fluxo-e-portao.md`, no lugar de "Modo de trabalho"; o `/toca-ai` aponta para ela).
 *   **Depois do `forge dispatch`, o agente segue sozinho até o parecer.** Sem worker ativo, o `dispatch` orienta o próprio agente a rodar `forge worker --role builder --once` em segundo plano e, ao chegar em `review_pending`, `forge worker --role reviewer --once`; com worker ativo, só manda acompanhar o job. Nenhuma das mensagens fala mais em outro terminal, painel ou `forge up` (feat-104-19b).
 *   **O `/implementar` (modo pipeline) e o passo 9 do `/split-features` não param mais em "entregue ao Builder".** O agente roda o worker (ou subagentes no chat), acompanha o job e relata o PR em draft com a Camada A e a Camada B; pendência do gate continua com você. O `forge doctor` e o `forge pipeline toca-ai` trocam o "inicie os workers" pela mesma orientação.
 *   **A regra "Quem executa" passa a listar a ação irreversível entre o que fica com você**, alinhada ao passo PLAN das instruções raiz.
-
-### Em preparação para a 5.3.3: o `forge up` e o `forge doctor` conferem o `gh` e o push antes de abrir as janelas
-
-Antes, as janelas do `forge up` travavam na autenticação do `gh` e do `git`, que a checagem prévia não testava (feat-104-19d).
-
+*   **O `/implementar` pergunta uma vez só o que você quer executar.** O novo `forge queue opcoes [--json]` lista as features inteiras executáveis, depois as tasks soltas e, por último, as bloqueadas com o motivo ("espera X mesclada"). A skill faz uma pergunta de seleção múltipla (até 4 opções por pergunta, paginando de 4 em 4) e o que depende de algo não mesclado não pode ser marcado (feat-104-19c).
+*   **Acabou a confirmação entre uma task e outra.** A seleção já é a confirmação: o que foi marcado roda em paralelo até `builder.max_parallel_tasks`, um worktree isolado por unidade, e cada feature inteira vira uma branch e um PR em draft com todas as tasks dela, com Camada A e Camada B.
+*   O `forge queue handoff`, depreciado pela ADR-0021, continua como estava; o comando novo tem outro nome para não quebrar quem ainda usa as flags antigas.
 *   **Agora a checagem roda do jeito das janelas:** sem terminal, sem prompt do git (`GIT_TERMINAL_PROMPT=0`) e com SSH em `BatchMode`. Ela confere o login do `gh`, o escopo `workflow` do token, o helper de credencial do git (com remoto HTTPS) e o acesso de push (`git ls-remote origin HEAD` e a permissão no repositório).
 *   **O `forge up` e o `forge doctor` mostram as mesmas linhas.** Os dois usam a mesma checagem e a mesma formatação. Sem login, ou com push negado, o `forge up` não abre as janelas.
 *   **Sem o escopo `workflow`, o aviso vira bloqueio quando um job pendente do Builder mexe em `.github/workflows/`.** Com a pasta no projeto e nenhum job tocando nela, fica só o aviso.
 *   **O forge nunca roda `gh auth login` nem `gh auth refresh`.** Os dois aparecem só como ação para você rodar. O `gh auth setup-git` é oferecido no `forge doctor`, com confirmação e só com terminal; sem terminal, com `--yes` ou com `--dry-run`, só aparece o aviso.
 *   **A conta e os escopos do token nunca aparecem na saída** (`SEG-05`). Uma falha de SSH vira um motivo legível: chave recusada, `SSH_AUTH_SOCK` ausente (comum no tmux) ou host fora do `known_hosts`.
 *   **Sem rede, sai um aviso e as janelas abrem.** DNS que não resolve, rede inalcançável ou prazo estourado viram o aviso "sem rede", sem sugerir `gh auth login`. Antes de conferir, o forge mostra "conferindo gh e acesso de push…", e cada comando tem prazo de 10 s.
-
-### Em preparação para a 5.3.3: o agente executa sozinho o que não precisa de você
-
-*   **Acabou a pergunta a cada comando.** O agente só para quando a decisão é sua: produto, gate humano (Aprovação da spec, [Seguir], [Continuar], merge) ou ação irreversível; o resto ele executa, confere e relata (passo PLAN das instruções raiz, feat-104-19a).
-*   **Agora o agente não manda você abrir outro terminal.** Login interativo do `gh`, decisão de produto, gates e ação bloqueada por permissão continuam com você; `gh auth setup-git`, `forge gate`, subir o worker ou os subagentes e abrir o PR em draft ficam com ele (regra "Quem executa" em `.agents/rules/sdd-fluxo-e-portao.md`, no lugar de "Modo de trabalho"; o `/toca-ai` aponta para ela).
-
-### Em preparação para a 5.3.3: o terminal pelo menu de Configurações
-
-Conserta o menu que prometia "Configurações (agentes, terminal, modo ao vivo/headless)" sem nenhuma opção para escolher o terminal (fix-115-02, feat-115-05).
-
 *   **Nova opção "Onde abrir as sessões (janelas do sistema ou tmux)" em Configurações**, que grava `terminal` no `.forge/config/forge.json`. "Janelas do sistema" grava `auto`, que continua abrindo janelas do sistema (ADR-0026 D-1); "tmux (3 painéis)" grava `tmux`. Esc volta sem gravar.
 *   **Sem o tmux no PATH, a opção aparece como "tmux (3 painéis) (tmux não encontrado no PATH)".** Escolher grava `tmux` mesmo assim, e o `forge up` abre em janelas sem aviso (ADR-0026 D-2). No Windows nativo, o tmux não é oferecido; a opção serve para limpar um `terminal: tmux` vindo de outro sistema.
 *   **O modo ao vivo fica alcançável pelo menu** depois de gravar `tmux`. Voltar para as janelas com `session_mode: live` gravado grava também `headless` e avisa "Modo ao vivo exige tmux: o modo de sessão voltou para headless." (ADR-0026 D-3).
+*   **Dois coordenadores não recebem mais o mesmo lock.** Na recuperação de um lock vencido, um podia apagar o lock que outro acabara de criar, e os dois seguiam como donos. Agora toda leitura seguida de mudança do lock (adquirir, renovar e liberar) acontece sob um guarda do sistema operacional, `<iniciativa>.lock.guarda`: `flock` no Linux e no macOS, `CreateFile` exclusivo no Windows, só com a biblioteca padrão (feat-104-18a, ADR-0037).
+*   **Processo que morre solta o guarda sozinho.** Não há mais descarte por idade: o guarda antigo `.tomada` e o laço de tentativas saíram. Se o guarda não sai em 10 s, o erro é "guarda do lock ocupado", que conta como lock ocupado e nunca como posse perdida.
+*   **Erro de leitura não apaga lock válido.** Só lock vencido, ilegível ou que não é arquivo regular é recuperado; um erro de E/S volta para quem chamou. Cada aquisição tem a sua `posse`: uma aquisição antiga do mesmo dono e PID não renova nem libera a nova.
+
+**Avisos antes de atualizar:**
+
+*   **Encerre os coordenadores e workers antes de atualizar:** um binário antigo não respeita o guarda novo do lock (ADR-0037).
+*   **Windows:** a correção do lock foi compilada e conferida com `go vet` para Windows, mas os testes dela rodaram só em Linux e macOS.
+*   **O "Abrir" do menu passa a conferir o `gh` e o push:** sem login ou com push negado, as janelas não abrem; sem rede, só sai um aviso.
 
 ### Versão 5.3.2 — O `forge up` Pergunta Uma Vez e o `gh` Substitui o MCP do git (Beta)
 

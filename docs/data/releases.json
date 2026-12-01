@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "chave_conteudo": "0470e78519a49069",
-  "versao_historico": "52bd27b",
+  "chave_conteudo": "9acf520e8d80c098",
+  "versao_historico": "2eb717d",
   "versoes": [
     {
       "versao": "5.0.0",
@@ -52,78 +52,102 @@
       ]
     },
     {
-      "versao": "5.3.2",
-      "rotulo": "5.3.2-beta",
+      "versao": "5.3.3",
+      "rotulo": "5.3.3-beta",
       "canal": "beta",
-      "titulo": "O `forge up` Pergunta Uma Vez e o `gh` Substitui o MCP do git (Beta)",
+      "titulo": "O Agente Executa Sozinho e o Terminal Volta ao Menu (Beta)",
       "itens": [
         {
-          "titulo": "Agora o \"Iniciar esteira\" pergunta os worktrees ociosos uma vez só, no começo.",
-          "texto": "As janelas do Builder e do Reviewer (`forge worker`) e o `forge inbox` nunca perguntam. O `up` aberto pelo menu não repete a pergunta, e o `forge up --dry-run` não pergunta nem remove nada."
+          "titulo": "Acabou a pergunta a cada comando.",
+          "texto": "O agente só para quando a decisão é sua: produto, gate humano (Aprovação da spec, [Seguir], [Continuar], merge) ou ação irreversível; o resto ele executa, confere e relata (passo PLAN das instruções raiz, feat-104-19a)."
         },
         {
-          "titulo": "Novo atalho \"Abrir com o salvo\".",
-          "texto": "Com o agente de cada sessão já gravado, o menu mostra o resumo (agentes, permissões, modo e onde abre) e oferece Abrir ou Reconfigurar. Abrir pula as perguntas e só para se a checagem encontrar um bloqueio; Reconfigurar segue o fluxo de sempre. Na primeira vez o menu vai direto para a configuração."
+          "titulo": "Agora o agente não manda você abrir outro terminal.",
+          "texto": "Login interativo do `gh`, decisão de produto, gates e ação bloqueada por permissão continuam com você; `gh auth setup-git`, `forge gate`, subir o worker ou os subagentes e abrir o PR em draft ficam com ele (regra \"Quem executa\" em `.agents/rules/sdd-fluxo-e-portao.md`, no lugar de \"Modo de trabalho\"; o `/toca-ai` aponta para ela)."
         },
         {
-          "titulo": "As falhas da limpeza viram uma linha.",
-          "texto": "Em vez de um erro por worktree, sai `N worktree(s) não removido(s); detalhe em forge pipeline worktree gc`. O rótulo de cada worktree na pergunta usa a mesma entrada do `gc` (`nome` ou `job/task`)."
+          "titulo": "Depois do `forge dispatch`, o agente segue sozinho até o parecer.",
+          "texto": "Sem worker ativo, o `dispatch` orienta o próprio agente a rodar `forge worker --role builder --once` em segundo plano e, ao chegar em `review_pending`, `forge worker --role reviewer --once`; com worker ativo, só manda acompanhar o job. Nenhuma das mensagens fala mais em outro terminal, painel ou `forge up` (feat-104-19b)."
         },
         {
-          "titulo": "Nova opção \"Limpar worktrees ociosos\" no Diagnóstico do menu",
-          "texto": ", que roda o mesmo `forge pipeline worktree gc` da linha de comando."
+          "titulo": "O `/implementar` (modo pipeline) e o passo 9 do `/split-features` não param mais em \"entregue ao Builder\".",
+          "texto": "O agente roda o worker (ou subagentes no chat), acompanha o job e relata o PR em draft com a Camada A e a Camada B; pendência do gate continua com você. O `forge doctor` e o `forge pipeline toca-ai` trocam o \"inicie os workers\" pela mesma orientação."
         },
         {
-          "titulo": "Agora a lista de worktrees ociosos vem do git.",
-          "texto": "Só entra o que o `git worktree list` registra sob `.forge/runtime/worktrees`; uma pasta comum, um registro sem pasta e um worktree com outro worktree dentro nunca são oferecidos. Um worktree de um nível (`.forge/runtime/worktrees/<nome>`) vira uma única entrada, em vez de uma entrada por subpasta."
+          "titulo": "A regra \"Quem executa\" passa a listar a ação irreversível entre o que fica com você",
+          "texto": ", alinhada ao passo PLAN das instruções raiz."
         },
         {
-          "titulo": "Agora a remoção é por caminho conferido.",
-          "texto": "O caminho precisa estar dentro de `.forge/runtime/worktrees` e constar na lista do git. O worktree de um nível é removido sem `--force`: o git recusa se houver alteração ou arquivo não rastreado, e o forge ignora a configuração `status.showUntrackedFiles` do usuário nessa conferência. Worktree travado (`git worktree lock`) nunca é marcado como seguro."
+          "titulo": "O `/implementar` pergunta uma vez só o que você quer executar.",
+          "texto": "O novo `forge queue opcoes [--json]` lista as features inteiras executáveis, depois as tasks soltas e, por último, as bloqueadas com o motivo (\"espera X mesclada\"). A skill faz uma pergunta de seleção múltipla (até 4 opções por pergunta, paginando de 4 em 4) e o que depende de algo não mesclado não pode ser marcado (feat-104-19c)."
         },
         {
-          "titulo": "Novo `forge pipeline worktree gc --remover <entrada>`",
-          "texto": "(repetível), para limpar sem terminal interativo: remove só as entradas pedidas, sem confirmação, recusa a entrada que não está na lista ou está protegida, segue com as demais e sai com erro se alguma foi recusada ou falhou. `--dry-run` vence `--remover` e não remove nada. O `gc` imprime uma linha por entrada, no formato `[pode remover] <entrada>: <motivo>`."
+          "titulo": "Acabou a confirmação entre uma task e outra.",
+          "texto": "A seleção já é a confirmação: o que foi marcado roda em paralelo até `builder.max_parallel_tasks`, um worktree isolado por unidade, e cada feature inteira vira uma branch e um PR em draft com todas as tasks dela, com Camada A e Camada B."
         },
         {
-          "titulo": "O Builder cria o worktree da tarefa pelo comando certo.",
-          "texto": "O `worker-job.md` passa a mandar usar `forge pipeline worktree add --id <job> --task <task>`, que cria o layout `<job>/<task>`."
+          "titulo": "",
+          "texto": "O `forge queue handoff`, depreciado pela ADR-0021, continua como estava; o comando novo tem outro nome para não quebrar quem ainda usa as flags antigas."
         },
         {
-          "titulo": "Novo comando de chat `/limpar-worktrees`",
-          "texto": "(Claude, Gemini e Copilot). O agente roda `forge pipeline worktree gc --dry-run`, oferece numa pergunta de múltipla escolha só as entradas marcadas `[pode remover]` e remove as que você marcar com `forge pipeline worktree gc --remover <entrada>`. Sem entrada segura, ele avisa e para; nada é removido sem a sua escolha."
+          "titulo": "Agora a checagem roda do jeito das janelas",
+          "texto": "sem terminal, sem prompt do git (`GIT_TERMINAL_PROMPT=0`) e com SSH em `BatchMode`. Ela confere o login do `gh`, o escopo `workflow` do token, o helper de credencial do git (com remoto HTTPS) e o acesso de push (`git ls-remote origin HEAD` e a permissão no repositório)."
         },
         {
-          "titulo": "Sem tmux, sem aviso",
-          "texto": "com o tmux escolhido (`--terminal tmux` ou `terminal: tmux` no `forge.json`) e ausente, as sessões abrem em janelas do sistema sem aviso e sem dica de instalação, e a checagem do menu deixa de perguntar \"Há avisos acima. Abrir mesmo assim?\" por causa disso (`feat-97-06`). Com `session_mode: live`, continua a linha que informa a troca para `headless`."
+          "titulo": "O `forge up` e o `forge doctor` mostram as mesmas linhas.",
+          "texto": "Os dois usam a mesma checagem e a mesma formatação. Sem login, ou com push negado, o `forge up` não abre as janelas."
         },
         {
-          "titulo": "Sem o MCP do git",
-          "texto": "o projeto novo não traz mais o servidor `git` (`uvx mcp-server-git`) no `.vscode/mcp.json` nem no `.gemini/mcp.json`; o `context7` continua. As instruções orientam o `gh` para PR e checks e o `git` pelo terminal (`feat-97-08`, ADR-0036)."
+          "titulo": "Sem o escopo `workflow`, o aviso vira bloqueio quando um job pendente do Builder mexe em `.github/workflows/`.",
+          "texto": "Com a pasta no projeto e nenhum job tocando nela, fica só o aviso."
         },
         {
-          "titulo": "O forge confere o `gh`",
-          "texto": "com VCS `github`, o `forge init`, o `forge update` e o `forge doctor` conferem se o `gh` está instalado e autenticado (`gh auth status`, sem mostrar a saída). Faltando o `gh`, mostram o comando do gerenciador do sistema e perguntam \"Instalar o gh agora com `<comando>`?\"; só instalam depois do sim. Sem terminal, com `--yes` ou com `--dry-run`, só avisam. O login continua com você (`gh auth login`)."
+          "titulo": "O forge nunca roda `gh auth login` nem `gh auth refresh`.",
+          "texto": "Os dois aparecem só como ação para você rodar. O `gh auth setup-git` é oferecido no `forge doctor`, com confirmação e só com terminal; sem terminal, com `--yes` ou com `--dry-run`, só aparece o aviso."
         },
         {
-          "titulo": "Seu `mcp.json` editado fica como está",
-          "texto": "o `forge update` tira a entrada `git` só do `mcp.json` igual ao que o forge publicou. Editado por você, o arquivo é mantido, com aviso e `mcp.novo.json` ao lado para revisar."
+          "titulo": "A conta e os escopos do token nunca aparecem na saída",
+          "texto": "(`SEG-05`). Uma falha de SSH vira um motivo legível: chave recusada, `SSH_AUTH_SOCK` ausente (comum no tmux) ou host fora do `known_hosts`."
         },
         {
-          "titulo": "tmux no doctor",
-          "texto": "com `terminal: tmux` no `forge.json` e sem o tmux no PATH, o `forge doctor` mostra o comando que o instala; o forge não o instala (ADR-0026 D-4)."
+          "titulo": "Sem rede, sai um aviso e as janelas abrem.",
+          "texto": "DNS que não resolve, rede inalcançável ou prazo estourado viram o aviso \"sem rede\", sem sugerir `gh auth login`. Antes de conferir, o forge mostra \"conferindo gh e acesso de push…\", e cada comando tem prazo de 10 s."
         },
         {
-          "titulo": "`mcp.json`",
-          "texto": "o `forge update` passa a tratar o `.vscode/mcp.json` e o `.gemini/mcp.json` como arquivos gerenciados. Antes ele sobrescrevia sempre; agora, se você editou o arquivo, ele fica como está e o novo vai para `mcp.novo.json`."
+          "titulo": "Nova opção \"Onde abrir as sessões (janelas do sistema ou tmux)\" em Configurações",
+          "texto": ", que grava `terminal` no `.forge/config/forge.json`. \"Janelas do sistema\" grava `auto`, que continua abrindo janelas do sistema (ADR-0026 D-1); \"tmux (3 painéis)\" grava `tmux`. Esc volta sem gravar."
         },
         {
-          "titulo": "`forge worker` e `forge inbox`",
-          "texto": "deixam de perguntar sobre worktrees ociosos. Para limpar, use o menu, `forge up`, `/limpar-worktrees` ou `forge pipeline worktree gc`."
+          "titulo": "Sem o tmux no PATH, a opção aparece como \"tmux (3 painéis) (tmux não encontrado no PATH)\".",
+          "texto": "Escolher grava `tmux` mesmo assim, e o `forge up` abre em janelas sem aviso (ADR-0026 D-2). No Windows nativo, o tmux não é oferecido; a opção serve para limpar um `terminal: tmux` vindo de outro sistema."
         },
         {
-          "titulo": "Instalação do `gh` no Debian/Ubuntu",
-          "texto": "`apt-get install gh` sem o repositório oficial do GitHub CLI pode trazer um pacote antigo. Se o `gh` instalado falhar ao abrir PR, siga https://github.com/cli/cli/blob/trunk/docs/install_linux.md."
+          "titulo": "O modo ao vivo fica alcançável pelo menu",
+          "texto": "depois de gravar `tmux`. Voltar para as janelas com `session_mode: live` gravado grava também `headless` e avisa \"Modo ao vivo exige tmux: o modo de sessão voltou para headless.\" (ADR-0026 D-3)."
+        },
+        {
+          "titulo": "Dois coordenadores não recebem mais o mesmo lock.",
+          "texto": "Na recuperação de um lock vencido, um podia apagar o lock que outro acabara de criar, e os dois seguiam como donos. Agora toda leitura seguida de mudança do lock (adquirir, renovar e liberar) acontece sob um guarda do sistema operacional, `<iniciativa>.lock.guarda`: `flock` no Linux e no macOS, `CreateFile` exclusivo no Windows, só com a biblioteca padrão (feat-104-18a, ADR-0037)."
+        },
+        {
+          "titulo": "Processo que morre solta o guarda sozinho.",
+          "texto": "Não há mais descarte por idade: o guarda antigo `.tomada` e o laço de tentativas saíram. Se o guarda não sai em 10 s, o erro é \"guarda do lock ocupado\", que conta como lock ocupado e nunca como posse perdida."
+        },
+        {
+          "titulo": "Erro de leitura não apaga lock válido.",
+          "texto": "Só lock vencido, ilegível ou que não é arquivo regular é recuperado; um erro de E/S volta para quem chamou. Cada aquisição tem a sua `posse`: uma aquisição antiga do mesmo dono e PID não renova nem libera a nova."
+        },
+        {
+          "titulo": "Encerre os coordenadores e workers antes de atualizar",
+          "texto": "um binário antigo não respeita o guarda novo do lock (ADR-0037)."
+        },
+        {
+          "titulo": "Windows",
+          "texto": "a correção do lock foi compilada e conferida com `go vet` para Windows, mas os testes dela rodaram só em Linux e macOS."
+        },
+        {
+          "titulo": "O \"Abrir\" do menu passa a conferir o `gh` e o push",
+          "texto": "sem login ou com push negado, as janelas não abrem; sem rede, só sai um aviso."
         }
       ]
     }
