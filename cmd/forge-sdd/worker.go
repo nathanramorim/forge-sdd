@@ -45,7 +45,7 @@ Reviewer: exige que o agente aplique o veredito (forge bus review).`,
 		raw, _ := cmd.Flags().GetBool("raw")
 		deliver, _ := cmd.Flags().GetString("deliver")
 
-		ctx, cancel := signal.NotifyContext(cmd.Context(), sinaisDeEncerramento...)
+		ctx, cancel := signal.NotifyContext(cmd.Context(), sinaisDeEncerramento(signal.Ignored)...)
 		defer cancel()
 		return pipeline.RunWorker(ctx, pipeline.WorkerOptions{
 			Dir: dir, Role: role, Name: name, CLI: cli, Raw: raw, Once: once, Poll: poll,
@@ -60,8 +60,16 @@ Reviewer: exige que o agente aplique o veredito (forge bus review).`,
 // sinaisDeEncerramento encerram o worker pelo contexto, para o defer do RunWorker apagar o
 // registro (.forge/runtime/workers): Ctrl+C, SIGTERM (forge up --reiniciar) e SIGHUP (a janela
 // fecha ou o tmux kill-session derruba a sessão). No Windows o Go só entrega Interrupt; os outros
-// dois ficam na lista sem efeito.
-var sinaisDeEncerramento = []os.Signal{os.Interrupt, syscall.SIGTERM, syscall.SIGHUP}
+// dois ficam na lista sem efeito. O SIGHUP só entra quando não está ignorado: registrar um sinal
+// ignorado desfaz o ignore (os/signal), e um worker iniciado com nohup passaria a cair no meio do
+// job quando o terminal fecha.
+func sinaisDeEncerramento(ignorado func(os.Signal) bool) []os.Signal {
+	sinais := []os.Signal{os.Interrupt, syscall.SIGTERM}
+	if !ignorado(syscall.SIGHUP) {
+		sinais = append(sinais, syscall.SIGHUP)
+	}
+	return sinais
+}
 
 // WorkerFeedFormatter cria o formatador padrão de feed narrativo para o worker.
 func WorkerFeedFormatter() *monitor.ChatFeedFormatter {

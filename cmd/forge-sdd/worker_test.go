@@ -203,7 +203,18 @@ func TestWorker_ChatFeed_Sequence(t *testing.T) {
 // o worker pelo contexto, para o defer apagar o registro. Nenhum sinal real é enviado (TST-04): o
 // apagar do registro na saída pelo contexto já é coberto em internal/pipeline (worker_test.go).
 func TestWorker_EncerraComSIGHUPESIGTERM(t *testing.T) {
-	assert.Contains(t, sinaisDeEncerramento, os.Interrupt)
-	assert.Contains(t, sinaisDeEncerramento, syscall.SIGTERM)
-	assert.Contains(t, sinaisDeEncerramento, syscall.SIGHUP)
+	nadaIgnorado := func(os.Signal) bool { return false }
+	sinais := sinaisDeEncerramento(nadaIgnorado)
+	assert.Contains(t, sinais, os.Interrupt)
+	assert.Contains(t, sinais, syscall.SIGTERM)
+	assert.Contains(t, sinais, syscall.SIGHUP)
+}
+
+// Negativo: com o SIGHUP ignorado (worker iniciado com nohup), ele não entra na lista, para não
+// desfazer o ignore e derrubar o job quando o terminal fecha.
+func TestWorker_NohupMantemSIGHUPIgnorado(t *testing.T) {
+	hupIgnorado := func(s os.Signal) bool { return s == syscall.SIGHUP }
+	sinais := sinaisDeEncerramento(hupIgnorado)
+	assert.NotContains(t, sinais, syscall.SIGHUP)
+	assert.Contains(t, sinais, syscall.SIGTERM)
 }
