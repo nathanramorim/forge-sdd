@@ -19,7 +19,7 @@ func TestMain(m *testing.M) {
 
 func TestPersistVerdictGravaProveniencia(t *testing.T) {
 	v := harness.Parecer{Veredito: harness.VereditoConforme, Resumo: "ok", Achados: []harness.Retorno{}}
-	got, err := persistVerdict(t.TempDir(), bus.Job{Feature: "feat-x"}, harness.PontoSpec, v)
+	got, _, err := persistVerdict(t.TempDir(), bus.Job{Feature: "feat-x"}, harness.PontoSpec, v)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -33,7 +33,7 @@ func TestPersistVerdictSemHEADRecusado(t *testing.T) {
 	t.Cleanup(func() { lerHEAD = orig })
 	lerHEAD = func(string) (string, error) { return "", os.ErrNotExist }
 	v := harness.Parecer{Veredito: harness.VereditoConforme, Resumo: "ok"}
-	if _, err := persistVerdict(t.TempDir(), bus.Job{}, harness.PontoEntrega, v); err == nil {
+	if _, _, err := persistVerdict(t.TempDir(), bus.Job{}, harness.PontoEntrega, v); err == nil {
 		t.Fatal("esperava recusa do veredito sem SHA")
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 	"github.com/forge-sdd/cli/internal/config"
 	"github.com/forge-sdd/cli/internal/harness"
 	"github.com/forge-sdd/cli/internal/layout"
+	"github.com/forge-sdd/cli/internal/licoes"
 	"github.com/forge-sdd/cli/internal/notify"
 	"github.com/forge-sdd/cli/internal/queue"
 )
@@ -36,8 +38,9 @@ type ReviewResult struct {
 	Notification    *notify.Notification
 	Channels        map[string]string
 	CardInstruction string
-	PRComment       string // comentário sugerido para o PR (quando reviewer.comment_on_pr está ligado)
-	Warning         string // aviso quando os TaskIDs do job não casam com nenhuma task da fila
+	PRComment       string   // comentário sugerido para o PR (quando reviewer.comment_on_pr está ligado)
+	Warning         string   // aviso quando os TaskIDs do job não casam com nenhuma task da fila
+	Licoes          []string // lições gravadas no registro do parecer (fix-106-41a)
 }
 
 // unmatchedWarning devolve o aviso quando o job traz TaskIDs e nenhum casa com a fila (fix-84-03).
@@ -96,12 +99,12 @@ func ApplyVerdict(dir, jobID, worker string, v queue.Verdict, deps notify.Deps, 
 		return nil, err
 	}
 
-	v, err = persistVerdict(dir, job, harness.PontoEntrega, v)
+	v, licoesGravadas, err := persistVerdict(dir, job, harness.PontoEntrega, v)
 	if err != nil {
 		return nil, err
 	}
 
-	res := &ReviewResult{}
+	res := &ReviewResult{Licoes: licoesGravadas}
 	switch {
 	case v.Veredito == "conforme":
 		res.Action = ActionApproved
@@ -279,26 +282,34 @@ var lerHEAD = func(dir string) (string, error) { return layout.Git(dir, "rev-par
 // O agente Reviewer é somente leitura e entrega o veredito em arquivo temporário; é o Go quem o
 // preserva na pasta da iniciativa, para o registro não se perder junto com o /tmp. Sem SHA do HEAD
 // o veredito é recusado (erro); sem iniciativa válida ou com falha de escrita, a cópia é
-// best-effort e o fluxo de aprovação segue.
-func persistVerdict(dir string, job bus.Job, ponto string, v queue.Verdict) (queue.Verdict, error) {
+// best-effort e o fluxo de aprovação segue. Com a cópia gravada, grava também a lição de cada
+// achado repetido em outra feature (fix-106-41a) e devolve as linhas "lição gravada: ..."; a falha
+// na lição vira uma linha de aviso, sem barrar o veredito.
+func persistVerdict(dir string, job bus.Job, ponto string, v queue.Verdict) (queue.Verdict, []string, error) {
 	sha, err := lerHEAD(dir)
 	if err != nil {
-		return v, fmt.Errorf("veredito sem head_sha: não foi possível ler o HEAD: %w", err)
+		return v, nil, fmt.Errorf("veredito sem head_sha: não foi possível ler o HEAD: %w", err)
 	}
 	v, err = v.ComProveniencia(sha, ponto, config.ModoDaSessao(dir), job.Feature)
 	if err != nil {
-		return v, err
+		return v, nil, err
 	}
 	if job.Initiative == "" {
-		return v, nil
+		return v, nil, nil
 	}
 	base, err := layout.Initiative(dir, job.Initiative)
 	if err != nil {
-		return v, nil
+		return v, nil, nil
 	}
 	if info, err := os.Stat(base); err != nil || !info.IsDir() {
-		return v, nil // não cria iniciativa que não existe
+		return v, nil, nil // não cria iniciativa que não existe
 	}
-	_ = queue.GravarParecerDoJob(base, job.ID, v)
-	return v, nil
+	if queue.GravarParecerDoJob(base, job.ID, v) != nil {
+		return v, nil, nil
+	}
+	linhas, err := licoes.RegistrarRepeticoes(dir, v.Feature, filepath.Join(base, "verdicts", job.ID+".json"), v.Achados)
+	if err != nil {
+		linhas = append(linhas, "aviso: "+err.Error())
+	}
+	return v, linhas, nil
 }

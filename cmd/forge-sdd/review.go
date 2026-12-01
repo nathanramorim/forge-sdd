@@ -75,6 +75,7 @@ Aplicar duas vezes o mesmo veredito não repete efeitos.`,
 		if res.Warning != "" {
 			fmt.Fprintln(out, res.Warning)
 		}
+		printLicoes(out, res.Licoes)
 		if res.CardInstruction != "" {
 			fmt.Fprintf(out, "Próximo passo do agente: %s\n", res.CardInstruction)
 		}
@@ -149,5 +150,13 @@ func printSpecResult(out io.Writer, id string, res *pipeline.SpecResult) {
 	}
 	if res.Warning != "" {
 		fmt.Fprintln(out, res.Warning)
+	}
+	printLicoes(out, res.Licoes)
+}
+
+// printLicoes mostra as lições que o registro do parecer gravou (fix-106-41a).
+func printLicoes(out io.Writer, linhas []string) {
+	for _, l := range linhas {
+		fmt.Fprintln(out, saneado(l))
 	}
 }

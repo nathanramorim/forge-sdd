@@ -25,8 +25,9 @@ const (
 var (
 	alvoRe     = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]{0,79}$`)
 	foraDoNome = regexp.MustCompile(`[^a-z0-9-]+`)
-	// estadoDoForge são os caminhos que podem ter mudança sem commit na hora do registro.
-	estadoDoForge = regexp.MustCompile(`^sdd/(discovery/[^/]+/(queue\.json|state/.+)|\.queue/queue\.json|\.metrics/.+)$`)
+	// estadoDoForge são os caminhos que podem ter mudança sem commit na hora do registro. As lições
+	// gravadas pelo próprio registro (fix-106-41a) ficam na cópia de trabalho até o release (ADR-0023).
+	estadoDoForge = regexp.MustCompile(`^sdd/(discovery/[^/]+/(queue\.json|state/.+)|\.queue/queue\.json|\.metrics/.+|memory/(lessons\.md|licoes/[^/]+\.md))$`)
 )
 
 // OpcoesRevisao são as flags de `queue review`. Head nil é o fluxo sem --head.
@@ -43,6 +44,7 @@ type Registro struct {
 	Arquivo   string     // arquivo de verdicts/; vazio sem --head
 	Retirados []string   // conforme do HEAD levados ao histórico por um negativo
 	Avisos    []string
+	Licoes    []string // "lição gravada: ..." dos achados repetidos em outra feature (fix-106-41a)
 }
 
 // GravarParecerDoJob grava a cópia do parecer de um job do pipeline em
@@ -96,6 +98,7 @@ func RegistrarForaDaFila(dir, alvo string, verdictJSON []byte, op OpcoesRevisao)
 		return nil, avisarNegativoNaoGravado(v, err)
 	}
 	res := &Registro{Parecer: v, Arquivo: arquivo}
+	registrarLicoes(dir, v.Feature, arquivo, v, res)
 	if v.Veredito != VerdictConforme {
 		res.Retirados, err = retirarConformes(dir, func() (string, error) { return head, nil })
 	}
@@ -242,6 +245,7 @@ func Revisar(dir, taskID string, verdictJSON []byte, op OpcoesRevisao) (*Registr
 	}
 	copia := *item
 	res.Item = &copia
+	registrarLicoes(dir, featureDoRegistro(v, item.TaskID), res.Arquivo, v, res)
 	if negativo {
 		res.Retirados, err = retirarConformes(dir, lerHead)
 		return res, err

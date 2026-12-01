@@ -347,6 +347,9 @@ func printRegistro(out io.Writer, alvo string, res *queue.Registro) {
 	for _, retirado := range res.Retirados {
 		fmt.Fprintf(out, "  conforme do HEAD movido para o histórico: %s\n", saneado(retirado))
 	}
+	for _, licao := range res.Licoes {
+		fmt.Fprintf(out, "  %s\n", saneado(licao))
+	}
 	for _, aviso := range res.Avisos {
 		fmt.Fprintf(out, "aviso: %s\n", saneado(aviso))
 	}
