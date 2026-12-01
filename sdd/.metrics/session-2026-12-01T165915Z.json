@@ -1,0 +1,27 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/104-pipeline-em-subagentes/features/",
+  "agent_path": null,
+  "tokens_input": 4000,
+  "tokens_output": 17088,
+  "turns": 0,
+  "duration_seconds": 0,
+  "criterio_atendido": true,
+  "model": "",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-21a-registro-do-worker-e-doctor.md",
+    "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-21b-guarda-da-fila-e-recusa-do-worker.md",
+    "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-21c-forge-up-mesma-versao-e-reiniciar.md",
+    "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-21d-aviso-do-cache-e-guia-da-5-3-5.md",
+    "sdd/discovery/104-pipeline-em-subagentes/fixes/fix-104-21-versao-unica-nas-janelas.md",
+    "sdd/discovery/104-pipeline-em-subagentes/status.md",
+    "sdd/discovery/104-pipeline-em-subagentes/queue.json"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.3.4-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}

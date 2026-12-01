@@ -2,9 +2,7 @@
 
 **Estado:** ondas 1 a 3 mescladas (20/11/2026). Onda 4 pausada a pedido do dono.
 **Próximo passo:** 104-12, 08, 09, 10. Pendências: teste do aborto sem sdd/.sddrc; contador de recusas global; Codex/Agy por papel.
-**Fora do escopo:** `TestStatusLiveFlag` instável (também no `main`); 5 pareceres da 97 com `task_id` não decodificam.
+**Fora do escopo:** `TestStatusLiveFlag` instável; 5 pareceres da 97 com `task_id` não decodificam.
 **Fix pendente:** fix-104-14 (README com a esteira duplicada), aguarda Gate 1.
-**fix-104-19**: 19a a 19d mescladas (#344 a #347), entregues na 5.3.3-beta.
-**fix-104-18** (lock órfão com dois donos; a 126 reusa): aprovada em 2026-12-01; feat-104-18a mesclada (#350) e entregue na 5.3.3-beta; Windows só compilado (decisão do dono).
-**fix-104-20** (status `merged` na fila): 20a, 20b e 20c mescladas (#352, #356, #355) e entregues na 5.3.4-beta.
-Sinal: entregue 2026-12-01 (fix-104-20, 5.3.4-beta)
+**fix-104-18/19/20:** mescladas e entregues na 5.3.3 e 5.3.4-beta.
+**fix-104-21** (uma versão do forge em todas as janelas; alvo 5.3.5-beta): Aprovação da spec: aprovada ([Seguir] do dono com as 4 recomendações, 2026-12-01). Split enfileirado: 21a e 21d (sem dependência), 21b e 21c (dependem da 21a).
