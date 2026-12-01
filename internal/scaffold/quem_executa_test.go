@@ -107,7 +107,7 @@ func TestComFraseForaDaRuleApontaCopia(t *testing.T) {
 	for _, sub := range []string{".agents/rules", ".agents/skills/sdd-build"} {
 		require.NoError(t, os.MkdirAll(filepath.Join(dir, filepath.FromSlash(sub)), 0o755))
 	}
-	escreverRel(t, dir, regraRel,fraseCasaUnica+"\n")
+	escreverRel(t, dir, regraRel, fraseCasaUnica+"\n")
 	escreverRel(t, dir, ".agents/skills/sdd-build/SKILL.md", "texto\n"+fraseCasaUnica+" nem rodar algo.\n")
 	fora, naRule := comFraseForaDaRule(t, dir)
 	assert.True(t, naRule)
