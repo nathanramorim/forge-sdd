@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 
 	"github.com/forge-sdd/cli/internal/atomico"
@@ -51,6 +52,7 @@ type WorkerAtivo struct {
 	Nome, Papel, Versao, Bin string
 	PID                      int
 	Origem                   string
+	Comando                  string // comando do ps, saneado e curto, para o usuário fechar à mão
 }
 
 // dirRegistros é .forge/runtime/workers (fora do git).
@@ -153,52 +155,134 @@ func lerRegistros(dir string) map[int]RegistroWorker {
 	return res
 }
 
-// papelDoProcesso extrai builder ou reviewer do papel inferido pelo ps ("forge-builder-ctl ...").
-func papelDoProcesso(role string) string {
-	for _, p := range []string{layout.RoleBuilder, layout.RoleReviewer} {
-		if strings.HasPrefix(role, "forge-"+p+"-ctl") {
-			return p
-		}
-	}
-	return ""
+// interpretadores cujo processo só embrulha o worker (o shell do painel, o launcher do npm): o
+// worker de verdade é o filho, que também está na lista, e contá-los duplicaria o worker.
+var interpretadores = map[string]bool{
+	"sh": true, "bash": true, "zsh": true, "dash": true, "fish": true, "ksh": true,
+	"node": true, "env": true, "login": true,
 }
 
-// WorkersAtivos cruza os despachantes vivos do projeto (InspectProjectProcesses) com os
-// registros, pelo PID. Registro de PID que não está vivo é ignorado. É o critério único de
+// workerDoComando reconhece o worker pelo comando, não pelo papel que o ps inferiu: o PID do
+// painel do forge up no tmux recebe o título do painel ("forge-ctl (forge-builder-ctl)") como
+// papel, e o shell faz exec no worker. O formato é <bin> [args sem "-"] worker ... --role
+// builder|reviewer; devolve o papel e o caminho do binário (que pode ter espaços).
+func workerDoComando(command string) (papel, bin string, ok bool) {
+	fs := strings.Fields(command)
+	k := -1
+	for i, f := range fs {
+		if f == "worker" {
+			k = i
+			break
+		}
+	}
+	if k < 1 || interpretadores[filepath.Base(fs[0])] {
+		return "", "", false
+	}
+	for _, f := range fs[1:k] {
+		if strings.HasPrefix(f, "-") {
+			return "", "", false // bash -c "... worker ...": o worker é o filho
+		}
+	}
+	for i := k + 1; i < len(fs); i++ {
+		v := ""
+		switch {
+		case fs[i] == "--role" && i+1 < len(fs):
+			v = fs[i+1]
+		case strings.HasPrefix(fs[i], "--role="):
+			v = strings.TrimPrefix(fs[i], "--role=")
+		default:
+			continue
+		}
+		if v == layout.RoleBuilder || v == layout.RoleReviewer {
+			return v, strings.Join(fs[:k], " "), true
+		}
+		return "", "", false
+	}
+	return "", "", false
+}
+
+// WorkersAtivos lista os workers vivos do projeto. Vêm de duas fontes, sem repetir PID:
+//   - o registro (.forge/runtime/workers, dentro do próprio projeto): o PID está vivo no ps e o
+//     comando dele ainda é de worker forge. Não depende do casamento por texto. É a única origem
+//     que o forge up --reiniciar sinaliza;
+//   - a detecção por texto ou pelo painel tmux da sessão do projeto (InspectProjectProcesses):
+//     worker sem registro, com a versão deduzida do caminho ou "anterior". Só serve para avisar.
+//
+// Registro de PID morto, ou cujo PID virou outro programa, é ignorado. É o critério único de
 // "worker vivo" (DUP-01).
 func WorkersAtivos(dir string, runner CommandRunner) ([]WorkerAtivo, error) {
-	rep, err := InspectProjectProcesses(dir, runner)
+	rep, snapshot, err := inspecionar(dir, runner)
 	if err != nil {
 		return nil, err
 	}
 	regs := lerRegistros(dir)
-	var ativos []WorkerAtivo
-	for _, p := range rep.Processes {
-		if !strings.Contains(p.Role, "despachante") {
+	porPID := map[int]WorkerAtivo{}
+	for pid, r := range regs {
+		p, vivo := snapshot[pid]
+		if !vivo {
 			continue
 		}
-		papel := papelDoProcesso(p.Role)
-		w := WorkerAtivo{Papel: papel, PID: p.PID, Origem: OrigemAnterior}
-		if papel != "" {
-			w.Nome = "forge-" + papel
+		w, ok := workerAtivoDe(pid, p.Command)
+		if !ok {
+			continue
 		}
-		if fs := strings.Fields(p.Command); len(fs) > 0 && filepath.IsAbs(fs[0]) {
-			w.Bin = fs[0]
+		w.Nome, w.Versao, w.Origem = r.Nome, r.Versao, OrigemRegistro
+		if r.Bin != "" {
+			w.Bin = r.Bin
 		}
-		if r, ok := regs[p.PID]; ok {
-			w.Nome, w.Versao, w.Origem = r.Nome, r.Versao, OrigemRegistro
-			if r.Bin != "" {
-				w.Bin = r.Bin
-			}
-			if w.Papel == "" {
-				w.Papel = r.Papel
-			}
-		} else if v, ok := versaoDoCaminho(w.Bin); ok {
+		porPID[pid] = w
+	}
+	for _, p := range rep.Processes {
+		if _, ja := porPID[p.PID]; ja {
+			continue
+		}
+		w, ok := workerAtivoDe(p.PID, p.Command)
+		if !ok {
+			continue
+		}
+		if v, ok := versaoDoCaminho(w.Bin); ok {
 			w.Versao, w.Origem = v, OrigemCaminho
 		}
+		porPID[p.PID] = w
+	}
+	ativos := make([]WorkerAtivo, 0, len(porPID))
+	for _, w := range porPID {
 		ativos = append(ativos, w)
 	}
+	sort.Slice(ativos, func(i, j int) bool { return ativos[i].PID < ativos[j].PID })
 	return ativos, nil
+}
+
+// maxComando limita o comando guardado no WorkerAtivo (o que o usuário vê para fechar à mão).
+const maxComando = 120
+
+// workerAtivoDe monta o WorkerAtivo de um processo cujo comando é de worker forge; origem
+// "anterior" até alguém provar outra.
+func workerAtivoDe(pid int, command string) (WorkerAtivo, bool) {
+	papel, bin, ok := workerDoComando(command)
+	if !ok {
+		return WorkerAtivo{}, false
+	}
+	w := WorkerAtivo{Papel: papel, Nome: "forge-" + papel, PID: pid, Origem: OrigemAnterior, Comando: comandoCurto(command)}
+	if filepath.IsAbs(bin) {
+		w.Bin = bin
+	}
+	return w, true
+}
+
+// comandoCurto tira caracteres de controle (o comando vem do ps e vai para o terminal) e limita o
+// tamanho.
+func comandoCurto(command string) string {
+	limpo := strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f || (r >= 0x80 && r < 0xa0) {
+			return -1
+		}
+		return r
+	}, command)
+	if r := []rune(limpo); len(r) > maxComando {
+		return string(r[:maxComando-1]) + "…"
+	}
+	return limpo
 }
 
 // WorkersDeOutraVersao devolve os workers de versão diferente da informada e os de origem

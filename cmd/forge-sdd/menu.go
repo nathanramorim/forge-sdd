@@ -475,6 +475,9 @@ func (e *menuEnv) confirmReinicio() (reiniciar, ok bool) {
 		return false, true
 	}
 	fmt.Fprintf(e.out, "\nWorkers de outra versão (este binário é a %s):\n%s", versao, pipeline.FormatarWorkers(outros))
+	if sem := pipeline.SemRegistro(outros); len(sem) > 0 {
+		fmt.Fprintf(e.out, "Workers sem registro (anteriores à 5.3.5): o reinício não os encerra; feche-os à mão:\n%s", pipeline.FormatarSemRegistro(sem))
+	}
 	sim, err := e.p.Confirm("Fechar a sessão e os workers do projeto e abrir com a "+versao+"?", false)
 	if err != nil || !sim {
 		fmt.Fprintln(e.out, "\nNada foi aberto: as janelas abertas seguem com a outra versão (forge up --reiniciar fecha e abre de novo).")

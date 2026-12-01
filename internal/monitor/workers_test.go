@@ -5,9 +5,11 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"syscall"
 	"testing"
 
+	"github.com/forge-sdd/cli/internal/layout"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -132,6 +134,13 @@ func TestWorkersAtivos_RegistroCaminhoEAnterior(t *testing.T) {
 	require.NoError(t, err)
 	m := porPID(ativos)
 	require.Len(t, m, 3, "o processo que não é worker não entra")
+	assert.True(t, strings.HasPrefix(m[103].Comando, "/opt/forge/forge-sdd worker --role builder --dir "), "o comando vai junto, para o usuário fechar à mão")
+	assert.LessOrEqual(t, len([]rune(m[103].Comando)), maxComando, "curto")
+	assert.Equal(t, "a b", comandoCurto("a\x1b b\x07"), "sem caracteres de controle")
+	for pid, w := range m {
+		w.Comando = ""
+		m[pid] = w
+	}
 	assert.Equal(t, WorkerAtivo{Nome: "forge-builder", Papel: "builder", Versao: "5.3.5-beta", Bin: "/usr/local/bin/forge-sdd", PID: 101, Origem: OrigemRegistro}, m[101])
 	assert.Equal(t, WorkerAtivo{Nome: "forge-reviewer", Papel: "reviewer", Versao: "5.3.1-beta", Bin: "/h/.cache/forge-sdd/5.3.1-beta/forge-sdd", PID: 102, Origem: OrigemCaminho}, m[102])
 	assert.Equal(t, WorkerAtivo{Nome: "forge-builder", Papel: "builder", Bin: "/opt/forge/forge-sdd", PID: 103, Origem: OrigemAnterior}, m[103])
@@ -224,9 +233,7 @@ func TestWorkersAtivos_ProjetoIrmaoComPrefixoNaoConta(t *testing.T) {
 	for _, pid := range []int{601, 610} {
 		assert.Contains(t, m, pid, "pid %d é do projeto", pid)
 	}
-	for pid := range m {
-		assert.Contains(t, []int{600, 601, 610}, pid, "só processos do projeto")
-	}
+	assert.Len(t, m, 2, "o shell 600 só embrulha o worker 601: não conta em dobro")
 	n, err := ActiveWorkers(proj, runner)
 	require.NoError(t, err)
 	assert.Equal(t, len(ativos), n, "a contagem usa o mesmo critério e também não pega o irmão")
@@ -236,17 +243,115 @@ func TestComandoCitaDiretorio(t *testing.T) {
 	for cmd, want := range map[string]bool{
 		"forge-sdd worker --dir /x/proj":           true,
 		"forge-sdd worker --dir /x/proj/":          true,
-		"forge-sdd worker --dir=/x/proj --once":    true,
+		"forge-sdd worker --dir=/x/proj":           true,
 		"bash -c cd '/x/proj' && forge-sdd":        true,
 		`bash -c cd "/x/proj";forge-sdd`:           true,
-		"bash -c cd /x/proj&& forge-sdd":           true,
-		"forge-sdd worker --dir /x/proj-2":         false,
-		"forge-sdd worker --dir /x/projeto":        false,
-		"forge-sdd worker --dir /y/x/proj":         false,
+		"bash -c cd /x/proj; forge-sdd":            true,
 		"forge-sdd worker --dir /x/proj-2 /x/proj": true,
-		"forge-sdd worker":                         false,
+		// Irmãos que o ps achata com espaço, parêntese ou "&" depois do nome (reconferência #368).
+		"bash -lc cd '/x/proj 2' && forge-sdd worker --role builder; exec bash": false,
+		"forge-sdd worker --dir /x/proj copy":                                   false,
+		"bash -lc cd '/x/proj (1)' && forge-sdd worker --role builder":          false,
+		"bash -lc cd '/x/proj&co' && forge-sdd worker --role builder":           false,
+		"bash -c cd /x/proj&& forge-sdd":                                        false,
+		"forge-sdd worker --dir=/x/proj --once":                                 false,
+		`bash -c cd '/x/proj" && x`:                                             false,
+		"forge-sdd worker --dir /x/proj-2":                                      false,
+		"forge-sdd worker --dir /x/projeto":                                     false,
+		"forge-sdd worker --dir /y/x/proj":                                      false,
+		"forge-sdd worker":                                                      false,
 	} {
 		assert.Equal(t, want, comandoCitaDiretorio(cmd, "/x/proj"), cmd)
 	}
 	assert.False(t, comandoCitaDiretorio("qualquer", ""))
+}
+
+// TestWorkersAtivos_VeWorkerDoPainelTmux: no tmux do forge up, o PID do painel é o próprio worker
+// (o shell faz exec) e o ps dá a ele o título do painel como papel, sem "despachante".
+func TestWorkersAtivos_VeWorkerDoPainelTmux(t *testing.T) {
+	base := t.TempDir()
+	proj, outro := filepath.Join(base, "proj"), filepath.Join(base, "proj-2")
+	sessao, sessaoOutra := layout.TmuxSessionName(proj), layout.TmuxSessionName(outro)
+	ps := "PID PPID %CPU RSS ELAPSED COMMAND\n" +
+		"700 1 0.0 1000 01:00 tmux new-session -d -s " + sessao + "\n" +
+		"710 700 0.0 1000 01:00 claude -n forge-discovery\n" +
+		"720 700 0.0 1000 01:00 /opt/forge 5/bin/forge-sdd worker --role builder --name forge-builder --cli claude --deliver =" + sessao + ":forge:proj.1\n" +
+		"730 700 0.0 1000 01:00 bash -c cd '" + proj + "' && /usr/local/bin/forge-sdd worker --role reviewer\n" +
+		"731 730 0.0 1000 01:00 /usr/local/bin/forge-sdd worker --role reviewer --name forge-reviewer\n" +
+		// Painel de outro projeto, com o mesmo título.
+		"820 700 0.0 1000 01:00 /usr/local/bin/forge-sdd worker --role builder --name forge-builder\n"
+	panes := sessao + "|710|forge-discovery|forge:proj\n" +
+		sessao + "|720|forge-builder-ctl|forge-ctl\n" +
+		sessao + "|730|forge-reviewer-ctl|forge-ctl\n" +
+		sessaoOutra + "|820|forge-builder-ctl|forge-ctl\n"
+	runner := func(name string, args ...string) ([]byte, error) {
+		switch {
+		case name == "ps":
+			return []byte(ps), nil
+		case name == "tmux" && len(args) > 0 && args[0] == "list-panes":
+			return []byte(panes), nil
+		}
+		return nil, syscall.ENOENT
+	}
+	require.NoError(t, GravarRegistro(proj, registro("forge-builder", "builder", 720, "5.3.1-beta")))
+
+	ativos, err := WorkersAtivos(proj, runner)
+	require.NoError(t, err)
+	m := porPID(ativos)
+	require.Contains(t, m, 720, "o painel forge-builder-ctl do projeto é o worker")
+	assert.Equal(t, "builder", m[720].Papel)
+	assert.Equal(t, "5.3.1-beta", m[720].Versao)
+	assert.Equal(t, OrigemRegistro, m[720].Origem)
+	require.Contains(t, m, 731, "o worker filho do shell do painel conta")
+	assert.Equal(t, "reviewer", m[731].Papel)
+	assert.Equal(t, "/usr/local/bin/forge-sdd", m[731].Bin)
+	assert.NotContains(t, m, 730, "o shell do painel não conta em dobro")
+	assert.NotContains(t, m, 710, "o agente da Discovery não é worker")
+	assert.NotContains(t, m, 820, "o painel de outro projeto não conta")
+	assert.Len(t, m, 2)
+	assert.Len(t, WorkersDeOutraVersao(ativos, "5.3.5-beta"), 2, "o 720 é de outra versão e o 731 é anterior")
+
+	n, err := ActiveWorkersPorPapel(proj, layout.RoleBuilder, runner)
+	require.NoError(t, err)
+	assert.Equal(t, 1, n)
+}
+
+func TestWorkerDoComando(t *testing.T) {
+	for cmd, papel := range map[string]string{
+		"/usr/local/bin/forge-sdd worker --role builder":            "builder",
+		"forge worker --role=reviewer --once":                       "reviewer",
+		"/opt/forge 5/bin/forge-sdd worker --name x --role builder": "builder",
+		"bash -c cd /p && forge-sdd worker --role builder":          "",
+		"node /npm/bin/run.js worker --role builder":                "",
+		"/usr/local/bin/forge-sdd worker --role lider":              "",
+		"/usr/local/bin/forge-sdd queue next":                       "",
+		"worker --role builder":                                     "",
+		"/usr/local/bin/forge-sdd worker":                           "",
+	} {
+		p, _, ok := workerDoComando(cmd)
+		assert.Equal(t, papel, p, cmd)
+		assert.Equal(t, papel != "", ok, cmd)
+	}
+}
+
+// O registro vale sem o casamento por texto: o worker que só fez cd no projeto (sem --dir) entra
+// pelo registro, desde que o PID esteja vivo e o comando ainda seja de worker.
+func TestWorkersAtivos_RegistroNaoDependeDoTexto(t *testing.T) {
+	dir := t.TempDir()
+	ps := "PID PPID %CPU RSS ELAPSED COMMAND\n" +
+		"900 1 0.0 1000 01:00 /usr/local/bin/forge-sdd worker --role builder --name forge-builder\n" +
+		"901 1 0.0 1000 01:00 /usr/bin/vim notas.txt\n"
+	runner := func(name string, _ ...string) ([]byte, error) {
+		if name == "ps" {
+			return []byte(ps), nil
+		}
+		return nil, syscall.ENOENT
+	}
+	require.NoError(t, GravarRegistro(dir, registro("forge-builder", "builder", 900, "5.3.5-beta")))
+	require.NoError(t, GravarRegistro(dir, registro("forge-reviewer", "reviewer", 901, "5.3.5-beta")))
+	ativos, err := WorkersAtivos(dir, runner)
+	require.NoError(t, err)
+	require.Len(t, ativos, 1, "o PID 901 virou outro programa: o registro dele não conta")
+	assert.Equal(t, 900, ativos[0].PID)
+	assert.Equal(t, OrigemRegistro, ativos[0].Origem)
 }

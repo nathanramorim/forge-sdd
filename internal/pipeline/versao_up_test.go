@@ -48,18 +48,50 @@ func workerCmd(dir, papel string) string {
 	return "/usr/local/bin/forge-sdd worker --role " + papel + " --name forge-" + papel + " --dir " + dir
 }
 
+// registrar grava o registro do worker no projeto dir, como o worker 5.3.5+ faz ao iniciar.
+func registrar(t *testing.T, dir string, pid int, papel string) {
+	t.Helper()
+	require.NoError(t, monitor.GravarRegistro(dir, monitor.RegistroWorker{
+		Nome: "forge-" + papel, Papel: papel, PID: pid, Versao: "5.3.5-beta", Bin: "/usr/local/bin/forge-sdd",
+	}))
+}
+
+// semEspera troca a espera do Reiniciar por um contador (nenhum teste dorme).
+func semEspera(t *testing.T) *int {
+	t.Helper()
+	n := 0
+	orig := esperaReinicio
+	esperaReinicio = func() { n++ }
+	t.Cleanup(func() { esperaReinicio = orig })
+	return &n
+}
+
 func TestReiniciar_SoSinalizaWorkersDoProjeto(t *testing.T) {
+	semEspera(t)
 	base := t.TempDir()
 	dir, outro, irmao := filepath.Join(base, "proj"), t.TempDir(), filepath.Join(base, "proj-2")
+	irmaoEspaco := filepath.Join(base, "proj 2")
+	aninhado := filepath.Join(dir, ".claude", "worktrees", "agente")
 	procs := map[int]string{
 		101: workerCmd(dir, "builder"),
 		102: workerCmd(dir, "reviewer"),
 		201: workerCmd(outro, "builder"),  // worker de outro projeto
 		202: workerCmd(irmao, "reviewer"), // projeto irmão: o caminho dele começa com o deste
 		203: "bash -c cd " + irmao + " && forge-sdd worker --role builder",
+		// Irmão com espaço no nome, como o ps mostra a janela do sistema no Linux/WSL.
+		204: "bash -lc cd '" + irmaoEspaco + "' && /usr/local/bin/forge-sdd worker --role builder; exec bash",
+		205: "/usr/local/bin/forge-sdd worker --role builder --name forge-builder",
+		// Projeto forge aninhado (worktree dentro deste).
+		206: workerCmd(aninhado, "builder"),
 		301: "claude -n forge-discovery --dir " + dir,
 		401: "/usr/bin/vim notas.txt",
 	}
+	registrar(t, dir, 101, "builder")
+	registrar(t, dir, 102, "reviewer")
+	registrar(t, outro, 201, "builder")
+	registrar(t, irmao, 202, "reviewer")
+	registrar(t, irmaoEspaco, 205, "builder")
+	registrar(t, aninhado, 206, "builder")
 	runner := psProjetos(&procs)
 	ativos, err := monitor.WorkersAtivos(dir, runner)
 	require.NoError(t, err)
@@ -69,24 +101,62 @@ func TestReiniciar_SoSinalizaWorkersDoProjeto(t *testing.T) {
 	assert.Empty(t, plano.Kill, "sem sessão tmux, nada de kill-session")
 	pids := append([]int(nil), plano.PIDs...)
 	sort.Ints(pids)
-	assert.Equal(t, []int{101, 102}, pids, "só os despachantes do projeto")
+	assert.Equal(t, []int{101, 102}, pids, "só os workers do registro deste projeto")
 
 	s := &sinaisFalsos{t: t, permitido: map[int]bool{101: true, 102: true}}
 	f := &fakeTmux{}
-	sinalizados, err := Reiniciar(dir, plano, f, runner, s.sinal)
+	res, err := Reiniciar(dir, plano, f, runner, s.sinal)
 	require.NoError(t, err)
-	sort.Ints(sinalizados)
-	assert.Equal(t, []int{101, 102}, sinalizados)
-	assert.NotContains(t, s.enviados, 201, "o worker de outro projeto não recebe sinal")
-	assert.NotContains(t, s.enviados, 202, "o worker do projeto irmão (proj-2) não recebe sinal")
-	assert.NotContains(t, s.enviados, 203, "nem o shell do painel do projeto irmão")
-	assert.NotContains(t, s.enviados, 301, "o agente da Discovery não é worker")
+	sort.Ints(res.Sinalizados)
+	assert.Equal(t, []int{101, 102}, res.Sinalizados)
+	for pid, motivo := range map[int]string{
+		201: "o worker de outro projeto",
+		202: "o worker do projeto irmão (proj-2)",
+		203: "o shell do painel do projeto irmão",
+		204: "o shell do irmão 'proj 2'",
+		205: "o worker do irmão 'proj 2'",
+		206: "o worker do projeto aninhado",
+		301: "o agente da Discovery",
+	} {
+		assert.NotContains(t, s.enviados, pid, motivo+" não recebe sinal")
+	}
 	assert.Empty(t, f.runs, "nas janelas do sistema o tmux não é chamado")
 }
 
-func TestReiniciar_TmuxFechaASessaoESoSinalizaQuemSobrou(t *testing.T) {
+func TestReiniciar_SemRegistroNaoSinalizaEListaAoUsuario(t *testing.T) {
+	semEspera(t)
+	dir := t.TempDir()
+	procs := map[int]string{
+		101: "/opt/forge/forge-sdd worker --role builder --dir " + dir, // anterior à 5.3.5, sem registro
+		102: workerCmd(dir, "reviewer"),
+	}
+	registrar(t, dir, 102, "reviewer")
+	runner := psProjetos(&procs)
+	ativos, err := monitor.WorkersAtivos(dir, runner)
+	require.NoError(t, err)
+	plano, err := PlanoDeReinicio(TmuxSessionName(dir), false, ativos)
+	require.NoError(t, err)
+	assert.Equal(t, []int{102}, plano.PIDs)
+	require.Len(t, plano.SemRegistro, 1)
+	assert.Equal(t, 101, plano.SemRegistro[0].PID)
+	assert.Equal(t, []string{"kill -TERM 102"}, plano.Linhas(), "o sem registro não aparece como sinal")
+	assert.Contains(t, FormatarSemRegistro(plano.SemRegistro), "pid 101: /opt/forge/forge-sdd worker --role builder")
+
+	s := &sinaisFalsos{t: t, permitido: map[int]bool{102: true}}
+	res, err := Reiniciar(dir, plano, &fakeTmux{}, runner, s.sinal)
+	require.NoError(t, err)
+	assert.Equal(t, []int{102}, res.Sinalizados)
+	require.Len(t, res.Abertos, 1, "o sem registro continua aberto e volta para o usuário")
+	assert.Equal(t, 101, res.Abertos[0].PID)
+	e := &ErrWorkersSemRegistroAbertos{Workers: res.Abertos}
+	assert.Contains(t, e.Error(), "feche-os à mão")
+}
+
+func TestReiniciar_TmuxLevaOsSemRegistroDaSessao(t *testing.T) {
+	esperas := semEspera(t)
 	dir := t.TempDir()
 	procs := map[int]string{101: workerCmd(dir, "builder"), 102: workerCmd(dir, "reviewer")}
+	registrar(t, dir, 101, "builder")
 	runner := psProjetos(&procs)
 	ativos, err := monitor.WorkersAtivos(dir, runner)
 	require.NoError(t, err)
@@ -96,17 +166,49 @@ func TestReiniciar_TmuxFechaASessaoESoSinalizaQuemSobrou(t *testing.T) {
 	assert.Equal(t, []string{"tmux", "kill-session", "-t", "=" + sessao}, plano.Kill, "alvo exato")
 
 	f := &fakeTmux{}
-	// O kill-session derruba o 102; o 101 (janela fora do tmux) sobrevive; o 999 nasce depois.
-	tmux := &tmuxQueMata{fakeTmux: f, aoMatar: func() {
-		delete(procs, 102)
-		procs[999] = workerCmd(dir, "builder")
-	}}
+	// O 102 (sem registro, painel da sessão) só some do ps na terceira leitura.
+	leituras := 0
+	contando := func(name string, args ...string) ([]byte, error) {
+		if name == "ps" {
+			leituras++
+			if leituras == 3 {
+				delete(procs, 102)
+			}
+		}
+		return runner(name, args...)
+	}
 	s := &sinaisFalsos{t: t, permitido: map[int]bool{101: true}}
-	sinalizados, err := Reiniciar(dir, plano, tmux, runner, s.sinal)
+	res, err := Reiniciar(dir, plano, f, contando, s.sinal)
 	require.NoError(t, err)
-	assert.Equal(t, []int{101}, sinalizados, "quem saiu com a sessão não é sinalizado e o PID novo nunca entra")
+	assert.Equal(t, []int{101}, res.Sinalizados)
+	assert.Empty(t, res.Abertos, "o kill-session levou o sem registro")
+	assert.Equal(t, 2, *esperas)
 	assert.Equal(t, [][]string{plano.Kill}, f.runs)
 	assert.Nil(t, f.attached, "reiniciar não conecta: quem conecta é o plano de criação")
+}
+
+func TestReiniciar_ReconfereNaHoraDoSinal(t *testing.T) {
+	semEspera(t)
+	dir := t.TempDir()
+	procs := map[int]string{101: workerCmd(dir, "builder"), 102: workerCmd(dir, "reviewer")}
+	registrar(t, dir, 101, "builder")
+	registrar(t, dir, 102, "reviewer")
+	runner := psProjetos(&procs)
+	ativos, err := monitor.WorkersAtivos(dir, runner)
+	require.NoError(t, err)
+	plano, err := PlanoDeReinicio(TmuxSessionName(dir), true, ativos)
+	require.NoError(t, err)
+	// O kill-session derruba o 101; o PID 102 vira outro programa; o 999 nasce depois.
+	tmux := &tmuxQueMata{fakeTmux: &fakeTmux{}, aoMatar: func() {
+		delete(procs, 101)
+		procs[102] = "/usr/bin/vim notas.txt"
+		procs[999] = workerCmd(dir, "builder")
+	}}
+	registrar(t, dir, 999, "builder")
+	s := &sinaisFalsos{t: t, permitido: map[int]bool{}}
+	res, err := Reiniciar(dir, plano, tmux, runner, s.sinal)
+	require.NoError(t, err)
+	assert.Empty(t, res.Sinalizados, "morto, reaproveitado e novo: ninguém recebe sinal")
 }
 
 type tmuxQueMata struct {
@@ -124,6 +226,7 @@ func (m *tmuxQueMata) Run(argv []string) error {
 func TestReiniciar_FalhaNoKillSessionNaoSinaliza(t *testing.T) {
 	dir := t.TempDir()
 	procs := map[int]string{101: workerCmd(dir, "builder")}
+	registrar(t, dir, 101, "builder")
 	runner := psProjetos(&procs)
 	ativos, err := monitor.WorkersAtivos(dir, runner)
 	require.NoError(t, err)
@@ -136,6 +239,10 @@ func TestReiniciar_FalhaNoKillSessionNaoSinaliza(t *testing.T) {
 }
 
 func TestReiniciar_ErroDeSinalAparece(t *testing.T) {
+	dir := t.TempDir()
+	procs := map[int]string{101: workerCmd(dir, "builder"), 102: workerCmd(dir, "reviewer")}
+	registrar(t, dir, 101, "builder")
+	registrar(t, dir, 102, "reviewer")
 	plano := PlanoReinicio{PIDs: []int{101, 102}}
 	sinal := func(pid int, _ syscall.Signal) error {
 		if pid == 101 {
@@ -143,10 +250,10 @@ func TestReiniciar_ErroDeSinalAparece(t *testing.T) {
 		}
 		return nil
 	}
-	sinalizados, err := Reiniciar(t.TempDir(), plano, &fakeTmux{}, nil, sinal)
+	res, err := Reiniciar(dir, plano, &fakeTmux{}, psProjetos(&procs), sinal)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "pid 101")
-	assert.Equal(t, []int{102}, sinalizados)
+	assert.Equal(t, []int{102}, res.Sinalizados)
 }
 
 func TestPlanoDeReinicio_SessaoInvalidaRecusa(t *testing.T) {
@@ -154,7 +261,8 @@ func TestPlanoDeReinicio_SessaoInvalidaRecusa(t *testing.T) {
 		_, err := PlanoDeReinicio(nome, true, nil)
 		assert.Error(t, err, "nome %q", nome)
 	}
-	p, err := PlanoDeReinicio("x; rm -rf /", false, []monitor.WorkerAtivo{{PID: 1}, {PID: 0}, {PID: 7}, {PID: 7}})
+	reg := monitor.OrigemRegistro
+	p, err := PlanoDeReinicio("x; rm -rf /", false, []monitor.WorkerAtivo{{PID: 1, Origem: reg}, {PID: 0, Origem: reg}, {PID: 7, Origem: reg}, {PID: 7, Origem: reg}})
 	require.NoError(t, err, "sem sessão o nome nem é usado")
 	assert.Equal(t, []int{7}, p.PIDs, "PID 0 e 1 nunca entram; repetido entra uma vez")
 	assert.Equal(t, []string{"kill -TERM 7"}, p.Linhas())

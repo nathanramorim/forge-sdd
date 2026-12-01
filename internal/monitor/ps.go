@@ -57,6 +57,13 @@ type rawProc struct {
 
 // InspectProjectProcesses inspeciona a sessão tmux e os processos do projeto.
 func InspectProjectProcesses(dir string, runner CommandRunner) (*ProjectProcessReport, error) {
+	report, _, err := inspecionar(dir, runner)
+	return report, err
+}
+
+// inspecionar é o InspectProjectProcesses que devolve também o snapshot inteiro do ps, para quem
+// precisa conferir um PID conhecido (o do registro do worker) sem depender do casamento por texto.
+func inspecionar(dir string, runner CommandRunner) (*ProjectProcessReport, map[int]rawProc, error) {
 	if runner == nil {
 		runner = DefaultCommandRunner
 	}
@@ -77,7 +84,7 @@ func InspectProjectProcesses(dir string, runner CommandRunner) (*ProjectProcessR
 	// 1. Obter snapshot de todos os processos do sistema
 	psOutput, err := runner("ps", "-eo", "pid,ppid,%cpu,rss,etime,command")
 	if err != nil {
-		return report, fmt.Errorf("falha ao executar ps: %w", err)
+		return report, nil, fmt.Errorf("falha ao executar ps: %w", err)
 	}
 
 	rawMap := parsePSOutput(string(psOutput))
@@ -206,13 +213,18 @@ func InspectProjectProcesses(dir string, runner CommandRunner) (*ProjectProcessR
 		report.TotalMemory += memMB
 	}
 
-	return report, nil
+	return report, rawMap, nil
 }
 
-// comandoCitaDiretorio diz se o comando cita dir como caminho inteiro. Antes dele vem o início, um
-// espaço, uma aspa ou "="; depois, o fim, um separador de caminho, uma aspa, um espaço, ";" ou "&". Assim
-// /x/proj não casa com /x/proj-2 nem com /y/x/proj, e o forge up --reiniciar nunca sinaliza o
-// worker de um projeto irmão.
+// comandoCitaDiretorio diz se o comando cita dir como caminho inteiro. O ps achata o argv com
+// espaços e sem aspas, então a regra é estrita:
+//   - aberto por aspa: fecha com a mesma aspa ou continua com "/" (cd '/x/proj' && ...);
+//   - sem aspa (depois do início, de espaço ou de "="): só o fim do comando, "/" ou ";" vêm
+//     depois. Espaço, "(" e "&" não, porque /x/proj 2, /x/proj (1) e /x/proj&co são outros
+//     projetos.
+//
+// Serve só para detectar e avisar (recusa do forge up, doctor): um falso positivo vira aviso, nunca
+// sinal. Quem recebe SIGTERM no --reiniciar sai do registro do worker, não daqui.
 func comandoCitaDiretorio(command, dir string) bool {
 	dir = strings.TrimRight(dir, `/\`)
 	if dir == "" {
@@ -224,12 +236,24 @@ func comandoCitaDiretorio(command, dir string) bool {
 			return false
 		}
 		ini, fim := i+j, i+j+len(dir)
-		antesOk := ini == 0 || strings.IndexByte(" \t\"'=", command[ini-1]) >= 0
-		depoisOk := fim == len(command) || strings.IndexByte("/\\ \t\"';&", command[fim]) >= 0
-		if antesOk && depoisOk {
-			return true
-		}
 		i = ini + 1
+		var antes, depois byte
+		if ini > 0 {
+			antes = command[ini-1]
+		}
+		if fim < len(command) {
+			depois = command[fim]
+		}
+		switch {
+		case antes == '\'' || antes == '"':
+			if depois == antes || depois == '/' {
+				return true
+			}
+		case ini == 0 || antes == ' ' || antes == '\t' || antes == '=':
+			if fim == len(command) || depois == '/' || depois == ';' {
+				return true
+			}
+		}
 	}
 	return false
 }

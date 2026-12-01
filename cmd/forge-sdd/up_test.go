@@ -243,6 +243,38 @@ func TestUp_ReiniciarFechaEAbreComOBinarioAtual(t *testing.T) {
 	assert.True(t, strings.HasPrefix(env[1], "PATH=/usr/local/bin"), env[1])
 }
 
+func TestUp_ReiniciarSemRegistroListaESaiComErro(t *testing.T) {
+	dir, _, procs := cenarioUp(t, "5.3.5-beta", false, map[int]string{101: "builder"})
+	registrar(t, dir, 101, "builder", "5.3.1-beta")
+	(*procs)[103] = "/opt/forge/forge-sdd worker --role reviewer --dir " + dir // anterior à 5.3.5
+	var sinalizados []int
+	upSinal = func(pid int, _ syscall.Signal) error {
+		sinalizados = append(sinalizados, pid)
+		return nil
+	}
+	out, err := runRoot(t, "up", "--dir", dir, "--terminal", "native", "--reiniciar", "--sem-limpeza")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "feche-os à mão")
+	assert.Equal(t, []int{101}, sinalizados, "só o registrado recebe sinal; o 103 sem registro não")
+	assert.Contains(t, out, "pid 103: /opt/forge/forge-sdd worker --role reviewer", "lista PID e comando para fechar à mão")
+	assert.Contains(t, out, "Continuam abertos")
+}
+
+func TestMenu_WorkerSemRegistroAvisaQueOReinicioNaoEncerra(t *testing.T) {
+	dir, _, procs := cenarioUp(t, "5.3.5-beta", false, map[int]string{})
+	(*procs)[103] = "/opt/forge/forge-sdd worker --role reviewer --dir " + dir
+	p := &scripted{selects: map[string][]string{
+		"Forge SDD":                  {valUp, "<esc>"},
+		"Agente da sessão":           {config.CLIClaude, config.CLIClaude, config.CLIClaude},
+		"Permissões do Builder e do": {config.PermissionProject},
+	}, confirms: []bool{true, false}}
+	env, rl, out := menuFor(t, dir, p, allFound())
+	require.NoError(t, runMenu(env))
+	assert.Contains(t, out.String(), "o reinício não os encerra; feche-os à mão")
+	assert.Contains(t, out.String(), "pid 103: /opt/forge/forge-sdd worker")
+	assert.Empty(t, rl.calls)
+}
+
 func TestUp_HelpTemReiniciar(t *testing.T) {
 	assert.NotNil(t, upCmd.Flags().Lookup("reiniciar"))
 	assert.Contains(t, upCmd.Long, "--reiniciar")

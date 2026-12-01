@@ -36,8 +36,10 @@ O agente de cada sessão (claude, gemini, copilot ou codex) vem de --discovery, 
 --reviewer, depois de "sessions" em .forge/config/forge.json; --cli vale para as três sessões que
 não tiverem escolha própria. --dry-run só imprime os comandos.
 Antes de reconectar à sessão tmux ou abrir janelas, o up confere a versão dos workers do projeto:
-com algum de outra versão, recusa e lista cada um. --reiniciar fecha a sessão tmux do projeto e
-encerra (SIGTERM) só os workers dele, depois abre tudo com o binário atual.`,
+com algum de outra versão, recusa e lista cada um. --reiniciar fecha a sessão tmux do projeto,
+manda SIGTERM só aos workers registrados dele (.forge/runtime/workers) e abre tudo com o binário
+atual; workers sem registro (anteriores à 5.3.5) não são encerrados: ele os lista para você
+fechá-los à mão e sai com erro se algum continuar aberto.`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		dir, _ := cmd.Flags().GetString("dir")
@@ -147,7 +149,7 @@ func conferirJanelas(out io.Writer, dir, sessao string, existe, reiniciar, dry b
 		return err
 	}
 	linhas := conf.Reinicio.Linhas()
-	if len(linhas) == 0 {
+	if len(linhas) == 0 && len(conf.Reinicio.SemRegistro) == 0 {
 		fmt.Fprintln(out, "--reiniciar: nenhuma sessão nem worker do projeto aberto.")
 		return nil
 	}
@@ -158,14 +160,25 @@ func conferirJanelas(out io.Writer, dir, sessao string, existe, reiniciar, dry b
 	for _, l := range linhas {
 		fmt.Fprintln(out, l)
 	}
+	if len(conf.Reinicio.SemRegistro) > 0 {
+		fmt.Fprintf(out, "Workers sem registro (anteriores à 5.3.5): o --reiniciar não os encerra; feche-os à mão se continuarem abertos:\n%s",
+			pipeline.FormatarSemRegistro(conf.Reinicio.SemRegistro))
+	}
 	if dry {
 		return nil
 	}
-	sinalizados, err := pipeline.Reiniciar(dir, conf.Reinicio, upTmux(), upProcessos, upSinal)
-	if len(sinalizados) > 0 {
-		fmt.Fprintf(out, "SIGTERM enviado a %d worker(s) do projeto.\n", len(sinalizados))
+	res, err := pipeline.Reiniciar(dir, conf.Reinicio, upTmux(), upProcessos, upSinal)
+	if len(res.Sinalizados) > 0 {
+		fmt.Fprintf(out, "SIGTERM enviado a %d worker(s) registrado(s) do projeto.\n", len(res.Sinalizados))
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	if len(res.Abertos) > 0 {
+		fmt.Fprintf(out, "Continuam abertos (feche-os à mão):\n%s", pipeline.FormatarSemRegistro(res.Abertos))
+		return &pipeline.ErrWorkersSemRegistroAbertos{Workers: res.Abertos}
+	}
+	return nil
 }
 
 func quoteArgs(argv []string) []string {
@@ -188,7 +201,7 @@ func init() {
 	upCmd.Flags().String("reviewer", "", "Agente da sessão forge-reviewer: claude, gemini, copilot ou codex")
 	upCmd.Flags().String("terminal", "", "Onde abrir: native ou auto (janelas do sistema, padrão) ou tmux (opção: três painéis; sem tmux, usa janelas)")
 	upCmd.Flags().Bool("dry-run", false, "Só imprime os comandos de abertura")
-	upCmd.Flags().Bool("reiniciar", false, "Fecha a sessão tmux e os workers do projeto (SIGTERM) e abre de novo com este binário")
+	upCmd.Flags().Bool("reiniciar", false, "Fecha a sessão tmux e os workers registrados do projeto (SIGTERM) e abre de novo com este binário")
 	upCmd.Flags().Bool("sem-limpeza", false, "Não pergunta pelos worktrees ociosos (o menu já perguntou)")
 	_ = upCmd.Flags().MarkHidden("sem-limpeza")
 	rootCmd.AddCommand(upCmd)

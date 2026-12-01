@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/forge-sdd/cli/internal/layout"
 	"github.com/forge-sdd/cli/internal/monitor"
@@ -74,16 +75,34 @@ func FormatarWorkers(ws []monitor.WorkerAtivo) string {
 	return b.String()
 }
 
+// FormatarSemRegistro descreve os workers que o --reiniciar não encerra: PID e comando curto,
+// para o usuário fechar à mão.
+func FormatarSemRegistro(ws []monitor.WorkerAtivo) string {
+	var b strings.Builder
+	for _, w := range ws {
+		cmd := w.Comando
+		if cmd == "" {
+			cmd = w.Nome
+		}
+		fmt.Fprintf(&b, "  pid %d: %s\n", w.PID, cmd)
+	}
+	return b.String()
+}
+
 // PlanoReinicio é o que o forge up --reiniciar fecha antes de abrir de novo: a sessão tmux do
-// projeto (Kill, vazio se ela não existe) e o SIGTERM nos PIDs dos workers do projeto.
+// projeto (Kill, vazio se ela não existe), o SIGTERM nos PIDs dos workers registrados deste
+// projeto e a lista dos workers sem registro, que ele não encerra.
 type PlanoReinicio struct {
-	Kill []string
-	PIDs []int
+	Kill        []string
+	PIDs        []int
+	SemRegistro []monitor.WorkerAtivo
 }
 
 // PlanoDeReinicio monta o plano. A sessão é validada antes de virar alvo do kill-session (SEG-01) e
-// vai com "=" para casar exato, nunca por prefixo com a sessão de outro projeto. Os PIDs são só os
-// de ativos (monitor.WorkersAtivos do projeto): nenhum outro processo entra.
+// vai com "=" para casar exato, nunca por prefixo com a sessão de outro projeto. Só entram em PIDs
+// os workers de origem registro (o arquivo em .forge/runtime/workers deste projeto, PID vivo e
+// comando de worker): nada vindo do casamento por texto recebe sinal. Os demais vão para
+// SemRegistro, para o usuário fechar à mão.
 func PlanoDeReinicio(sessao string, sessaoExiste bool, ativos []monitor.WorkerAtivo) (PlanoReinicio, error) {
 	var p PlanoReinicio
 	if sessaoExiste {
@@ -94,9 +113,14 @@ func PlanoDeReinicio(sessao string, sessaoExiste bool, ativos []monitor.WorkerAt
 	}
 	visto := map[int]bool{}
 	for _, w := range ativos {
-		if w.PID > 1 && !visto[w.PID] {
-			visto[w.PID] = true
+		if w.PID <= 1 || visto[w.PID] {
+			continue
+		}
+		visto[w.PID] = true
+		if w.Origem == monitor.OrigemRegistro {
 			p.PIDs = append(p.PIDs, w.PID)
+		} else {
+			p.SemRegistro = append(p.SemRegistro, w)
 		}
 	}
 	return p, nil
@@ -114,47 +138,93 @@ func (p PlanoReinicio) Linhas() []string {
 	return ls
 }
 
+// ResultadoReinicio diz o que o Reiniciar sinalizou e quais workers sem registro continuam abertos
+// (o usuário fecha à mão).
+type ResultadoReinicio struct {
+	Sinalizados []int
+	Abertos     []monitor.WorkerAtivo
+}
+
+// Espera do Reiniciar pelos workers sem registro que a sessão tmux levava junto: o kill-session
+// devolve antes de os processos sumirem do ps. Variáveis para os testes.
+var (
+	esperaReinicio     = func() { time.Sleep(200 * time.Millisecond) }
+	tentativasReinicio = 10
+)
+
 // Reiniciar executa o plano: kill-session pelo TmuxRunner (argv, SEG-03) e SIGTERM pelo Signaler
-// (syscall) só nos PIDs do plano. Depois do kill-session, só recebe sinal quem o runner ainda lista
-// como worker vivo do projeto e já estava no plano: o worker que saiu com a sessão não é sinalizado
-// e um PID novo nunca entra. Devolve os PIDs sinalizados.
-func Reiniciar(dir string, p PlanoReinicio, tmux TmuxRunner, runner monitor.CommandRunner, sinal monitor.Signaler) ([]int, error) {
+// (syscall). Na hora do sinal, a lista é relida: só recebe SIGTERM o PID que está no plano e que
+// continua vivo como worker registrado deste projeto. Um PID que saiu com a sessão, que virou outro
+// programa ou que apareceu depois nunca recebe sinal. No fim, devolve os workers sem registro que
+// continuam abertos.
+func Reiniciar(dir string, p PlanoReinicio, tmux TmuxRunner, runner monitor.CommandRunner, sinal monitor.Signaler) (ResultadoReinicio, error) {
+	var res ResultadoReinicio
 	if sinal == nil {
 		sinal = monitor.DefaultSignaler
 	}
-	alvos := p.PIDs
 	if len(p.Kill) > 0 {
 		if err := tmux.Run(p.Kill); err != nil {
-			return nil, fmt.Errorf("tmux kill-session: %w", err)
-		}
-		if len(alvos) > 0 {
-			ainda, err := monitor.WorkersAtivos(dir, runner)
-			if err != nil {
-				return nil, err
-			}
-			vivos := map[int]bool{}
-			for _, w := range ainda {
-				vivos[w.PID] = true
-			}
-			var restantes []int
-			for _, pid := range alvos {
-				if vivos[pid] {
-					restantes = append(restantes, pid)
-				}
-			}
-			alvos = restantes
+			return res, fmt.Errorf("tmux kill-session: %w", err)
 		}
 	}
-	var sinalizados []int
+	if len(p.PIDs) == 0 && len(p.SemRegistro) == 0 {
+		return res, nil
+	}
+	ainda, err := monitor.WorkersAtivos(dir, runner)
+	if err != nil {
+		return res, fmt.Errorf("reconferir os workers antes do sinal: %w", err)
+	}
+	registrado := map[int]bool{}
+	for _, w := range ainda {
+		if w.Origem == monitor.OrigemRegistro {
+			registrado[w.PID] = true
+		}
+	}
 	var errs []error
-	for _, pid := range alvos {
+	for _, pid := range p.PIDs {
+		if !registrado[pid] {
+			continue
+		}
 		if err := sinal(pid, syscall.SIGTERM); err != nil {
 			errs = append(errs, fmt.Errorf("SIGTERM no pid %d: %w", pid, err))
 			continue
 		}
-		sinalizados = append(sinalizados, pid)
+		res.Sinalizados = append(res.Sinalizados, pid)
 	}
-	return sinalizados, errors.Join(errs...)
+	for i := 0; ; i++ {
+		res.Abertos = SemRegistro(ainda)
+		if len(res.Abertos) == 0 || len(p.Kill) == 0 || i+1 >= tentativasReinicio {
+			break
+		}
+		esperaReinicio()
+		if ainda, err = monitor.WorkersAtivos(dir, runner); err != nil {
+			errs = append(errs, err)
+			break
+		}
+	}
+	return res, errors.Join(errs...)
+}
+
+// SemRegistro devolve os workers que não vieram do registro (o --reiniciar não os encerra).
+func SemRegistro(ws []monitor.WorkerAtivo) []monitor.WorkerAtivo {
+	var out []monitor.WorkerAtivo
+	for _, w := range ws {
+		if w.Origem != monitor.OrigemRegistro {
+			out = append(out, w)
+		}
+	}
+	return out
+}
+
+// ErrWorkersSemRegistroAbertos é a saída do --reiniciar quando sobram workers sem registro
+// (anteriores à 5.3.5 ou só detectados pelo texto): ele não os encerra, e abrir ao lado deles
+// misturaria versões.
+type ErrWorkersSemRegistroAbertos struct {
+	Workers []monitor.WorkerAtivo
+}
+
+func (e *ErrWorkersSemRegistroAbertos) Error() string {
+	return fmt.Sprintf("%d worker(s) sem registro continuam abertos e o --reiniciar não os encerra; feche-os à mão e rode forge up de novo", len(e.Workers))
 }
 
 // ConferenciaUp é o resultado da conferência do forge up antes de reconectar ou abrir janelas.

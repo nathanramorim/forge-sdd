@@ -27,6 +27,7 @@ Depois, faça os passos da versão de destino e de todas as versões entre a sua
   ```bash
   forge up --reiniciar
   ```
+- **Feche à mão os workers que o `--reiniciar` listar.** Ele fecha a sessão tmux do projeto e encerra só os workers registrados (os abertos pela 5.3.5 ou mais nova). Os workers sem registro, abertos por versões anteriores, ficam abertos: ele mostra o PID e o comando de cada um e sai com erro. Feche essas janelas (ou rode `kill <pid>` em cada PID listado) e rode `forge up` de novo.
 - **Confira a versão de cada worker do projeto:**
   ```bash
   forge doctor --harness
