@@ -68,12 +68,20 @@ func MarcarMesclada(dir, iniciativa string, taskIDs []string, pr int, mergedAt t
 			return 0, fmt.Errorf("task %s não encontrada na fila da iniciativa %s", id, iniciativa)
 		}
 	}
+	return gravarMesclada(dir, iniciativa, taskIDs, pr, quando)
+}
+
+// gravarMesclada é a única escrita de merged (MarcarMesclada e Reconciliar), sem trava: o chamador
+// já a tem. merged nunca regride nem é regravado (ADR-0012); pr 0 não apaga um PR já registrado.
+func gravarMesclada(dir, iniciativa string, taskIDs []string, pr int, quando string) (int, error) {
 	return aplicarEmTasks(dir, iniciativa, taskIDs, func(it *QueueItem) bool {
-		if it.Status == StatusMerged {
+		if Mesclada(it.Status) {
 			return false
 		}
 		it.Status = StatusMerged
-		it.PR = pr
+		if pr > 0 {
+			it.PR = pr
+		}
 		it.MergedAt = quando
 		return true
 	})

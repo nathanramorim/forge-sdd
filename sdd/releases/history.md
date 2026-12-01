@@ -4,6 +4,16 @@ Este arquivo registra o histórico de entregas de produto deste projeto.
 
 ## Entregas
 
+### Em preparação para a 5.3.4: a fila se corrige pelo GitHub e só o merge libera a dependente
+
+*   **Novo `forge queue reconcile [--iniciativa <id>] [--dry-run]`.** A fila é cache; o estado do PR é a verdade. O comando lista os PRs mesclados pelo `gh` uma vez (até 300) e faz no máximo 20 consultas avulsas para PRs registrados que não vieram na lista, com prazo de 10 s por chamada, sem terminal, e 30 s no total. As tasks com PR mesclado viram `merged` (feat-104-20b).
+*   **Task com PR registrado: o PR decide.** Mesclado promove; aberto ou fechado sem merge não muda nada. Task antiga sem PR casa pela branch (`/<id>-` ou terminando em `/<id>`), nunca com a branch da spec de um fix; com nenhum ou com mais de um PR candidato, nada muda e sai um aviso que manda usar `forge queue merged --pr <n>`.
+*   **Status defasado também é promovido, com aviso.** Uma task `queued` ou `review_pending` cujo PR já foi mesclado vira `merged` com o aviso `estado local defasado (<status> → merged, PR #n)`: um PR só é mesclado depois do parecer conforme do HEAD. `merged` nunca regride.
+*   **Sem `gh`, sem login, sem rede ou com o prazo estourado, a fila não é tocada:** o comando sai com código 0 e imprime `aviso: reconciliação pulada: <motivo>`. Com VCS `nenhum`, avisa que não há PR para consultar. `--dry-run` lista o que mudaria sem gravar.
+*   **Agora só `merged` libera a dependente.** No `forge queue next --batch` e no `forge queue opcoes`, uma task `approved` (parecer conforme, PR ainda aberto) não libera quem depende dela: a dependente aparece em "Bloqueada" com "espera X mesclada". Encerra a etapa transitória da 20a.
+*   **O `forge queue opcoes` avisa das tasks aprovadas que aguardam merge** ("N task(s) aprovadas aguardam merge; depois do merge rode forge queue merged ou forge queue reconcile"), também no campo `aguardam_merge` do `--json`. Ele continua só leitura e sem rede.
+*   **Rode `forge queue reconcile` uma vez depois de atualizar:** filas antigas com tasks `approved` já mescladas deixam de liberar as dependentes até a reconciliação (ou o `forge queue merged`).
+
 ### Em preparação para a 5.3.4: o `forge gate` confere o PR, o history.md e as instruções raiz
 
 *   **Três checagens novas no `forge gate`.** O P-27 compara o corpo do PR (`--pr-body`) com o `.github/pull_request_template.md`: seção ausente, fora de ordem ou texto-modelo sem preencher. Nesta versão ele **só avisa**, sem reprovar. O P-28 reprova a entrada do `sdd/releases/history.md` que não segue `### Em preparação para a X.Y.Z: ...`; `### Versão X.Y.Z` só passa com o commit `release: X.Y.Z` na branch. O P-29 reprova a instrução raiz (`CLAUDE.md`, `AGENTS.md` e as demais) que a branch alterou e que passou de 1536 bytes (feat-106-41c).

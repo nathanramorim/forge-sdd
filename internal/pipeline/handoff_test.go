@@ -49,15 +49,31 @@ func TestOpcoesDeHandoffNaoOfereceDependenciaNaoMesclada(t *testing.T) {
 	assert.Contains(t, h.Bloqueadas, Bloqueio{ID: "feat-1-02", Motivo: "espera a2 mesclada"})
 }
 
-func TestOpcoesDeHandoffLiberaDependenteDepoisDeMesclada(t *testing.T) {
+func TestOpcoesDeHandoff_MergedOferece(t *testing.T) {
+	q := filaDeHandoff()
+	q.Items[0].Status = queue.StatusMerged
+	q.Items[1].Status = queue.StatusMerged
+	h, err := OpcoesDeHandoff(q, EstadosDaFila(q))
+	require.NoError(t, err)
+
+	assert.Equal(t, []string{"feat-1-02"}, idsDe(h.Features))
+	assert.Empty(t, h.Bloqueadas)
+	assert.Equal(t, TaskMesclada, EstadosDaFila(q)["a2"])
+}
+
+// Negativo (fix-104-20): a feature A tem parecer conforme (approved) mas o PR não foi mesclado; a
+// feature B, que depende dela, não é oferecida e cai em bloqueadas com "espera a2 mesclada".
+func TestOpcoesDeHandoff_ApprovedBloqueiaComEsperaMesclada(t *testing.T) {
 	q := filaDeHandoff()
 	q.Items[0].Status = queue.StatusApproved
 	q.Items[1].Status = queue.StatusApproved
 	h, err := OpcoesDeHandoff(q, EstadosDaFila(q))
 	require.NoError(t, err)
 
-	assert.Equal(t, []string{"feat-1-02"}, idsDe(h.Features))
-	assert.Empty(t, h.Bloqueadas)
+	assert.Empty(t, h.Features)
+	assert.Empty(t, h.Tasks)
+	assert.Equal(t, []Bloqueio{{ID: "feat-1-02", Motivo: "espera a2 mesclada"}, {ID: "b1", Motivo: "espera a2 mesclada"}}, h.Bloqueadas)
+	assert.Equal(t, OndaEmAndamento, EstadosDaFila(q)["a2"])
 }
 
 func TestOpcoesDeHandoffTaskSoltaEFeatureJaIniciada(t *testing.T) {

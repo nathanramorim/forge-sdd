@@ -370,7 +370,8 @@ func cleanDependsOn(deps []string) []string {
 }
 
 // EligibleTasks resolve o grafo de dependências da fila (DAG) e devolve as tarefas com status "queued"
-// cujas dependências em DependsOn já estejam todas com status "approved".
+// cujas dependências em DependsOn já estejam todas mescladas (queue.Mesclada: só "merged"; um
+// "approved" com PR ainda aberto não libera a dependente, fix-104-20).
 // Se houver ciclo de dependências, retorna erro descritivo.
 // Se max > 0, limita o retorno a até max tarefas elegíveis.
 func EligibleTasks(q *Queue, max int) ([]QueueItem, error) {
@@ -430,23 +431,22 @@ func EligibleTasks(q *Queue, max int) ([]QueueItem, error) {
 		}
 	}
 
-	// 3. Seleção de tarefas elegíveis: status == queued e todas DependsOn concluídas. Etapa
-	// transitória da fix-104-20: approved ou merged libera; a feat-104-20b troca por Mesclada.
+	// 3. Seleção de tarefas elegíveis: status == queued e todas DependsOn mescladas (Mesclada).
 	var eligible []QueueItem
 	for _, it := range q.Items {
 		if it.Status != StatusQueued {
 			continue
 		}
-		allApproved := true
+		todasMescladas := true
 		for _, dep := range cleanDependsOn(it.DependsOn) {
 			normDep := normalizeID(dep)
 			parent, exists := itemMap[normDep]
-			if !exists || !Concluida(parent.Status) {
-				allApproved = false
+			if !exists || !Mesclada(parent.Status) {
+				todasMescladas = false
 				break
 			}
 		}
-		if allApproved {
+		if todasMescladas {
 			eligible = append(eligible, it)
 			if max > 0 && len(eligible) >= max {
 				break

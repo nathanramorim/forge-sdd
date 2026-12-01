@@ -47,6 +47,27 @@ type Issue struct {
 	Titulo string
 }
 
+// PRMesclado é um PR já mesclado, lido para reconciliar a fila (feat-104-20b).
+type PRMesclado struct {
+	Numero   int
+	Branch   string // headRefName
+	MergedAt string // RFC 3339, como o gh devolve
+	Titulo   string
+}
+
+// Estados do PR como o gh devolve em `state`.
+const (
+	EstadoAberto   = "OPEN"
+	EstadoFechado  = "CLOSED"
+	EstadoMesclado = "MERGED"
+)
+
+// EstadoPR é o estado de um PR pelo número: Estado é EstadoAberto, EstadoFechado ou EstadoMesclado.
+type EstadoPR struct {
+	Estado   string
+	MergedAt string
+}
+
 // Mescla identifica o que mesclar: Numero no github; Branch e Base no merge local do `nenhum`.
 type Mescla struct {
 	Numero       int
@@ -66,6 +87,10 @@ type Adaptador interface {
 	CriarIssue(dir string, n NovaIssue) (Issue, error)
 	// ProcurarIssueAberta acha a Issue aberta cujo título é o base ou termina em "] <base>".
 	ProcurarIssueAberta(dir, tituloBase string) (*Issue, error)
+	// ListarPRsMesclados lê até limite PRs mesclados, só leitura; o `nenhum` devolve ErrSemPR.
+	ListarPRsMesclados(dir string, limite int) ([]PRMesclado, error)
+	// EstadoDoPR lê o estado de um PR pelo número, só leitura; o `nenhum` devolve ErrSemPR.
+	EstadoDoPR(dir string, numero int) (EstadoPR, error)
 }
 
 // Novo devolve o adaptador do VCS; valor desconhecido ou adiado é recusado.
