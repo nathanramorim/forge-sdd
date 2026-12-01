@@ -136,3 +136,37 @@ func TestDispatchDryRunNaoOrientaWorker(t *testing.T) {
 	assert.Contains(t, out, "[DRY-RUN]")
 	assert.NotContains(t, out, "forge worker")
 }
+
+// dispatchSpecReview despacha no modo avançado (ADR-0013), em que o job vai para a fila do reviewer
+// como spec_review; builderVivo injeta um worker ativo só do builder.
+func dispatchSpecReview(t *testing.T, builderVivo bool) string {
+	t.Helper()
+	dir := dispatchProject(t)
+	def := config.DefaultForgeConfig()
+	def.PMMCP.RequireExistingCard = false
+	config.ApplyAdvanced(&def)
+	cfg, _ := json.Marshal(def)
+	testutil.WriteFile(t, dir, ".forge/config/forge.json", string(cfg))
+	workerRunner = runnerWorkers(dir, builderVivo)
+	t.Cleanup(func() { workerRunner = nil })
+	resetDispatchFlags()
+	out, err := runRoot(t, "dispatch", "auth-oauth", "--dir", dir)
+	require.NoError(t, err)
+	require.Contains(t, out, "enfileirado em reviewer/pending")
+	return out
+}
+
+func TestDispatchSpecReviewSobeReviewer(t *testing.T) {
+	out := dispatchSpecReview(t, false)
+	assert.Contains(t, out, `Próximo passo do agente: rode em segundo plano "forge worker --role reviewer --once".`)
+	assert.NotContains(t, out, "--role builder")
+	assert.NotContains(t, out, "Worker ativo")
+	assertSemOutroTerminal(t, out)
+}
+
+func TestDispatchSoBuilderAtivoAindaSobeReviewer(t *testing.T) {
+	out := dispatchSpecReview(t, true)
+	assert.Contains(t, out, `"forge worker --role reviewer --once"`, "um builder ativo não consome a fila do reviewer")
+	assert.NotContains(t, out, "Worker ativo")
+	assertSemOutroTerminal(t, out)
+}

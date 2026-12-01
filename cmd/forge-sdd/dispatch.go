@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/forge-sdd/cli/internal/bus"
+	"github.com/forge-sdd/cli/internal/layout"
 	"github.com/forge-sdd/cli/internal/monitor"
 	"github.com/forge-sdd/cli/internal/pipeline"
 	"github.com/spf13/cobra"
@@ -71,12 +72,17 @@ o comando orienta forge pipeline init.`,
 }
 
 // workerLine escolhe a orientação depois do despacho: com worker ativo, só acompanhar o job; sem
-// worker, o próprio agente sobe o worker em segundo plano (regra "Quem executa", feat-104-19b).
+// worker do papel da fila do job, o próprio agente sobe o worker em segundo plano (regra "Quem
+// executa", feat-104-19b).
 func workerLine(dir string, job *bus.Job) string {
-	if n, err := monitor.ActiveWorkers(dir, workerRunner); err == nil && n > 0 {
+	papel, ok := bus.RoleForType(job.Type)
+	if !ok {
+		papel = layout.RoleBuilder
+	}
+	if n, err := monitor.ActiveWorkersPorPapel(dir, papel, workerRunner); err == nil && n > 0 {
 		return fmt.Sprintf("Worker ativo: acompanhe o job %s.", job.ID)
 	}
-	if job.Type == bus.TypeSpecReview {
+	if papel == layout.RoleReviewer {
 		return `Próximo passo do agente: rode em segundo plano "forge worker --role reviewer --once".`
 	}
 	return `Próximo passo do agente: rode em segundo plano "forge worker --role builder --once"; ao chegar em review_pending, "forge worker --role reviewer --once".`

@@ -160,3 +160,25 @@ func TestFormatProcessTable(t *testing.T) {
 	output := FormatProcessTable(report)
 	assert.Contains(t, output, "[Dica: Use 'forge ps --kill-zombies' para limpar processos orfãos ou presos]")
 }
+
+func TestActiveWorkersPorPapel(t *testing.T) {
+	dir := "/workspace/demo"
+	ps := "PID PPID %CPU RSS ELAPSED COMMAND\n" +
+		"42 1 0.5 1000 01:00 /bin/forge-sdd worker --role builder --dir " + dir + "\n" +
+		"43 1 0.5 1000 01:00 /bin/forge-sdd worker --role builder --dir /outro/projeto\n"
+	runner := func(name string, _ ...string) ([]byte, error) {
+		if name == "ps" {
+			return []byte(ps), nil
+		}
+		return nil, syscall.ENOENT
+	}
+	n, err := ActiveWorkersPorPapel(dir, "builder", runner)
+	require.NoError(t, err)
+	assert.Equal(t, 1, n, "conta só o builder deste projeto")
+	n, err = ActiveWorkersPorPapel(dir, "reviewer", runner)
+	require.NoError(t, err)
+	assert.Zero(t, n, "um builder ativo não conta como reviewer")
+	n, err = ActiveWorkers(dir, runner)
+	require.NoError(t, err)
+	assert.Equal(t, 1, n, "sem papel, conta todos os despachantes")
+}
