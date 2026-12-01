@@ -195,3 +195,58 @@ func TestVersoesAntigasNoCache_SoLeNomes(t *testing.T) {
 	assert.Zero(t, VersoesAntigasNoCache(exe, "dev"))
 	assert.Zero(t, VersoesAntigasNoCache("/nao/existe/forge-sdd/5.3.5-beta/forge-sdd", "5.3.5-beta"), "falha de leitura é silenciosa")
 }
+
+func TestWorkersAtivos_ProjetoIrmaoComPrefixoNaoConta(t *testing.T) {
+	base := t.TempDir()
+	proj, irmao := filepath.Join(base, "proj"), filepath.Join(base, "proj-2")
+	ps := "PID PPID %CPU RSS ELAPSED COMMAND\n" +
+		// Projeto irmão: o shell do painel e o worker filho, sem citar /proj por inteiro.
+		"500 1 0.0 1000 01:00 bash -c cd " + irmao + " && forge-sdd worker --role builder\n" +
+		"501 500 0.0 1000 01:00 forge-sdd worker --role builder --name forge-builder\n" +
+		"510 1 0.0 1000 01:00 /usr/local/bin/forge-sdd worker --role reviewer --dir " + irmao + "/sub\n" +
+		"520 1 0.0 1000 01:00 /usr/local/bin/forge-sdd worker --role reviewer --dir /outro" + proj + "\n" +
+		// Projeto certo, citado com aspas e com "=".
+		"600 1 0.0 1000 01:00 bash -c cd '" + proj + "' && forge-sdd worker --role builder\n" +
+		"601 600 0.0 1000 01:00 forge-sdd worker --role builder --name forge-builder\n" +
+		"610 1 0.0 1000 01:00 /usr/local/bin/forge-sdd worker --role reviewer --dir=" + proj + "\n"
+	runner := func(name string, _ ...string) ([]byte, error) {
+		if name == "ps" {
+			return []byte(ps), nil
+		}
+		return nil, syscall.ENOENT
+	}
+	ativos, err := WorkersAtivos(proj, runner)
+	require.NoError(t, err)
+	m := porPID(ativos)
+	for _, pid := range []int{500, 501, 510, 520} {
+		assert.NotContains(t, m, pid, "pid %d é do projeto irmão (prefixo do caminho)", pid)
+	}
+	for _, pid := range []int{601, 610} {
+		assert.Contains(t, m, pid, "pid %d é do projeto", pid)
+	}
+	for pid := range m {
+		assert.Contains(t, []int{600, 601, 610}, pid, "só processos do projeto")
+	}
+	n, err := ActiveWorkers(proj, runner)
+	require.NoError(t, err)
+	assert.Equal(t, len(ativos), n, "a contagem usa o mesmo critério e também não pega o irmão")
+}
+
+func TestComandoCitaDiretorio(t *testing.T) {
+	for cmd, want := range map[string]bool{
+		"forge-sdd worker --dir /x/proj":           true,
+		"forge-sdd worker --dir /x/proj/":          true,
+		"forge-sdd worker --dir=/x/proj --once":    true,
+		"bash -c cd '/x/proj' && forge-sdd":        true,
+		`bash -c cd "/x/proj";forge-sdd`:           true,
+		"bash -c cd /x/proj&& forge-sdd":           true,
+		"forge-sdd worker --dir /x/proj-2":         false,
+		"forge-sdd worker --dir /x/projeto":        false,
+		"forge-sdd worker --dir /y/x/proj":         false,
+		"forge-sdd worker --dir /x/proj-2 /x/proj": true,
+		"forge-sdd worker":                         false,
+	} {
+		assert.Equal(t, want, comandoCitaDiretorio(cmd, "/x/proj"), cmd)
+	}
+	assert.False(t, comandoCitaDiretorio("qualquer", ""))
+}

@@ -144,7 +144,7 @@ func InspectProjectProcesses(dir string, runner CommandRunner) (*ProjectProcessR
 			if otherSessionPIDs[pid] {
 				continue
 			}
-			if strings.Contains(p.Command, absDir) {
+			if comandoCitaDiretorio(p.Command, absDir) {
 				matchedPIDs = append(matchedPIDs, pid)
 				visited[pid] = true
 			}
@@ -207,6 +207,31 @@ func InspectProjectProcesses(dir string, runner CommandRunner) (*ProjectProcessR
 	}
 
 	return report, nil
+}
+
+// comandoCitaDiretorio diz se o comando cita dir como caminho inteiro. Antes dele vem o início, um
+// espaço, uma aspa ou "="; depois, o fim, um separador de caminho, uma aspa, um espaço, ";" ou "&". Assim
+// /x/proj não casa com /x/proj-2 nem com /y/x/proj, e o forge up --reiniciar nunca sinaliza o
+// worker de um projeto irmão.
+func comandoCitaDiretorio(command, dir string) bool {
+	dir = strings.TrimRight(dir, `/\`)
+	if dir == "" {
+		return false
+	}
+	for i := 0; i < len(command); {
+		j := strings.Index(command[i:], dir)
+		if j < 0 {
+			return false
+		}
+		ini, fim := i+j, i+j+len(dir)
+		antesOk := ini == 0 || strings.IndexByte(" \t\"'=", command[ini-1]) >= 0
+		depoisOk := fim == len(command) || strings.IndexByte("/\\ \t\"';&", command[fim]) >= 0
+		if antesOk && depoisOk {
+			return true
+		}
+		i = ini + 1
+	}
+	return false
 }
 
 func parsePSOutput(output string) map[int]rawProc {

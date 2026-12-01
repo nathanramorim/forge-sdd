@@ -2,6 +2,7 @@ package pipeline
 
 import (
 	"errors"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"syscall"
@@ -48,11 +49,14 @@ func workerCmd(dir, papel string) string {
 }
 
 func TestReiniciar_SoSinalizaWorkersDoProjeto(t *testing.T) {
-	dir, outro := t.TempDir(), t.TempDir()
+	base := t.TempDir()
+	dir, outro, irmao := filepath.Join(base, "proj"), t.TempDir(), filepath.Join(base, "proj-2")
 	procs := map[int]string{
 		101: workerCmd(dir, "builder"),
 		102: workerCmd(dir, "reviewer"),
-		201: workerCmd(outro, "builder"), // worker de outro projeto
+		201: workerCmd(outro, "builder"),  // worker de outro projeto
+		202: workerCmd(irmao, "reviewer"), // projeto irmão: o caminho dele começa com o deste
+		203: "bash -c cd " + irmao + " && forge-sdd worker --role builder",
 		301: "claude -n forge-discovery --dir " + dir,
 		401: "/usr/bin/vim notas.txt",
 	}
@@ -74,6 +78,8 @@ func TestReiniciar_SoSinalizaWorkersDoProjeto(t *testing.T) {
 	sort.Ints(sinalizados)
 	assert.Equal(t, []int{101, 102}, sinalizados)
 	assert.NotContains(t, s.enviados, 201, "o worker de outro projeto não recebe sinal")
+	assert.NotContains(t, s.enviados, 202, "o worker do projeto irmão (proj-2) não recebe sinal")
+	assert.NotContains(t, s.enviados, 203, "nem o shell do painel do projeto irmão")
 	assert.NotContains(t, s.enviados, 301, "o agente da Discovery não é worker")
 	assert.Empty(t, f.runs, "nas janelas do sistema o tmux não é chamado")
 }
