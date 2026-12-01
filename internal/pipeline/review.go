@@ -16,6 +16,7 @@ import (
 	"github.com/forge-sdd/cli/internal/licoes"
 	"github.com/forge-sdd/cli/internal/notify"
 	"github.com/forge-sdd/cli/internal/queue"
+	"github.com/forge-sdd/cli/internal/skills"
 )
 
 // Ações possíveis ao aplicar o veredito do Reviewer.
@@ -294,22 +295,31 @@ func persistVerdict(dir string, job bus.Job, ponto string, v queue.Verdict) (que
 	if err != nil {
 		return v, nil, err
 	}
+	var avisos []string
+	if v.CandidateSkill == nil {
+		// feat-106-41b: o Go preenche o candidate_skill na terceira feature; o do agente é mantido.
+		if c, err := skills.CandidatoDoParecer(dir, v.Feature, v.Achados); err != nil {
+			avisos = append(avisos, "aviso: candidate_skill não calculado: "+err.Error())
+		} else {
+			v.CandidateSkill = c
+		}
+	}
 	if job.Initiative == "" {
-		return v, nil, nil
+		return v, avisos, nil
 	}
 	base, err := layout.Initiative(dir, job.Initiative)
 	if err != nil {
-		return v, nil, nil
+		return v, avisos, nil
 	}
 	if info, err := os.Stat(base); err != nil || !info.IsDir() {
-		return v, nil, nil // não cria iniciativa que não existe
+		return v, avisos, nil // não cria iniciativa que não existe
 	}
 	if queue.GravarParecerDoJob(base, job.ID, v) != nil {
-		return v, nil, nil
+		return v, avisos, nil
 	}
 	linhas, err := licoes.RegistrarRepeticoes(dir, v.Feature, filepath.Join(base, "verdicts", job.ID+".json"), v.Achados)
 	if err != nil {
 		linhas = append(linhas, "aviso: "+err.Error())
 	}
-	return v, linhas, nil
+	return v, append(linhas, avisos...), nil
 }

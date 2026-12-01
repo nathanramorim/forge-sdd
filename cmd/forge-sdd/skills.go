@@ -1,7 +1,9 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
+	"io"
 
 	"github.com/forge-sdd/cli/internal/skills"
 	"github.com/spf13/cobra"
@@ -26,7 +28,19 @@ var skillsProposeCmd = &cobra.Command{
 		slug, _ := cmd.Flags().GetString("name")
 		description, _ := cmd.Flags().GetString("description")
 		steps, _ := cmd.Flags().GetString("steps")
+		reincidencias, _ := cmd.Flags().GetBool("reincidencias")
+		dry, _ := cmd.Flags().GetBool("dry-run")
+		asJSON, _ := cmd.Flags().GetBool("json")
 
+		if reincidencias {
+			if slug != "" || description != "" || steps != "" {
+				return fmt.Errorf("--reincidencias não aceita --name, --description nem --steps: o Go monta a skill a partir dos pareceres")
+			}
+			return proporReincidencias(cmd.OutOrStdout(), targetDir, dry, asJSON)
+		}
+		if dry || asJSON {
+			return fmt.Errorf("--dry-run e --json valem só com --reincidencias")
+		}
 		if slug == "" || description == "" || steps == "" {
 			return fmt.Errorf("--name, --description e --steps são obrigatórios")
 		}
@@ -116,11 +130,49 @@ var skillsListCmd = &cobra.Command{
 	},
 }
 
+// proporReincidencias traduz `skills propose --reincidencias` (feat-106-41b): a proposta nasce
+// proposed e o dono aprova com forge skills approve.
+func proporReincidencias(out io.Writer, dir string, dry, asJSON bool) error {
+	propostas, err := skills.ProporReincidencias(dir, dry)
+	if asJSON {
+		if propostas == nil {
+			propostas = []skills.Proposta{}
+		}
+		data, jerr := json.MarshalIndent(propostas, "", "  ")
+		if jerr != nil {
+			return jerr
+		}
+		fmt.Fprintln(out, string(data))
+		return err
+	}
+	printPropostas(out, propostas, dry)
+	return err
+}
+
+// printPropostas lista as propostas de reincidência com o comando de aprovação do dono.
+func printPropostas(out io.Writer, propostas []skills.Proposta, dry bool) {
+	if len(propostas) == 0 {
+		fmt.Fprintln(out, "Nenhuma assinatura em 3 ou mais features sem skill proposta.")
+		return
+	}
+	for _, p := range propostas {
+		verbo := "skill proposta"
+		if dry {
+			verbo = "skill a propor (dry-run)"
+		}
+		fmt.Fprintf(out, "%s: %s [%s] em %d features; o dono aprova com forge skills approve %s\n",
+			verbo, p.Caminho, p.Assinatura, len(p.Features), p.Slug)
+	}
+}
+
 func init() {
 	skillsProposeCmd.Flags().String("dir", ".", "Diretório alvo do projeto Forge-SDD")
 	skillsProposeCmd.Flags().String("name", "", "Slug em kebab-case da skill (obrigatório)")
 	skillsProposeCmd.Flags().String("description", "", "Descrição curta de quando usar a skill (obrigatório)")
 	skillsProposeCmd.Flags().String("steps", "", "Conteúdo/passos padronizados em Markdown (obrigatório)")
+	skillsProposeCmd.Flags().Bool("reincidencias", false, "Propõe uma skill para cada assinatura <regra>/<padrao> vista em 3 ou mais features (DUP-05)")
+	skillsProposeCmd.Flags().Bool("dry-run", false, "Com --reincidencias, lista sem gravar")
+	skillsProposeCmd.Flags().Bool("json", false, "Com --reincidencias, saída em JSON")
 
 	skillsApproveCmd.Flags().String("dir", ".", "Diretório alvo do projeto Forge-SDD")
 	skillsApproveCmd.Flags().String("name", "", "Slug da skill a aprovar (alternativa ao argumento posicional)")

@@ -58,6 +58,7 @@ type achadoGravado struct {
 	Regra         string `json:"regra"`
 	Padrao        string `json:"padrao"`
 	Classificacao string `json:"classificacao"`
+	Correcao      string `json:"correcao"`
 }
 
 type parecerGravado struct {

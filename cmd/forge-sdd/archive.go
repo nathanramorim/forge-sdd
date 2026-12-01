@@ -3,10 +3,12 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"time"
 
 	"github.com/forge-sdd/cli/internal/layout"
 	"github.com/forge-sdd/cli/internal/pipeline"
+	"github.com/forge-sdd/cli/internal/skills"
 	"github.com/spf13/cobra"
 )
 
@@ -38,6 +40,14 @@ var archiveCmd = &cobra.Command{
 
 		if initID == "" {
 			return fmt.Errorf("iniciativa não identificada; informe via --initiative <id> ou execute na branch da iniciativa")
+		}
+
+		saidaPropostas := out
+		if asJSON {
+			saidaPropostas = cmd.ErrOrStderr() // o stdout fica só com o JSON
+		}
+		if err := propostasDoArchive(saidaPropostas, dir, false); err != nil {
+			return err
 		}
 
 		res, err := pipeline.AutoArchiveInitiative(dir, initID, time.Now().UTC(), nil)
@@ -74,6 +84,9 @@ var archiveCmd = &cobra.Command{
 // segue as mesmas guardas: fora da branch da iniciativa, recusa com o motivo.
 func archiveConcluidas(cmd *cobra.Command, dir string, dry bool) error {
 	out := cmd.OutOrStdout()
+	if err := propostasDoArchive(out, dir, dry); err != nil {
+		return err
+	}
 	candidates := pipeline.ListArchiveCandidates(dir)
 	if len(candidates) == 0 {
 		fmt.Fprintln(out, "Nenhuma iniciativa concluída para arquivar.")
@@ -95,6 +108,17 @@ func archiveConcluidas(cmd *cobra.Command, dir string, dry bool) error {
 		}
 	}
 	return nil
+}
+
+// propostasDoArchive é o segundo gatilho do fim de onda (feat-106-41b): roda antes de mover as
+// iniciativas, enquanto os pareceres ainda estão em sdd/discovery/*/verdicts/. Só imprime quando
+// há proposta; aprovar continua com o dono.
+func propostasDoArchive(out io.Writer, dir string, dry bool) error {
+	propostas, err := skills.ProporReincidencias(dir, dry)
+	if len(propostas) > 0 {
+		printPropostas(out, propostas, dry)
+	}
+	return err
 }
 
 func init() {
