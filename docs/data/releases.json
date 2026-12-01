@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "chave_conteudo": "6c1544bb2fac50bf",
-  "versao_historico": "033b8b3",
+  "chave_conteudo": "1fcef82915a7f501",
+  "versao_historico": "86b810f",
   "versoes": [
     {
       "versao": "5.0.0",
@@ -52,126 +52,106 @@
       ]
     },
     {
-      "versao": "5.3.4",
-      "rotulo": "5.3.4-beta",
+      "versao": "5.3.5",
+      "rotulo": "5.3.5-beta",
       "canal": "beta",
-      "titulo": "A Fila Sabe do Merge e o Aprendizado Fecha Sozinho (Beta)",
+      "titulo": "Uma Versão do Forge em Todas as Janelas e o Guia de Atualização no Próprio Forge (Beta)",
       "itens": [
         {
-          "titulo": "Novo status `merged`, terminal, depois de `approved`.",
-          "texto": "Cada task da fila ganha os campos opcionais `pr` e `merged_at` (RFC 3339); filas antigas seguem válidas e o estado por feature (`state/<sid>.json`) preserva os dois campos (feat-104-20a)."
+          "titulo": "Conferência antes de reconectar ou abrir.",
+          "texto": "O `forge up` lista os workers vivos do projeto (`monitor.WorkersAtivos`) antes de reconectar à sessão tmux existente ou de abrir as janelas do sistema. Com todos na versão do binário, reconecta como antes, sem aviso. Com algum de outra versão, ou anterior à 5.3.5, não reconecta: imprime cada worker (nome, PID, versão, origem) e sai com erro, por exemplo \"a sessão forge já tem workers da 5.3.1-beta; rode forge up --reiniciar para fechá-la e abrir com a 5.3.5-beta\". Binário `dev` não compara versão (feat-104-21c)."
         },
         {
-          "titulo": "`forge queue merged <task-id>... --pr <n>`",
-          "texto": "marca as tasks `approved` como `merged` logo depois do merge, na raiz principal. Várias tasks de um PR vão no mesmo comando; a iniciativa vem de `--iniciativa` ou do prefixo do task ID, sem depender da branch. `--pr` é obrigatório com VCS `github` e proibido com `nenhum`; o comando não chama `gh` nem a rede. Task fora de `approved` recusa o lote inteiro sem gravar nada, citando o status atual."
+          "titulo": "`forge up --reiniciar`.",
+          "texto": "Fecha a sessão tmux do projeto (`tmux kill-session -t =<sessão>`, nome validado, alvo exato) e manda `SIGTERM` só para os workers do registro deste projeto (`.forge/runtime/workers`), reconferidos na hora do sinal: PID vivo, comando de worker forge e o mesmo processo que gravou o registro (início igual ao `iniciado_em`, com tolerância de 10 s, e mesmo binário). Um PID reaproveitado, mesmo por um worker de outro projeto, nunca recebe sinal; depois abre tudo com o binário atual. Nada achado só pelo texto do `ps` recebe sinal. Os workers sem registro (anteriores à 5.3."
         },
         {
-          "titulo": "O número do PR fica na task",
-          "texto": "`forge pipeline pr-opened` grava o `pr` nas tasks do job, e `forge queue review --pr <n>` também."
+          "titulo": "Detecção mais estrita e com o tmux.",
+          "texto": "O projeto é reconhecido no texto do `ps` pelo caminho inteiro: `/x/proj` não casa com `/x/proj-2`, `/x/proj 2`, `/x/proj (1)` nem `/x/proj&co`. O worker é reconhecido pelo comando (`<bin> worker --role ...`), o que inclui o painel do `forge up` no tmux, antes invisível. Só conta o executável do forge (`forge`, `forge-sdd` ou o binário atual). O `forge worker` também encerra com `SIGHUP`, quando a janela fecha, e apaga o próprio registro. Isso vale para a recusa do `up`, a contagem de workers e o `doctor`."
         },
         {
-          "titulo": "`merged` aparece como concluída em todo lugar",
-          "texto": "(`forge status`, painel, arquivamento, limpeza de worktree), por uma regra única, `queue.Concluida`. Nesta fase a dependência ainda libera com `approved` ou `merged`; exigir só `merged` fica para a próxima etapa."
+          "titulo": "A sessão tmux nova usa o binário atual.",
+          "texto": "Ela recebe `FORGE_SDD_BIN` e o diretório do binário no início do `PATH` (`tmux set-environment`), e o painel aberto pelo `new-session` exporta as duas variáveis, para o agente do modo live chamar o mesmo `forge`."
         },
         {
-          "titulo": "Um parecer registrado sobre uma task `merged` não muda o status dela",
-          "texto": "o parecer é gravado e a task segue `merged`."
+          "titulo": "Menu.",
+          "texto": "Em \"Iniciar esteira\", com worker de outra versão aberto, o menu lista os workers e pergunta se fecha e abre com a versão atual (padrão: não). O sim roda o `up` com `--reiniciar`; o não volta ao menu sem abrir nada."
         },
         {
-          "titulo": "Novo `forge queue reconcile [--iniciativa <id>] [--dry-run]`.",
-          "texto": "A fila é cache; o estado do PR é a verdade. O comando lista os PRs mesclados pelo `gh` uma vez (até 300) e faz no máximo 20 consultas avulsas para PRs registrados que não vieram na lista, com prazo de 10 s por chamada, sem terminal, e 30 s no total. As tasks com PR mesclado viram `merged` (feat-104-20b)."
+          "titulo": "A fila guarda a versão que a gravou.",
+          "texto": "`queue.json` e os arquivos de `state/` ganham o campo `escrito_por`. Todo ponto que grava a fila (`Save`, `WriteFeatureState`, a mudança de status das tasks, `SetOrigem` e `AddItem`) carimba a própria versão e, antes de gravar, confere a do arquivo em disco (feat-104-21b)."
         },
         {
-          "titulo": "Task com PR registrado: o PR decide.",
-          "texto": "Mesclado promove; aberto ou fechado sem merge não muda nada. Task antiga sem PR casa pela branch do mesmo tipo e número (`fix/69-01-...` com `fix-69-01`, `feat/...` com `feat-`); a única exceção é a feature nascida de um fix (`**Origem:** fix-...` na spec, como `feat-104-19a` em `fix/104-19a-...`), e só quando nenhum fix com esse número existe na fila, em `fixes/` ou no arquivo. As branches declaradas nas specs dos fixes (`**Branch da spec:**` ou `**Branch:**`) e os PRs já registrados em outra task ficam fora. Sem candidato, com mais de um PR candidato,"
+          "titulo": "Forge mais antigo não apaga campos novos.",
+          "texto": "Se a fila ou o estado foram gravados por uma versão mais nova, o comando falha com \"a fila foi gravada pela 5.3.6-beta e este binário é a 5.3.5-beta; atualize o forge e reabra as janelas com forge up --reiniciar\", e o arquivo fica intacto. Mesma versão, versão mais antiga, arquivo sem carimbo e binário `dev` gravam como antes."
         },
         {
-          "titulo": "A saída é curta",
-          "texto": "as tasks concluídas sem PR candidato viram uma linha só (\"N task(s) concluída(s) sem PR candidato; use --verbose para listar\"); `--verbose` lista uma a uma. Os ambíguos, os de estado defasado e os pulos continuam linha a linha."
-        },
-        {
-          "titulo": "Status defasado também é promovido, com aviso.",
-          "texto": "Uma task `queued` ou `review_pending` cujo PR já foi mesclado vira `merged` com o aviso `estado local defasado (<status> → merged, PR #n)`: um PR só é mesclado depois do parecer conforme do HEAD. `merged` nunca regride."
-        },
-        {
-          "titulo": "Sem `gh`, sem login, sem rede ou com o prazo estourado, a fila não é tocada",
-          "texto": "o comando sai com código 0 e imprime `aviso: reconciliação pulada: <motivo>`. Com VCS `nenhum`, avisa que não há PR para consultar. `--dry-run` lista o que mudaria sem gravar."
-        },
-        {
-          "titulo": "Agora só `merged` libera a dependente.",
-          "texto": "No `forge queue next --batch` e no `forge queue opcoes`, uma task `approved` (parecer conforme, PR ainda aberto) não libera quem depende dela: a dependente aparece em \"Bloqueada\" com \"espera X mesclada\". Encerra a etapa transitória da 20a."
-        },
-        {
-          "titulo": "O `forge queue opcoes` avisa das tasks aprovadas que aguardam merge",
-          "texto": "(\"N task(s) aprovadas aguardam merge; depois do merge rode forge queue merged ou forge queue reconcile\"), também no campo `aguardam_merge` do `--json`. Ele continua só leitura e sem rede."
-        },
-        {
-          "titulo": "Agora o agente fecha o ciclo do merge sem devolver a você.",
-          "texto": "Depois do merge (o dele ou o seu, quando você avisa), ele marca as tasks do PR como mescladas na raiz principal e reconcilia a fila; o merge e o `gh pr ready` continuam com você (regra \"Quem executa\" em `.agents/rules/sdd-fluxo-e-portao.md`, `forge queue merged <tasks> --pr <n>` e `forge queue reconcile`, feat-104-20c)."
-        },
-        {
-          "titulo": "O `/implementar` reconcilia a fila antes de perguntar o que executar.",
-          "texto": "Uma feature só fica bloqueada enquanto a dependência não estiver `merged` (`implementar.md`, seção 3)."
+          "titulo": "Worker mais antigo sai sem gravar.",
+          "texto": "Ao iniciar, o `forge worker` compara a própria versão com a dos outros workers vivos e com a das filas. Se algum for mais novo, ele avisa, apaga o próprio registro e sai com erro, sem reivindicar job nem tocar o barramento. Se só houver workers mais antigos, ele avisa e segue."
         },
         {
           "titulo": "",
-          "texto": "A documentação de fluxos e conceitos passa a mostrar `approved → merged` e as regras `queue.Mesclada` (dependência) e `queue.Concluida` (exibição)."
+          "texto": "Binários 5.3.1 a 5.3.4 não conhecem o campo: contra eles valem o aviso do worker novo, o `doctor` e o `forge up`."
         },
         {
-          "titulo": "O achado do parecer ganha identidade.",
-          "texto": "O campo opcional `padrao` (slug de até 48 caracteres) forma com a regra a assinatura `<regra>/<padrao>`, por exemplo `FLX-03/pr-fora-do-template`. O registro recusa slug com `/`, `..` ou maiúscula; parecer antigo, sem `padrao`, continua válido e não conta (feat-106-41a)."
+          "titulo": "Modo por feature (`state/`)",
+          "texto": "depois que a 5.3.5 grava um `state/<sid>.json`, um binário anterior para com `unknown field \"escrito_por\"` em vez de apagar campos; voltar a uma versão anterior exige editar esses arquivos à mão."
         },
         {
-          "titulo": "Quem grava a lição é o Go, no registro do parecer.",
-          "texto": "`forge queue review` (na fila e fora dela) e `forge bus review` conferem cada `violacao` ou `duvida` com `padrao`: se a assinatura já apareceu num parecer de outra feature, gravam a lição em `sdd/memory/licoes/<regra>.md` e no `lessons.md` com a marca `[<assinatura>]` e mostram `lição gravada: ...`. Rodadas da mesma feature contam uma vez, a lição não se repete e o orçamento de 2 KB continua valendo."
+          "titulo": "O worker grava a própria versão.",
+          "texto": "Ao iniciar, o `forge worker` (inclusive o despachante live) grava `.forge/runtime/workers/<nome>.json` com nome, papel, PID, versão e caminho do binário, e apaga o arquivo ao sair normalmente. O nome é validado antes de montar o caminho, e nome que tenta sair da pasta é recusado (feat-104-21a)."
         },
         {
-          "titulo": "Vocabulário reaproveitado.",
-          "texto": "`forge lessons padroes [--rule <ID>] [--json]` lista as assinaturas já vistas, com as features e se já há lição; o reviewer reusa o slug da classe. `forge lessons add --padrao <slug>` (exige `--rule`) grava a marca numa lição manual, que entra na mesma contagem."
+          "titulo": "Um critério só de worker vivo.",
+          "texto": "`monitor.WorkersAtivos` cruza os despachantes do projeto vistos pelo `ps` com os registros, pelo PID: versão exata pelo registro, versão deduzida do caminho do cache do npm, ou \"anterior à 5.3.5\" quando o processo vivo não tem registro. Registro de PID morto não conta. A contagem de workers ativos (despacho da fila, Go do pipeline e checagem de fila sem worker do `doctor`) passa a usar esse critério."
         },
         {
-          "titulo": "",
-          "texto": "A gravação de lições saiu de `cmd/` para `internal/licoes`, a casa única que a fila e o pipeline chamam. O `scripts/licoes.py` lê a marca e a preserva ao regravar."
-        },
-        {
-          "titulo": "Quem conta a terceira repetição é o Go.",
-          "texto": "`forge skills propose --reincidencias [--dry-run] [--json]` propõe uma skill para cada assinatura `<regra>/<padrao>` vista em 3 ou mais features distintas: `.agents/skills/reincidencia-<regra>-<padrao>/SKILL.md`, com `status: proposed`, `assinatura:` no frontmatter e as correções distintas dos pareceres como passos. Assinatura que já tem skill `proposed` ou `approved` não gera outra, e uma pasta com o mesmo nome nunca é sobrescrita (feat-106-41b)."
-        },
-        {
-          "titulo": "Fim de onda automático.",
-          "texto": "O registro do parecer na fila que deixa a iniciativa sem item em construção nem aguardando revisão roda as propostas e mostra `skill proposta: ...; o dono aprova com forge skills approve <slug>`. O `forge archive` faz o mesmo antes de mover as iniciativas. Aprovar continua só com o dono: a proposta não se aprova nem sincroniza adaptador."
-        },
-        {
-          "titulo": "`candidate_skill` preenchido pelo Go.",
-          "texto": "`forge queue review` e `forge bus review` preenchem `name`, `reason: DUP-05` e `proposed_path` quando uma assinatura do parecer chega à terceira feature; o `candidate_skill` vindo do agente é mantido. O relatório da Governança só lista as propostas pendentes."
+          "titulo": "`forge doctor --harness`, checagem `workers`",
+          "texto": "lista só os workers deste projeto, com a versão de cada um (`forge-builder pid 123 5.3.5-beta (registro)`). Algum de outra versão, ou anterior à 5.3.5, vira aviso com a sugestão de `forge up --reiniciar`; o doctor não encerra processos nem executa binários. O `ok` informa quantas versões antigas há no cache do npm, sem apagar nada."
         },
         {
           "titulo": "",
-          "texto": "A gravação atômica de arquivos foi para `internal/atomico`, para a fila poder usar `internal/skills` sem ciclo de import."
+          "texto": "A comparação de versão (pré-lançamento antes da final) passa a ter uma casa só, `config.VersaoMenor`, usada pelo `doctor` e pelo `monitor`."
         },
         {
-          "titulo": "Três checagens novas no `forge gate`.",
-          "texto": "O P-27 compara o corpo do PR (`--pr-body`) com o `.github/pull_request_template.md`: seção ausente, fora de ordem ou texto-modelo sem preencher. Nesta versão ele **só avisa**, sem reprovar. O P-28 reprova a entrada do `sdd/releases/history.md` que não segue `"
+          "titulo": "Aviso do cache no launcher do npm.",
+          "texto": "Depois de garantir o binário, o `npm/bin/run.js` lista as pastas irmãs no cache (`<cache>/forge-sdd/<versão>/`) com nome de versão e avisa, no stderr, que há binários de outras versões e que uma janela antiga pede `forge up --reiniciar`. Cada versão é avisada uma vez (marcador `.avisado-<versão>` na pasta da versão atual); nada é executado nem apagado, e qualquer erro é silencioso, sem mudar o código de saída (feat-104-21d)."
         },
         {
-          "titulo": "As lições chegam ao Builder sem depender do prompt do Líder.",
-          "texto": "O `forge context <task>` ganha, depois das rules, a seção `## Lições das regras`, com as entradas de `sdd/memory/licoes/<ID>.md` dos IDs citados pela spec e pela fila, uma linha `lições: N de <ID>` por regra e as mais recentes primeiro (feat-106-41d)."
+          "titulo": "Testes do launcher com `node --test`.",
+          "texto": "`npm/test/run.test.js` cobre o aviso com outra versão, só a versão atual, a segunda execução e a pasta ilegível, sem rede; os testes não vão para o pacote npm (feat-104-21d)."
         },
         {
-          "titulo": "Teto de 1 KB.",
-          "texto": "A seção escolhe por rodada (a mais recente de cada regra, depois a segunda...), para uma regra não ocupar o teto sozinha; a entrada que não cabe é cortada com reticências ou fica de fora. Regra que a task não cita não entra, e sem lições a seção não aparece."
+          "titulo": "Seção `## 5.3.5-beta` no guia de atualização.",
+          "texto": "O `docs/atualizar.md` traz os passos já conhecidos da 5.3.5: mesmo binário em todas as janelas, `forge up --reiniciar` quando houver sessão de outra versão, o worker mais antigo que para sem gravar e o `forge doctor --harness` com a versão de cada worker. O commit de release completa a seção (feat-104-21d)."
         },
         {
-          "titulo": "",
-          "texto": "A leitura por regra é a de `internal/licoes` (`LicoesDaRegra`), a mesma casa da gravação. A skill do Builder e o job do pipeline só pedem o `lessons.md` inteiro quando o contexto não trouxe lições."
+          "titulo": "Passos do guia no fim do `forge update` e do `--dry-run`.",
+          "texto": "Depois de uma troca de versão, o update imprime as seções de `docs/atualizar.md` das versões maiores que a do projeto e até a nova, da mais antiga para a mais nova, e por último o link do guia (que cobre \"Em toda atualização\"). Mesma versão, downgrade ou só troca de sufixo: nada. Versão desconhecida (projeto em `dev`, ou destino acima da maior seção do guia): o link, com as seções conhecidas do intervalo (feat-118-06e)."
         },
         {
-          "titulo": "Use o mesmo binário em todas as janelas (sessão e workers).",
-          "texto": "Um binário anterior apaga `pr` e `merged_at` ao regravar o `queue.json` e pode fazer `merged` regredir; no modo por feature (`state/`), um binário anterior deixa de ler a fila da iniciativa. Limpe o cache antigo em `~/.cache/forge-sdd/<versão-antiga>`."
+          "titulo": "Guia embutido no binário.",
+          "texto": "`docs/atualizar.go` embute `docs/atualizar.md` (fonte única, sem cópia do texto em código ou template) e `guia.Intervalo` filtra as seções pela versão, com `config.CompareVersions` (feat-118-06e)."
         },
         {
-          "titulo": "Rode `forge queue reconcile` uma vez depois de atualizar",
-          "texto": "filas antigas com tasks `approved` já mescladas deixam de liberar as dependentes até a reconciliação (ou o `forge queue merged`)."
+          "titulo": "P-30 no `forge gate --base`.",
+          "texto": "O commit `release: X.Y.Z` reprova sem a seção `## X.Y.Z` (ou `## X.Y.Z-beta`) em `docs/atualizar.md` com pelo menos um passo (item de lista ou bloco de código). Sem commit de release na branch, ou em projeto sem o guia, o P-30 passa; o release que apaga o guia reprova (feat-118-06d)."
+        },
+        {
+          "titulo": "Pacote `internal/guia`.",
+          "texto": "Lê as seções do guia de atualização (`Secoes`, `TemPasso`, `Secao.DaVersao`) e é a leitura única para o gate e, em seguida, o `forge update`. A detecção do commit de release passa a ser uma só para o P-28 e o P-30 (feat-118-06d)."
+        },
+        {
+          "titulo": "A skill `release-beta-forge-sdd` ganha o passo do guia",
+          "texto": "logo depois das notas no `history.md`, o release escreve a seção `## <versão>` em `docs/atualizar.md` com o que rodar antes e depois e os cuidados; sem nada a rodar, o item \"Nada a rodar além de Em toda atualização\". A skill aponta para o guia sem copiar o conteúdo dele, e o P-30 do gate reprova o release sem a seção (feat-118-06f)."
+        },
+        {
+          "titulo": "Feche as janelas e os workers abertos por versões anteriores antes de atualizar.",
+          "texto": "Nenhum binário até a 5.3.4 respeita a guarda nova da fila. Depois, se o `forge up` recusar, rode `forge up --reiniciar` e feche à mão os workers antigos que ele listar."
+        },
+        {
+          "titulo": "Modo por feature (`state/`)",
+          "texto": "depois que a 5.3.5 grava na fila, um binário anterior deixa de lê-la (erro `unknown field \"escrito_por\"`); voltar de versão exige editar esses arquivos à mão."
         }
       ]
     }
