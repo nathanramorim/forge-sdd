@@ -1,0 +1,58 @@
+# Guia de atualização
+
+O que fazer, versão por versão, para atualizar o forge num projeto que já usa a esteira. As novidades completas estão em [`sdd/releases/history.md`](../sdd/releases/history.md); aqui ficam só os passos.
+
+## Em toda atualização
+
+1. **Feche as sessões abertas.** Feche as janelas do `forge up` (Discovery, Builder e Reviewer) e os workers em segundo plano. No tmux: `tmux kill-session -t <sessão do projeto>`. Sessões e workers precisam usar o mesmo binário.
+2. **Instale a versão nova:**
+   ```bash
+   npm install -g @nathanramorim/forge-sdd@beta   # prévia
+   npm install -g @nathanramorim/forge-sdd        # estável
+   forge version
+   ```
+3. **Apague os binários antigos do cache**, para nenhuma janela abrir uma versão anterior: `~/.cache/forge-sdd/<versão-antiga>/` (no macOS e no Linux; no Windows, `%USERPROFILE%\AppData\Local\forge-sdd\<versão-antiga>\`; com `XDG_CACHE_HOME` definido, `$XDG_CACHE_HOME/forge-sdd/`).
+4. **Atualize cada projeto:** `forge update` na raiz do projeto (ou `/upgrade-sdd` no chat). Arquivo que você editou não é sobrescrito: o novo fica ao lado, com `.novo` no nome, para você revisar.
+5. **Confira:** `forge doctor`.
+
+Depois, faça os passos da versão de destino e de todas as versões entre a sua e ela, da mais antiga para a mais nova.
+
+## 5.3.4-beta
+
+**Rode uma vez, em cada projeto:**
+
+```bash
+forge queue reconcile --dry-run   # mostra o que vai mudar
+forge queue reconcile             # grava
+```
+
+A fila passou a registrar o merge (status `merged`), e só o merge libera uma task dependente. Sem a reconciliação, tasks antigas já mescladas que estão como `approved` seguram as dependentes. O comando consulta o GitHub pelo `gh`; sem `gh` ou sem rede, a fila não muda e sai só um aviso.
+
+**Cuidados:**
+
+- **Mesmo binário em todas as janelas.** Um binário anterior apaga os campos novos da fila (`pr` e `merged_at`) ao regravar o `queue.json` e pode fazer uma task `merged` voltar de status. Faça os passos 1 e 3 de "Em toda atualização".
+- **Task que a reconciliação não reconhece** (por exemplo, quando a branch não tem o número da task) continua como estava. Marque à mão: `forge queue merged <task> --pr <número do PR>` (o comando só aceita task `approved`; uma task em outro status precisa primeiro do parecer registrado).
+- **Daqui em diante, depois de cada merge:** `forge queue merged <tasks> --pr <n>`. O agente já faz isso sozinho pelo `/implementar`.
+
+## 5.3.3-beta
+
+**Antes de atualizar:** encerre os coordenadores e workers (passo 1). Um binário antigo não respeita a guarda nova do lock da iniciativa.
+
+**Depois de atualizar:**
+
+- **Confira o GitHub do jeito que as janelas usam:** o "Abrir" do menu e o `forge up` agora param se o `gh` estiver sem login ou se o push for negado (sem rede, só avisam).
+  ```bash
+  gh auth status
+  gh auth setup-git              # o git passa a usar o login do gh
+  gh auth refresh -s workflow    # só se o projeto mexe em .github/workflows/
+  ```
+- **Quer abrir as sessões no tmux?** Escolha no menu: Configurações, "Onde abrir as sessões", "tmux (3 painéis)". O padrão continua sendo janelas do sistema.
+- **Windows:** a correção do lock foi compilada para Windows, mas os testes dela rodaram só em Linux e macOS. Se algo travar no lock, avise.
+
+## 5.3.2-beta
+
+**Depois de atualizar:**
+
+- **`mcp.json`:** o MCP do git saiu. O `forge update` tira a entrada `git` do `.vscode/mcp.json` e do `.gemini/mcp.json` se o arquivo estiver como o forge publicou. Se você editou o arquivo, ele fica como está e aparece um `mcp.novo.json` ao lado: compare e apague o que sobrar.
+- **Instale o `gh`, se ainda não tem.** O `forge init`, o `forge update` e o `forge doctor` oferecem instalar (com a sua confirmação). No Debian e no Ubuntu, prefira o repositório oficial do GitHub CLI: <https://github.com/cli/cli/blob/trunk/docs/install_linux.md>.
+- **Worktrees ociosos:** `forge worker` e `forge inbox` não perguntam mais. Para limpar: `/limpar-worktrees` no chat, o item "Limpar worktrees ociosos" no menu ou `forge pipeline worktree gc`.
