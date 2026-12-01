@@ -52,8 +52,7 @@ não tiverem escolha própria. --dry-run só imprime os comandos.`,
 		env := newLaunchEnv(runtime.GOOS, abs, pipeline.ResolveBin())
 		termFlag, _ := cmd.Flags().GetString("terminal")
 		out := cmd.OutOrStdout()
-		prompt := pipeline.TerminalPrompt{Env: env, Geteuid: os.Geteuid, Out: out}
-		decision, err := pipeline.DecideTerminal(termFlag, cfg, prompt)
+		decision, err := pipeline.DecideTerminal(termFlag, cfg, pipeline.TerminalPrompt{Env: env})
 		if err != nil {
 			return err
 		}
@@ -127,7 +126,7 @@ func init() {
 	upCmd.Flags().String("discovery", "", "Agente da sessão forge-discovery: claude, gemini, copilot ou codex")
 	upCmd.Flags().String("builder", "", "Agente da sessão forge-builder: claude, gemini, copilot ou codex")
 	upCmd.Flags().String("reviewer", "", "Agente da sessão forge-reviewer: claude, gemini, copilot ou codex")
-	upCmd.Flags().String("terminal", "", "Onde abrir: native ou auto (janelas do sistema, padrão) ou tmux (opção: três painéis; sem tmux, avisa e usa janelas)")
+	upCmd.Flags().String("terminal", "", "Onde abrir: native ou auto (janelas do sistema, padrão) ou tmux (opção: três painéis; sem tmux, usa janelas)")
 	upCmd.Flags().Bool("dry-run", false, "Só imprime os comandos de abertura")
 	rootCmd.AddCommand(upCmd)
 }

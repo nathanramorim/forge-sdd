@@ -29,7 +29,7 @@ func IsValidTmuxSessionName(name string) bool {
 
 // ResolveTerminal escolhe entre tmux e as janelas do sistema. Precedência: flag, forge.json, auto.
 // O padrão (auto ou vazio) é native; o tmux é opção (ADR-0024): pedido e ausente (ou no Windows
-// nativo) cai para native sem erro, e quem avisa é DecideTerminal.
+// nativo) cai para native sem erro e sem aviso.
 func ResolveTerminal(flag string, cfg config.ForgeConfig, env LaunchEnv) (string, error) {
 	choice := cfg.Terminal
 	if flag != "" {

@@ -3,6 +3,8 @@ package pipeline
 import (
 	"bytes"
 	"errors"
+	"io"
+	"os"
 	"testing"
 
 	"github.com/forge-sdd/cli/internal/config"
@@ -100,12 +102,13 @@ func TestTerminalDecisao(t *testing.T) {
 			return "", errors.New("not found")
 		}
 	}
-	decide := func(goos, flag, cfgTerm string, tools ...string) (TerminalDecision, string, error) {
-		var out bytes.Buffer
-		d, err := DecideTerminal(flag, config.ForgeConfig{Terminal: cfgTerm}, TerminalPrompt{
-			Env: LaunchEnv{GOOS: goos, LookPath: look(tools...)}, Out: &out,
+	decide := func(goos, flag, cfgTerm string, tools ...string) (d TerminalDecision, out string, err error) {
+		out = capturarSaida(t, func() {
+			d, err = DecideTerminal(flag, config.ForgeConfig{Terminal: cfgTerm}, TerminalPrompt{
+				Env: LaunchEnv{GOOS: goos, LookPath: look(tools...)},
+			})
 		})
-		return d, out.String(), err
+		return d, out, err
 	}
 
 	// padrão: janelas do sistema, mesmo com tmux instalado, sem aviso
@@ -127,20 +130,63 @@ func TestTerminalDecisao(t *testing.T) {
 	d, _, err = decide("linux", "native", config.TerminalTmux, "tmux")
 	require.NoError(t, err)
 	assert.Equal(t, config.TerminalNative, d.Terminal)
-	// tmux ausente: avisa com o comando de instalação e cai para native, sem erro
+	// tmux ausente: cai para native em silêncio, sem erro
 	d, out, err := decide("darwin", "tmux", "", "brew")
 	require.NoError(t, err)
 	assert.Equal(t, config.TerminalNative, d.Terminal)
-	assert.Contains(t, out, "tmux não encontrado")
-	assert.Contains(t, out, "brew install tmux")
-	// Windows nativo: avisa e cai para native
+	assert.True(t, d.Auto)
+	assert.Empty(t, out)
+	// Windows nativo: cai para native em silêncio
 	d, out, err = decide("windows", "tmux", "", "tmux")
 	require.NoError(t, err)
 	assert.Equal(t, config.TerminalNative, d.Terminal)
-	assert.Contains(t, out, "tmux não encontrado")
+	assert.True(t, d.Auto)
+	assert.Empty(t, out)
 	// valor inválido é recusado
 	_, _, err = decide("linux", "janelas", "", "tmux")
 	assert.Error(t, err)
+}
+
+// capturarSaida roda fn com stdout e stderr do processo desviados e devolve o que foi escrito.
+func capturarSaida(t *testing.T, fn func()) string {
+	t.Helper()
+	r, w, err := os.Pipe()
+	require.NoError(t, err)
+	defer func() { _ = r.Close() }()
+	stdout, stderr := os.Stdout, os.Stderr
+	defer func() { os.Stdout, os.Stderr = stdout, stderr }()
+	os.Stdout, os.Stderr = w, w
+	fn()
+	require.NoError(t, w.Close())
+	b, err := io.ReadAll(r)
+	require.NoError(t, err)
+	return string(b)
+}
+
+func TestDecideTerminalSemTmuxSilencioso(t *testing.T) {
+	// brew presente: havia como sugerir a instalação, e mesmo assim nada é escrito.
+	env := LaunchEnv{GOOS: "darwin", LookPath: func(n string) (string, error) {
+		if n == "brew" {
+			return "/bin/brew", nil
+		}
+		return "", errors.New("not found")
+	}}
+	for _, c := range []struct{ nome, flag, cfgTerm string }{
+		{"flag --terminal tmux", config.TerminalTmux, ""},
+		{"forge.json terminal tmux", "", config.TerminalTmux},
+	} {
+		t.Run(c.nome, func(t *testing.T) {
+			var d TerminalDecision
+			var err error
+			out := capturarSaida(t, func() {
+				d, err = DecideTerminal(c.flag, config.ForgeConfig{Terminal: c.cfgTerm}, TerminalPrompt{Env: env})
+			})
+			require.NoError(t, err)
+			assert.Empty(t, out)
+			assert.Equal(t, config.TerminalNative, d.Terminal)
+			assert.True(t, d.Auto)
+		})
+	}
 }
 
 type fakeTmuxRunner struct {

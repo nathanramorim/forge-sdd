@@ -4,7 +4,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -57,26 +56,19 @@ func TestPreflight_TudoCerto(t *testing.T) {
 	}
 }
 
-func TestPreflight_TmuxEscolhidoEAusenteAvisa(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("o tmux não existe no Windows nativo; o preflight não o checa lá")
-	}
+func TestPreflightSemTmuxNaoAvisa(t *testing.T) {
 	cfg := config.DefaultForgeConfig()
 	cfg.Terminal = config.TerminalTmux
 	cfg.Sessions = map[string]string{config.SessionRoleDiscovery: config.CLIClaude, config.SessionRoleBuilder: config.CLICodex, config.SessionRoleReviewer: config.CLIGemini}
 	env := penv([]string{"claude", "codex", "agy", "brew"}, "CLAUDE.md", "AGENTS.md", "GEMINI.md", ".claude/agents/lider.md")
 	items := Preflight("/proj", cfg, env)
-	assert.False(t, PreflightBlocked(items), "tmux ausente só avisa")
-	var tmuxWarn *Item
-	for i := range items {
-		if strings.Contains(items[i].Message, "tmux escolhido") {
-			tmuxWarn = &items[i]
-			break
-		}
+	require.NotEmpty(t, items)
+	assert.False(t, PreflightBlocked(items), FormatPreflight(items))
+	for _, it := range items {
+		assert.Equal(t, LevelOK, it.Level, "%+v", it)
+		assert.NotContains(t, it.Message, "tmux")
+		assert.NotContains(t, it.Action, "tmux")
 	}
-	require.NotNil(t, tmuxWarn)
-	assert.Equal(t, LevelWarn, tmuxWarn.Level)
-	assert.Contains(t, tmuxWarn.Action, "instale")
 }
 
 func TestPreflight_TmuxNaoEExigido(t *testing.T) {
