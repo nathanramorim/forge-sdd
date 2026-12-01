@@ -2,7 +2,7 @@
   "feature_id": "",
   "branch": "",
   "spec_status": "reviewed",
-  "updated_at": "2026-12-01T12:48:49Z",
+  "updated_at": "2026-12-01T16:59:04Z",
   "items": [
     {
       "task_id": "feat-104-19a",
@@ -260,6 +260,113 @@
       "attempts": 0,
       "pr": 355,
       "merged_at": "2026-12-01T12:36:52Z"
+    },
+    {
+      "task_id": "feat-104-21a",
+      "title": "feat-104-21a: versão do worker, registro e `doctor`",
+      "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-21a-registro-do-worker-e-doctor.md",
+      "status": "queued",
+      "rules": [
+        "ARQ-01",
+        "ARQ-02",
+        "ARQ-04",
+        "ARQ-11",
+        "COD-01",
+        "COD-03",
+        "COD-04",
+        "DUP-01",
+        "DUP-02",
+        "SEG-01",
+        "SEG-07",
+        "TST-01",
+        "TST-03",
+        "TST-04",
+        "GOV-01"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-104-21d",
+      "title": "feat-104-21d: aviso do cache no launcher npm e guia da 5.3.5-beta",
+      "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-21d-aviso-do-cache-e-guia-da-5-3-5.md",
+      "status": "queued",
+      "rules": [
+        "ARQ-04",
+        "ARQ-05",
+        "ARQ-11",
+        "COD-04",
+        "COD-05",
+        "DUP-01",
+        "DUP-02",
+        "SEG-07",
+        "TST-01",
+        "TST-03",
+        "TST-04",
+        "FLX-01",
+        "FLX-07",
+        "GOV-01"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-104-21b",
+      "title": "feat-104-21b: guarda da fila e recusa do worker mais antigo",
+      "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-21b-guarda-da-fila-e-recusa-do-worker.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-104-21a"
+      ],
+      "rules": [
+        "ARQ-01",
+        "ARQ-02",
+        "ARQ-04",
+        "ARQ-11",
+        "COD-01",
+        "COD-03",
+        "DUP-01",
+        "DUP-02",
+        "SEG-07",
+        "TST-01",
+        "TST-02",
+        "TST-03",
+        "TST-04",
+        "GOV-01"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-104-21c",
+      "title": "feat-104-21c: `forge up` com a mesma versão e `--reiniciar`",
+      "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-21c-forge-up-mesma-versao-e-reiniciar.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-104-21a"
+      ],
+      "rules": [
+        "ARQ-01",
+        "ARQ-02",
+        "ARQ-04",
+        "ARQ-05",
+        "ARQ-06",
+        "ARQ-11",
+        "COD-01",
+        "COD-03",
+        "DUP-01",
+        "DUP-02",
+        "SEG-01",
+        "SEG-03",
+        "SEG-07",
+        "TST-01",
+        "TST-02",
+        "TST-03",
+        "TST-04",
+        "GOV-01"
+      ],
+      "skills_used": [],
+      "attempts": 0
     }
   ]
 }

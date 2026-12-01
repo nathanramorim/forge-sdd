@@ -3,10 +3,10 @@
 **Iniciativa:** 104-pipeline-em-subagentes
 **Branch da spec:** `fix/104-21-versao-unica-nas-janelas` (só spec; o código vai em uma branch por feature do split, pelo Builder)
 **Origem:** relato do dono em 2026-11-30 (`forge up` com workers da 5.3.1) e conferência do PR #352 (feat-104-20a)
-**Status:** `spec-para-revisao`
+**Status:** `aprovada` (split feito: feat-104-21a, 21b, 21c, 21d enfileiradas)
 **Tamanho:** M, fatiado em 4 features (21a a 21d)
 **Alvo:** 5.3.5-beta
-**Aprovação da spec:** pendente
+**Aprovação da spec:** aprovada ([Seguir] do dono com as 4 recomendações em 2026-12-01)
 
 ## Descrição de negócio (release notes)
 
@@ -90,7 +90,7 @@ Desde a 5.3.4 a diferença também corrompe dados. Um binário anterior não con
 
 ### 7. Cache do launcher npm
 
-- **Decisão recomendada: só avisar, não apagar.** O cache antigo não é a causa. A causa é um processo (ou um launcher de outra instalação global) que ainda roda a versão antiga. Apagar `~/.cache/forge-sdd/5.3.1-beta` não fecha esse processo, e um launcher 5.3.1 ainda instalado (outra versão do Node no nvm) baixaria o binário de novo. Apagar o executável de um worker vivo também esconderia a versão dele do `doctor`.
+- **Decidido (dono, 2026-12-01): só avisar, não apagar.** O cache antigo não é a causa. A causa é um processo (ou um launcher de outra instalação global) que ainda roda a versão antiga. Apagar `~/.cache/forge-sdd/5.3.1-beta` não fecha esse processo, e um launcher 5.3.1 ainda instalado (outra versão do Node no nvm) baixaria o binário de novo. Apagar o executável de um worker vivo também esconderia a versão dele do `doctor`.
 - O `run.js`, depois de garantir o binário, lista as outras pastas de versão em `cacheDir()/..`. Se houver, imprime **uma vez por versão nova** (marcador `.avisado-<versão>` na pasta da versão atual) uma linha no stderr: "forge-sdd: há binários de outras versões em <pasta> (5.3.1-beta, ...); se uma janela ainda usa um deles, rode forge up --reiniciar". Falha ao listar é silenciosa e nunca bloqueia o comando.
 - O `doctor --harness` ganha na checagem `workers` a contagem de versões antigas no cache, só como informação no `ok`, sem virar aviso.
 
@@ -233,12 +233,12 @@ go vet ./...
 - Corrigir os binários 5.3.1 a 5.3.4: eles não conhecem a guarda. A defesa contra eles é o `up`, o worker novo e o `doctor`.
 - Atualizar o forge sozinho ou baixar a versão nova a partir do worker.
 - Guarda de versão nos arquivos do barramento (`.forge/runtime/queues/`) e nas filas de estação (`builder.json`, `governance.json`): são derivados e não carregam `pr`/`merged_at`.
-- Apagar o cache antigo do npm (decisão 3).
+- Apagar o cache antigo do npm (Decisão do dono 3).
 - Windows: o `--reiniciar` nas janelas do sistema encerra por PID; a checagem segue compilada, como na fix-104-18.
 
-## Decisões para o dono
+## Decisões do dono (aprovadas em 2026-12-01: valem as 4 recomendações)
 
-1. **`forge up` com sessão de outra versão:** recusar e exigir `--reiniciar` (recomendado). Fechar sozinho derrubaria um agente no meio de uma task sem o dono ver. A alternativa é reconectar com aviso, mas aí o worker velho continua gravando a fila.
-2. **Worker mais antigo:** sair com erro sem gravar (recomendado), em vez de só avisar e continuar. Só avisar não impede a perda de campos.
-3. **Cache do npm:** só avisar (recomendado; motivo no item 7). A alternativa é apagar as versões mais antigas que a atual a cada execução do launcher.
-4. **`PATH` da sessão tmux com o diretório do binário:** sim (recomendado), para que o agente do modo live use a mesma versão. A alternativa é deixar o agente com o `PATH` herdado e confiar só na guarda da fila.
+1. **`forge up` com sessão de outra versão:** recusa e exige `--reiniciar`. Fechar sozinho derrubaria um agente no meio de uma task sem o dono ver; reconectar com aviso deixaria o worker velho gravando a fila. (feat-104-21c)
+2. **Worker mais antigo:** sai com erro, sem gravar a fila nem o barramento. Só avisar não impede a perda de campos. (feat-104-21b)
+3. **Cache do npm:** só avisa, não apaga (motivo no item 7 do Desenho). (feat-104-21d)
+4. **`PATH` da sessão tmux com o diretório do binário:** sim, com `FORGE_SDD_BIN`, para o agente do modo live usar a mesma versão. (feat-104-21c)

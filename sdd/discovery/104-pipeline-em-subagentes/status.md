@@ -5,5 +5,4 @@
 **Fora do escopo:** `TestStatusLiveFlag` instável; 5 pareceres da 97 com `task_id` não decodificam.
 **Fix pendente:** fix-104-14 (README com a esteira duplicada), aguarda Gate 1.
 **fix-104-18/19/20:** mescladas e entregues na 5.3.3 e 5.3.4-beta.
-**fix-104-21** (uma versão do forge em todas as janelas; alvo 5.3.5-beta): spec em revisão, split 21a a 21d proposto.
-Sinal: spec-para-revisao 2026-12-01 (fix-104-21)
+**fix-104-21** (uma versão do forge em todas as janelas; alvo 5.3.5-beta): Aprovação da spec: aprovada ([Seguir] do dono com as 4 recomendações, 2026-12-01). Split enfileirado: 21a e 21d (sem dependência), 21b e 21c (dependem da 21a).
