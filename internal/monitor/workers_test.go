@@ -41,14 +41,14 @@ func porPID(ativos []WorkerAtivo) map[int]WorkerAtivo {
 
 func TestRegistroWorker_GravaEApaga(t *testing.T) {
 	dir := t.TempDir()
-	require.NoError(t, GravarRegistro(dir, registro("forge-builder", "builder", 123, "5.3.5-beta")))
+	require.NoError(t, GravarRegistro(dir, registro("forge-builder", "builder", os.Getpid(), "5.3.5-beta")))
 	p := filepath.Join(dir, ".forge", "runtime", "workers", "forge-builder.json")
 	data, err := os.ReadFile(p)
 	require.NoError(t, err)
 	var r RegistroWorker
 	require.NoError(t, json.Unmarshal(data, &r))
 	assert.Equal(t, 1, r.Schema)
-	assert.Equal(t, 123, r.PID)
+	assert.Equal(t, os.Getpid(), r.PID)
 	assert.Equal(t, "5.3.5-beta", r.Versao)
 	assert.Equal(t, "/usr/local/bin/forge-sdd", r.Bin)
 	info, err := os.Stat(p)
@@ -59,6 +59,38 @@ func TestRegistroWorker_GravaEApaga(t *testing.T) {
 	_, err = os.Stat(p)
 	assert.True(t, os.IsNotExist(err), "o registro some ao sair")
 	assert.NoError(t, ApagarRegistro(dir, "forge-builder"), "apagar de novo não é erro")
+}
+
+func TestApagarRegistro_SoApagaOProprio(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dirRegistros(dir), "forge-builder.json")
+	outro := os.Getpid() + 1
+	require.NoError(t, GravarRegistro(dir, registro("forge-builder", "builder", outro, "5.3.5-beta")))
+	require.NoError(t, ApagarRegistro(dir, "forge-builder"))
+	data, err := os.ReadFile(p)
+	require.NoError(t, err, "o registro de outro worker de mesmo nome não pode sumir")
+	var r RegistroWorker
+	require.NoError(t, json.Unmarshal(data, &r))
+	assert.Equal(t, outro, r.PID)
+
+	require.NoError(t, os.WriteFile(p, []byte("{"), 0o644))
+	require.NoError(t, ApagarRegistro(dir, "forge-builder"))
+	_, err = os.Stat(p)
+	assert.NoError(t, err, "registro ilegível não é apagado")
+
+	require.NoError(t, GravarRegistro(dir, registro("forge-builder", "builder", os.Getpid(), "5.3.5-beta")))
+	require.NoError(t, ApagarRegistro(dir, "forge-builder"))
+	_, err = os.Stat(p)
+	assert.True(t, os.IsNotExist(err), "o próprio registro sai")
+}
+
+func TestLerRegistros_PapelInvalidoViraVazio(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, GravarRegistro(dir, registro("forge-x", "admin", 301, "5.3.5-beta")))
+	require.NoError(t, GravarRegistro(dir, registro("forge-y", "reviewer", 302, "5.3.5-beta")))
+	regs := lerRegistros(dir)
+	assert.Empty(t, regs[301].Papel, "papel fora de builder/reviewer é tratado como vazio")
+	assert.Equal(t, "reviewer", regs[302].Papel)
 }
 
 func TestGravarRegistro_NomeInvalidoRecusa(t *testing.T) {

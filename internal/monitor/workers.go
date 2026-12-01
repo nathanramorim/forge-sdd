@@ -92,11 +92,24 @@ func GravarRegistro(dir string, r RegistroWorker) error {
 	return atomico.GravarArquivo(p, append(data, '\n'), 0o644)
 }
 
-// ApagarRegistro remove o registro do worker; registro ausente não é erro.
+// ApagarRegistro remove o registro do worker só se o PID gravado for o deste processo: com dois
+// workers de mesmo nome, quem sai primeiro não apaga o registro do outro. Registro ausente,
+// ilegível ou de outro PID não é erro e fica como está.
 func ApagarRegistro(dir, nome string) error {
 	p, err := caminhoRegistro(dir, nome)
 	if err != nil {
 		return err
+	}
+	data, err := os.ReadFile(p)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var r RegistroWorker
+	if json.Unmarshal(data, &r) != nil || r.PID != os.Getpid() {
+		return nil
 	}
 	if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
 		return err
@@ -131,6 +144,9 @@ func lerRegistros(dir string) map[int]RegistroWorker {
 		}
 		if !filepath.IsAbs(r.Bin) {
 			r.Bin = ""
+		}
+		if r.Papel != layout.RoleBuilder && r.Papel != layout.RoleReviewer {
+			r.Papel = ""
 		}
 		res[r.PID] = r
 	}
