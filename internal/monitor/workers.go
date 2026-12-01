@@ -7,7 +7,9 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/forge-sdd/cli/internal/atomico"
 	"github.com/forge-sdd/cli/internal/bus"
@@ -162,10 +164,27 @@ var interpretadores = map[string]bool{
 	"node": true, "env": true, "login": true,
 }
 
+// nomeDoBinarioAtual é o nome deste executável (sem caminho e sem .exe): quem renomeou o binário
+// também tem os workers reconhecidos.
+var nomeDoBinarioAtual = func() string {
+	exe, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSuffix(filepath.Base(exe), ".exe")
+}()
+
+// ehBinarioForge diz se o executável (sem caminho) é o do forge: forge, forge-sdd ou o nome deste
+// binário. claude "rode forge worker --role builder" não é worker.
+func ehBinarioForge(bin string) bool {
+	nome := strings.TrimSuffix(filepath.Base(bin), ".exe")
+	return nome == "forge" || nome == "forge-sdd" || (nomeDoBinarioAtual != "" && nome == nomeDoBinarioAtual)
+}
+
 // workerDoComando reconhece o worker pelo comando, não pelo papel que o ps inferiu: o PID do
 // painel do forge up no tmux recebe o título do painel ("forge-ctl (forge-builder-ctl)") como
-// papel, e o shell faz exec no worker. O formato é <bin> [args sem "-"] worker ... --role
-// builder|reviewer; devolve o papel e o caminho do binário (que pode ter espaços).
+// papel, e o shell faz exec no worker. O formato é <bin do forge> [args sem "-"] worker ...
+// --role builder|reviewer; devolve o papel e o caminho do binário (que pode ter espaços).
 func workerDoComando(command string) (papel, bin string, ok bool) {
 	fs := strings.Fields(command)
 	k := -1
@@ -193,8 +212,9 @@ func workerDoComando(command string) (papel, bin string, ok bool) {
 		default:
 			continue
 		}
-		if v == layout.RoleBuilder || v == layout.RoleReviewer {
-			return v, strings.Join(fs[:k], " "), true
+		bin := strings.Join(fs[:k], " ")
+		if (v == layout.RoleBuilder || v == layout.RoleReviewer) && ehBinarioForge(bin) {
+			return v, bin, true
 		}
 		return "", "", false
 	}
@@ -208,8 +228,9 @@ func workerDoComando(command string) (papel, bin string, ok bool) {
 //   - a detecção por texto ou pelo painel tmux da sessão do projeto (InspectProjectProcesses):
 //     worker sem registro, com a versão deduzida do caminho ou "anterior". Só serve para avisar.
 //
-// Registro de PID morto, ou cujo PID virou outro programa, é ignorado. É o critério único de
-// "worker vivo" (DUP-01).
+// Registro de PID morto, cujo PID virou outro programa ou outro worker (início ou binário
+// diferentes do registrado, ver mesmoProcesso), é velho e ignorado. É o critério único de "worker
+// vivo" (DUP-01).
 func WorkersAtivos(dir string, runner CommandRunner) ([]WorkerAtivo, error) {
 	rep, snapshot, err := inspecionar(dir, runner)
 	if err != nil {
@@ -223,8 +244,8 @@ func WorkersAtivos(dir string, runner CommandRunner) ([]WorkerAtivo, error) {
 			continue
 		}
 		w, ok := workerAtivoDe(pid, p.Command)
-		if !ok {
-			continue
+		if !ok || !mesmoProcesso(r, p, w.Bin) {
+			continue // registro velho: o PID foi reaproveitado
 		}
 		w.Nome, w.Versao, w.Origem = r.Nome, r.Versao, OrigemRegistro
 		if r.Bin != "" {
@@ -251,6 +272,74 @@ func WorkersAtivos(dir string, runner CommandRunner) ([]WorkerAtivo, error) {
 	}
 	sort.Slice(ativos, func(i, j int) bool { return ativos[i].PID < ativos[j].PID })
 	return ativos, nil
+}
+
+// toleranciaInicio é a diferença aceita entre o início do processo (agora menos o etime do ps) e o
+// iniciado_em do registro: o worker grava o registro logo depois de carregar a configuração, e os
+// dois relógios são truncados ao segundo.
+const toleranciaInicio = 10 * time.Second
+
+// agora é o relógio da conferência de identidade; variável para os testes.
+var agora = time.Now
+
+// mesmoProcesso confere que o processo vivo é o mesmo que gravou o registro, e não um PID
+// reaproveitado: o início bate com iniciado_em (com toleranciaInicio) e, quando os dois são
+// absolutos, o binário do comando é o do registro (comparado também sem symlinks). Sem início
+// legível de algum dos lados, a identidade não se prova e o registro é tratado como velho.
+func mesmoProcesso(r RegistroWorker, p rawProc, binDoComando string) bool {
+	iniciado, err := time.Parse(time.RFC3339, r.IniciadoEm)
+	if err != nil {
+		return false
+	}
+	decorrido, ok := parseEtime(p.Elapsed)
+	if !ok {
+		return false
+	}
+	diff := agora().Add(-decorrido).Sub(iniciado)
+	if diff < -toleranciaInicio || diff > toleranciaInicio {
+		return false
+	}
+	if filepath.IsAbs(r.Bin) && filepath.IsAbs(binDoComando) && !mesmoArquivo(r.Bin, binDoComando) {
+		return false
+	}
+	return true
+}
+
+// mesmoArquivo compara dois caminhos absolutos, direto ou sem symlinks (no Linux o
+// os.Executable resolve o link e o ps mostra o caminho chamado).
+func mesmoArquivo(a, b string) bool {
+	if a == b {
+		return true
+	}
+	ra, errA := filepath.EvalSymlinks(a)
+	rb, errB := filepath.EvalSymlinks(b)
+	return errA == nil && errB == nil && ra == rb
+}
+
+// parseEtime lê o etime do ps: [[dd-]hh:]mm:ss.
+func parseEtime(s string) (time.Duration, bool) {
+	s = strings.TrimSpace(s)
+	dias := 0
+	if i := strings.IndexByte(s, '-'); i >= 0 {
+		d, err := strconv.Atoi(s[:i])
+		if err != nil || d < 0 {
+			return 0, false
+		}
+		dias, s = d, s[i+1:]
+	}
+	partes := strings.Split(s, ":")
+	if len(partes) < 2 || len(partes) > 3 {
+		return 0, false
+	}
+	total := 0
+	for _, pt := range partes {
+		n, err := strconv.Atoi(pt)
+		if err != nil || n < 0 {
+			return 0, false
+		}
+		total = total*60 + n
+	}
+	return time.Duration(dias)*24*time.Hour + time.Duration(total)*time.Second, true
 }
 
 // maxComando limita o comando guardado no WorkerAtivo (o que o usuário vê para fechar à mão).

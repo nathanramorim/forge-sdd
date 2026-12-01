@@ -8,6 +8,7 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+	"time"
 
 	"github.com/forge-sdd/cli/internal/config"
 	"github.com/forge-sdd/cli/internal/monitor"
@@ -128,6 +129,7 @@ func registrar(t *testing.T, dir string, pid int, papel, versao string) {
 	t.Helper()
 	require.NoError(t, monitor.GravarRegistro(dir, monitor.RegistroWorker{
 		Nome: "forge-" + papel, Papel: papel, PID: pid, Versao: versao, Bin: "/usr/local/bin/forge-sdd",
+		IniciadoEm: time.Now().Add(-time.Minute).UTC().Format(time.RFC3339), // etime 01:00 do ps falso
 	}))
 }
 

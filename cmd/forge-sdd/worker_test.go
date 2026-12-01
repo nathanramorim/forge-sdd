@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"syscall"
 	"testing"
 	"time"
 
@@ -196,4 +197,13 @@ func TestWorker_ChatFeed_Sequence(t *testing.T) {
 	// Garante que não são saídas cruas de bash
 	assert.NotContains(t, startMsg, "bash -c")
 	assert.NotContains(t, compMsg, "sh: line 1:")
+}
+
+// fix-104-21: a janela que fecha (SIGHUP) e o forge up --reiniciar (SIGTERM, kill-session) encerram
+// o worker pelo contexto, para o defer apagar o registro. Nenhum sinal real é enviado (TST-04): o
+// apagar do registro na saída pelo contexto já é coberto em internal/pipeline (worker_test.go).
+func TestWorker_EncerraComSIGHUPESIGTERM(t *testing.T) {
+	assert.Contains(t, sinaisDeEncerramento, os.Interrupt)
+	assert.Contains(t, sinaisDeEncerramento, syscall.SIGTERM)
+	assert.Contains(t, sinaisDeEncerramento, syscall.SIGHUP)
 }

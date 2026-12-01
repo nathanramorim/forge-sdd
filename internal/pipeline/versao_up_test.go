@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"syscall"
 	"testing"
+	"time"
 
 	"github.com/forge-sdd/cli/internal/monitor"
 	"github.com/stretchr/testify/assert"
@@ -53,7 +54,13 @@ func registrar(t *testing.T, dir string, pid int, papel string) {
 	t.Helper()
 	require.NoError(t, monitor.GravarRegistro(dir, monitor.RegistroWorker{
 		Nome: "forge-" + papel, Papel: papel, PID: pid, Versao: "5.3.5-beta", Bin: "/usr/local/bin/forge-sdd",
+		IniciadoEm: inicioDoPsFalso(),
 	}))
+}
+
+// inicioDoPsFalso é o iniciado_em que bate com o etime 01:00 do ps falso.
+func inicioDoPsFalso() string {
+	return time.Now().Add(-time.Minute).UTC().Format(time.RFC3339)
 }
 
 // semEspera troca a espera do Reiniciar por um contador (nenhum teste dorme).
@@ -211,6 +218,34 @@ func TestReiniciar_ReconfereNaHoraDoSinal(t *testing.T) {
 	assert.Empty(t, res.Sinalizados, "morto, reaproveitado e novo: ninguém recebe sinal")
 }
 
+// Registro deste projeto cujo PID agora é de um worker forge de outro projeto, com início
+// diferente do registrado: é registro velho, nunca recebe sinal.
+func TestReiniciar_PIDReaproveitadoPorWorkerDeOutroProjetoNaoRecebeSinal(t *testing.T) {
+	semEspera(t)
+	dir, outroDir := t.TempDir(), t.TempDir()
+	procs := map[int]string{101: workerCmd(dir, "builder"), 500: workerCmd(outroDir, "reviewer")}
+	registrar(t, dir, 101, "builder")
+	require.NoError(t, monitor.GravarRegistro(dir, monitor.RegistroWorker{
+		Nome: "forge-reviewer", Papel: "reviewer", PID: 500, Versao: "5.3.5-beta", Bin: "/usr/local/bin/forge-sdd",
+		IniciadoEm: time.Now().Add(-5 * time.Hour).UTC().Format(time.RFC3339),
+	}))
+	runner := psProjetos(&procs)
+	ativos, err := monitor.WorkersAtivos(dir, runner)
+	require.NoError(t, err)
+	plano, err := PlanoDeReinicio(TmuxSessionName(dir), false, ativos)
+	require.NoError(t, err)
+	assert.Equal(t, []int{101}, plano.PIDs, "o PID 500 não entra no plano")
+	assert.Empty(t, plano.SemRegistro, "nem como worker deste projeto sem registro")
+
+	// Mesmo que o plano viesse com ele (registro lido antes), a reconferência na hora do sinal barra.
+	plano.PIDs = append(plano.PIDs, 500)
+	s := &sinaisFalsos{t: t, permitido: map[int]bool{101: true}}
+	res, err := Reiniciar(dir, plano, &fakeTmux{}, runner, s.sinal)
+	require.NoError(t, err)
+	assert.Equal(t, []int{101}, res.Sinalizados)
+	assert.NotContains(t, s.enviados, 500)
+}
+
 type tmuxQueMata struct {
 	*fakeTmux
 	aoMatar func()
@@ -272,8 +307,8 @@ func TestConferirVersaoDasJanelas(t *testing.T) {
 	dir := t.TempDir()
 	procs := map[int]string{101: workerCmd(dir, "builder"), 102: workerCmd(dir, "reviewer")}
 	runner := psProjetos(&procs)
-	require.NoError(t, monitor.GravarRegistro(dir, monitor.RegistroWorker{Nome: "forge-builder", Papel: "builder", PID: 101, Versao: "5.3.5-beta", Bin: "/usr/local/bin/forge-sdd"}))
-	require.NoError(t, monitor.GravarRegistro(dir, monitor.RegistroWorker{Nome: "forge-reviewer", Papel: "reviewer", PID: 102, Versao: "5.3.5-beta", Bin: "/usr/local/bin/forge-sdd"}))
+	require.NoError(t, monitor.GravarRegistro(dir, monitor.RegistroWorker{Nome: "forge-builder", Papel: "builder", PID: 101, Versao: "5.3.5-beta", Bin: "/usr/local/bin/forge-sdd", IniciadoEm: inicioDoPsFalso()}))
+	require.NoError(t, monitor.GravarRegistro(dir, monitor.RegistroWorker{Nome: "forge-reviewer", Papel: "reviewer", PID: 102, Versao: "5.3.5-beta", Bin: "/usr/local/bin/forge-sdd", IniciadoEm: inicioDoPsFalso()}))
 
 	outros, err := ConferirVersaoDasJanelas(dir, "5.3.5-beta", runner)
 	require.NoError(t, err)

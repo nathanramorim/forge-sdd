@@ -8,6 +8,7 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+	"time"
 
 	"github.com/forge-sdd/cli/internal/layout"
 	"github.com/stretchr/testify/assert"
@@ -30,7 +31,7 @@ func psFalso(dir string, procs map[int]string) CommandRunner {
 }
 
 func registro(nome, papel string, pid int, versao string) RegistroWorker {
-	return RegistroWorker{Nome: nome, Papel: papel, PID: pid, Versao: versao, Bin: "/usr/local/bin/forge-sdd", IniciadoEm: "2026-12-01T10:00:00Z"}
+	return RegistroWorker{Nome: nome, Papel: papel, PID: pid, Versao: versao, Bin: "/usr/local/bin/forge-sdd", IniciadoEm: time.Now().Add(-time.Minute).UTC().Format(time.RFC3339)}
 }
 
 func porPID(ativos []WorkerAtivo) map[int]WorkerAtivo {
@@ -293,7 +294,9 @@ func TestWorkersAtivos_VeWorkerDoPainelTmux(t *testing.T) {
 		}
 		return nil, syscall.ENOENT
 	}
-	require.NoError(t, GravarRegistro(proj, registro("forge-builder", "builder", 720, "5.3.1-beta")))
+	r720 := registro("forge-builder", "builder", 720, "5.3.1-beta")
+	r720.Bin = "/opt/forge 5/bin/forge-sdd"
+	require.NoError(t, GravarRegistro(proj, r720))
 
 	ativos, err := WorkersAtivos(proj, runner)
 	require.NoError(t, err)
@@ -354,4 +357,84 @@ func TestWorkersAtivos_RegistroNaoDependeDoTexto(t *testing.T) {
 	require.Len(t, ativos, 1, "o PID 901 virou outro programa: o registro dele não conta")
 	assert.Equal(t, 900, ativos[0].PID)
 	assert.Equal(t, OrigemRegistro, ativos[0].Origem)
+}
+
+// Registro deste projeto cujo PID foi reaproveitado por um worker forge de outro projeto: o
+// comando é de worker, mas o início não bate com iniciado_em. Não conta como worker deste projeto.
+func TestWorkersAtivos_PIDReaproveitadoPorWorkerDeOutroProjetoNaoConta(t *testing.T) {
+	base := t.TempDir()
+	proj, outro := filepath.Join(base, "proj"), filepath.Join(base, "outro")
+	ps := "PID PPID %CPU RSS ELAPSED COMMAND\n" +
+		"900 1 0.0 1000 01:00 /usr/local/bin/forge-sdd worker --role builder --dir " + outro + "\n" +
+		"901 1 0.0 1000 01:00 /opt/outro/forge-sdd worker --role reviewer --dir " + outro + "\n"
+	runner := func(name string, _ ...string) ([]byte, error) {
+		if name == "ps" {
+			return []byte(ps), nil
+		}
+		return nil, syscall.ENOENT
+	}
+	velho := registro("forge-builder", "builder", 900, "5.3.5-beta")
+	velho.IniciadoEm = time.Now().Add(-3 * time.Hour).UTC().Format(time.RFC3339) // o worker antigo deste projeto
+	require.NoError(t, GravarRegistro(proj, velho))
+	outroBin := registro("forge-reviewer", "reviewer", 901, "5.3.5-beta") // início bate, binário não
+	require.NoError(t, GravarRegistro(proj, outroBin))
+
+	ativos, err := WorkersAtivos(proj, runner)
+	require.NoError(t, err)
+	assert.Empty(t, ativos, "PID reaproveitado (início ou binário diferentes) não é worker deste projeto")
+	n, err := ActiveWorkers(proj, runner)
+	require.NoError(t, err)
+	assert.Zero(t, n, "nem entra na contagem do dispatch e do doctor")
+}
+
+func TestMesmoProcesso(t *testing.T) {
+	orig := agora
+	agora = func() time.Time { return time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC) }
+	t.Cleanup(func() { agora = orig })
+	r := RegistroWorker{IniciadoEm: "2026-12-01T11:00:00Z", Bin: "/usr/local/bin/forge-sdd"}
+	p := rawProc{Elapsed: "01:00:03"}
+	assert.True(t, mesmoProcesso(r, p, "/usr/local/bin/forge-sdd"), "3 s de diferença")
+	assert.True(t, mesmoProcesso(r, p, "forge-sdd"), "binário relativo no ps: não compara o caminho")
+	assert.False(t, mesmoProcesso(r, p, "/opt/outro/forge-sdd"), "binário diferente")
+	assert.False(t, mesmoProcesso(r, rawProc{Elapsed: "59:00"}, "/usr/local/bin/forge-sdd"), "começou 1 min depois do registro")
+	assert.False(t, mesmoProcesso(r, rawProc{Elapsed: "1-00:00:00"}, "/usr/local/bin/forge-sdd"), "começou um dia antes")
+	assert.False(t, mesmoProcesso(r, rawProc{Elapsed: "lixo"}, "/usr/local/bin/forge-sdd"), "sem etime não prova")
+	assert.False(t, mesmoProcesso(RegistroWorker{}, p, "/usr/local/bin/forge-sdd"), "sem iniciado_em não prova")
+}
+
+func TestParseEtime(t *testing.T) {
+	for in, want := range map[string]time.Duration{
+		"01:00":      time.Minute,
+		"2:15:00":    2*time.Hour + 15*time.Minute,
+		"1-02:03:04": 26*time.Hour + 3*time.Minute + 4*time.Second,
+		"  00:05  ":  5 * time.Second,
+	} {
+		got, ok := parseEtime(in)
+		assert.True(t, ok, in)
+		assert.Equal(t, want, got, in)
+	}
+	for _, in := range []string{"", "5", "a:b", "1:2:3:4", "x-01:00", "-1:00"} {
+		_, ok := parseEtime(in)
+		assert.False(t, ok, in)
+	}
+}
+
+func TestWorkerDoComando_SoOBinarioDoForge(t *testing.T) {
+	for _, cmd := range []string{
+		`claude "rode forge worker --role builder"`,
+		"claude rode forge worker --role builder",
+		"/usr/bin/python3 worker --role builder",
+		"sh -c /usr/local/bin/forge-sdd worker --role builder",
+	} {
+		_, _, ok := workerDoComando(cmd)
+		assert.False(t, ok, cmd)
+	}
+	for _, cmd := range []string{
+		"forge worker --role builder",
+		"/h/.cache/forge-sdd/5.3.5-beta/forge-sdd worker --role reviewer",
+		"C:/forge/forge-sdd.exe worker --role builder",
+	} {
+		_, _, ok := workerDoComando(cmd)
+		assert.True(t, ok, cmd)
+	}
 }

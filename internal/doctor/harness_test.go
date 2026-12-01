@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/forge-sdd/cli/internal/monitor"
 	"github.com/forge-sdd/cli/internal/testutil"
@@ -233,7 +234,7 @@ func workersCom(dir string, linhas ...string) Deps {
 
 func registra(t *testing.T, dir, nome, papel string, pid int, versao string) {
 	t.Helper()
-	r := monitor.RegistroWorker{Nome: nome, Papel: papel, PID: pid, Versao: versao, Bin: "/usr/local/bin/forge-sdd", IniciadoEm: "2026-12-01T10:00:00Z"}
+	r := monitor.RegistroWorker{Nome: nome, Papel: papel, PID: pid, Versao: versao, Bin: "/usr/local/bin/forge-sdd", IniciadoEm: time.Now().Add(-time.Minute).UTC().Format(time.RFC3339)}
 	if err := monitor.GravarRegistro(dir, r); err != nil {
 		t.Fatal(err)
 	}
@@ -310,8 +311,8 @@ func TestChecaWorkers_InformaVersoesAntigasNoCache(t *testing.T) {
 func TestDiagnoseWorkersNaoExecutaArgv0Forjado(t *testing.T) {
 	tmp := t.TempDir()
 	sentinela := filepath.Join(tmp, "PWNED")
-	falso := filepath.Join(tmp, "forgeX")
-	escreve(t, tmp, "forgeX", "#!/bin/sh\ntouch "+sentinela+"\n")
+	falso := filepath.Join(tmp, "forge-sdd")
+	escreve(t, tmp, "forge-sdd", "#!/bin/sh\ntouch "+sentinela+"\n")
 	if err := os.Chmod(falso, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -327,7 +328,7 @@ func TestDiagnoseWorkersNaoExecutaArgv0Forjado(t *testing.T) {
 
 func TestDiagnoseWorkersEscapaControle(t *testing.T) {
 	dir := projeto(t, "5.0.0")
-	d := workersCom(dir, "31 /h/forgeX\x1b[31m/y worker --role builder")
+	d := workersCom(dir, "31 /h/forgeX\x1b[31m/forge-sdd worker --role builder")
 	c := achar(t, Diagnose(dir, d), "workers")
 	if strings.ContainsRune(c.Detalhe, 0x1b) {
 		t.Fatalf("caractere de controle impresso: %q", c.Detalhe)
@@ -380,7 +381,7 @@ func TestDiagnoseSaidaSemCaracteresDeControle(t *testing.T) {
 	nome := strings.ReplaceAll(sujo, "\x00", "")
 	escreve(t, dir, ".claude/worktrees/x"+nome+"/f", "x")
 	escreve(t, dir, "sdd/discovery/97-x/verdicts/v"+nome+".json", `{"task_id":"x"}`)
-	d := workersCom(dir, "7 /h/forge"+sujo+"/y worker --role builder")
+	d := workersCom(dir, "7 /h/forge"+sujo+"/forge-sdd worker --role builder")
 	d.Versao = "5.0.0" + sujo
 	r := Diagnose(dir, d)
 	if err := ValidateRelatorio(r); err != nil {
