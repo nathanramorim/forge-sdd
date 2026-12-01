@@ -106,7 +106,7 @@ flowchart LR
 **Responsabilidade:** servidor Agent Client Protocol (JSON-RPC 2.0 por stdio e HTTP/SSE) para IDEs externas (`forge acp`). `mcp.go` expõe, por `forge mcp serve`, só a ferramenta `forge_doctor`, somente leitura, com saída saneada (`mcpSaneia`; ADR-0017).
 
 ### `internal/harness`
-**Responsabilidade:** contratos entre etapas do modo chat com decodificação estrita (`build.go`, `parecer.go`, `harness.go`, `skill.go`) e o **lock por iniciativa** (`lock.go`: `AdquirirLock`, `Renovar`, `Liberar`, lease com recuperação de lock órfão; ADR-0016).
+**Responsabilidade:** contratos entre etapas do modo chat com decodificação estrita (`build.go`, `parecer.go`, `harness.go`, `skill.go`) e o **lock por iniciativa** (`lock.go`: `AdquirirLock`, `Renovar`, `Liberar`, lease com recuperação de lock órfão sob o guarda do sistema em `guarda_unix.go` e `guarda_windows.go`; ADR-0016, ADR-0037).
 
 ### `internal/doctor`
 **Responsabilidade:** `Diagnose` do harness (`harness.go`), somente leitura, usado por `forge doctor --harness` e pela ferramenta MCP `forge_doctor`.

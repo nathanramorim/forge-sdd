@@ -19,7 +19,7 @@
 | D16 | Reset de contexto | Por job, no mesmo painel, com cartão de handoff | Previsível e sem fechar o tmux (ADR-0009) |
 | D17 | Estado da fila após aprovação | O Go propaga `approved` às tasks do job | O agente não precisa lembrar; o painel fica correto (ADR-0012) |
 | D18 | Modo de execução do pipeline | `sessions` (padrão) ou `chat` em subagentes; o Go é dono do laço | ADR-0015 |
-| D19 | Exclusão mútua por iniciativa | Lock em arquivo com lease em `.forge/runtime/chat/locks` | ADR-0016 |
+| D19 | Exclusão mútua por iniciativa | Lock em arquivo com lease em `.forge/runtime/chat/locks`; toda leitura seguida de mutação sob o guarda do sistema (`flock` no Unix, `CreateFile` exclusivo no Windows) | ADR-0016, ADR-0037 |
 | D20 | Superfície MCP | Só `forge_doctor`, somente leitura e saneada | ADR-0017 |
 | D21 | Escrita em arquivo do usuário | Validar alvo e gravar por temporário e rename | ADR-0018 |
 | D22 | Edição temporária da LP | Porteiro por data em `docs/edicao/edicao.js` | ADR-0019 |
