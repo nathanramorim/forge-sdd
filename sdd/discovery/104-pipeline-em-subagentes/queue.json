@@ -2,13 +2,13 @@
   "feature_id": "",
   "branch": "",
   "spec_status": "reviewed",
-  "updated_at": "2026-12-01T10:38:53Z",
+  "updated_at": "2026-12-01T10:55:52Z",
   "items": [
     {
       "task_id": "feat-104-19a",
       "title": "feat-104-19a: regra única \"Quem executa\" e PLAN enxuto",
       "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-19a-regra-unica-e-plan-enxuto.md",
-      "status": "queued",
+      "status": "approved",
       "rules": [
         "FLX-01",
         "DUP-01",
@@ -21,13 +21,20 @@
         "GOV-01"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 1,
+      "governance_verdict": {
+        "veredito": "conforme",
+        "achados": [],
+        "resumo": "Camada B e Conferência 2 conformes; mesclado em afba763 (#344).",
+        "ponto": "entrega",
+        "feature": "feat-104-19a"
+      }
     },
     {
       "task_id": "feat-104-19b",
       "title": "feat-104-19b: worker em segundo plano depois do despacho",
       "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-19b-worker-em-segundo-plano.md",
-      "status": "queued",
+      "status": "approved",
       "depends_on": [
         "feat-104-19a"
       ],
@@ -47,13 +54,20 @@
         "TST-03"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 1,
+      "governance_verdict": {
+        "veredito": "conforme",
+        "achados": [],
+        "resumo": "Camada B e Conferência 2 conformes; mesclado em 42efd7f (#346).",
+        "ponto": "entrega",
+        "feature": "feat-104-19b"
+      }
     },
     {
       "task_id": "feat-104-19c",
       "title": "feat-104-19c: handoff do /implementar por pergunta",
       "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-19c-handoff-do-implementar.md",
-      "status": "queued",
+      "status": "approved",
       "depends_on": [
         "feat-104-19b"
       ],
@@ -76,13 +90,20 @@
         "TST-03"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 1,
+      "governance_verdict": {
+        "veredito": "conforme",
+        "achados": [],
+        "resumo": "Camada B e Conferência 2 conformes; mesclado em ff038de (#347).",
+        "ponto": "entrega",
+        "feature": "feat-104-19c"
+      }
     },
     {
       "task_id": "feat-104-19d",
       "title": "feat-104-19d: checagem de gh e SSH no preflight e no doctor",
       "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-19d-checagem-de-gh-e-ssh.md",
-      "status": "queued",
+      "status": "approved",
       "rules": [
         "SEG-05",
         "DUP-01",
@@ -97,13 +118,20 @@
         "TST-03"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 1,
+      "governance_verdict": {
+        "veredito": "conforme",
+        "achados": [],
+        "resumo": "Camada B e Conferência 2 conformes; mesclado em 09c2009 (#345).",
+        "ponto": "entrega",
+        "feature": "feat-104-19d"
+      }
     },
     {
       "task_id": "feat-104-18a",
       "title": "feat-104-18a: guarda do lock no kernel",
       "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-18a-guarda-do-lock-no-kernel.md",
-      "status": "queued",
+      "status": "approved",
       "rules": [
         "ARQ-01",
         "ARQ-04",
@@ -123,7 +151,14 @@
         "GOV-01"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 1,
+      "governance_verdict": {
+        "veredito": "conforme",
+        "achados": [],
+        "resumo": "Camada B e Conferência 2 conformes; mesclado em 0249f3f (#350).",
+        "ponto": "entrega",
+        "feature": "feat-104-18a"
+      }
     },
     {
       "task_id": "feat-104-20a",
