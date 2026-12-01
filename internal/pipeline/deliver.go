@@ -218,6 +218,7 @@ func RunDeliverWorker(ctx context.Context, opts WorkerOptions) error {
 	warnedNoReset := false
 	var lastCompletedTaskID string
 
+	defer registrarWorker(opts)()
 	fmt.Fprintf(opts.Out, "[%s] despachante live para %s · agente: %s\n", opts.Name, target, opts.CLI)
 
 	for {

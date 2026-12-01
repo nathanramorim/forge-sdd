@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/forge-sdd/cli/internal/monitor"
 	"github.com/forge-sdd/cli/internal/testutil"
 )
 
@@ -44,9 +45,8 @@ func projeto(t *testing.T, versao string) string {
 
 func deps(versao string) Deps {
 	return Deps{
-		Versao:  versao,
-		Usuario: "eu",
-		Runner:  func(string, ...string) ([]byte, error) { return nil, nil },
+		Versao: versao,
+		Runner: func(string, ...string) ([]byte, error) { return nil, nil },
 	}
 }
 
@@ -213,20 +213,97 @@ func TestDiagnosePareceresIlegiveis(t *testing.T) {
 	}
 }
 
-func workersCom(linhas string) Deps {
+// workersCom devolve Deps com um ps falso (TST-04) e sem tmux: cada linha é "<pid> <comando>",
+// e o "--dir <dir>" é acrescentado para o processo contar como do projeto.
+func workersCom(dir string, linhas ...string) Deps {
+	ps := "PID PPID %CPU RSS ELAPSED COMMAND\n"
+	for _, l := range linhas {
+		pid, cmd, _ := strings.Cut(l, " ")
+		ps += pid + " 1 0.0 1000 01:00 " + cmd + " --dir " + dir + "\n"
+	}
 	d := deps("5.0.0")
-	d.Runner = func(string, ...string) ([]byte, error) { return []byte(linhas), nil }
+	d.Runner = func(name string, _ ...string) ([]byte, error) {
+		if name == "ps" {
+			return []byte(ps), nil
+		}
+		return nil, errNoTmux
+	}
 	return d
 }
 
-func TestDiagnoseWorkersDeOutraVersao(t *testing.T) {
-	d := workersCom("eu 11 /h/.cache/forge-sdd/4.9.1-beta/forge-sdd worker --role builder\n" +
-		"eu 12 /h/.cache/forge-sdd/4.9.1-beta/forge-sdd status\n" +
-		"eu 13 /h/.cache/forge-sdd/5.0.0/forge-sdd worker --role reviewer\n" +
-		"eu 14 /h/.cache/forge-sdd/5.0.0-beta/forge-sdd worker\n")
+func registra(t *testing.T, dir, nome, papel string, pid int, versao string) {
+	t.Helper()
+	r := monitor.RegistroWorker{Nome: nome, Papel: papel, PID: pid, Versao: versao, Bin: "/usr/local/bin/forge-sdd", IniciadoEm: "2026-12-01T10:00:00Z"}
+	if err := monitor.GravarRegistro(dir, r); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestChecaWorkers_ListaVersaoDeCada(t *testing.T) {
+	dir := projeto(t, "5.0.0")
+	registra(t, dir, "forge-builder", "builder", 123, "5.0.0")
+	d := workersCom(dir,
+		"123 /usr/local/bin/forge-sdd worker --role builder",
+		"124 /h/.cache/forge-sdd/5.0.0/forge-sdd worker --role reviewer")
+	c := achar(t, Diagnose(dir, d), "workers")
+	if c.Status != StatusOK {
+		t.Fatalf("todos na versão do binário devem dar ok: %+v", c)
+	}
+	for _, quer := range []string{"forge-builder pid 123 5.0.0 (registro)", "forge-reviewer pid 124 5.0.0 (caminho)"} {
+		if !strings.Contains(c.Detalhe, quer) {
+			t.Errorf("detalhe sem %q: %q", quer, c.Detalhe)
+		}
+	}
+}
+
+func TestChecaWorkers_AvisaVersaoDiferente(t *testing.T) {
+	dir := projeto(t, "5.0.0")
+	registra(t, dir, "forge-builder", "builder", 11, "5.0.0")
+	d := workersCom(dir,
+		"11 /usr/local/bin/forge-sdd worker --role builder",
+		"12 /h/.cache/forge-sdd/4.9.1-beta/forge-sdd worker --role reviewer",
+		"13 /opt/forge/forge-sdd worker --role builder",
+		"14 /h/.cache/forge-sdd/4.9.1-beta/forge-sdd status")
+	r := Diagnose(dir, d)
+	c := achar(t, r, "workers")
+	if c.Status != StatusAviso || !strings.Contains(c.Detalhe, "pid 12 4.9.1-beta (caminho)") || !strings.Contains(c.Detalhe, "pid 13 anterior à 5.3.5 (anterior)") {
+		t.Fatalf("esperado aviso com o 4.9.1-beta e o anterior: %+v", c)
+	}
+	if strings.Contains(c.Detalhe, "pid 11") || strings.Contains(c.Detalhe, "pid 14") {
+		t.Fatalf("o worker da mesma versão e o processo que não é worker não entram: %q", c.Detalhe)
+	}
+	if !strings.Contains(c.Sugestao, "forge up --reiniciar") || !strings.Contains(c.Sugestao, "não encerra processos") {
+		t.Fatalf("sugestão inesperada: %q", c.Sugestao)
+	}
+	if err := ValidateRelatorio(r); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestChecaWorkers_NenhumWorkerAtivo(t *testing.T) {
+	d := workersCom("/outro/projeto", "21 /h/.cache/forge-sdd/4.0.0/forge-sdd worker --role builder")
 	c := achar(t, Diagnose(projeto(t, "5.0.0"), d), "workers")
-	if c.Status != StatusAviso || !strings.Contains(c.Detalhe, "pid 11 (4.9.1-beta)") || !strings.Contains(c.Detalhe, "pid 14 (5.0.0-beta)") || strings.Contains(c.Detalhe, "pid 12") || strings.Contains(c.Detalhe, "pid 13") {
-		t.Fatalf("detalhe inesperado: %+v", c)
+	if c.Status != StatusOK || c.Detalhe != "nenhum worker ativo" {
+		t.Fatalf("worker de outro projeto não conta: %+v", c)
+	}
+}
+
+func TestChecaWorkers_InformaVersoesAntigasNoCache(t *testing.T) {
+	cache := filepath.Join(t.TempDir(), "forge-sdd")
+	for _, v := range []string{"5.0.0", "4.9.0", "4.8.1-beta", "5.0.1", "lixo"} {
+		if err := os.MkdirAll(filepath.Join(cache, v), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	d := deps("5.0.0")
+	d.Executavel = filepath.Join(cache, "5.0.0", "forge-sdd")
+	c := achar(t, Diagnose(projeto(t, "5.0.0"), d), "workers")
+	if c.Status != StatusOK || !strings.Contains(c.Detalhe, "2 versão(ões) antiga(s) no cache") {
+		t.Fatalf("o cache antigo é só informação no ok: %+v", c)
+	}
+	d.Executavel = "/usr/local/bin/forge-sdd"
+	if c := achar(t, Diagnose(projeto(t, "5.0.0"), d), "workers"); strings.Contains(c.Detalhe, "cache") {
+		t.Fatalf("fora do cache do npm não há contagem: %+v", c)
 	}
 }
 
@@ -238,47 +315,22 @@ func TestDiagnoseWorkersNaoExecutaArgv0Forjado(t *testing.T) {
 	if err := os.Chmod(falso, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	d := workersCom("eu 99 " + falso + " worker --role builder\n")
-	c := achar(t, Diagnose(projeto(t, "5.0.0"), d), "workers")
+	dir := projeto(t, "5.0.0")
+	c := achar(t, Diagnose(dir, workersCom(dir, "99 "+falso+" worker --role builder")), "workers")
 	if _, err := os.Stat(sentinela); err == nil {
 		t.Fatal("o doctor executou um caminho vindo do ps")
 	}
-	if c.Status != StatusAviso || !strings.Contains(c.Detalhe, "versão desconhecida") {
-		t.Fatalf("esperado aviso com versão desconhecida e o caminho: %+v", c)
-	}
-}
-
-func TestDiagnoseWorkersIgnoraOutroUsuarioERelativo(t *testing.T) {
-	d := workersCom("outro 21 /h/.cache/forge-sdd/4.0.0/forge-sdd worker\neu 22 forge worker\neu 23 ./forge-sdd worker\n")
-	if c := achar(t, Diagnose(projeto(t, "5.0.0"), d), "workers"); c.Status != StatusOK {
-		t.Fatalf("esperado ok: %+v", c)
+	if c.Status != StatusAviso || !strings.Contains(c.Detalhe, "anterior") {
+		t.Fatalf("esperado aviso com worker anterior: %+v", c)
 	}
 }
 
 func TestDiagnoseWorkersEscapaControle(t *testing.T) {
-	d := workersCom("eu 31 /h/forgeX\x1b[31m/y worker\n")
-	c := achar(t, Diagnose(projeto(t, "5.0.0"), d), "workers")
+	dir := projeto(t, "5.0.0")
+	d := workersCom(dir, "31 /h/forgeX\x1b[31m/y worker --role builder")
+	c := achar(t, Diagnose(dir, d), "workers")
 	if strings.ContainsRune(c.Detalhe, 0x1b) {
 		t.Fatalf("caractere de controle impresso: %q", c.Detalhe)
-	}
-}
-
-func TestVersaoMenor(t *testing.T) {
-	casos := []struct {
-		a, b string
-		quer bool
-	}{
-		{"4.9.1-beta", "5.0.0", true},
-		{"5.0.0-beta", "5.0.0", true},
-		{"5.0.0", "5.0.0", false},
-		{"5.0.0", "5.0.0-beta", false},
-		{"5.0.0", "5.0.1", true},
-		{"5.0.1", "5.0.0", false},
-	}
-	for _, c := range casos {
-		if got := versaoMenor(c.a, c.b); got != c.quer {
-			t.Errorf("versaoMenor(%s, %s) = %v", c.a, c.b, got)
-		}
 	}
 }
 
@@ -328,7 +380,8 @@ func TestDiagnoseSaidaSemCaracteresDeControle(t *testing.T) {
 	nome := strings.ReplaceAll(sujo, "\x00", "")
 	escreve(t, dir, ".claude/worktrees/x"+nome+"/f", "x")
 	escreve(t, dir, "sdd/discovery/97-x/verdicts/v"+nome+".json", `{"task_id":"x"}`)
-	d := workersCom("eu 7 /h/forge" + sujo + "/y worker\n")
+	d := workersCom(dir, "7 /h/forge"+sujo+"/y worker --role builder")
+	d.Versao = "5.0.0" + sujo
 	r := Diagnose(dir, d)
 	if err := ValidateRelatorio(r); err != nil {
 		t.Fatal(err)

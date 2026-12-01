@@ -6,9 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"os/user"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"unicode"
 
@@ -54,14 +52,16 @@ type Relatorio struct {
 
 // Deps isola o que toca o sistema (processos e execução de binários), para teste.
 type Deps struct {
-	Runner  monitor.CommandRunner
-	Usuario string
-	Versao  string
+	Runner monitor.CommandRunner
+	Versao string
+	// Executavel é o caminho do próprio binário; serve só para contar versões antigas no cache.
+	Executavel string
 }
 
 // DefaultDeps usa o sistema real e a versão do binário em execução.
 func DefaultDeps() Deps {
-	return Deps{Runner: monitor.DefaultCommandRunner, Usuario: usuarioAtual(), Versao: config.BinaryVersion()}
+	exe, _ := os.Executable()
+	return Deps{Runner: monitor.DefaultCommandRunner, Versao: config.BinaryVersion(), Executavel: exe}
 }
 
 // Diagnose roda todas as checagens sobre o projeto em dir, sem alterá-lo.
@@ -73,7 +73,7 @@ func Diagnose(dir string, d Deps) Relatorio {
 		checaContrato(dir),
 		checaPareceres(dir),
 		checaWorktrees(dir),
-		checaWorkers(d),
+		checaWorkers(dir, d),
 		checaFilaSemWorker(dir, d),
 	}}
 	for _, c := range r.Checagens {
@@ -186,9 +186,9 @@ func checaVersao(dir, binario string) Checagem {
 		return ok(id, "binário de desenvolvimento; projeto em "+proj)
 	}
 	switch {
-	case versaoMenor(binario, proj):
+	case config.VersaoMenor(binario, proj):
 		return falha(id, fmt.Sprintf("binário %s mais antigo que o projeto %s", binario, proj), "atualize o binário: "+comandoInst)
-	case versaoMenor(proj, binario):
+	case config.VersaoMenor(proj, binario):
 		return aviso(id, fmt.Sprintf("projeto %s mais antigo que o binário %s", proj, binario), "rode forge update")
 	}
 	return ok(id, fmt.Sprintf("binário e projeto em %s", proj))
@@ -276,18 +276,6 @@ func checaWorktrees(dir string) Checagem {
 	return ok(id, "nenhum worktree órfão")
 }
 
-var caminhoWorker = regexp.MustCompile(`^/(?:[^/\s]+/)*forge-sdd/(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)/forge-sdd$`)
-
-// versaoDoCaminho extrai a versão do caminho do cache do wrapper npm
-// (<cache>/forge-sdd/<versão>/forge-sdd). Nada é executado (SEG-01, RN-7).
-func versaoDoCaminho(exe string) (string, bool) {
-	m := caminhoWorker.FindStringSubmatch(exe)
-	if m == nil {
-		return "", false
-	}
-	return m[1], true
-}
-
 // limpa sanea e limita o tamanho do que veio do ps antes de imprimir.
 func limpa(s string) string {
 	s = strings.Join(strings.Fields(sanear(s)), "_")
@@ -297,39 +285,52 @@ func limpa(s string) string {
 	return s
 }
 
-func checaWorkers(d Deps) Checagem {
+// descreveWorker monta "forge-builder pid 123 5.3.5-beta (registro)", saneado (SEG-01).
+func descreveWorker(w monitor.WorkerAtivo) string {
+	nome, versao := limpa(w.Nome), limpa(w.Versao)
+	if nome == "" {
+		nome = "worker"
+	}
+	if w.Origem == monitor.OrigemAnterior {
+		versao = "anterior à 5.3.5"
+	}
+	return fmt.Sprintf("%s pid %d %s (%s)", nome, w.PID, versao, limpa(w.Origem))
+}
+
+// infoCache acrescenta ao ok a contagem de versões antigas no cache do npm, só como informação
+// (fix-104-21, item 7): nada é apagado.
+func infoCache(detalhe string, d Deps) string {
+	if n := monitor.VersoesAntigasNoCache(d.Executavel, d.Versao); n > 0 {
+		return fmt.Sprintf("%s; %d versão(ões) antiga(s) no cache do npm (%s)", detalhe, n, limpa(filepath.Dir(filepath.Dir(d.Executavel))))
+	}
+	return detalhe
+}
+
+// checaWorkers lista a versão de cada worker do projeto (monitor.WorkersAtivos) e avisa quando
+// algum difere da versão do binário ou é anterior à 5.3.5 (sem registro). Só lê o ps e os
+// registros: nada é executado nem encerrado (RN-7).
+func checaWorkers(dir string, d Deps) Checagem {
 	const id = "workers"
 	if d.Runner == nil {
 		return ok(id, "listagem de processos indisponível")
 	}
-	out, err := d.Runner("ps", "-eo", "user=,pid=,command=")
+	ativos, err := monitor.WorkersAtivos(dir, d.Runner)
 	if err != nil {
 		return aviso(id, fmt.Sprintf("não foi possível listar processos: %v", err), "rode forge ps")
 	}
-	var velhos []string
-	for _, linha := range strings.Split(string(out), "\n") {
-		campos := strings.Fields(linha)
-		if len(campos) < 4 || campos[0] != d.Usuario || campos[3] != "worker" || !filepath.IsAbs(campos[2]) || !strings.HasPrefix(filepath.Base(campos[2]), "forge") {
-			continue
+	if len(ativos) == 0 {
+		return ok(id, infoCache("nenhum worker ativo", d))
+	}
+	if outros := monitor.WorkersDeOutraVersao(ativos, d.Versao); len(outros) > 0 {
+		itens := make([]string, 0, len(outros))
+		for _, w := range outros {
+			itens = append(itens, descreveWorker(w))
 		}
-		v, achou := versaoDoCaminho(campos[2])
-		switch {
-		case !achou:
-			velhos = append(velhos, fmt.Sprintf("pid %s (versão desconhecida: %s)", limpa(campos[1]), limpa(campos[2])))
-		case versaoMenor(v, d.Versao) || versaoMenor(d.Versao, v):
-			velhos = append(velhos, fmt.Sprintf("pid %s (%s)", limpa(campos[1]), limpa(v)))
-		}
+		return aviso(id, fmt.Sprintf("worker(s) de versão diferente de %s: %s", limpa(d.Versao), listar(itens)), "rode forge up --reiniciar; o doctor não encerra processos nem executa binários")
 	}
-	if len(velhos) > 0 {
-		return aviso(id, fmt.Sprintf("worker(s) de versão diferente de %s: %s", d.Versao, listar(velhos)), "encerre-os à mão e suba de novo com forge up; o doctor não encerra processos nem executa binários")
+	itens := make([]string, 0, len(ativos))
+	for _, w := range ativos {
+		itens = append(itens, descreveWorker(w))
 	}
-	return ok(id, "nenhum worker de outra versão")
-}
-
-func usuarioAtual() string {
-	u, err := user.Current()
-	if err != nil {
-		return ""
-	}
-	return u.Username
+	return ok(id, infoCache(listar(itens), d))
 }

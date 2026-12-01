@@ -14,6 +14,7 @@ import (
 	"github.com/forge-sdd/cli/internal/bus"
 	"github.com/forge-sdd/cli/internal/config"
 	"github.com/forge-sdd/cli/internal/layout"
+	"github.com/forge-sdd/cli/internal/monitor"
 	"github.com/forge-sdd/cli/internal/notify"
 	"github.com/forge-sdd/cli/internal/testutil"
 	"github.com/stretchr/testify/assert"
@@ -212,6 +213,31 @@ func TestWorker_OciosoMostraMensagemERespeitaCancelamento(t *testing.T) {
 	case <-time.After(3 * time.Second):
 		t.Fatal("o worker não parou após o cancelamento")
 	}
+}
+
+// fix-104-21: enquanto roda, o worker tem registro com a própria versão e PID; ao sair, ele some.
+func TestWorker_GravaRegistroEApagaAoSair(t *testing.T) {
+	config.SetBinaryVersion("5.3.5-beta")
+	t.Cleanup(func() { config.SetBinaryVersion("") })
+	dir := workerProject(t)
+	seedJob(t, dir, layout.RoleBuilder, "job-1", bus.TypeFeatureBuild, bus.PriorityNormal, now)
+	p := filepath.Join(dir, ".forge", "runtime", "workers", "forge-builder.json")
+	var visto monitor.RegistroWorker
+	r := &fakeRunner{fn: func(RunSpec) (RunResult, error) {
+		data, err := os.ReadFile(p)
+		if err == nil {
+			err = json.Unmarshal(data, &visto)
+		}
+		return RunResult{ExitCode: 1}, err
+	}}
+	_ = runOnce(t, dir, layout.RoleBuilder, r, nil)
+	assert.Equal(t, "forge-builder", visto.Nome)
+	assert.Equal(t, "builder", visto.Papel)
+	assert.Equal(t, os.Getpid(), visto.PID)
+	assert.Equal(t, "5.3.5-beta", visto.Versao)
+	assert.True(t, filepath.IsAbs(visto.Bin), "binário absoluto: %q", visto.Bin)
+	_, err := os.Stat(p)
+	assert.True(t, os.IsNotExist(err), "o registro sai junto com o worker")
 }
 
 func TestWorker_RecuperaLeaseVencidoAntesDeReivindicar(t *testing.T) {

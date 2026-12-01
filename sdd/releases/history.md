@@ -6,6 +6,13 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
+### Em preparação para a 5.3.5: o `forge doctor --harness` mostra a versão de cada worker
+
+*   **O worker grava a própria versão.** Ao iniciar, o `forge worker` (inclusive o despachante live) grava `.forge/runtime/workers/<nome>.json` com nome, papel, PID, versão e caminho do binário, e apaga o arquivo ao sair normalmente. O nome é validado antes de montar o caminho, e nome que tenta sair da pasta é recusado (feat-104-21a).
+*   **Um critério só de worker vivo.** `monitor.WorkersAtivos` cruza os despachantes do projeto vistos pelo `ps` com os registros, pelo PID: versão exata pelo registro, versão deduzida do caminho do cache do npm, ou "anterior à 5.3.5" quando o processo vivo não tem registro. Registro de PID morto não conta. A contagem de workers ativos (despacho da fila, Go do pipeline e checagem de fila sem worker do `doctor`) passa a usar esse critério.
+*   **`forge doctor --harness`, checagem `workers`:** lista só os workers deste projeto, com a versão de cada um (`forge-builder pid 123 5.3.5-beta (registro)`). Algum de outra versão, ou anterior à 5.3.5, vira aviso com a sugestão de `forge up --reiniciar`; o doctor não encerra processos nem executa binários. O `ok` informa quantas versões antigas há no cache do npm, sem apagar nada.
+*   A comparação de versão (pré-lançamento antes da final) passa a ter uma casa só, `config.VersaoMenor`, usada pelo `doctor` e pelo `monitor`.
+
 ### Em preparação para a 5.3.5: o `forge update` mostra o que rodar na versão nova
 
 *   **Passos do guia no fim do `forge update` e do `--dry-run`.** Depois de uma troca de versão, o update imprime as seções de `docs/atualizar.md` das versões maiores que a do projeto e até a nova, da mais antiga para a mais nova, e por último o link do guia (que cobre "Em toda atualização"). Mesma versão, downgrade ou só troca de sufixo: nada. Versão desconhecida (projeto em `dev`, ou destino acima da maior seção do guia): o link, com as seções conhecidas do intervalo (feat-118-06e).
