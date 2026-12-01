@@ -53,3 +53,22 @@ Restricoes: zero deps runtime (ARQ-03/04), sem emojis, UI em pt-BR.
 - 2026-11-19: Iniciativa 94-finalizar-fixes-pendentes concluída e arquivada com sucesso.
 - 2026-11-22: Iniciativa 113-criacao-automatica-issue-concepcao concluída e arquivada: 6 features (#236 a #241), fix-113-01 (#254) e nota da 5.2.0 (#242).
 - 2026-11-23: Iniciativa 118-upgrade-completo-da-beta concluída e arquivada: 7 features, fix-118-01 (#280) e fix-118-02 (#279), beta 5.2.1 (#277) e 5.2.2 (#282), wiki (#276, #281, #283), lp-deploy com conta explícita (#284); 4 lições e 2 skills propostas.
+- 2026-12-01: Iniciativa 100-auto-pr-apos-review concluída e arquivada com sucesso.
+- 2026-12-01: Iniciativa 102-lp-visao-pipelines concluída e arquivada com sucesso.
+- 2026-12-01: Iniciativa 105-experiencia-cli-e-harness concluída e arquivada com sucesso.
+- 2026-12-01: Iniciativa 112-lp-estavel-beta-e-estilo-forge concluída e arquivada com sucesso.
+- 2026-12-01: Iniciativa 125-aprovacao-da-spec-e-guias concluída e arquivada com sucesso.
+- 2026-12-01: Iniciativa 69-otimizacao-estrutura-tokens-e-paralelismo concluída e arquivada com sucesso.
+- 2026-12-01: Iniciativa 70-pipeline-multi-sessao-orquestrada concluída e arquivada com sucesso.
+- 2026-12-01: Iniciativa 71-menu-interativo-e-agente-por-sessao concluída e arquivada com sucesso.
+- 2026-12-01: Iniciativa 72-visibilidade-tmux-e-entrega-ao-builder concluída e arquivada com sucesso.
+- 2026-12-01: Iniciativa 75-contexto-do-projeto-e-contingencia-tmux concluída e arquivada com sucesso.
+- 2026-12-01: Iniciativa 77-sessoes-com-cli-aberta concluída e arquivada com sucesso.
+- 2026-12-01: Iniciativa 79-clareza-pipeline-e-identificacao-tmux concluída e arquivada com sucesso.
+- 2026-12-01: Iniciativa 81-tokens-por-janela-e-reset-suave concluída e arquivada com sucesso.
+- 2026-12-01: Iniciativa 82-unificacao-comando-forge concluída e arquivada com sucesso.
+- 2026-12-01: Iniciativa 84-painel-interativo-chat-e-fila-drilldown concluída e arquivada com sucesso.
+- 2026-12-01: Iniciativa 89-comando-toca-ai concluída e arquivada com sucesso.
+- 2026-12-01: Iniciativa 90-esteira-economica-e-autonoma concluída e arquivada com sucesso.
+- 2026-12-01: Iniciativa 98-diagram-studio-c4 concluída e arquivada com sucesso.
+- 2026-12-01: Iniciativa 99-wiki-get-started concluída e arquivada com sucesso.
