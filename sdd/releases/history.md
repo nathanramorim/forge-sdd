@@ -6,6 +6,11 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
+### Em preparação para a 5.3.5: o release exige a seção da versão no guia de atualização
+
+*   **P-30 no `forge gate --base`.** O commit `release: X.Y.Z` reprova sem a seção `## X.Y.Z` (ou `## X.Y.Z-beta`) em `docs/atualizar.md` com pelo menos um passo (item de lista ou bloco de código). Sem commit de release na branch, ou em projeto sem o guia, o P-30 passa; o release que apaga o guia reprova (feat-118-06d).
+*   **Pacote `internal/guia`.** Lê as seções do guia de atualização (`Secoes`, `TemPasso`, `Secao.DaVersao`) e é a leitura única para o gate e, em seguida, o `forge update`. A detecção do commit de release passa a ser uma só para o P-28 e o P-30 (feat-118-06d).
+
 ### Versão 5.3.4 — A Fila Sabe do Merge e o Aprendizado Fecha Sozinho (Beta)
 
 Compatível com a 5.0.0 e inclui tudo da 5.3.3-beta. A fila passa a registrar o merge (status `merged`, `forge queue merged` e `forge queue reconcile`) e só o merge libera a dependente; o achado repetido vira lição e, na terceira feature, skill proposta para você aprovar; o `forge gate` ganha o P-27, o P-28 e o P-29 e o `forge context` entrega as lições das regras (fix-104-20 e fix-106-41).
