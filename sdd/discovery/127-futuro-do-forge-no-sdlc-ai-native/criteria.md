@@ -12,6 +12,7 @@ Discovery estratégica, só documentação. Nenhum código, template ou fila mud
 - **ADR-0021 (obsolescência das 5 estações) e ADR-0026 (tmux como opção):** precedentes de poda; a tese propõe o mesmo caminho para sessões físicas.
 - **ADR-0033 e ADR-0035 (aprovação pelo merge do dono):** inegociáveis (RN-1 da discovery).
 - **ADR-0015 (modo chat, proposto) e ADR-0024 (tier de modelo, proposta):** entram na reavaliação da iniciativa candidata de execução delegável.
+- **ADR-0022 e fix-106-10 (CI local primeiro):** o `ci.yml` roda uma vez por PR (`ready_for_review`) ou à mão; `scripts/ci-local.sh` roda antes e grava o selo. C4 e C5 seguem essa política (RN-6): evals locais primeiro, nunca disparo por `push` ou `synchronize`.
 - **ADR-0025 (nada instalado fora do projeto):** vale para qualquer integração com runtime nativo.
 - **Discovery 109 (módulos externos):** o núcleo não depende de módulo; a integração com plataformas segue esse contrato.
 - **Discovery 121 (claude-ship, estacionada):** evidência de que recurso de plataforma substitui reimplementação.
@@ -23,6 +24,7 @@ Discovery estratégica, só documentação. Nenhum código, template ou fila mud
 | termo "SDCL" | busca no repositório (`grep -ri sdcl`) | nada | registrar em `A confirmar` | termo do dono |
 | gate determinístico | `internal/gate`, `forge gate` (P-01 a P-26) | existe | **reusar** como núcleo da tese | é o diferencial frente a [1] e [6] |
 | evals | `sdd/eval/` | README, exemplo e refs; sem execução no CI | **estender** (iniciativa candidata C4) | o playbook pede eval da configuração do agente no CI |
+| política de CI | `.github/workflows/ci.yml`, `scripts/ci-local.sh`, ADR-0022, fix-106-10 | CI só no `ready_for_review` ou `workflow_dispatch`, `concurrency` com cancelamento, selo local | **reusar** em C4 e C5 | evita estourar a quota de Actions |
 | poda de fluxo antigo | ADR-0021, ADR-0026 | precedentes | **reusar** o padrão | mesma forma de decisão |
 | integração com plataforma | discovery 109 e 121 | contrato de módulo externo; 121 estacionada | **reusar** | RN-2 e RN-4 |
 | fluxos por tamanho | `/novo-fix`, `/nova-feature`, `/discovery` | três comandos, sem orçamento medido | **estender** (C2) | resposta à crítica de fluxo único |
@@ -67,7 +69,7 @@ flowchart TB
   subgraph mudar[Mudar]
     P[fluxo proporcional e orçamento de spec]
     H[regras 'sempre' como hooks]
-    E[evals no CI]
+    E[evals locais primeiro, 1x por PR no CI]
     M[Maintain: sinal vira fix]
   end
   subgraph delegar[Delegar ou rebaixar]
@@ -105,6 +107,7 @@ sequenceDiagram
 3. O `plan.md` lista ADRs e iniciativas candidatas, cada uma com o estágio do ciclo AI-native que cobre e como medir.
 4. O `status.md` tem até 1 KB, o sinal `spec-para-revisao` e a seção `A confirmar`.
 5. Nenhum arquivo fora da pasta da iniciativa muda nesta branch, salvo o registro de telemetria em `sdd/.metrics/`.
+6. C4 e C5 seguem a política de CI local primeiro: o `plan.md` cita `ci-local.sh` e `ready_for_review` na C4, a `discovery.md` tem a RN-6 e um risco de quota do GitHub Actions com mitigação, e nenhum workflow é criado ou alterado nesta branch.
 
 ## Critérios de Aceitação Executáveis
 ```bash
@@ -119,6 +122,13 @@ grep -q 'Estágio' "$D/plan.md"
 # negativo: status.md acima de 1 KB reprova
 test "$(wc -c < "$D/status.md")" -le 1024
 grep -q 'spec-para-revisao' "$D/status.md" && grep -q 'A confirmar' "$D/status.md"
+# C4 local primeiro e no máximo uma vez por PR; risco de quota registrado
+grep -E '^\| C4 ' "$D/plan.md" | grep -q 'ci-local.sh' && grep -E '^\| C4 ' "$D/plan.md" | grep -q 'ready_for_review'
+grep -q '^- \*\*RN-6:\*\*' "$D/discovery.md"
+grep -E '^\| Quota de minutos e requests do GitHub Actions' "$D/discovery.md" | grep -q 'concurrency'
+# negativo: workflow criado ou alterado nesta branch reprova; o ci.yml continua só em ready_for_review
+test -z "$(git diff --name-only origin/main...HEAD -- .github/workflows)"
+grep -q 'types: \[ready_for_review\]' .github/workflows/ci.yml && ! grep -q 'synchronize' .github/workflows/ci.yml
 # negativo: qualquer arquivo alterado fora da pasta da iniciativa (e da telemetria) reprova
 FORA="$(git diff --name-only origin/main...HEAD | awk -v d="$D/" 'index($0, d) != 1 && index($0, "sdd/.metrics/") != 1')"
 test -z "$FORA"

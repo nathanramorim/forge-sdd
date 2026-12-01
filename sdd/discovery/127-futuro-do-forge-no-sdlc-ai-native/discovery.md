@@ -46,7 +46,7 @@ O dono precisa decidir para onde levar o forge-sdd agora que o ciclo de vida AI-
 | Plan | `intent.md` | pedido do dono na `discovery.md`, `forge brief` | coberto |
 | Design | `spec.md` | `discovery.md` + `criteria.md` com C4, Constitution por ID | coberto, pesado |
 | Build | `plan.md` aprovado, guardrails | `plan.md`, fila, Builder em worktree, rules e skills | coberto |
-| Test | autoverificação e evals no CI | critérios executáveis, `forge gate --executar-criterios`, `sdd/eval/` | parcial: falta eval da configuração do agente no CI |
+| Test | autoverificação e evals no CI | critérios executáveis, `forge gate --executar-criterios`, `sdd/eval/` | parcial: falta eval da configuração do agente (local primeiro, ver C4) |
 | Deploy | revisão de PR por IA, hooks como gate | Reviewer JSON, Camada B, `pr_guard`, aprovação pelo merge do dono (ADR-0035) | coberto até o merge; deploy fora |
 | Maintain | anomalia vira novo intent | `/novo-fix` manual | ausente: o ciclo não fecha |
 
@@ -66,8 +66,8 @@ O dono precisa decidir para onde levar o forge-sdd agora que o ciclo de vida AI-
 - **Posicionamento:** de "time de IA com método" para **camada de governança do SDLC AI-native, agnóstica de agente** (o forge diz o que pode e prova que foi cumprido; quem executa pode ser qualquer runtime).
 - **Fluxo proporcional ao tamanho:** fix, feature e iniciativa com orçamentos de spec diferentes e medidos pelo gate (resposta direta a [8]).
 - **Skill vira hook onde a regra é "sempre":** inventariar as regras e mover para checagem determinística o que hoje depende do agente obedecer [1].
-- **Fechar o ciclo:** sinal de produção, CI ou varredura vira rascunho de fix/intent na fila (estágio Maintain) [1].
-- **Evals da configuração do agente no CI:** toda mudança em rules, skills, CLAUDE.md e templates roda o `sdd/eval/` [1].
+- **Fechar o ciclo:** sinal de produção, CI ou varredura vira rascunho de fix/intent na fila (estágio Maintain) [1]. O forge lê sinais que já existem (run do CI já disparado, alerta, relatório); não cria workflow novo para coletar.
+- **Evals da configuração do agente, local primeiro:** mudança em rules, skills, CLAUDE.md e templates roda o `sdd/eval/` na máquina, pelo `scripts/ci-local.sh` (que grava o selo) ou por um comando `forge` [1]. No GitHub Actions, no máximo uma vez por PR, no `ready_for_review` do `ci.yml`, ou por agendamento ou disparo manual com teto explícito; nunca por push, commit ou job do pipeline (fix-106-10, ADR-0022).
 - **Execução delegável:** o forge orquestra pelo contrato (fila, gate, parecer) e aceita runtimes nativos em segundo plano como executores.
 - **Vocabulário:** alinhar nomes ao mercado (intent, spec, plan) na documentação e na LP, mantendo os arquivos.
 
@@ -82,6 +82,7 @@ O dono precisa decidir para onde levar o forge-sdd agora que o ciclo de vida AI-
 - **RN-3:** toda mudança de contrato vira ADR antes do código (`GOV-01`, `FLX-05`).
 - **RN-4:** o que a plataforma já entrega não é reimplementado; o forge integra e confere.
 - **RN-5:** cada iniciativa candidata declara qual estágio do ciclo AI-native ela cobre e como mede o resultado.
+- **RN-6:** nenhuma candidata cria disparo de GitHub Actions por `push` ou `pull_request: synchronize`; o que roda no CI roda antes no `scripts/ci-local.sh` e sobe no máximo uma vez por PR, no `ready_for_review` (fix-106-10, ADR-0022).
 
 ## Escopo
 **Dentro:** tese, leituras do termo, comparação com vizinhos, cenários, ADRs e iniciativas candidatas, riscos.
@@ -94,6 +95,7 @@ O dono precisa decidir para onde levar o forge-sdd agora que o ciclo de vida AI-
 | Plataformas absorverem o gate (hooks gerenciados, approvals) | O diferencial encolhe | Apostar no que é agnóstico e em pt-BR; integrar em vez de competir |
 | Spec Kit ganhar Constitution com checagem | Concorrente grátis cobre o núcleo | Interoperar (ler e gerar o formato dele) em vez de disputar scaffold |
 | Peso do próprio forge (45 iniciativas, specs longas) | Afasta o usuário que o produto quer | Poda e orçamento de spec medidos |
+| Quota de minutos e requests do GitHub Actions estourar com evals (C4) ou sinais (C5) disparando várias vezes no dia | CI bloqueado ou cobrado; PRs param de passar | Local primeiro com selo do `ci-local.sh` (evita rodada repetida); Actions só no `ready_for_review` ou `workflow_dispatch`/`schedule` com orçamento diário explícito; `concurrency` com `cancel-in-progress`; filtro por caminhos alterados (`paths`); cache de dependências |
 | Fontes de mercado de terceiros com números divergentes [6][10] | Decisão sobre dado frágil | Usar só como sinal; preferir fontes primárias [1][2][7] |
 
 ## Fontes
