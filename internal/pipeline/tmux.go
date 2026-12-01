@@ -116,6 +116,7 @@ func BuildTmuxPlan(env LaunchEnv, cfg config.ForgeConfig, insideTmux bool) (*Tmu
 	}
 
 	plan := &TmuxPlan{Session: name}
+	exportBin, ambiente := ambienteDoBinario(env, name)
 
 	if cfg.SessionMode == config.SessionModeLive {
 		discCLI, err := interactiveLineForRole(false, cfg, config.SessionRoleDiscovery, SessionDiscovery, "lider")
@@ -141,7 +142,7 @@ func BuildTmuxPlan(env LaunchEnv, cfg config.ForgeConfig, insideTmux bool) (*Tmu
 		revCtlInner := fmt.Sprintf(`cd %s && printf '\033]0;%s\007' && %s`, shQuote(env.Dir), "forge-reviewer-ctl", revCtlCmd)
 
 		plan.Create = [][]string{
-			{"tmux", "new-session", "-d", "-s", name, "-n", winName, "-c", env.Dir, discInner},
+			{"tmux", "new-session", "-d", "-s", name, "-n", winName, "-c", env.Dir, exportBin + discInner},
 			{"tmux", "set-option", "-t", name, "status-left", fmt.Sprintf("#[fg=colour16,bg=colour48,bold] 📦 %s #[default] ", proj)},
 			{"tmux", "set-option", "-t", name, "status-left-length", "60"},
 			{"tmux", "set-window-option", "-t", win, "pane-base-index", "0"},
@@ -168,7 +169,7 @@ func BuildTmuxPlan(env LaunchEnv, cfg config.ForgeConfig, insideTmux bool) (*Tmu
 		}
 	} else {
 		plan.Create = [][]string{
-			{"tmux", "new-session", "-d", "-s", name, "-n", winName, "-c", env.Dir, sessions[0].Inner},
+			{"tmux", "new-session", "-d", "-s", name, "-n", winName, "-c", env.Dir, exportBin + sessions[0].Inner},
 			{"tmux", "set-option", "-t", name, "status-left", fmt.Sprintf("#[fg=colour16,bg=colour48,bold] 📦 %s #[default] ", proj)},
 			{"tmux", "set-option", "-t", name, "status-left-length", "60"},
 			// Quem usa pane-base-index 1 no tmux.conf teria painéis 1, 2 e 3: fixa 0 antes de endereçá-los.
@@ -187,12 +188,35 @@ func BuildTmuxPlan(env LaunchEnv, cfg config.ForgeConfig, insideTmux bool) (*Tmu
 		}
 		plan.Create = append(plan.Create, []string{"tmux", "select-pane", "-t", win + ".0"})
 	}
+	// O ambiente entra logo depois do new-session: os painéis e janelas seguintes já nascem com ele.
+	plan.Create = append(plan.Create[:1], append(ambiente, plan.Create[1:]...)...)
 	if insideTmux {
 		plan.Attach = []string{"tmux", "switch-client", "-t", exact}
 	} else {
 		plan.Attach = []string{"tmux", "attach-session", "-t", exact}
 	}
 	return plan, nil
+}
+
+// ambienteDoBinario põe o binário atual no ambiente da sessão (fix-104-21, Decisão do dono 4):
+// FORGE_SDD_BIN e o diretório dele no início do PATH, para o agente do modo live chamar o mesmo
+// forge. Devolve o prefixo export do painel do new-session (criado antes do set-environment, com
+// shQuote) e os set-environment, em argv. Binário sem caminho absoluto não muda o ambiente.
+func ambienteDoBinario(env LaunchEnv, sessao string) (string, [][]string) {
+	if !filepath.IsAbs(env.Bin) {
+		return "", nil
+	}
+	path := filepath.Dir(env.Bin)
+	if env.Getenv != nil {
+		if atual := env.Getenv("PATH"); atual != "" {
+			path += string(os.PathListSeparator) + atual
+		}
+	}
+	export := fmt.Sprintf("export FORGE_SDD_BIN=%s PATH=%s && ", shQuote(env.Bin), shQuote(path))
+	return export, [][]string{
+		{"tmux", "set-environment", "-t", sessao, "FORGE_SDD_BIN", env.Bin},
+		{"tmux", "set-environment", "-t", sessao, "PATH", path},
+	}
 }
 
 // TmuxRunner executa um argv; injetável nos testes. attach liga o terminal da pessoa ao tmux.

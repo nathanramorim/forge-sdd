@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -9,12 +10,20 @@ import (
 	"strings"
 
 	"github.com/forge-sdd/cli/internal/config"
+	"github.com/forge-sdd/cli/internal/monitor"
 	"github.com/forge-sdd/cli/internal/pipeline"
 	"github.com/forge-sdd/cli/internal/survey"
 	"github.com/spf13/cobra"
 )
 
 var newLaunchEnv = pipeline.DefaultLaunchEnv
+
+// Executores do forge up que tocam processos e o tmux; os testes trocam por falsos (TST-04).
+var (
+	upProcessos monitor.CommandRunner = monitor.DefaultCommandRunner
+	upTmux                            = pipeline.DefaultTmuxRunner
+	upSinal     monitor.Signaler      = monitor.DefaultSignaler
+)
 
 var upCmd = &cobra.Command{
 	Use:   "up",
@@ -25,7 +34,12 @@ var upCmd = &cobra.Command{
   forge-reviewer    forge worker --role reviewer
 O agente de cada sessão (claude, gemini, copilot ou codex) vem de --discovery, --builder e
 --reviewer, depois de "sessions" em .forge/config/forge.json; --cli vale para as três sessões que
-não tiverem escolha própria. --dry-run só imprime os comandos.`,
+não tiverem escolha própria. --dry-run só imprime os comandos.
+Antes de reconectar à sessão tmux ou abrir janelas, o up confere a versão dos workers do projeto:
+com algum de outra versão, recusa e lista cada um. --reiniciar fecha a sessão tmux do projeto,
+manda SIGTERM só aos workers registrados dele (.forge/runtime/workers) e abre tudo com o binário
+atual; workers sem registro (anteriores à 5.3.5) não são encerrados: ele os lista para você
+fechá-los à mão e sai com erro se algum continuar aberto.`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		dir, _ := cmd.Flags().GetString("dir")
@@ -58,9 +72,14 @@ não tiverem escolha própria. --dry-run só imprime os comandos.`,
 		if err != nil {
 			return err
 		}
+		reiniciar, _ := cmd.Flags().GetBool("reiniciar")
 		if decision.Terminal == config.TerminalTmux {
 			plan, err := pipeline.BuildTmuxPlan(env, cfg, os.Getenv("TMUX") != "")
 			if err != nil {
+				return err
+			}
+			existe := upTmux().Run([]string{"tmux", "has-session", "-t", "=" + plan.Session}) == nil
+			if err := conferirJanelas(out, abs, plan.Session, existe, reiniciar, dry); err != nil {
 				return err
 			}
 			for _, step := range append(append([][]string{}, plan.Create...), plan.Attach) {
@@ -85,7 +104,7 @@ não tiverem escolha própria. --dry-run só imprime os comandos.`,
 				}
 				return pipeline.Launch(natPlan)
 			}
-			created, fellBack, err := pipeline.LaunchTerminalTmux(plan, pipeline.DefaultTmuxRunner(), decision.Auto, out, nativeFallback)
+			created, fellBack, err := pipeline.LaunchTerminalTmux(plan, upTmux(), decision.Auto, out, nativeFallback)
 			if err == nil && !created && !fellBack {
 				fmt.Fprintf(out, "A sessão %s já existia: reconectado.\n", plan.Session)
 			}
@@ -94,6 +113,9 @@ não tiverem escolha própria. --dry-run só imprime os comandos.`,
 		if cfg.SessionMode == config.SessionModeLive {
 			fmt.Fprintln(out, "modo live requer tmux; caindo para headless nas janelas do sistema")
 			cfg.SessionMode = config.SessionModeHeadless
+		}
+		if err := conferirJanelas(out, abs, "", false, reiniciar, dry); err != nil {
+			return err
 		}
 		plan, err := pipeline.LaunchPlanFor(env, cfg)
 		if err != nil {
@@ -108,6 +130,55 @@ não tiverem escolha própria. --dry-run só imprime os comandos.`,
 		}
 		return pipeline.Launch(plan)
 	},
+}
+
+// conferirJanelas confere a versão dos workers do projeto antes de reconectar ou abrir. Sem
+// --reiniciar, worker de outra versão recusa com a lista. Com --reiniciar, imprime o que fecha e,
+// fora do --dry-run, fecha a sessão e sinaliza só os workers do projeto (ARQ-05).
+func conferirJanelas(out io.Writer, dir, sessao string, existe, reiniciar, dry bool) error {
+	versao := config.BinaryVersion()
+	conf, err := pipeline.ConferirUp(dir, versao, sessao, existe, reiniciar, upProcessos)
+	if conf.Aviso != "" {
+		fmt.Fprintln(out, conf.Aviso)
+	}
+	var recusa *pipeline.ErrJanelasDeOutraVersao
+	if errors.As(err, &recusa) {
+		fmt.Fprintf(out, "Workers de outra versão (este binário é a %s):\n%s", versao, pipeline.FormatarWorkers(recusa.Workers))
+	}
+	if err != nil || !reiniciar {
+		return err
+	}
+	linhas := conf.Reinicio.Linhas()
+	if len(linhas) == 0 && len(conf.Reinicio.SemRegistro) == 0 {
+		fmt.Fprintln(out, "--reiniciar: nenhuma sessão nem worker do projeto aberto.")
+		return nil
+	}
+	fmt.Fprintf(out, "--reiniciar: fecha o que está aberto e abre com a %s:\n", versao)
+	if len(conf.Ativos) > 0 {
+		fmt.Fprint(out, pipeline.FormatarWorkers(conf.Ativos))
+	}
+	for _, l := range linhas {
+		fmt.Fprintln(out, l)
+	}
+	if len(conf.Reinicio.SemRegistro) > 0 {
+		fmt.Fprintf(out, "Workers sem registro (anteriores à 5.3.5): o --reiniciar não os encerra; feche-os à mão se continuarem abertos:\n%s",
+			pipeline.FormatarSemRegistro(conf.Reinicio.SemRegistro))
+	}
+	if dry {
+		return nil
+	}
+	res, err := pipeline.Reiniciar(dir, conf.Reinicio, upTmux(), upProcessos, upSinal)
+	if len(res.Sinalizados) > 0 {
+		fmt.Fprintf(out, "SIGTERM enviado a %d worker(s) registrado(s) do projeto.\n", len(res.Sinalizados))
+	}
+	if err != nil {
+		return err
+	}
+	if len(res.Abertos) > 0 {
+		fmt.Fprintf(out, "Continuam abertos (feche-os à mão):\n%s", pipeline.FormatarSemRegistro(res.Abertos))
+		return &pipeline.ErrWorkersSemRegistroAbertos{Workers: res.Abertos}
+	}
+	return nil
 }
 
 func quoteArgs(argv []string) []string {
@@ -130,6 +201,7 @@ func init() {
 	upCmd.Flags().String("reviewer", "", "Agente da sessão forge-reviewer: claude, gemini, copilot ou codex")
 	upCmd.Flags().String("terminal", "", "Onde abrir: native ou auto (janelas do sistema, padrão) ou tmux (opção: três painéis; sem tmux, usa janelas)")
 	upCmd.Flags().Bool("dry-run", false, "Só imprime os comandos de abertura")
+	upCmd.Flags().Bool("reiniciar", false, "Fecha a sessão tmux e os workers registrados do projeto (SIGTERM) e abre de novo com este binário")
 	upCmd.Flags().Bool("sem-limpeza", false, "Não pergunta pelos worktrees ociosos (o menu já perguntou)")
 	_ = upCmd.Flags().MarkHidden("sem-limpeza")
 	rootCmd.AddCommand(upCmd)

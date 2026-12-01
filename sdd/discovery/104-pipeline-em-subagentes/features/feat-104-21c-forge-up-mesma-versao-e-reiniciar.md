@@ -3,7 +3,7 @@
 **Iniciativa:** 104-pipeline-em-subagentes
 **Origem:** `fix-104-21` (`fixes/fix-104-21-versao-unica-nas-janelas.md`), item 4 do Desenho
 **Versão alvo:** 5.3.5-beta
-**Status:** enfileirada
+**Status:** implementada (PR em draft, aguarda Governança)
 **Tamanho:** M
 **Depende de:** feat-104-21a
 
@@ -32,7 +32,13 @@ Em 2026-11-30 o `forge up` da versão nova reconectou a uma sessão tmux cujas j
 - **Sessão existente, outra versão ou `anterior`:** não chama `attach`. Imprime cada worker (nome, PID, versão, origem) e sai com erro: "a sessão forge já tem workers da 5.3.1-beta; rode forge up --reiniciar para fechá-la e abrir com a 5.3.5-beta".
 - **Binário `dev`:** não comparável; não bloqueia (`config.VersaoComparavel`). Worker `anterior` continua bloqueando, porque prova uma versão anterior à 5.3.5.
 - **`--reiniciar` no tmux:** `tmux kill-session -t =<sessão>` por argv (`SEG-03`), depois o plano de criação normal. Nome da sessão validado por `IsValidTmuxSessionName` antes do `kill` (`SEG-01`).
-- **`--reiniciar` nas janelas do sistema:** `SIGTERM` só nos PIDs de `monitor.WorkersAtivos` do projeto, depois abre as janelas. Nunca mata processo fora da lista.
+- **Quem recebe `SIGTERM` (decisão do Líder, reconferência do PR #368):** só os PIDs do registro deste projeto (`.forge/runtime/workers/*.json`, da 21a, dentro do próprio diretório), reconferidos na hora do sinal: PID vivo no `ps` e comando ainda de worker forge. Nada vindo do casamento por texto recebe sinal. A sessão tmux do projeto continua saindo pelo `kill-session -t =<sessão>` validado.
+- **Identidade do processo do registro (terceira conferência do PR #368):** o registro só vale se o processo vivo for o mesmo que o gravou. O início (agora menos o `etime` do `ps`) precisa bater com `iniciado_em`, com tolerância de 10 s. Quando os dois são absolutos, o binário do comando precisa ser o `bin` do registro (comparado também sem symlinks). Um registro que não passa é velho (PID reaproveitado, por exemplo por um worker de outro projeto): não conta como worker do projeto, nem no `dispatch` nem no `doctor`, e nunca recebe sinal. A leitura não apaga o arquivo, porque o `doctor` só lê; o próximo worker com o mesmo nome o sobrescreve.
+- **Worker encerra com `SIGHUP`:** além de `Interrupt` e `SIGTERM`, o `forge worker` trata `SIGHUP` (a janela fecha, ou o `kill-session` derruba a sessão), para o `defer` apagar o registro.
+- **Workers sem registro** (anteriores à 5.3.5 ou só detectados pelo texto): o `--reiniciar` não os encerra. Lista cada um (PID e comando curto), diz para fechá-los à mão e sai com erro se algum continuar aberto depois do `kill-session`. O menu mostra a mesma lista antes de perguntar.
+- **Casamento por texto (`comandoCitaDiretorio`):** só para detectar e avisar (recusa do `up`, `doctor`). Ocorrência aberta por aspa fecha com a mesma aspa ou com `/`; sem aspa, só o fim do comando, `/` ou `;` vêm depois (espaço, `(` e `&` não). Um falso positivo aqui vira aviso, nunca sinal.
+- **Worker reconhecido pelo comando** (`<bin> worker ... --role builder|reviewer`, com o executável sendo o do forge: `forge`, `forge-sdd` ou o nome do binário atual; `claude "rode forge worker ..."` não conta), não pelo papel que o `ps` inferiu: no tmux, o PID do painel recebe o título do painel como papel, e o shell faz `exec` no worker. Shell e launcher (`bash -c`, `node`) não contam: o worker é o filho.
+- **`--reiniciar` nas janelas do sistema:** a mesma regra; depois abre as janelas.
 - **Jobs em andamento:** voltam à fila pelo vencimento do lease do barramento, que já existe; nada novo.
 - **`--dry-run` (`ARQ-05`):** a conferência roda (só leitura) e o `up` imprime o que faria, inclusive o `kill-session` ou os PIDs do `--reiniciar`, sem executar.
 - **Janelas do sistema sem `--reiniciar`:** com worker ativo de outra versão, a mesma recusa.
