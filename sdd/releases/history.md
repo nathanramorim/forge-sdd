@@ -10,6 +10,8 @@ Este arquivo registra o histórico de entregas de produto deste projeto.
 *   **`forge queue merged <task-id>... --pr <n>`** marca as tasks `approved` como `merged` logo depois do merge, na raiz principal. Várias tasks de um PR vão no mesmo comando; a iniciativa vem de `--iniciativa` ou do prefixo do task ID, sem depender da branch. `--pr` é obrigatório com VCS `github` e proibido com `nenhum`; o comando não chama `gh` nem a rede. Task fora de `approved` recusa o lote inteiro sem gravar nada, citando o status atual.
 *   **O número do PR fica na task:** `forge pipeline pr-opened` grava o `pr` nas tasks do job, e `forge queue review --pr <n>` também.
 *   **`merged` aparece como concluída em todo lugar** (`forge status`, painel, arquivamento, limpeza de worktree), por uma regra única, `queue.Concluida`. Nesta fase a dependência ainda libera com `approved` ou `merged`; exigir só `merged` fica para a próxima etapa.
+*   **Um parecer registrado sobre uma task `merged` não muda o status dela:** o parecer é gravado e a task segue `merged`.
+*   **Use o mesmo binário em todas as janelas (sessão e workers).** Um binário anterior apaga `pr` e `merged_at` ao regravar o `queue.json` e pode fazer `merged` regredir; no modo por feature (`state/`), um binário anterior deixa de ler a fila da iniciativa. Limpe o cache antigo em `~/.cache/forge-sdd/<versão-antiga>`.
 
 ### Versão 5.3.3 — O Agente Executa Sozinho e o Terminal Volta ao Menu (Beta)
 

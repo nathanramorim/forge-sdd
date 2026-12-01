@@ -1075,3 +1075,24 @@ func TestRegistroForaDaFilaNaoTocaFilaNemVCS(t *testing.T) {
 	assert.Equal(t, antes, depois, "só o arquivo do parecer é novo")
 	assert.Equal(t, head, headDe(t, dir))
 }
+
+// fix-104-20: parecer sobre task merged é gravado, mas o status segue merged.
+func TestRegistrarParecer_NaoRegrideMerged(t *testing.T) {
+	for _, comHead := range []bool{false, true} {
+		for _, veredito := range []string{VerdictConforme, VerdictViolacao, VerdictDuvida} {
+			dir, head := repoRegistro(t)
+			testutil.WriteFile(t, dir, baseTeste+"/queue.json", filaJSON(itemJSON("90-01", StatusMerged, "")))
+			var err error
+			if comHead {
+				_, err = Revisar(dir, "90-01", parecer(veredito, "ok"), opcoes(head, ""))
+			} else {
+				_, err = Review(dir, "90-01", parecer(veredito, "ok"))
+			}
+			require.NoError(t, err, "%s head=%v", veredito, comHead)
+			it := itemDaFila(t, dir, "90-01")
+			assert.Equal(t, StatusMerged, it.Status, "%s head=%v", veredito, comHead)
+			require.NotNil(t, it.GovernanceVerdict, "o parecer continua gravado")
+			assert.Equal(t, veredito, it.GovernanceVerdict.Veredito)
+		}
+	}
+}

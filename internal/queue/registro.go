@@ -214,13 +214,16 @@ func Revisar(dir, taskID string, verdictJSON []byte, op OpcoesRevisao) (*Registr
 		gravado.HeadSHA = "" // trocar de parecer não tira a barreira
 	}
 	item.GovernanceVerdict = &gravado
-	switch v.Veredito {
-	case VerdictConforme:
-		item.Status = StatusApproved
-	case VerdictViolacao:
-		item.Status = StatusChangesRequested
-	case VerdictDuvida:
-		item.Status = StatusReviewPending
+	// merged é terminal (fix-104-20): o parecer é gravado, mas o status da task não regride.
+	if item.Status != StatusMerged {
+		switch v.Veredito {
+		case VerdictConforme:
+			item.Status = StatusApproved
+		case VerdictViolacao:
+			item.Status = StatusChangesRequested
+		case VerdictDuvida:
+			item.Status = StatusReviewPending
+		}
 	}
 	if err := saveItem(dir, q, i); err != nil {
 		switch {
