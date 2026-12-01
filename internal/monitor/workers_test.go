@@ -1,0 +1,165 @@
+package monitor
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strconv"
+	"syscall"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// psFalso devolve um CommandRunner com ps falso e sem tmux (TST-04). Cada processo é
+// (pid, comando); o --dir do projeto é acrescentado para o processo contar como dele.
+func psFalso(dir string, procs map[int]string) CommandRunner {
+	out := "PID PPID %CPU RSS ELAPSED COMMAND\n"
+	for pid, cmd := range procs {
+		out += strconv.Itoa(pid) + " 1 0.0 1000 01:00 " + cmd + " --dir " + dir + "\n"
+	}
+	return func(name string, _ ...string) ([]byte, error) {
+		if name == "ps" {
+			return []byte(out), nil
+		}
+		return nil, syscall.ENOENT
+	}
+}
+
+func registro(nome, papel string, pid int, versao string) RegistroWorker {
+	return RegistroWorker{Nome: nome, Papel: papel, PID: pid, Versao: versao, Bin: "/usr/local/bin/forge-sdd", IniciadoEm: "2026-12-01T10:00:00Z"}
+}
+
+func porPID(ativos []WorkerAtivo) map[int]WorkerAtivo {
+	m := map[int]WorkerAtivo{}
+	for _, w := range ativos {
+		m[w.PID] = w
+	}
+	return m
+}
+
+func TestRegistroWorker_GravaEApaga(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, GravarRegistro(dir, registro("forge-builder", "builder", 123, "5.3.5-beta")))
+	p := filepath.Join(dir, ".forge", "runtime", "workers", "forge-builder.json")
+	data, err := os.ReadFile(p)
+	require.NoError(t, err)
+	var r RegistroWorker
+	require.NoError(t, json.Unmarshal(data, &r))
+	assert.Equal(t, 1, r.Schema)
+	assert.Equal(t, 123, r.PID)
+	assert.Equal(t, "5.3.5-beta", r.Versao)
+	assert.Equal(t, "/usr/local/bin/forge-sdd", r.Bin)
+	info, err := os.Stat(p)
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(0o644), info.Mode().Perm())
+
+	require.NoError(t, ApagarRegistro(dir, "forge-builder"))
+	_, err = os.Stat(p)
+	assert.True(t, os.IsNotExist(err), "o registro some ao sair")
+	assert.NoError(t, ApagarRegistro(dir, "forge-builder"), "apagar de novo não é erro")
+}
+
+func TestGravarRegistro_NomeInvalidoRecusa(t *testing.T) {
+	base := t.TempDir()
+	dir := filepath.Join(base, "projeto")
+	require.NoError(t, os.MkdirAll(dir, 0o755))
+	for _, nome := range []string{"../fora", "../../fora", "..", ".", "a/b", "", "forge builder"} {
+		assert.Error(t, GravarRegistro(dir, registro(nome, "builder", 1, "5.3.5-beta")), "nome %q", nome)
+		assert.Error(t, ApagarRegistro(dir, nome), "nome %q", nome)
+	}
+	for _, r := range []RegistroWorker{
+		registro("forge-builder", "builder", 1, "5.3.5\x1b[31m"),
+		registro("forge-builder", "builder", 1, ""),
+		registro("forge-builder", "builder", 0, "5.3.5-beta"),
+		{Nome: "forge-builder", PID: 1, Versao: "5.3.5-beta", Bin: "relativo/forge-sdd"},
+	} {
+		assert.Error(t, GravarRegistro(dir, r), "registro %+v", r)
+	}
+	var arquivos []string
+	require.NoError(t, filepath.WalkDir(base, func(p string, d os.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			arquivos = append(arquivos, p)
+		}
+		return err
+	}))
+	assert.Empty(t, arquivos, "nenhum arquivo pode ser criado, dentro ou fora de .forge/runtime/workers")
+}
+
+func TestWorkersAtivos_RegistroCaminhoEAnterior(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, GravarRegistro(dir, registro("forge-builder", "builder", 101, "5.3.5-beta")))
+	runner := psFalso(dir, map[int]string{
+		101: "/usr/local/bin/forge-sdd worker --role builder",
+		102: "/h/.cache/forge-sdd/5.3.1-beta/forge-sdd worker --role reviewer",
+		103: "/opt/forge/forge-sdd worker --role builder",
+		104: "/usr/local/bin/forge-sdd status",
+	})
+	ativos, err := WorkersAtivos(dir, runner)
+	require.NoError(t, err)
+	m := porPID(ativos)
+	require.Len(t, m, 3, "o processo que não é worker não entra")
+	assert.Equal(t, WorkerAtivo{Nome: "forge-builder", Papel: "builder", Versao: "5.3.5-beta", Bin: "/usr/local/bin/forge-sdd", PID: 101, Origem: OrigemRegistro}, m[101])
+	assert.Equal(t, WorkerAtivo{Nome: "forge-reviewer", Papel: "reviewer", Versao: "5.3.1-beta", Bin: "/h/.cache/forge-sdd/5.3.1-beta/forge-sdd", PID: 102, Origem: OrigemCaminho}, m[102])
+	assert.Equal(t, WorkerAtivo{Nome: "forge-builder", Papel: "builder", Bin: "/opt/forge/forge-sdd", PID: 103, Origem: OrigemAnterior}, m[103])
+
+	n, err := ActiveWorkersPorPapel(dir, "builder", runner)
+	require.NoError(t, err)
+	assert.Equal(t, 2, n, "ActiveWorkersPorPapel conta a partir de WorkersAtivos")
+}
+
+func TestWorkersAtivos_RegistroDePIDMortoIgnorado(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, GravarRegistro(dir, registro("forge-builder", "builder", 999, "5.3.5-beta")))
+	require.NoError(t, os.WriteFile(filepath.Join(dirRegistros(dir), "lixo.json"), []byte("{"), 0o644))
+	ativos, err := WorkersAtivos(dir, psFalso(dir, map[int]string{
+		201: "/opt/forge/forge-sdd worker --role builder",
+	}))
+	require.NoError(t, err)
+	require.Len(t, ativos, 1)
+	assert.Equal(t, 201, ativos[0].PID)
+	assert.Equal(t, OrigemAnterior, ativos[0].Origem, "o registro do PID 999 não pode ser atribuído a outro processo")
+	for _, w := range ativos {
+		assert.NotEqual(t, 999, w.PID, "registro de PID morto não conta")
+	}
+
+	vazio, err := WorkersAtivos(dir, psFalso(dir, nil))
+	require.NoError(t, err)
+	assert.Empty(t, vazio, "sem processo vivo, nenhum registro conta")
+}
+
+func TestWorkersDeOutraVersao_MesmaVersaoVazio(t *testing.T) {
+	ativos := []WorkerAtivo{
+		{Nome: "forge-builder", PID: 1, Versao: "5.3.5-beta", Origem: OrigemRegistro},
+		{Nome: "forge-reviewer", PID: 2, Versao: "5.3.5-beta", Origem: OrigemCaminho},
+		{Nome: "forge-builder", PID: 3, Versao: "dev", Origem: OrigemRegistro},
+	}
+	assert.Empty(t, WorkersDeOutraVersao(ativos, "5.3.5-beta"), "mesma versão (ou dev) não é diferente")
+	assert.Empty(t, WorkersDeOutraVersao(nil, "5.3.5-beta"))
+	assert.Empty(t, WorkersDeOutraVersao(ativos[:2], "dev"), "binário dev não compara")
+
+	com := append(ativos,
+		WorkerAtivo{PID: 4, Versao: "5.3.1-beta", Origem: OrigemCaminho},
+		WorkerAtivo{PID: 5, Versao: "5.3.6-beta", Origem: OrigemRegistro},
+		WorkerAtivo{PID: 6, Origem: OrigemAnterior},
+	)
+	m := porPID(WorkersDeOutraVersao(com, "5.3.5-beta"))
+	assert.Len(t, m, 3)
+	for _, pid := range []int{4, 5, 6} {
+		assert.Contains(t, m, pid)
+	}
+	assert.Len(t, WorkersDeOutraVersao(com, "dev"), 1, "com binário dev só o anterior conta")
+}
+
+func TestVersoesAntigasNoCache_SoLeNomes(t *testing.T) {
+	cache := filepath.Join(t.TempDir(), "forge-sdd")
+	for _, v := range []string{"5.3.5-beta", "5.3.1-beta", "5.0.0", "5.3.6-beta", "lixo"} {
+		require.NoError(t, os.MkdirAll(filepath.Join(cache, v), 0o755))
+	}
+	exe := filepath.Join(cache, "5.3.5-beta", "forge-sdd")
+	assert.Equal(t, 2, VersoesAntigasNoCache(exe, "5.3.5-beta"))
+	assert.Zero(t, VersoesAntigasNoCache("/usr/local/bin/forge-sdd", "5.3.5-beta"), "fora do cache")
+	assert.Zero(t, VersoesAntigasNoCache(exe, "dev"))
+	assert.Zero(t, VersoesAntigasNoCache("/nao/existe/forge-sdd/5.3.5-beta/forge-sdd", "5.3.5-beta"), "falha de leitura é silenciosa")
+}

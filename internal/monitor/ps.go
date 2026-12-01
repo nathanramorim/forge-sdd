@@ -365,25 +365,22 @@ func KillZombiesWithSignaler(report *ProjectProcessReport, signaler Signaler) ([
 	return killed, nil
 }
 
-// ActiveWorkers conta os workers (despachantes de fila) vivos do projeto, reaproveitando a
-// inspeção de processos de InspectProjectProcesses.
+// ActiveWorkers conta os workers (despachantes de fila) vivos do projeto, a partir de
+// WorkersAtivos.
 func ActiveWorkers(dir string, runner CommandRunner) (int, error) {
 	return ActiveWorkersPorPapel(dir, "", runner)
 }
 
 // ActiveWorkersPorPapel conta os workers vivos do projeto que consomem a fila do papel (builder ou
-// reviewer); papel vazio conta todos.
+// reviewer); papel vazio conta todos. Mesmo critério de WorkersAtivos (DUP-01).
 func ActiveWorkersPorPapel(dir, papel string, runner CommandRunner) (int, error) {
-	rep, err := InspectProjectProcesses(dir, runner)
+	ativos, err := WorkersAtivos(dir, runner)
 	if err != nil {
 		return 0, err
 	}
 	n := 0
-	for _, p := range rep.Processes {
-		if !strings.Contains(p.Role, "despachante") {
-			continue
-		}
-		if papel == "" || strings.HasPrefix(p.Role, "forge-"+papel+"-ctl") {
+	for _, w := range ativos {
+		if papel == "" || w.Papel == papel {
 			n++
 		}
 	}

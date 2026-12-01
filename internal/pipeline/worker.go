@@ -55,6 +55,22 @@ type WorkerOptions struct {
 	FeedFormatter *monitor.ChatFeedFormatter
 }
 
+// registrarWorker grava o registro do worker (nome, papel, PID, versão e binário) em
+// .forge/runtime/workers e devolve a função que o apaga na saída normal (fix-104-21). Falha ao
+// gravar só avisa: o worker segue, e os outros comandos o veem como "anterior".
+func registrarWorker(opts WorkerOptions) func() {
+	exe, err := os.Executable()
+	if err != nil || !filepath.IsAbs(exe) {
+		exe = ""
+	}
+	r := monitor.RegistroWorker{Nome: opts.Name, Papel: opts.Role, PID: os.Getpid(), Versao: config.BinaryVersion(), Bin: exe, IniciadoEm: opts.Now().UTC().Format(time.RFC3339)}
+	if err := monitor.GravarRegistro(opts.Dir, r); err != nil {
+		fmt.Fprintf(opts.Out, "[%s] aviso: registro do worker não gravado: %v\n", opts.Name, err)
+		return func() {}
+	}
+	return func() { _ = monitor.ApagarRegistro(opts.Dir, opts.Name) }
+}
+
 // RunWorker é o laço do worker: recupera leases vencidos, reivindica o próximo job, executa o
 // agente de forma não interativa e fecha o job conforme o resultado (D-1).
 func RunWorker(ctx context.Context, opts WorkerOptions) error {
@@ -105,6 +121,7 @@ func RunWorker(ctx context.Context, opts WorkerOptions) error {
 	if opts.Runner == nil {
 		opts.Runner = ExecRunner{Profile: profile}
 	}
+	defer registrarWorker(opts)()
 	fmt.Fprintf(opts.Out, "[%s] agente: %s · permissões: %s\n", opts.Name, opts.CLI, config.PermissionSummary(cfg.Permissions, cfg.AllowCommands))
 
 	var wasIdle bool

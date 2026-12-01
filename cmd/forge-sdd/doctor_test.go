@@ -160,7 +160,6 @@ func TestDoctorHarnessSaudavelNaoEscreveEmStderr(t *testing.T) {
 	grava(".agents/rules/sdd-seguranca.md", "# regra")
 	var out, errB bytes.Buffer
 	d := depsHarnessTeste()
-	d.Usuario = "eu"
 	require.NoError(t, runDoctorHarness(&out, &errB, dir, false, d))
 	assert.Empty(t, errB.String())
 	assert.Contains(t, out.String(), "[ok] versao:")
@@ -209,7 +208,6 @@ func TestInitNovoPassaNoDoctorHarness(t *testing.T) {
 	var out, errB bytes.Buffer
 	d := depsHarnessTeste()
 	d.Versao = version
-	d.Usuario = "eu"
 	assert.NoError(t, runDoctorHarness(&out, &errB, dir, false, d), "saída: %s", out.String())
 	assert.NotContains(t, out.String(), "[falha]")
 }
