@@ -3,7 +3,7 @@
 **Iniciativa:** 115-obsolescencia-do-tmux
 **Origem:** `fix-115-02` (`fixes/fix-115-02-terminal-no-menu.md`), escopo inteiro (itens 1 a 6 da Correção)
 **Versão alvo:** 5.3.3-beta
-**Status:** ready
+**Status:** review_pending
 **Tamanho:** S
 **Depende de:** nenhuma (a `feat-115-04` já está mesclada)
 **Bloqueia:** nenhuma

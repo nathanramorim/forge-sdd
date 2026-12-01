@@ -24,6 +24,7 @@ type scripted struct {
 	defs     map[string]string // título -> default recebido
 	pauses   int
 	asked    []string
+	opts     map[string][]menuOption // título -> opções recebidas
 }
 
 func (s *scripted) Select(title string, opts []menuOption, def string) (string, error) {
@@ -32,6 +33,10 @@ func (s *scripted) Select(title string, opts []menuOption, def string) (string, 
 		s.defs = map[string]string{}
 	}
 	s.defs[title] = def
+	if s.opts == nil {
+		s.opts = map[string][]menuOption{}
+	}
+	s.opts[title] = opts
 	for prefix, q := range s.selects {
 		if strings.HasPrefix(title, prefix) {
 			if len(q) == 0 {
@@ -272,6 +277,172 @@ func TestMenu_ConfigurarPermissoes(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, config.PermissionFull, cfg.Permissions)
 	assert.Contains(t, out.String(), "Gravado em .forge/config/forge.json")
+}
+
+// terminalScript monta Configurações → terminal → escolha (ou "<esc>") e sai.
+func terminalScript(choice string) *scripted {
+	return &scripted{selects: map[string][]string{
+		"Forge SDD":              {valConfig, "<esc>"},
+		"Ativar ou reconfigurar": {"terminal", valBack},
+		"Onde abrir as sessões":  {choice},
+	}}
+}
+
+func optionValues(opts []menuOption) []string {
+	var vals []string
+	for _, o := range opts {
+		vals = append(vals, o.Value)
+	}
+	return vals
+}
+
+func tmuxAusente() pipeline.PreflightEnv {
+	penv := allFound()
+	penv.LookPath = func(n string) (string, error) {
+		if n == "tmux" {
+			return "", errors.New("not found")
+		}
+		return "/usr/bin/" + n, nil
+	}
+	return penv
+}
+
+func TestMenu_TerminalGravaTmux(t *testing.T) {
+	dir := pipelineDir(t, nil)
+	env, _, out := menuFor(t, dir, terminalScript(config.TerminalTmux), allFound())
+	require.NoError(t, runMenu(env))
+	cfg, _, err := config.LoadForgeConfig(dir)
+	require.NoError(t, err)
+	assert.Equal(t, config.TerminalTmux, cfg.Terminal)
+	assert.Contains(t, out.String(), "Gravado em .forge/config/forge.json")
+}
+
+func TestMenu_TerminalGravaJanelas(t *testing.T) {
+	dir := pipelineDir(t, func(c *config.ForgeConfig) { c.Terminal = config.TerminalTmux })
+	p := terminalScript(config.TerminalAuto)
+	env, _, out := menuFor(t, dir, p, allFound())
+	require.NoError(t, runMenu(env))
+	assert.Equal(t, config.TerminalTmux, p.defs["Onde abrir as sessões"], "pré-seleciona o tmux gravado")
+	cfg, _, err := config.LoadForgeConfig(dir)
+	require.NoError(t, err)
+	assert.Equal(t, config.TerminalAuto, cfg.Terminal)
+	assert.Contains(t, out.String(), "Gravado em .forge/config/forge.json")
+}
+
+func TestMenu_TerminalEscNaoGrava(t *testing.T) {
+	dir := pipelineDir(t, func(c *config.ForgeConfig) { c.Terminal = config.TerminalTmux })
+	path := filepath.Join(dir, ".forge", "config", "forge.json")
+	before, err := os.ReadFile(path)
+	require.NoError(t, err)
+	env, _, out := menuFor(t, dir, terminalScript("<esc>"), allFound())
+	require.NoError(t, runMenu(env))
+	after, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.Equal(t, before, after, "Esc não grava")
+	assert.NotContains(t, out.String(), "Gravado")
+}
+
+func TestMenu_TerminalSemTmuxMostraAviso(t *testing.T) {
+	dir := pipelineDir(t, nil)
+	p := terminalScript(config.TerminalTmux)
+	env, _, out := menuFor(t, dir, p, tmuxAusente())
+	env.goos = "darwin"
+	require.NoError(t, runMenu(env))
+	var label string
+	for _, o := range p.opts["Onde abrir as sessões"] {
+		if o.Value == config.TerminalTmux {
+			label = o.Label
+		}
+	}
+	assert.Contains(t, label, "(tmux não encontrado no PATH)")
+	cfg, _, err := config.LoadForgeConfig(dir)
+	require.NoError(t, err)
+	assert.Equal(t, config.TerminalTmux, cfg.Terminal, "grava tmux mesmo sem ele no PATH (ADR-0026 D-2)")
+	assert.Equal(t, "\n✓ Gravado em .forge/config/forge.json\n", out.String(), "sem aviso além de Gravado")
+}
+
+func TestMenu_TerminalWindowsNaoOfereceTmux(t *testing.T) {
+	dir := pipelineDir(t, func(c *config.ForgeConfig) { c.Terminal = config.TerminalTmux })
+	p := terminalScript(config.TerminalAuto)
+	env, _, _ := menuFor(t, dir, p, allFound())
+	env.goos = "windows"
+	require.NoError(t, runMenu(env))
+	vals := optionValues(p.opts["Onde abrir as sessões"])
+	assert.Equal(t, []string{config.TerminalAuto}, vals)
+	assert.NotContains(t, vals, config.TerminalTmux)
+	cfg, _, err := config.LoadForgeConfig(dir)
+	require.NoError(t, err)
+	assert.Equal(t, config.TerminalAuto, cfg.Terminal, "o item limpa um tmux vindo de outro sistema")
+}
+
+func TestMenu_TerminalJanelasDesligaModoAoVivo(t *testing.T) {
+	dir := pipelineDir(t, func(c *config.ForgeConfig) {
+		c.Terminal = config.TerminalTmux
+		c.SessionMode = config.SessionModeLive
+	})
+	env, _, out := menuFor(t, dir, terminalScript(config.TerminalAuto), allFound())
+	require.NoError(t, runMenu(env))
+	cfg, _, err := config.LoadForgeConfig(dir)
+	require.NoError(t, err)
+	assert.Equal(t, config.TerminalAuto, cfg.Terminal)
+	assert.Equal(t, config.SessionModeHeadless, cfg.SessionMode)
+	assert.Contains(t, out.String(), "Modo ao vivo exige tmux")
+	assert.Contains(t, out.String(), "Gravado em .forge/config/forge.json")
+}
+
+func TestMenu_TerminalTmuxMantemModoDeSessao(t *testing.T) {
+	dir := pipelineDir(t, func(c *config.ForgeConfig) { c.SessionMode = config.SessionModeHeadless })
+	env, _, out := menuFor(t, dir, terminalScript(config.TerminalTmux), allFound())
+	require.NoError(t, runMenu(env))
+	cfg, _, err := config.LoadForgeConfig(dir)
+	require.NoError(t, err)
+	assert.Equal(t, config.SessionModeHeadless, cfg.SessionMode)
+	assert.NotContains(t, out.String(), "Modo ao vivo exige tmux")
+}
+
+func TestMenu_RotuloConfiguracoesCorrespondeAoSubmenu(t *testing.T) {
+	dir := pipelineDir(t, nil)
+	p := &scripted{selects: map[string][]string{
+		"Forge SDD":              {valConfig, "<esc>"},
+		"Ativar ou reconfigurar": {"terminal", "mode", valBack},
+		"Onde abrir as sessões":  {config.TerminalTmux},
+		"Modo de sessão":         {config.SessionModeLive},
+	}}
+	env, _, _ := menuFor(t, dir, p, allFound())
+	require.NoError(t, runMenu(env))
+
+	var cfgLabel string
+	for title, opts := range p.opts {
+		if strings.HasPrefix(title, "Forge SDD") {
+			for _, o := range opts {
+				if o.Value == valConfig {
+					cfgLabel = o.Label
+				}
+			}
+		}
+	}
+	assert.Contains(t, cfgLabel, "terminal")
+	assert.Contains(t, cfgLabel, "ao vivo")
+	assert.Contains(t, optionValues(p.opts["Ativar ou reconfigurar o pipeline"]), "terminal")
+	assert.Contains(t, optionValues(p.opts["Modo de sessão do Builder e Reviewer"]), config.SessionModeLive)
+	cfg, _, err := config.LoadForgeConfig(dir)
+	require.NoError(t, err)
+	assert.Equal(t, config.TerminalTmux, cfg.Terminal)
+	assert.Equal(t, config.SessionModeLive, cfg.SessionMode)
+}
+
+func TestMenu_TerminalLabelUsaGoos(t *testing.T) {
+	penv := allFound()
+	penv.LookPath = func(n string) (string, error) {
+		if n == "wt.exe" {
+			return `C:\\wt.exe`, nil
+		}
+		return "", errors.New("not found")
+	}
+	env := &menuEnv{goos: "windows", preflightEnv: penv}
+	assert.Equal(t, "em painéis do Windows Terminal", env.terminalLabel(config.DefaultForgeConfig()))
+	env.goos = "linux"
+	assert.Equal(t, "em janelas do sistema", env.terminalLabel(config.DefaultForgeConfig()))
 }
 
 func TestRoot_SemTerminalImprimeAjudaSemPerguntar(t *testing.T) {
