@@ -60,6 +60,16 @@ type menuEnv struct {
 	// run executa o RunE do subcomando (o mesmo código da linha de comando, sem subprocesso).
 	run          func(args ...string) error
 	preflightEnv pipeline.PreflightEnv
+	// goos é o sistema operacional visto pelo menu; vazio vale runtime.GOOS (testes simulam o Windows).
+	goos string
+}
+
+// os devolve o sistema operacional do menu: e.goos ou, vazio, runtime.GOOS.
+func (e *menuEnv) os() string {
+	if e.goos == "" {
+		return runtime.GOOS
+	}
+	return e.goos
 }
 
 // runSubcommand executa o RunE de um subcomando com as flags dele zeradas, sem reexecutar o binário.
@@ -114,7 +124,7 @@ func runRootMenu(cmd *cobra.Command) error {
 	}
 	return runMenu(&menuEnv{
 		dir: dir, out: cmd.OutOrStdout(), p: huhPrompter{}, run: runSubcommand,
-		preflightEnv: pipeline.DefaultPreflightEnv(),
+		preflightEnv: pipeline.DefaultPreflightEnv(), goos: runtime.GOOS,
 	})
 }
 
@@ -504,6 +514,7 @@ func (e *menuEnv) configMenu() error {
 			{Label: "Ativar o pipeline (cria .forge/config/forge.json)", Value: "init"},
 			{Label: "Escolher o agente de cada sessão (sem abrir)", Value: "agents"},
 			{Label: "Permissões do Builder e do Reviewer", Value: "perms"},
+			{Label: "Onde abrir as sessões (janelas do sistema ou tmux)", Value: "terminal"},
 			{Label: "Modo de sessão (ao vivo no painel ou worker headless)", Value: "mode"},
 			{Label: "Contexto entre jobs (limpar ou contínuo)", Value: "context"},
 			{Label: "Voltar", Value: valBack},
@@ -527,6 +538,8 @@ func (e *menuEnv) configMenu() error {
 			cfg, err = e.chooseAgents(cfg)
 		case "perms":
 			cfg, err = e.choosePermissions(cfg)
+		case "terminal":
+			cfg, err = e.chooseTerminal(cfg)
 		case "mode":
 			var mode string
 			modes := []menuOption{
@@ -560,6 +573,38 @@ func (e *menuEnv) configMenu() error {
 	}
 }
 
+// chooseTerminal grava onde as sessões abrem: janelas do sistema (auto) ou tmux. A decisão de fato
+// continua em pipeline.ResolveTerminal (ADR-0026 D-1/D-2); no Windows nativo o tmux não é oferecido.
+// Voltar para janelas com o modo ao vivo gravado devolve o modo a headless (ADR-0026 D-3).
+func (e *menuEnv) chooseTerminal(cfg config.ForgeConfig) (config.ForgeConfig, error) {
+	opts := []menuOption{{Label: "Janelas do sistema", Value: config.TerminalAuto}}
+	if e.os() != "windows" {
+		label := "tmux (3 painéis)"
+		look := e.preflightEnv.LookPath
+		if look == nil {
+			look = pipeline.DefaultPreflightEnv().LookPath
+		}
+		if _, err := look("tmux"); err != nil {
+			label += " (tmux não encontrado no PATH)"
+		}
+		opts = append(opts, menuOption{Label: label, Value: config.TerminalTmux})
+	}
+	def := config.TerminalAuto
+	if cfg.Terminal == config.TerminalTmux {
+		def = config.TerminalTmux
+	}
+	term, err := e.p.Select("Onde abrir as sessões", opts, def)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.Terminal = term
+	if term == config.TerminalAuto && cfg.SessionMode == config.SessionModeLive {
+		cfg.SessionMode = config.SessionModeHeadless
+		fmt.Fprintln(e.out, "\nModo ao vivo exige tmux: o modo de sessão voltou para headless.")
+	}
+	return cfg, nil
+}
+
 func (e *menuEnv) diagnose() {
 	cfg, ok := e.loadPipeline()
 	if ok {
@@ -574,10 +619,10 @@ func (e *menuEnv) terminalLabel(cfg config.ForgeConfig) string {
 	if look == nil {
 		look = pipeline.DefaultPreflightEnv().LookPath
 	}
-	env := pipeline.LaunchEnv{GOOS: runtime.GOOS, LookPath: look}
+	env := pipeline.LaunchEnv{GOOS: e.os(), LookPath: look}
 	term, err := pipeline.ResolveTerminal("", cfg, env)
 	if err != nil || term == config.TerminalNative {
-		if runtime.GOOS == "windows" {
+		if e.os() == "windows" {
 			if _, err := look("wt.exe"); err == nil {
 				return "em painéis do Windows Terminal"
 			}

@@ -4,6 +4,14 @@ Este arquivo registra o histórico de entregas de produto deste projeto.
 
 ## Entregas
 
+### Em preparação para a 5.3.3: o terminal pelo menu de Configurações
+
+Conserta o menu que prometia "Configurações (agentes, terminal, modo ao vivo/headless)" sem nenhuma opção para escolher o terminal (fix-115-02, feat-115-05).
+
+*   **Nova opção "Onde abrir as sessões (janelas do sistema ou tmux)" em Configurações**, que grava `terminal` no `.forge/config/forge.json`. "Janelas do sistema" grava `auto`, que continua abrindo janelas do sistema (ADR-0026 D-1); "tmux (3 painéis)" grava `tmux`. Esc volta sem gravar.
+*   **Sem o tmux no PATH, a opção aparece como "tmux (3 painéis) (tmux não encontrado no PATH)".** Escolher grava `tmux` mesmo assim, e o `forge up` abre em janelas sem aviso (ADR-0026 D-2). No Windows nativo, o tmux não é oferecido; a opção serve para limpar um `terminal: tmux` vindo de outro sistema.
+*   **O modo ao vivo fica alcançável pelo menu** depois de gravar `tmux`. Voltar para as janelas com `session_mode: live` gravado grava também `headless` e avisa "Modo ao vivo exige tmux: o modo de sessão voltou para headless." (ADR-0026 D-3).
+
 ### Versão 5.3.2 — O `forge up` Pergunta Uma Vez e o `gh` Substitui o MCP do git (Beta)
 
 Compatível com a 5.0.0 e inclui tudo da 5.3.1-beta. Conserta o `forge up` que percorria a escolha de agente a cada abertura e repetia a pergunta dos worktrees em todas as janelas, com uma lista de worktrees que oferecia pastas que não eram worktree (fix-97-02).
