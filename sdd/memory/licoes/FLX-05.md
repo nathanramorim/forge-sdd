@@ -2,4 +2,4 @@
 
 Lições associadas à rule `FLX-05` da Constituição (mais recentes primeiro).
 
-- feature mudou o comportamento descrito numa ADR aprovada (ADR-0026 D-2/D-3: avisar sem tmux) sem nota na ADR; a Camada B não pegou, a Conferência 2 pegou → quando a spec contraria uma ADR, a nota na ADR entra no mesmo PR (fix-97-02, PRs #332 a #337)
+- feature contrariou uma ADR aprovada (ADR-0026 D-2/D-3) sem nota na ADR; só a Conferência 2 pegou → a nota na ADR entra no mesmo PR da mudança (sdd/discovery/97-finalizar-implementacoes-pendentes/fixes/fix-97-02-up-repete-prompts-e-worktrees.md)

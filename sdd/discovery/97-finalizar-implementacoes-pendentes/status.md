@@ -1,6 +1,6 @@
 # Status — 97-finalizar-implementacoes-pendentes
 
-**Estado:** concluida
+**Estado:** concluida (código na 5.3.2-beta; prova manual com o dono)
 **Atualizado:** 2026-12-01
 **Sinal:** fix-97-02 entregue na 5.3.2-beta
 
