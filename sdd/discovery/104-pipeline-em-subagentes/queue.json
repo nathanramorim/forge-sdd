@@ -1,0 +1,103 @@
+{
+  "feature_id": "",
+  "branch": "",
+  "spec_status": "reviewed",
+  "updated_at": "2026-12-01T02:32:55Z",
+  "items": [
+    {
+      "task_id": "feat-104-19a",
+      "title": "feat-104-19a: regra única \"Quem executa\" e PLAN enxuto",
+      "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-19a-regra-unica-e-plan-enxuto.md",
+      "status": "queued",
+      "rules": [
+        "FLX-01",
+        "DUP-01",
+        "DUP-02",
+        "ARQ-11",
+        "COD-05",
+        "TST-01",
+        "TST-02",
+        "TST-03",
+        "GOV-01"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-104-19b",
+      "title": "feat-104-19b: worker em segundo plano depois do despacho",
+      "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-19b-worker-em-segundo-plano.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-104-19a"
+      ],
+      "rules": [
+        "FLX-01",
+        "FLX-06",
+        "FLX-08",
+        "DUP-01",
+        "DUP-02",
+        "ARQ-01",
+        "ARQ-02",
+        "ARQ-11",
+        "COD-03",
+        "COD-05",
+        "TST-01",
+        "TST-02",
+        "TST-03"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-104-19c",
+      "title": "feat-104-19c: handoff do /implementar por pergunta",
+      "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-19c-handoff-do-implementar.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-104-19b"
+      ],
+      "rules": [
+        "FLX-01",
+        "FLX-02",
+        "FLX-06",
+        "FLX-08",
+        "DUP-01",
+        "DUP-02",
+        "ARQ-01",
+        "ARQ-02",
+        "ARQ-06",
+        "ARQ-10",
+        "ARQ-11",
+        "COD-03",
+        "COD-05",
+        "TST-01",
+        "TST-02",
+        "TST-03"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-104-19d",
+      "title": "feat-104-19d: checagem de gh e SSH no preflight e no doctor",
+      "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-19d-checagem-de-gh-e-ssh.md",
+      "status": "queued",
+      "rules": [
+        "SEG-05",
+        "DUP-01",
+        "DUP-02",
+        "ARQ-01",
+        "ARQ-02",
+        "ARQ-05",
+        "ARQ-11",
+        "COD-03",
+        "COD-05",
+        "TST-01",
+        "TST-03"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    }
+  ]
+}
