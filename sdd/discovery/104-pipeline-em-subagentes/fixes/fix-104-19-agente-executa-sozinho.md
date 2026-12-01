@@ -25,7 +25,7 @@
 
 ## Modelo do módulo
 
-**Completo** (ARQ-11). O fix muda instruções (rule, skills, agentes e instruções raiz), o domínio de `internal/pipeline` (opções de handoff e preflight) e `internal/ferramentas` (checagem do GitHub). `cmd/` só adapta: `queue handoff`, `dispatch` e `doctor`.
+**Completo** (ARQ-11). O fix muda instruções (rule, skills, agentes e instruções raiz), o domínio de `internal/pipeline` (opções de handoff e preflight) e `internal/ferramentas` (checagem do GitHub). `cmd/` só adapta: `queue opcoes`, `dispatch` e `doctor`.
 
 ## Decisões do projeto aplicadas
 
@@ -114,7 +114,7 @@ O texto de `toca-ai.md:10-13`, de `implementar.md`, de `split-features.md` e dos
 |---|---|---|---|
 | `fix-104-19a` regra única e PLAN enxuto | P | nenhuma | rule e template, 6 templates de instrução raiz, CLAUDE/GEMINI/copilot do repo, `.claude/agents/*` e templates, `toca-ai.md` e template, golden |
 | `fix-104-19b` worker em segundo plano | M | 19a mesclada | `cmd/forge-sdd/dispatch.go`, `internal/doctor/fila.go`, `cmd/forge-sdd/pipeline_goal.go`, `implementar.md` (modo pipeline), `split-features.md` (passo 9) e templates, golden |
-| `fix-104-19c` handoff do `/implementar` | M | 19b mesclada (mesmo `implementar.md`) | `internal/pipeline/handoff.go` (novo), `cmd/forge-sdd/queue.go` (`queue handoff`), `implementar.md` (seções 1 e 3) e template, golden |
+| `fix-104-19c` handoff do `/implementar` | M | 19b mesclada (mesmo `implementar.md`) | `internal/pipeline/handoff.go` (novo), `cmd/forge-sdd/queue.go` (`queue opcoes`), `implementar.md` (seções 1 e 3) e template, golden |
 | `fix-104-19d` preflight de `gh` e SSH | M | nenhuma (paralela a 19a) | `internal/ferramentas/github.go` (novo), `internal/pipeline/preflight.go`, `cmd/forge-sdd/ferramentas.go` |
 
 Colisão: a 19c e a fix-104-17 tocam `cmd/forge-sdd/queue.go`; quem mesclar depois rebaseia, por merge da main e sem force.
