@@ -1,0 +1,26 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/118-upgrade-completo-da-beta/features/",
+  "agent_path": null,
+  "tokens_input": 4000,
+  "tokens_output": 8297,
+  "turns": 0,
+  "duration_seconds": 0,
+  "criterio_atendido": true,
+  "model": "",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "sdd/discovery/118-upgrade-completo-da-beta/features/feat-118-06d-gate-p30-guia-de-atualizacao.md",
+    "sdd/discovery/118-upgrade-completo-da-beta/features/feat-118-06e-guia-no-forge-update.md",
+    "sdd/discovery/118-upgrade-completo-da-beta/features/feat-118-06f-passo-do-guia-na-skill-de-release.md",
+    "sdd/discovery/118-upgrade-completo-da-beta/fixes/fix-118-06-guia-de-atualizacao-obrigatorio.md",
+    "sdd/discovery/118-upgrade-completo-da-beta/status.md",
+    "sdd/discovery/118-upgrade-completo-da-beta/queue.json"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.3.4-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}
