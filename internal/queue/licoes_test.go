@@ -49,6 +49,32 @@ func TestRevisar_RegistroGravaLicaoNaRepeticao(t *testing.T) {
 	assert.Equal(t, 1, strings.Count(string(depois), "[ARQ-01/dominio-em-cmd]"))
 }
 
+// TestRegistro_HeadRecusaOutraMudancaEmSddMemory (TST-03): a exceção do estadoDoForge vale só
+// para lessons.md e licoes/*.md; outra mudança sem commit em sdd/memory/ continua recusando --head.
+func TestRegistro_HeadRecusaOutraMudancaEmSddMemory(t *testing.T) {
+	dir, _ := repoRegistro(t)
+	for _, rel := range []string{"sdd/memory/constitution.md", "sdd/memory/licoes/sub/ARQ-01.md", "sdd/memory/licoes/ARQ-01.txt"} {
+		testutil.WriteFile(t, dir, rel, "v1\n")
+		testutil.Git(t, dir, "add", rel)
+	}
+	testutil.Git(t, dir, "commit", "-q", "-m", "memoria")
+	head := headDe(t, dir)
+	testutil.WriteFile(t, dir, baseTeste+"/queue.json", filaJSON(itemJSON("feat-90-01", StatusReviewPending, "")))
+
+	for _, rel := range []string{"sdd/memory/constitution.md", "sdd/memory/licoes/sub/ARQ-01.md", "sdd/memory/licoes/ARQ-01.txt"} {
+		testutil.WriteFile(t, dir, rel, "v2\n")
+		antes := fotografia(t, dir)
+		_, err := Revisar(dir, "feat-90-01", parecerComPadrao(), opcoes(head, ""))
+		require.Error(t, err, rel)
+		assert.Contains(t, err.Error(), rel)
+		_, err = RegistrarForaDaFila(dir, "fix-90-09", parecerComPadrao(), opcoes(head, "entrega"))
+		require.Error(t, err, rel)
+		assert.Contains(t, err.Error(), rel)
+		assert.Equal(t, antes, fotografia(t, dir), "a recusa não grava nada")
+		testutil.Git(t, dir, "checkout", "--", rel)
+	}
+}
+
 // Fora da fila também grava; achado novo (primeira feature) não grava.
 func TestRegistrarForaDaFila_GravaLicaoSoNaRepeticao(t *testing.T) {
 	dir, head := repoRegistro(t)

@@ -298,6 +298,23 @@ func TestLicoes_PadraoInvalidoOuSemFeatureNaoConta(t *testing.T) {
 	inalterado()
 }
 
+// TestLicoes_FeatureVaziaNaoConta (TST-03): sem feature, a repetição não é avaliada e nada é gravado,
+// mesmo com a assinatura já vista em outra feature.
+func TestLicoes_FeatureVaziaNaoConta(t *testing.T) {
+	dir := t.TempDir()
+	inalterado := semLicaoNova(t, dir)
+	r := achado("pr-fora-do-template", harness.VereditoViolacao)
+	gravarParecer(t, dir, "100-x", "a", "feat-a", r)
+	atual := gravarParecer(t, dir, "100-x", "b", "feat-b", r)
+	for _, f := range []string{"", "   "} {
+		linhas, err := RegistrarRepeticoes(dir, f, atual, []harness.Retorno{r})
+		require.NoError(t, err)
+		assert.Empty(t, linhas)
+	}
+	inalterado()
+	assert.NoFileExists(t, filepath.Join(dir, "sdd", "memory", "lessons.md"))
+}
+
 func TestLicoes_RegistrarRecusaPadraoInvalido(t *testing.T) {
 	dir := t.TempDir()
 	for _, p := range []string{"a/b", "..", "Maiuscula"} {

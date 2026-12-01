@@ -183,6 +183,10 @@ func (o Ocorrencia) Repetida(feature string) bool {
 // [<assinatura>]". Um erro numa lição não impede as demais: os erros vêm juntos no fim.
 func RegistrarRepeticoes(dir, feature, caminhoParecer string, r []harness.Retorno) ([]string, error) {
 	feature = strings.TrimSpace(feature)
+	if feature == "" {
+		// Sem feature não dá para separar outra feature de uma rodada da mesma: não grava.
+		return nil, nil
+	}
 	candidatos := map[string]harness.Retorno{}
 	var ordem []string
 	for _, a := range r {
