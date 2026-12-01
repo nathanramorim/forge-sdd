@@ -24,12 +24,13 @@ parte dela:
   (feat-106-24c), não apenas abertas.
 
 ## 3. Handoff por pergunta
-1. Rode `forge queue opcoes --json`: `features` (feature inteira: todas as tasks dela numa branch e num PR), `tasks` (tasks soltas) e `bloqueadas` (com o motivo).
-2. Pergunte com `AskUserQuestion` em `multiSelect` (ou o equivalente da CLI do agente): as features inteiras primeiro, depois as tasks soltas. São até 4 opções por pergunta; com mais, pagine de 4 em 4 por feature, em até 4 perguntas. O que depende de algo não mesclado não é opção marcável: cite no texto como "(bloqueada: espera X mesclada)". Nada marcado: pare.
+1. Rode `forge queue reconcile` (promove a `merged` o que já foi mesclado; sem `gh` ou sem rede, só avisa) e depois `forge queue opcoes --json`: `features` (feature inteira: todas as tasks dela numa branch e num PR), `tasks` (tasks soltas) e `bloqueadas` (com o motivo).
+2. Pergunte com `AskUserQuestion` em `multiSelect` (ou o equivalente da CLI do agente): as features inteiras primeiro, depois as tasks soltas. São até 4 opções por pergunta; com mais, pagine de 4 em 4 por feature, em até 4 perguntas. O que depende de algo não `merged` não é opção marcável: cite no texto como "(bloqueada: espera X mesclada)". Nada marcado: pare.
 3. A seleção é a confirmação. Rode o selecionado em paralelo, até `builder.max_parallel_tasks`, um worktree isolado por unidade (`forge pipeline worktree add`), em subagentes ou workers em segundo plano conforme a linha **Quem executa** da rule de fluxo. Não pergunte entre uma task e outra.
 4. Em cada unidade, implemente conforme `.agents/skills/sdd-build/SKILL.md` (leia o arquivo, sem a ferramenta Skill). Rode os critérios da spec e `forge gate` e faça `forge queue complete <task-id>`. Feature inteira: todas as tasks na mesma branch e no mesmo PR em draft (seção 2).
 5. Camada B em cada PR: acione o Analista de Governança (`.agents/skills/sdd-governanca/SKILL.md`: leia o arquivo, sem a ferramenta Skill); registre com `forge queue review`. Em `violacao`, corrija e repita; em `conforme`, siga.
-6. Pare só quando o portão falhar de forma que exija decisão humana. O bloqueado volta numa nova pergunta depois que a dependência for mesclada.
+6. Depois do merge (`gh pr merge` ou o aviso do humano de que mesclou), rode na raiz principal `forge queue merged <tasks> --pr <n>` com todas as tasks do PR e depois `forge queue reconcile`, sem devolver ao humano.
+7. Pare só quando o portão falhar de forma que exija decisão humana. O bloqueado volta numa nova pergunta depois que a dependência for `merged`.
 
 ## 4. Fechamento
 - Atualize `status.md` da iniciativa (até 1 KB) e escreva a release note no topo de `sdd/releases/history.md` (seção `## Entregas`).

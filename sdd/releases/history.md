@@ -4,6 +4,12 @@ Este arquivo registra o histórico de entregas de produto deste projeto.
 
 ## Entregas
 
+### Em preparação para a 5.3.4: o agente registra o merge na fila sozinho
+
+*   **Agora o agente fecha o ciclo do merge sem devolver a você.** Depois do merge (o dele ou o seu, quando você avisa), ele marca as tasks do PR como mescladas na raiz principal e reconcilia a fila; o merge e o `gh pr ready` continuam com você (regra "Quem executa" em `.agents/rules/sdd-fluxo-e-portao.md`, `forge queue merged <tasks> --pr <n>` e `forge queue reconcile`, feat-104-20c).
+*   **O `/implementar` reconcilia a fila antes de perguntar o que executar.** Uma feature só fica bloqueada enquanto a dependência não estiver `merged` (`implementar.md`, seção 3).
+*   A documentação de fluxos e conceitos passa a mostrar `approved → merged` e as regras `queue.Mesclada` (dependência) e `queue.Concluida` (exibição).
+
 ### Em preparação para a 5.3.4: a fila se corrige pelo GitHub e só o merge libera a dependente
 
 *   **Novo `forge queue reconcile [--iniciativa <id>] [--dry-run]`.** A fila é cache; o estado do PR é a verdade. O comando lista os PRs mesclados pelo `gh` uma vez (até 300) e faz no máximo 20 consultas avulsas para PRs registrados que não vieram na lista, com prazo de 10 s por chamada, sem terminal, e 30 s no total. As tasks com PR mesclado viram `merged` (feat-104-20b).

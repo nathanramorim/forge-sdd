@@ -8,7 +8,7 @@ regras: [FLX-01, FLX-02, FLX-03, FLX-05, FLX-06, FLX-07, FLX-08, GOV-01, GOV-02,
 
 Procedimentos operacionais para cumprir `FLX-01..03`, `FLX-05..08` e `GOV-01..03` de `sdd/memory/constitution.md` (`GOV-04`).
 
-**Quem executa:** o agente só devolve ao humano o que exige o humano: login interativo (`gh auth login`, `gh auth refresh -s workflow`), decisão de produto, Aprovação da spec, [Seguir], [Continuar], merge ou `gh pr ready`, ação irreversível e ação bloqueada por permissão. O resto ele executa, verifica e relata, por exemplo: `gh auth setup-git`, subir o worker (`forge worker --role builder --once` em segundo plano, ou subagentes no modo chat), `forge gate`, `gh pr create --draft`. Nunca mande abrir outro terminal nem rodar `forge up`. Não presuma `forge up`: sem worker ativo, o chat orquestra os subagentes; com worker ativo, só acompanhe o job.
+**Quem executa:** o agente só devolve ao humano o que exige o humano: login interativo (`gh auth login`, `gh auth refresh -s workflow`), decisão de produto, Aprovação da spec, [Seguir], [Continuar], merge ou `gh pr ready`, ação irreversível e ação bloqueada por permissão. O resto ele executa, verifica e relata, por exemplo: `gh auth setup-git`, subir o worker (`forge worker --role builder --once` em segundo plano, ou subagentes no modo chat), `forge gate`, `gh pr create --draft`. Depois do merge, ele marca as tasks como `merged` (`forge queue merged <tasks> --pr <n>`, na raiz principal) e reconcilia a fila (`forge queue reconcile`), sem devolver ao humano. Nunca mande abrir outro terminal nem rodar `forge up`. Não presuma `forge up`: sem worker ativo, o chat orquestra os subagentes; com worker ativo, só acompanhe o job.
 
 ## 1. Gate de Spec, Branches e Subpastas (`FLX-01`, `FLX-02`)
 

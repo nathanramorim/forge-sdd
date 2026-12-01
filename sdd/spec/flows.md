@@ -67,10 +67,11 @@ stateDiagram-v2
     review_pending --> changes_requested: veredito violacao
     changes_requested --> review_pending: PR do rework aberto
     changes_requested --> approved: rework aprovado
-    approved --> [*]
+    approved --> merged: PR mesclado (forge queue merged ou reconcile)
+    merged --> [*]
 ```
 
-No modo pipeline o job trata um bloco de tasks: `SetTaskStatuses` aplica a transição a todas as tasks de `job.TaskIDs`, na iniciativa `job.Initiative`. Uma task `approved` nunca regride.
+No modo pipeline o job trata um bloco de tasks: `SetTaskStatuses` aplica a transição a todas as tasks de `job.TaskIDs`, na iniciativa `job.Initiative`. Uma task `approved` ou `merged` nunca regride. `approved` vem do parecer; `merged` vem do merge do PR, gravado pelo agente na raiz principal com `forge queue merged <tasks> --pr <n>` ou pela reconciliação (`forge queue reconcile`). Só `merged` libera uma dependente (`queue.Mesclada`); para exibir como concluída, valem as duas (`queue.Concluida`).
 
 ---
 

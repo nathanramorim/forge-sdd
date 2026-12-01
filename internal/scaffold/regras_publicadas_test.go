@@ -23,6 +23,7 @@ const regraNovoRel = ".agents/rules/sdd-fluxo-e-portao.novo.md"
 var fixturesPublicadas = map[string]string{
 	"ef71a944-sdd-fluxo-e-portao.md": regraRel,
 	"b6de66b5-sdd-fluxo-e-portao.md": regraRel,
+	"26425594-sdd-fluxo-e-portao.md": regraRel,
 	"24e84f0a-mcp.json":              mcpVscodeRel,
 }
 
