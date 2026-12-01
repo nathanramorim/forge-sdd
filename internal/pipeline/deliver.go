@@ -219,6 +219,9 @@ func RunDeliverWorker(ctx context.Context, opts WorkerOptions) error {
 	var lastCompletedTaskID string
 
 	defer registrarWorker(opts)()
+	if err := checarVersaoNoInicio(opts); err != nil {
+		return err
+	}
 	fmt.Fprintf(opts.Out, "[%s] despachante live para %s · agente: %s\n", opts.Name, target, opts.CLI)
 
 	for {

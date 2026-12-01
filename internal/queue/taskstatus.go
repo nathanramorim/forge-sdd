@@ -130,6 +130,9 @@ func aplicarEmTasks(dir, initiative string, taskIDs []string, fn func(*QueueItem
 		}
 		return changed, nil
 	}
+	if q.EscritoPor, err = decidirCarimbo(path, carimboDe(data)); err != nil {
+		return 0, err
+	}
 	q.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
 	if err := WriteJSONAtomic(path, &q, 0o644); err != nil {
 		return 0, fmt.Errorf("falha ao gravar fila %s: %w", path, err)

@@ -80,6 +80,9 @@ func SetOrigem(dir, initiative, origem string) error {
 	if q.Origem == origem {
 		return nil
 	}
+	if q.EscritoPor, err = guardaDeVersao(path); err != nil {
+		return err
+	}
 	q.Origem = origem
 	return WriteJSONAtomic(path, q, 0o644)
 }
@@ -173,6 +176,9 @@ func AddItem(dir, initiative string, item QueueItem) error {
 		if it.TaskID == item.TaskID {
 			return nil
 		}
+	}
+	if q.EscritoPor, err = guardaDeVersao(path); err != nil {
+		return err
 	}
 	q.Items = append(q.Items, item)
 	q.UpdatedAt = time.Now().UTC().Format(time.RFC3339)

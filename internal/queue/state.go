@@ -50,6 +50,8 @@ type FeatureState struct {
 	GovernanceVerdict *Verdict `json:"governance_verdict,omitempty"`
 	PR                int      `json:"pr,omitempty"`
 	MergedAt          string   `json:"merged_at,omitempty"`
+	// EscritoPor é a versão do forge que gravou o estado (guarda de versão, fix-104-21).
+	EscritoPor string `json:"escrito_por,omitempty"`
 }
 
 // StateID devolve o sid (nome do arquivo) de uma task: o ID normalizado, validado.
@@ -202,6 +204,9 @@ func WriteFeatureState(dir, initiative string, st FeatureState) error {
 		return err
 	}
 	if err := refuseSymlink(path); err != nil {
+		return err
+	}
+	if st.EscritoPor, err = guardaDeVersao(path); err != nil {
 		return err
 	}
 	if err := WriteJSONAtomic(path, &st, 0o644); err != nil {

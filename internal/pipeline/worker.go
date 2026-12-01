@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -15,6 +16,7 @@ import (
 	"github.com/forge-sdd/cli/internal/layout"
 	"github.com/forge-sdd/cli/internal/monitor"
 	"github.com/forge-sdd/cli/internal/notify"
+	"github.com/forge-sdd/cli/internal/queue"
 )
 
 // Resultados de um job para o gancho de telemetria.
@@ -53,6 +55,8 @@ type WorkerOptions struct {
 	OnJobDone func(job bus.Job, outcome string)
 	// FeedFormatter formata eventos de etapas em stream conversacional para humanos.
 	FeedFormatter *monitor.ChatFeedFormatter
+	// PS lista os processos para a checagem de versão no início (nil: ps real; injetável, TST-04).
+	PS monitor.CommandRunner
 }
 
 // registrarWorker grava o registro do worker (nome, papel, PID, versão e binário) em
@@ -69,6 +73,59 @@ func registrarWorker(opts WorkerOptions) func() {
 		return func() {}
 	}
 	return func() { _ = monitor.ApagarRegistro(opts.Dir, opts.Name) }
+}
+
+// checarVersaoNoInicio compara a versão deste worker com a dos outros workers vivos e com o
+// escrito_por das filas (fix-104-21, Decisão do dono 2). Se algum for mais novo, avisa e devolve
+// erro antes de reivindicar job ou gravar a fila; o registro sai pelo defer de registrarWorker.
+// Se só houver mais antigos (ou "anterior"), só avisa. O próprio PID fica fora da comparação.
+func checarVersaoNoInicio(opts WorkerOptions) error {
+	propria := config.BinaryVersion()
+	ativos, err := monitor.WorkersAtivos(opts.Dir, opts.PS)
+	if err != nil {
+		fmt.Fprintf(opts.Out, "[%s] aviso: não consegui listar os workers vivos: %v\n", opts.Name, err)
+	}
+	var outros []monitor.WorkerAtivo
+	for _, w := range ativos {
+		if w.PID != os.Getpid() {
+			outros = append(outros, w)
+		}
+	}
+	if config.VersaoComparavel(propria) {
+		for _, w := range outros {
+			if w.Origem != monitor.OrigemAnterior && config.VersaoComparavel(w.Versao) && config.VersaoMenor(propria, w.Versao) {
+				return recusaPorVersao(opts, propria, w.Nome, w.Versao)
+			}
+		}
+		gravadas, err := queue.VersoesGravadas(opts.Dir)
+		if err != nil {
+			return fmt.Errorf("falha ao ler a versão das filas: %w", err)
+		}
+		ids := make([]string, 0, len(gravadas))
+		for id := range gravadas {
+			ids = append(ids, id)
+		}
+		sort.Strings(ids)
+		for _, id := range ids {
+			if config.VersaoMenor(propria, gravadas[id]) {
+				return recusaPorVersao(opts, propria, "a fila "+id, gravadas[id])
+			}
+		}
+	}
+	for _, w := range monitor.WorkersDeOutraVersao(outros, propria) {
+		versao := w.Versao
+		if w.Origem == monitor.OrigemAnterior || versao == "" {
+			versao = "versão anterior à 5.3.5"
+		}
+		fmt.Fprintf(opts.Out, "[%s] aviso: há worker da %s ativo; ele pode apagar campos da fila; rode forge up --reiniciar\n", opts.Name, versao)
+	}
+	return nil
+}
+
+func recusaPorVersao(opts WorkerOptions, propria, origem, versao string) error {
+	msg := fmt.Sprintf("worker %s mais antigo que %s %s: não vou gravar a fila; atualize o forge e rode forge up --reiniciar", propria, origem, versao)
+	fmt.Fprintf(opts.Out, "[%s] %s\n", opts.Name, msg)
+	return fmt.Errorf("%w: %s", queue.ErrFilaDeVersaoMaisNova, msg)
 }
 
 // RunWorker é o laço do worker: recupera leases vencidos, reivindica o próximo job, executa o
@@ -122,6 +179,9 @@ func RunWorker(ctx context.Context, opts WorkerOptions) error {
 		opts.Runner = ExecRunner{Profile: profile}
 	}
 	defer registrarWorker(opts)()
+	if err := checarVersaoNoInicio(opts); err != nil {
+		return err
+	}
 	fmt.Fprintf(opts.Out, "[%s] agente: %s · permissões: %s\n", opts.Name, opts.CLI, config.PermissionSummary(cfg.Permissions, cfg.AllowCommands))
 
 	var wasIdle bool

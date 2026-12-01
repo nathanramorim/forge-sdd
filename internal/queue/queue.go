@@ -30,10 +30,12 @@ const (
 
 // Queue representa a fila persistida em sdd/discovery/<id>/queue.json (ou na fila legada sdd/.queue/queue.json).
 type Queue struct {
-	FeatureID  string      `json:"feature_id"`
-	Branch     string      `json:"branch"`
-	BaseBranch string      `json:"base_branch,omitempty"`
-	Origem     string      `json:"origem,omitempty"`
+	FeatureID  string `json:"feature_id"`
+	Branch     string `json:"branch"`
+	BaseBranch string `json:"base_branch,omitempty"`
+	Origem     string `json:"origem,omitempty"`
+	// EscritoPor é a versão do forge que gravou a fila por último (guarda de versão, fix-104-21).
+	EscritoPor string      `json:"escrito_por,omitempty"`
 	SpecStatus string      `json:"spec_status"`
 	UpdatedAt  string      `json:"updated_at"`
 	Items      []QueueItem `json:"items"`
@@ -107,9 +109,14 @@ func Load(dir string) (*Queue, error) {
 // regravar faz isso dentro da trava da fila (travarFila).
 func Save(dir string, q *Queue) error {
 	path := QueueFilePath(dir)
+	escritoPor, err := guardaDeVersao(path)
+	if err != nil {
+		return err
+	}
 	if q.SpecStatus == "" {
 		q.SpecStatus = "reviewed"
 	}
+	q.EscritoPor = escritoPor
 	q.UpdatedAt = time.Now().UTC().Format(time.RFC3339)
 
 	// Itens com arquivo em state/ mantêm no plano o que já estava gravado (estado fica por feature).

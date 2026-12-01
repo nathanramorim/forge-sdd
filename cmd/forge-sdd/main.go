@@ -9,6 +9,7 @@ import (
 
 	"github.com/forge-sdd/cli/internal/config"
 	"github.com/forge-sdd/cli/internal/layout"
+	"github.com/forge-sdd/cli/internal/queue"
 	"github.com/forge-sdd/cli/internal/scaffold"
 	"github.com/forge-sdd/cli/internal/survey"
 	"github.com/spf13/cobra"
@@ -17,7 +18,10 @@ import (
 // version é injetada via ldflags: -X main.version=5.3.4-beta
 var version = "5.3.4-beta"
 
-func init() { config.SetBinaryVersion(version) }
+func init() {
+	config.SetBinaryVersion(version)
+	queue.DefinirVersao(version)
+}
 
 var rootCmd = &cobra.Command{
 	Use:   "forge",
