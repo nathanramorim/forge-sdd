@@ -13,10 +13,11 @@ import (
 
 var contextCmd = &cobra.Command{
 	Use:   "context <task-id|caminho-da-spec>",
-	Short: "Imprime o contexto mínimo de uma task: spec, IDs da Constitution citados, rules e skills",
+	Short: "Imprime o contexto mínimo de uma task: spec, IDs da Constitution citados, rules, skills e lições",
 	Long: `Monta o contexto mínimo para executar uma task sem ler a Constitution inteira:
 a spec, só as linhas dos IDs que ela cita, os arquivos de .agents/rules/ que cobrem esses
-IDs e as skills aplicáveis (a da estação mais as skills aprovadas citadas na spec).
+IDs, as skills aplicáveis (a da estação mais as skills aprovadas citadas na spec) e as lições
+dessas regras em sdd/memory/licoes/, até 1 KB.
 
 O argumento é o ID de uma task da fila da iniciativa da branch atual ou o caminho de uma spec relativo ao projeto
 (fora de uma branch de iniciativa, informe o caminho da spec).
