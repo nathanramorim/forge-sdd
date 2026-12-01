@@ -3,7 +3,7 @@
 **Iniciativa:** 104-pipeline-em-subagentes
 **Origem:** `fix-104-20` (`fixes/fix-104-20-status-merged-na-fila.md`), item 5 do Desenho
 **Versão alvo:** 5.3.4-beta
-**Status:** enfileirada
+**Status:** implementada (aguarda revisão)
 **Tamanho:** P
 **Depende de:** feat-104-20a
 

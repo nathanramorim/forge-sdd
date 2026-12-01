@@ -16,7 +16,8 @@ var regrasPublicadas = map[string]map[string]string{
 	".agents/rules/sdd-fluxo-e-portao.md": {
 		"ef71a94485ffd098046e8ffa179350645b3c69d92f947b2543d667b09b5ea9ba": "5.2.1-beta",
 		"b6de66b5e0d09b8a3ad0e18011d0f6574d77dd450dc675a197715e000bc68f2f": "5.3.1-beta",
-		"26425594571974b1c7a865b2f5c5cc4b7bdd74b3b0db7892631c75a8138d2bb2": "próxima",
+		"26425594571974b1c7a865b2f5c5cc4b7bdd74b3b0db7892631c75a8138d2bb2": "5.3.3-beta",
+		"4c005ca74755bf28b6da7e6a1ae974bf6fb6840c7445bb64944acdd7e625fa9f": "próxima",
 	},
 	".agents/rules/sdd-frontend-e-ux.md": {
 		"70733d2760221e367b8814e3d837c0f65f93881a38beae72285ecca17a17f0ba": "próxima",
