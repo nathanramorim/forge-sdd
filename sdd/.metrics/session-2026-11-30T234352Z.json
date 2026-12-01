@@ -1,0 +1,34 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/97-finalizar-implementacoes-pendentes/features/feat-97-08-gh-no-lugar-do-mcp-git.md",
+  "phase": "97-08",
+  "agent_path": [
+    "concepcao"
+  ],
+  "tokens_input": 16570,
+  "tokens_output": 14312,
+  "turns": 30,
+  "duration_seconds": 0,
+  "criterio_atendido": false,
+  "model": "claude-opus-5-5",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "sdd/discovery/97-finalizar-implementacoes-pendentes/fixes/fix-97-02-up-repete-prompts-e-worktrees.md",
+    "sdd/discovery/97-finalizar-implementacoes-pendentes/features/feat-97-08-gh-no-lugar-do-mcp-git.md",
+    "sdd/discovery/97-finalizar-implementacoes-pendentes/features/feat-97-06-tmux-silencioso.md",
+    "sdd/discovery/97-finalizar-implementacoes-pendentes/status.md",
+    "sdd/discovery/97-finalizar-implementacoes-pendentes/queue.json"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.3.1-beta",
+  "medicao": "estimado",
+  "complexidade": null,
+  "spec": {
+    "tipo": "feature",
+    "iniciativa": "97-finalizar-implementacoes-pendentes",
+    "bytes": 16570,
+    "secoes_obrigatorias": 6
+  }
+}

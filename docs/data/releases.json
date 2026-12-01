@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "chave_conteudo": "eaebaee91ba59895",
-  "versao_historico": "b911dea",
+  "chave_conteudo": "0470e78519a49069",
+  "versao_historico": "52bd27b",
   "versoes": [
     {
       "versao": "5.0.0",
@@ -52,82 +52,78 @@
       ]
     },
     {
-      "versao": "5.3.1",
-      "rotulo": "5.3.1-beta",
+      "versao": "5.3.2",
+      "rotulo": "5.3.2-beta",
       "canal": "beta",
-      "titulo": "Regras para as Telas e Aprovação da Spec com Nome Claro (Beta)",
+      "titulo": "O `forge up` Pergunta Uma Vez e o `gh` Substitui o MCP do git (Beta)",
       "itens": [
         {
-          "titulo": "Agora o forge orienta também as telas do seu projeto.",
-          "texto": "Quatro regras para quem tem interface: voltar devolve a pessoa para onde estava, o texto fala a língua do público, o front é separado em módulos e camadas e a acessibilidade básica é cumprida (`UXI-01` a `UXI-04` e a rule `sdd-frontend-e-ux`; no projeto existente, a atualização acrescenta a seção na Constituição sem alterar as suas linhas)."
+          "titulo": "Agora o \"Iniciar esteira\" pergunta os worktrees ociosos uma vez só, no começo.",
+          "texto": "As janelas do Builder e do Reviewer (`forge worker`) e o `forge inbox` nunca perguntam. O `up` aberto pelo menu não repete a pergunta, e o `forge up --dry-run` não pergunta nem remove nada."
         },
         {
-          "titulo": "Agora a regra de frontend mira os arquivos de tela.",
-          "texto": "A rule aponta `.ts` e `.js` em pastas como `components`, `pages` e `views`, e `.kt` e `.swift` pela convenção de nomes e pastas de tela. É indicação para o agente e pode errar (um `views` de servidor entra, uma tela fora dessas pastas pode ficar de fora); ajuste os `globs` se o seu projeto for organizado de outro jeito."
+          "titulo": "Novo atalho \"Abrir com o salvo\".",
+          "texto": "Com o agente de cada sessão já gravado, o menu mostra o resumo (agentes, permissões, modo e onde abre) e oferece Abrir ou Reconfigurar. Abrir pula as perguntas e só para se a checagem encontrar um bloqueio; Reconfigurar segue o fluxo de sempre. Na primeira vez o menu vai direto para a configuração."
         },
         {
-          "titulo": "Agora a aprovação tem um nome que diz o que você está aprovando.",
-          "texto": "\"Aprovação da spec\" substitui \"Gate 1\" nas skills, mensagens e modelos do forge, e o registro novo é `Aprovação da spec: aprovada`. A linha antiga `Gate 1: aprovado` continua sendo lida, nada é regravado nas suas iniciativas e a Constituição que você já tem não é reescrita (veja o aviso sobre outras formas de escrever)."
+          "titulo": "As falhas da limpeza viram uma linha.",
+          "texto": "Em vez de um erro por worktree, sai `N worktree(s) não removido(s); detalhe em forge pipeline worktree gc`. O rótulo de cada worktree na pergunta usa a mesma entrada do `gc` (`nome` ou `job/task`)."
         },
         {
-          "titulo": "Agora o portão avisa quando falta o plano de uma iniciativa.",
-          "texto": "O `forge gate` confere o `plan.md` da iniciativa que tem `discovery.md`, quando a spec avaliada é dela ou quando ela já está aprovada (`P-26`). No modo de observação, que é o padrão, ele mostra a falha e segue; no de bloqueio, falha."
+          "titulo": "Nova opção \"Limpar worktrees ociosos\" no Diagnóstico do menu",
+          "texto": ", que roda o mesmo `forge pipeline worktree gc` da linha de comando."
         },
         {
-          "titulo": "O agente passa a receber o caminho das instruções de cada etapa.",
-          "texto": "Os textos do forge mandam ler o arquivo em `.agents/skills/sdd-*`, sem a ferramenta Skill, para reduzir o erro `Unknown skill`; é orientação em texto e não impede o erro. Se o seu `CLAUDE.md` é próprio, copie a linha do passo ACT que vem no `CLAUDE.novo.md`: \"leia o arquivo da skill em `.agents/skills/sdd-*` (sem a ferramenta Skill), só o do comando\"."
+          "titulo": "Agora a lista de worktrees ociosos vem do git.",
+          "texto": "Só entra o que o `git worktree list` registra sob `.forge/runtime/worktrees`; uma pasta comum, um registro sem pasta e um worktree com outro worktree dentro nunca são oferecidos. Um worktree de um nível (`.forge/runtime/worktrees/<nome>`) vira uma única entrada, em vez de uma entrada por subpasta."
         },
         {
-          "titulo": "A atualização deixa de dizer que você editou uma regra que ninguém editou.",
-          "texto": "Em projetos com a rule `sdd-fluxo-e-portao` no texto das versões 5.2.1-beta a 5.3.0-beta, ela passa a receber a versão nova, sem o aviso falso; quem editou a rule de verdade continua com o arquivo como está e recebe a versão nova num `.novo.md`."
+          "titulo": "Agora a remoção é por caminho conferido.",
+          "texto": "O caminho precisa estar dentro de `.forge/runtime/worktrees` e constar na lista do git. O worktree de um nível é removido sem `--force`: o git recusa se houver alteração ou arquivo não rastreado, e o forge ignora a configuração `status.showUntrackedFiles` do usuário nessa conferência. Worktree travado (`git worktree lock`) nunca é marcado como seguro."
         },
         {
-          "titulo": "Agora as instruções não apontam mais para um arquivo que não existe.",
-          "texto": "O forge não cria o `sdd/FLOW.md` e deixa de citá-lo nas instruções e na skill de operação; instrução que é sua mantém a citação, e um `sdd/FLOW.md` seu não é tocado."
+          "titulo": "Novo `forge pipeline worktree gc --remover <entrada>`",
+          "texto": "(repetível), para limpar sem terminal interativo: remove só as entradas pedidas, sem confirmação, recusa a entrada que não está na lista ou está protegida, segue com as demais e sai com erro se alguma foi recusada ou falhou. `--dry-run` vence `--remover` e não remove nada. O `gc` imprime uma linha por entrada, no formato `[pode remover] <entrada>: <motivo>`."
         },
         {
-          "titulo": "Veja quando os seus arquivos são reescritos.",
-          "texto": "O `forge update` só reescreve as instruções e skills que já existem com `--upgrade`, `--version` ou a versão escolhida no modo interativo (ali o `--upgrade` só pré-seleciona). Acrescentar um agente sozinho não as reescreve; remarcar no modo interativo um agente já instalado reinstala os arquivos dele."
+          "titulo": "O Builder cria o worktree da tarefa pelo comando certo.",
+          "texto": "O `worker-job.md` passa a mandar usar `forge pipeline worktree add --id <job> --task <task>`, que cria o layout `<job>/<task>`."
         },
         {
-          "titulo": "Agora dá para registrar o parecer da revisão sem o pipeline.",
-          "texto": "O `forge queue review` ganha `--head` e, para spec ou entrega fora da fila, `--fora-da-fila --ponto spec|entrega`: informe o SHA completo do commit revisado, sem mudança sem commit, e, na iniciativa da branch (ou de `--iniciativa`), a barreira de PR passa a ver o parecer. Ele vale só para esse commit e não aprova a spec nem libera a construção."
+          "titulo": "Novo comando de chat `/limpar-worktrees`",
+          "texto": "(Claude, Gemini e Copilot). O agente roda `forge pipeline worktree gc --dry-run`, oferece numa pergunta de múltipla escolha só as entradas marcadas `[pode remover]` e remove as que você marcar com `forge pipeline worktree gc --remover <entrada>`. Sem entrada segura, ele avisa e para; nada é removido sem a sua escolha."
         },
         {
-          "titulo": "Agora o forge registra um parecer por vez em cada cópia do projeto.",
-          "texto": "Os comandos `forge queue` que escrevem na fila (como `enqueue`, `next`, `complete` e `review`) esperam a vez por até 30 segundos e, sem consegui-la, falham sem gravar. Se nenhum comando estiver rodando, apague `sdd/.runtime/queue.lock`. A cópia de parecer feita pelo pipeline e um forge antigo rodando junto ficam fora dessa trava, e `sdd/.runtime` como link simbólico passa a ser recusado."
+          "titulo": "Sem tmux, sem aviso",
+          "texto": "com o tmux escolhido (`--terminal tmux` ou `terminal: tmux` no `forge.json`) e ausente, as sessões abrem em janelas do sistema sem aviso e sem dica de instalação, e a checagem do menu deixa de perguntar \"Há avisos acima. Abrir mesmo assim?\" por causa disso (`feat-97-06`). Com `session_mode: live`, continua a linha que informa a troca para `headless`."
         },
         {
-          "titulo": "Atenção ao plano que falta",
-          "texto": "projeto com iniciativa aprovada, com `discovery.md` e sem `plan.md`, passa a reprovar no portão, e o PR aberto pelo pipeline é recusado até o plano ser criado (passo 7 do `/discovery`); o PR automático do `forge queue review` não passa pelo portão. Reprova também quando a spec avaliada é de uma iniciativa com `discovery.md` e sem plano, mesmo antes da aprovação."
+          "titulo": "Sem o MCP do git",
+          "texto": "o projeto novo não traz mais o servidor `git` (`uvx mcp-server-git`) no `.vscode/mcp.json` nem no `.gemini/mcp.json`; o `context7` continua. As instruções orientam o `gh` para PR e checks e o `git` pelo terminal (`feat-97-08`, ADR-0036)."
         },
         {
-          "titulo": "Atenção a como a aprovação está escrita",
-          "texto": "textos livres como `Gate 1: aprovado hoje`, `aprovado - Fulano`, `aprovado com ressalvas`, `aprovado!` ou `aprovado;` deixam de contar. Use `Aprovação da spec: aprovada`, sozinha ou seguida de data, `por Fulano` ou um comentário entre parênteses. Exceção: fora do modo avançado, o `/toca-ai` ainda aceita a iniciativa que já tem `queue.json`."
+          "titulo": "O forge confere o `gh`",
+          "texto": "com VCS `github`, o `forge init`, o `forge update` e o `forge doctor` conferem se o `gh` está instalado e autenticado (`gh auth status`, sem mostrar a saída). Faltando o `gh`, mostram o comando do gerenciador do sistema e perguntam \"Instalar o gh agora com `<comando>`?\"; só instalam depois do sim. Sem terminal, com `--yes` ou com `--dry-run`, só avisam. O login continua com você (`gh auth login`)."
         },
         {
-          "titulo": "Atenção à violação registrada sem commit",
-          "texto": "`violacao` vigente na fila sem commit (como a registrada sem `--head`, inclusive antes desta versão) barra todo `conforme` com `--head`, em qualquer iniciativa, mesmo após commit novo. Só sai quando a própria task passa por `queue next`, `queue complete` e nova revisão; antes disso, ela só aceita outra `violacao`. Já a registrada com `--head` barra aquele commit, e um commit novo libera."
+          "titulo": "Seu `mcp.json` editado fica como está",
+          "texto": "o `forge update` tira a entrada `git` só do `mcp.json` igual ao que o forge publicou. Editado por você, o arquivo é mantido, com aviso e `mcp.novo.json` ao lado para revisar."
         },
         {
-          "titulo": "Atenção ao parecer negativo e à fila antiga",
-          "texto": "`violacao` ou `duvida`, mesmo sem `--head`, tira de uso os `conforme` do commit atual em todas as iniciativas (vão para `verdicts/historico/`) e pode terminar em erro; sem `--head`, o `head_sha` escrito no JSON é descartado. A fila antiga (`sdd/.queue`) recusa `--head`: use a fila de uma iniciativa."
+          "titulo": "tmux no doctor",
+          "texto": "com `terminal: tmux` no `forge.json` e sem o tmux no PATH, o `forge doctor` mostra o comando que o instala; o forge não o instala (ADR-0026 D-4)."
         },
         {
-          "titulo": "Atenção se a sua Constituição não tem a lista de IDs das regras",
-          "texto": "sem a seção `## IDs Canônicos`, o projeto recebe a rule nova, mas não a seção de frontend e UX, e o `P-23` reprova (inclusive no PR aberto pelo pipeline) até você colar a seção `### Frontend e UX`; o texto está na Constituição de um projeto novo, criado com `forge init`."
+          "titulo": "`mcp.json`",
+          "texto": "o `forge update` passa a tratar o `.vscode/mcp.json` e o `.gemini/mcp.json` como arquivos gerenciados. Antes ele sobrescrevia sempre; agora, se você editou o arquivo, ele fica como está e o novo vai para `mcp.novo.json`."
         },
         {
-          "titulo": "Problemas conhecidos",
-          "texto": "uma linha de aprovação não reconhecida (como `ajustar o plano`) acima de uma `aprovada` é ignorada, e o `/toca-ai` e o `P-26` tratam a iniciativa como aprovada; o lock do coordenador do pipeline pode ter dois donos, em código que nenhum comando usa hoje."
+          "titulo": "`forge worker` e `forge inbox`",
+          "texto": "deixam de perguntar sobre worktrees ociosos. Para limpar, use o menu, `forge up`, `/limpar-worktrees` ou `forge pipeline worktree gc`."
         },
         {
-          "titulo": "Como atualizar",
-          "texto": "`npm install -g @nathanramorim/forge-sdd@beta` para a prévia; nos projetos existentes, veja o plano com `forge update --dry-run`, rode `forge update --upgrade` (fora do agente, no terminal) e depois `/upgrade-sdd`. Rode `forge doctor` e `forge gate` no fim para conferir."
-        },
-        {
-          "titulo": "Avisos da beta",
-          "texto": "esta versão não substitui a estável; quem usa `npm install -g @nathanramorim/forge-sdd` sem `@beta` continua na 5.0.0. A 6.0 segue em teste, separada desta linha."
+          "titulo": "Instalação do `gh` no Debian/Ubuntu",
+          "texto": "`apt-get install gh` sem o repositório oficial do GitHub CLI pode trazer um pacote antigo. Se o `gh` instalado falhar ao abrir PR, siga https://github.com/cli/cli/blob/trunk/docs/install_linux.md."
         }
       ]
     }

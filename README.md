@@ -11,7 +11,7 @@
 
 <h3 align="center">Seu time de IA, com método.<br>Do plano ao PR, sem repetir instruções.</h3>
 
-<p align="center"><strong>Versão atual: 5.0.0 (estável) · prévia: 5.3.1-beta (<code>@beta</code>)</strong> · <a href="sdd/releases/history.md">veja as novidades</a></p>
+<p align="center"><strong>Versão atual: 5.0.0 (estável) · prévia: 5.3.2-beta (<code>@beta</code>)</strong> · <a href="sdd/releases/history.md">veja as novidades</a></p>
 
 <p align="center">
   <a href="https://forge-sdd.org">Site oficial</a> ·
@@ -205,6 +205,7 @@ A telemetria é opcional e fica no seu projeto. No modo `forge worker --raw`, a 
 
 | Versão | Novidades |
 |---|---|
+| **5.3.2-beta** | Prévia (`@beta`): o `forge up` faz a pergunta dos worktrees uma vez só e deixa abrir com a configuração salva, a limpeza de worktrees só oferece worktree de verdade (também pelo `/limpar-worktrees` no chat e por `forge pipeline worktree gc --remover`), sem tmux as sessões abrem sem aviso e o `gh` substitui o MCP do git (o forge confere o `gh` e oferece instalar, com confirmação). |
 | **5.3.1-beta** | Prévia (`@beta`): regras de frontend e UX para projetos com interface, "Aprovação da spec" no lugar de "Gate 1", o portão passa a cobrar o plano da iniciativa (`P-26`), o parecer da revisão pode ser registrado fora do pipeline (`forge queue review --head`) e a atualização deixa de dizer que você editou uma rule que ninguém editou. Leia os avisos nas notas antes de atualizar. |
 | **5.3.0-beta** | Prévia (`@beta`): no Windows, o diagnóstico deixa de reprovar o parecer da Governança e de marcar as rules como editadas por causa da quebra de linha (CRLF); o `forge update` grava um `.gitattributes` que mantém os arquivos do forge em LF. |
 | **5.2.3-beta** | Prévia (`@beta`): projeto novo ou atualizado passa no diagnóstico do início de sessão do Claude Code; acabou o erro ao abrir. |
