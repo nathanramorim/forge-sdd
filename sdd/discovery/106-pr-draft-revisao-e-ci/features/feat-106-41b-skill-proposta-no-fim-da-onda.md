@@ -3,7 +3,7 @@
 **Iniciativa:** 106-pr-draft-revisao-e-ci
 **Origem:** `fix-106-41` (`fixes/fix-106-41-ciclo-de-aprendizado.md`), seção "B. Auto-Skill proposta pelo Go no fim da onda"
 **Versão alvo:** 5.3.4-beta
-**Status:** spec (enfileirada)
+**Status:** implementada (PR em draft, aguarda Camada B)
 **Tamanho:** M
 **Depende de:** `feat-106-41a` (assinatura e `licoes.Ocorrencias`)
 

@@ -26,8 +26,9 @@ var (
 	alvoRe     = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]{0,79}$`)
 	foraDoNome = regexp.MustCompile(`[^a-z0-9-]+`)
 	// estadoDoForge são os caminhos que podem ter mudança sem commit na hora do registro. As lições
-	// gravadas pelo próprio registro (fix-106-41a) ficam na cópia de trabalho até o release (ADR-0023).
-	estadoDoForge = regexp.MustCompile(`^sdd/(discovery/[^/]+/(queue\.json|state/.+)|\.queue/queue\.json|\.metrics/.+|memory/(lessons\.md|licoes/[^/]+\.md))$`)
+	// gravadas pelo próprio registro (fix-106-41a) ficam na cópia de trabalho até o release (ADR-0023);
+	// o índice de skills recebe a proposta do fim da onda (feat-106-41b).
+	estadoDoForge = regexp.MustCompile(`^sdd/(discovery/[^/]+/(queue\.json|state/.+)|\.queue/queue\.json|\.metrics/.+|memory/(lessons\.md|licoes/[^/]+\.md)|skills/index\.md)$`)
 )
 
 // OpcoesRevisao são as flags de `queue review`. Head nil é o fluxo sem --head.
@@ -45,6 +46,7 @@ type Registro struct {
 	Retirados []string   // conforme do HEAD levados ao histórico por um negativo
 	Avisos    []string
 	Licoes    []string // "lição gravada: ..." dos achados repetidos em outra feature (fix-106-41a)
+	Propostas []string // "skill proposta: ..." do fim da onda (feat-106-41b)
 }
 
 // GravarParecerDoJob grava a cópia do parecer de um job do pipeline em
@@ -93,11 +95,13 @@ func RegistrarForaDaFila(dir, alvo string, verdictJSON []byte, op OpcoesRevisao)
 			return nil, err
 		}
 	}
+	res := &Registro{}
+	preencherCandidato(dir, v.Feature, &v, res)
 	arquivo, _, err := publicarParecer(base, nome, v)
 	if err != nil {
 		return nil, avisarNegativoNaoGravado(v, err)
 	}
-	res := &Registro{Parecer: v, Arquivo: arquivo}
+	res.Parecer, res.Arquivo = v, arquivo
 	registrarLicoes(dir, v.Feature, arquivo, v, res)
 	if v.Veredito != VerdictConforme {
 		res.Retirados, err = retirarConformes(dir, func() (string, error) { return head, nil })
@@ -191,6 +195,7 @@ func Revisar(dir, taskID string, verdictJSON []byte, op OpcoesRevisao) (*Registr
 			}
 		}
 	}
+	preencherCandidato(dir, featureDoRegistro(v, item.TaskID), &v, res)
 	res.Parecer = v
 	negativo := v.Veredito != VerdictConforme
 	lerHead := func() (string, error) {
@@ -246,6 +251,7 @@ func Revisar(dir, taskID string, verdictJSON []byte, op OpcoesRevisao) (*Registr
 	copia := *item
 	res.Item = &copia
 	registrarLicoes(dir, featureDoRegistro(v, item.TaskID), res.Arquivo, v, res)
+	fimDeOnda(dir, q, res)
 	if negativo {
 		res.Retirados, err = retirarConformes(dir, lerHead)
 		return res, err

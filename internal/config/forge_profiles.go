@@ -8,8 +8,8 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/forge-sdd/cli/internal/atomico"
 	"github.com/forge-sdd/cli/internal/layout"
-	"github.com/forge-sdd/cli/internal/queue"
 )
 
 // Agentes de CLI oferecidos pelo pipeline por sessão (feat 71). O agy continua aceito se já estiver
@@ -248,7 +248,7 @@ func SaveForgeConfig(dir string, cfg ForgeConfig) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	return queue.WriteFileAtomic(path, append(data, '\n'), 0o644)
+	return atomico.GravarArquivo(path, append(data, '\n'), 0o644)
 }
 
 // ModelEffortFlags são as flags de modelo e esforço que cada CLI (pelo comando do perfil) aceita.

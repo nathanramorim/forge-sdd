@@ -4,6 +4,13 @@ Este arquivo registra o histórico de entregas de produto deste projeto.
 
 ## Entregas
 
+### Em preparação para a 5.3.4: a regra de três vira skill proposta no fim da onda
+
+*   **Quem conta a terceira repetição é o Go.** `forge skills propose --reincidencias [--dry-run] [--json]` propõe uma skill para cada assinatura `<regra>/<padrao>` vista em 3 ou mais features distintas: `.agents/skills/reincidencia-<regra>-<padrao>/SKILL.md`, com `status: proposed`, `assinatura:` no frontmatter e as correções distintas dos pareceres como passos. Assinatura que já tem skill `proposed` ou `approved` não gera outra, e uma pasta com o mesmo nome nunca é sobrescrita (feat-106-41b).
+*   **Fim de onda automático.** O registro do parecer na fila que deixa a iniciativa sem item em construção nem aguardando revisão roda as propostas e mostra `skill proposta: ...; o dono aprova com forge skills approve <slug>`. O `forge archive` faz o mesmo antes de mover as iniciativas. Aprovar continua só com o dono: a proposta não se aprova nem sincroniza adaptador.
+*   **`candidate_skill` preenchido pelo Go.** `forge queue review` e `forge bus review` preenchem `name`, `reason: DUP-05` e `proposed_path` quando uma assinatura do parecer chega à terceira feature; o `candidate_skill` vindo do agente é mantido. O relatório da Governança só lista as propostas pendentes.
+*   A gravação atômica de arquivos foi para `internal/atomico`, para a fila poder usar `internal/skills` sem ciclo de import.
+
 ### Em preparação para a 5.3.4: o `forge context` entrega as lições das regras da task
 
 *   **As lições chegam ao Builder sem depender do prompt do Líder.** O `forge context <task>` ganha, depois das rules, a seção `## Lições das regras`, com as entradas de `sdd/memory/licoes/<ID>.md` dos IDs citados pela spec e pela fila, uma linha `lições: N de <ID>` por regra e as mais recentes primeiro (feat-106-41d).

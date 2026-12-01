@@ -437,6 +437,9 @@ func printRegistro(out io.Writer, alvo string, res *queue.Registro) {
 	for _, licao := range res.Licoes {
 		fmt.Fprintf(out, "  %s\n", saneado(licao))
 	}
+	for _, proposta := range res.Propostas {
+		fmt.Fprintf(out, "  %s\n", saneado(proposta))
+	}
 	for _, aviso := range res.Avisos {
 		fmt.Fprintf(out, "aviso: %s\n", saneado(aviso))
 	}

@@ -37,8 +37,10 @@ type SkillInfo struct {
 	Status      string
 	Origin      string
 	Scope       string
-	Body        string
-	Path        string
+	// Assinatura é a "<regra>/<padrao>" de uma skill proposta por reincidência (feat-106-41b).
+	Assinatura string
+	Body       string
+	Path       string
 }
 
 // ValidateSlug garante que o identificador da skill seja kebab-case não vazio.
@@ -56,6 +58,11 @@ func ValidateSlug(slug string) error {
 // Propose cria uma skill proposta em <dir>/.agents/skills/<slug>/SKILL.md (DUP-10)
 // e registra/atualiza a entrada correspondente em <dir>/sdd/skills/index.md.
 func Propose(dir, slug, description, body string) (string, error) {
+	return propor(dir, slug, description, body, "")
+}
+
+// propor grava a skill proposta; assinatura vazia não entra no frontmatter.
+func propor(dir, slug, description, body, assinatura string) (string, error) {
 	slug = strings.TrimSpace(slug)
 	description = strings.TrimSpace(description)
 	body = strings.TrimSpace(body)
@@ -73,7 +80,7 @@ func Propose(dir, slug, description, body string) (string, error) {
 	}
 
 	skillPath := filepath.Join(skillDir, "SKILL.md")
-	content := renderCanonicalSkill(slug, description, StatusProposed, OriginAutoGovernance, body)
+	content := renderCanonicalSkill(slug, description, StatusProposed, OriginAutoGovernance, assinatura, body)
 	if err := os.WriteFile(skillPath, []byte(content), 0o644); err != nil {
 		return "", fmt.Errorf("falha ao gravar %s: %w", skillPath, err)
 	}
@@ -112,7 +119,7 @@ func Approve(dir, slug string, agents []string) ([]string, error) {
 		info.Origin = OriginAutoGovernance
 	}
 
-	updated := renderCanonicalSkill(info.Name, info.Description, info.Status, info.Origin, info.Body)
+	updated := renderCanonicalSkill(info.Name, info.Description, info.Status, info.Origin, info.Assinatura, info.Body)
 	if err := os.WriteFile(skillPath, []byte(updated), 0o644); err != nil {
 		return nil, fmt.Errorf("falha ao atualizar %s: %w", skillPath, err)
 	}
@@ -217,7 +224,7 @@ func List(dir string) ([]SkillInfo, error) {
 	return result, nil
 }
 
-func renderCanonicalSkill(slug, description, status, origin, body string) string {
+func renderCanonicalSkill(slug, description, status, origin, assinatura, body string) string {
 	if origin == "" {
 		origin = OriginAutoGovernance
 	}
@@ -238,6 +245,9 @@ func renderCanonicalSkill(slug, description, status, origin, body string) string
 	b.WriteString(fmt.Sprintf("description: %s\n", description))
 	b.WriteString(fmt.Sprintf("status: %s\n", status))
 	b.WriteString(fmt.Sprintf("origin: %s\n", origin))
+	if assinatura = strings.TrimSpace(assinatura); assinatura != "" {
+		b.WriteString(fmt.Sprintf("assinatura: %s\n", assinatura))
+	}
 	b.WriteString("---\n\n")
 	b.WriteString(header)
 	b.WriteString("\n\n")
@@ -305,6 +315,8 @@ func parseSkillFile(fallbackSlug, path, content string) SkillInfo {
 					}
 				case "scope":
 					info.Scope = val
+				case "assinatura":
+					info.Assinatura = val
 				}
 			}
 		}
