@@ -14,8 +14,8 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// version é injetada via ldflags: -X main.version=5.3.3-beta
-var version = "5.3.3-beta"
+// version é injetada via ldflags: -X main.version=5.3.4-beta
+var version = "5.3.4-beta"
 
 func init() { config.SetBinaryVersion(version) }
 

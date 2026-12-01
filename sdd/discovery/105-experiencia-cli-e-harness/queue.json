@@ -3,52 +3,58 @@
   "branch": "feat/105-experiencia-cli-e-harness",
   "base_branch": "main",
   "spec_status": "reviewed",
-  "updated_at": "2026-11-20T15:21:08Z",
+  "updated_at": "2026-12-01T12:48:49Z",
   "items": [
     {
       "task_id": "feat-105-01-adr-obsolescencia",
       "title": "feat-105-01 — ADR de obsolescência (5 estações, depreciações, `lider`)",
       "spec_path": "sdd/discovery/105-experiencia-cli-e-harness/features/feat-105-01-adr-obsolescencia.md",
-      "status": "queued",
+      "status": "merged",
       "rules": [
         "FLX-05",
         "GOV-01",
         "ARQ-06"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 123,
+      "merged_at": "2026-11-21T04:54:45Z"
     },
     {
       "task_id": "feat-105-04-doctor-versao-e-verbose",
       "title": "feat-105-04 — `doctor` compara `.sdd-version` com o binário; lista só com `--verbose`",
       "spec_path": "sdd/discovery/105-experiencia-cli-e-harness/features/feat-105-04-doctor-versao-e-verbose.md",
-      "status": "queued",
+      "status": "merged",
       "rules": [
         "ARQ-01",
         "SEG-01",
         "TST-03"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 125,
+      "merged_at": "2026-11-21T04:56:52Z"
     },
     {
       "task_id": "feat-105-05-status-esconde-concluida",
       "title": "feat-105-05 — `status` esconde iniciativa concluída; `--all` mostra",
       "spec_path": "sdd/discovery/105-experiencia-cli-e-harness/features/feat-105-05-status-esconde-concluida.md",
-      "status": "queued",
+      "status": "merged",
       "rules": [
         "ARQ-10",
         "DUP-06",
         "TST-03"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 124,
+      "merged_at": "2026-11-21T04:55:51Z"
     },
     {
       "task_id": "feat-105-02-corrigir-texto-3-sessoes",
       "title": "feat-105-02 — Corrigir texto: \"5 estações\" vira \"3 sessões\" e versões",
       "spec_path": "sdd/discovery/105-experiencia-cli-e-harness/features/feat-105-02-corrigir-texto-3-sessoes.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-105-01"
       ],
@@ -58,13 +64,15 @@
         "DUP-06"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 127,
+      "merged_at": "2026-11-21T05:04:11Z"
     },
     {
       "task_id": "feat-105-03-avisar-depreciados",
       "title": "feat-105-03 — Avisar: depreciação de `queue stations`, `attach`, `queue handoff` e aliases",
       "spec_path": "sdd/discovery/105-experiencia-cli-e-harness/features/feat-105-03-avisar-depreciados.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-105-01"
       ],
@@ -74,13 +82,15 @@
         "TST-03"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 126,
+      "merged_at": "2026-11-21T05:03:34Z"
     },
     {
       "task_id": "feat-105-06-lider-descricao",
       "title": "feat-105-06 — `lider`: trocar descrição e texto, sem renomear nem remover",
       "spec_path": "sdd/discovery/105-experiencia-cli-e-harness/features/feat-105-06-lider-descricao.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-105-01"
       ],
@@ -90,13 +100,15 @@
         "FLX-02"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 128,
+      "merged_at": "2026-11-21T05:12:31Z"
     },
     {
       "task_id": "feat-105-07-registro-de-depreciados",
       "title": "feat-105-07 — Registro CSV dos comandos depreciados (vale para o forge inteiro)",
       "spec_path": "sdd/discovery/105-experiencia-cli-e-harness/features/feat-105-07-registro-de-depreciados.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-105-03"
       ],
@@ -112,7 +124,9 @@
         "TST-03"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 129,
+      "merged_at": "2026-11-21T05:13:14Z"
     }
   ]
 }

@@ -4,27 +4,15 @@ Este arquivo registra o histórico de entregas de produto deste projeto.
 
 ## Entregas
 
-### Em preparação para a 5.3.4: a regra de três vira skill proposta no fim da onda
+### Versão 5.3.4 — A Fila Sabe do Merge e o Aprendizado Fecha Sozinho (Beta)
 
-*   **Quem conta a terceira repetição é o Go.** `forge skills propose --reincidencias [--dry-run] [--json]` propõe uma skill para cada assinatura `<regra>/<padrao>` vista em 3 ou mais features distintas: `.agents/skills/reincidencia-<regra>-<padrao>/SKILL.md`, com `status: proposed`, `assinatura:` no frontmatter e as correções distintas dos pareceres como passos. Assinatura que já tem skill `proposed` ou `approved` não gera outra, e uma pasta com o mesmo nome nunca é sobrescrita (feat-106-41b).
-*   **Fim de onda automático.** O registro do parecer na fila que deixa a iniciativa sem item em construção nem aguardando revisão roda as propostas e mostra `skill proposta: ...; o dono aprova com forge skills approve <slug>`. O `forge archive` faz o mesmo antes de mover as iniciativas. Aprovar continua só com o dono: a proposta não se aprova nem sincroniza adaptador.
-*   **`candidate_skill` preenchido pelo Go.** `forge queue review` e `forge bus review` preenchem `name`, `reason: DUP-05` e `proposed_path` quando uma assinatura do parecer chega à terceira feature; o `candidate_skill` vindo do agente é mantido. O relatório da Governança só lista as propostas pendentes.
-*   A gravação atômica de arquivos foi para `internal/atomico`, para a fila poder usar `internal/skills` sem ciclo de import.
+Compatível com a 5.0.0 e inclui tudo da 5.3.3-beta. A fila passa a registrar o merge (status `merged`, `forge queue merged` e `forge queue reconcile`) e só o merge libera a dependente; o achado repetido vira lição e, na terceira feature, skill proposta para você aprovar; o `forge gate` ganha o P-27, o P-28 e o P-29 e o `forge context` entrega as lições das regras (fix-104-20 e fix-106-41).
 
-### Em preparação para a 5.3.4: o `forge context` entrega as lições das regras da task
-
-*   **As lições chegam ao Builder sem depender do prompt do Líder.** O `forge context <task>` ganha, depois das rules, a seção `## Lições das regras`, com as entradas de `sdd/memory/licoes/<ID>.md` dos IDs citados pela spec e pela fila, uma linha `lições: N de <ID>` por regra e as mais recentes primeiro (feat-106-41d).
-*   **Teto de 1 KB.** A seção escolhe por rodada (a mais recente de cada regra, depois a segunda...), para uma regra não ocupar o teto sozinha; a entrada que não cabe é cortada com reticências ou fica de fora. Regra que a task não cita não entra, e sem lições a seção não aparece.
-*   A leitura por regra é a de `internal/licoes` (`LicoesDaRegra`), a mesma casa da gravação. A skill do Builder e o job do pipeline só pedem o `lessons.md` inteiro quando o contexto não trouxe lições.
-
-### Em preparação para a 5.3.4: o agente registra o merge na fila sozinho
-
-*   **Agora o agente fecha o ciclo do merge sem devolver a você.** Depois do merge (o dele ou o seu, quando você avisa), ele marca as tasks do PR como mescladas na raiz principal e reconcilia a fila; o merge e o `gh pr ready` continuam com você (regra "Quem executa" em `.agents/rules/sdd-fluxo-e-portao.md`, `forge queue merged <tasks> --pr <n>` e `forge queue reconcile`, feat-104-20c).
-*   **O `/implementar` reconcilia a fila antes de perguntar o que executar.** Uma feature só fica bloqueada enquanto a dependência não estiver `merged` (`implementar.md`, seção 3).
-*   A documentação de fluxos e conceitos passa a mostrar `approved → merged` e as regras `queue.Mesclada` (dependência) e `queue.Concluida` (exibição).
-
-### Em preparação para a 5.3.4: a fila se corrige pelo GitHub e só o merge libera a dependente
-
+*   **Novo status `merged`, terminal, depois de `approved`.** Cada task da fila ganha os campos opcionais `pr` e `merged_at` (RFC 3339); filas antigas seguem válidas e o estado por feature (`state/<sid>.json`) preserva os dois campos (feat-104-20a).
+*   **`forge queue merged <task-id>... --pr <n>`** marca as tasks `approved` como `merged` logo depois do merge, na raiz principal. Várias tasks de um PR vão no mesmo comando; a iniciativa vem de `--iniciativa` ou do prefixo do task ID, sem depender da branch. `--pr` é obrigatório com VCS `github` e proibido com `nenhum`; o comando não chama `gh` nem a rede. Task fora de `approved` recusa o lote inteiro sem gravar nada, citando o status atual.
+*   **O número do PR fica na task:** `forge pipeline pr-opened` grava o `pr` nas tasks do job, e `forge queue review --pr <n>` também.
+*   **`merged` aparece como concluída em todo lugar** (`forge status`, painel, arquivamento, limpeza de worktree), por uma regra única, `queue.Concluida`. Nesta fase a dependência ainda libera com `approved` ou `merged`; exigir só `merged` fica para a próxima etapa.
+*   **Um parecer registrado sobre uma task `merged` não muda o status dela:** o parecer é gravado e a task segue `merged`.
 *   **Novo `forge queue reconcile [--iniciativa <id>] [--dry-run]`.** A fila é cache; o estado do PR é a verdade. O comando lista os PRs mesclados pelo `gh` uma vez (até 300) e faz no máximo 20 consultas avulsas para PRs registrados que não vieram na lista, com prazo de 10 s por chamada, sem terminal, e 30 s no total. As tasks com PR mesclado viram `merged` (feat-104-20b).
 *   **Task com PR registrado: o PR decide.** Mesclado promove; aberto ou fechado sem merge não muda nada. Task antiga sem PR casa pela branch do mesmo tipo e número (`fix/69-01-...` com `fix-69-01`, `feat/...` com `feat-`); a única exceção é a feature nascida de um fix (`**Origem:** fix-...` na spec, como `feat-104-19a` em `fix/104-19a-...`), e só quando nenhum fix com esse número existe na fila, em `fixes/` ou no arquivo. As branches declaradas nas specs dos fixes (`**Branch da spec:**` ou `**Branch:**`) e os PRs já registrados em outra task ficam fora. Sem candidato, com mais de um PR candidato, ou com um PR que serve a mais de uma task, nada muda e sai um aviso que manda usar `forge queue merged --pr <n>`.
 *   **A saída é curta:** as tasks concluídas sem PR candidato viram uma linha só ("N task(s) concluída(s) sem PR candidato; use --verbose para listar"); `--verbose` lista uma a uma. Os ambíguos, os de estado defasado e os pulos continuam linha a linha.
@@ -32,29 +20,26 @@ Este arquivo registra o histórico de entregas de produto deste projeto.
 *   **Sem `gh`, sem login, sem rede ou com o prazo estourado, a fila não é tocada:** o comando sai com código 0 e imprime `aviso: reconciliação pulada: <motivo>`. Com VCS `nenhum`, avisa que não há PR para consultar. `--dry-run` lista o que mudaria sem gravar.
 *   **Agora só `merged` libera a dependente.** No `forge queue next --batch` e no `forge queue opcoes`, uma task `approved` (parecer conforme, PR ainda aberto) não libera quem depende dela: a dependente aparece em "Bloqueada" com "espera X mesclada". Encerra a etapa transitória da 20a.
 *   **O `forge queue opcoes` avisa das tasks aprovadas que aguardam merge** ("N task(s) aprovadas aguardam merge; depois do merge rode forge queue merged ou forge queue reconcile"), também no campo `aguardam_merge` do `--json`. Ele continua só leitura e sem rede.
-*   **Rode `forge queue reconcile` uma vez depois de atualizar:** filas antigas com tasks `approved` já mescladas deixam de liberar as dependentes até a reconciliação (ou o `forge queue merged`).
-
-### Em preparação para a 5.3.4: o `forge gate` confere o PR, o history.md e as instruções raiz
-
-*   **Três checagens novas no `forge gate`.** O P-27 compara o corpo do PR (`--pr-body`) com o `.github/pull_request_template.md`: seção ausente, fora de ordem ou texto-modelo sem preencher. Nesta versão ele **só avisa**, sem reprovar. O P-28 reprova a entrada do `sdd/releases/history.md` que não segue `### Em preparação para a X.Y.Z: ...`; `### Versão X.Y.Z` só passa com o commit `release: X.Y.Z` na branch. O P-29 reprova a instrução raiz (`CLAUDE.md`, `AGENTS.md` e as demais) que a branch alterou e que passou de 1536 bytes (feat-106-41c).
-*   **Flag `--base`.** O P-28 e o P-29 rodam só com `forge gate --base <ref>`, sobre o que a branch mudou desde `merge-base(ref, HEAD)`. O `scripts/ci-local.sh` e o CI do PR pronto rodam o gate com `--base origin/main --mode bloqueio`; o CI também passa o corpo do PR por arquivo.
-*   **Push forçado pede o selo do CI local.** A barreira de PR passa a exigir o selo do `scripts/ci-local.sh` do HEAD no `git push --force`, `-f` ou `--force-with-lease`, o push que vem depois do rebase. Projeto sem `scripts/ci-local.sh` segue livre.
-
-### Em preparação para a 5.3.4: achado repetido em outra feature vira lição sozinho
-
+*   **Agora o agente fecha o ciclo do merge sem devolver a você.** Depois do merge (o dele ou o seu, quando você avisa), ele marca as tasks do PR como mescladas na raiz principal e reconcilia a fila; o merge e o `gh pr ready` continuam com você (regra "Quem executa" em `.agents/rules/sdd-fluxo-e-portao.md`, `forge queue merged <tasks> --pr <n>` e `forge queue reconcile`, feat-104-20c).
+*   **O `/implementar` reconcilia a fila antes de perguntar o que executar.** Uma feature só fica bloqueada enquanto a dependência não estiver `merged` (`implementar.md`, seção 3).
+*   A documentação de fluxos e conceitos passa a mostrar `approved → merged` e as regras `queue.Mesclada` (dependência) e `queue.Concluida` (exibição).
 *   **O achado do parecer ganha identidade.** O campo opcional `padrao` (slug de até 48 caracteres) forma com a regra a assinatura `<regra>/<padrao>`, por exemplo `FLX-03/pr-fora-do-template`. O registro recusa slug com `/`, `..` ou maiúscula; parecer antigo, sem `padrao`, continua válido e não conta (feat-106-41a).
 *   **Quem grava a lição é o Go, no registro do parecer.** `forge queue review` (na fila e fora dela) e `forge bus review` conferem cada `violacao` ou `duvida` com `padrao`: se a assinatura já apareceu num parecer de outra feature, gravam a lição em `sdd/memory/licoes/<regra>.md` e no `lessons.md` com a marca `[<assinatura>]` e mostram `lição gravada: ...`. Rodadas da mesma feature contam uma vez, a lição não se repete e o orçamento de 2 KB continua valendo.
 *   **Vocabulário reaproveitado.** `forge lessons padroes [--rule <ID>] [--json]` lista as assinaturas já vistas, com as features e se já há lição; o reviewer reusa o slug da classe. `forge lessons add --padrao <slug>` (exige `--rule`) grava a marca numa lição manual, que entra na mesma contagem.
 *   A gravação de lições saiu de `cmd/` para `internal/licoes`, a casa única que a fila e o pipeline chamam. O `scripts/licoes.py` lê a marca e a preserva ao regravar.
+*   **Quem conta a terceira repetição é o Go.** `forge skills propose --reincidencias [--dry-run] [--json]` propõe uma skill para cada assinatura `<regra>/<padrao>` vista em 3 ou mais features distintas: `.agents/skills/reincidencia-<regra>-<padrao>/SKILL.md`, com `status: proposed`, `assinatura:` no frontmatter e as correções distintas dos pareceres como passos. Assinatura que já tem skill `proposed` ou `approved` não gera outra, e uma pasta com o mesmo nome nunca é sobrescrita (feat-106-41b).
+*   **Fim de onda automático.** O registro do parecer na fila que deixa a iniciativa sem item em construção nem aguardando revisão roda as propostas e mostra `skill proposta: ...; o dono aprova com forge skills approve <slug>`. O `forge archive` faz o mesmo antes de mover as iniciativas. Aprovar continua só com o dono: a proposta não se aprova nem sincroniza adaptador.
+*   **`candidate_skill` preenchido pelo Go.** `forge queue review` e `forge bus review` preenchem `name`, `reason: DUP-05` e `proposed_path` quando uma assinatura do parecer chega à terceira feature; o `candidate_skill` vindo do agente é mantido. O relatório da Governança só lista as propostas pendentes.
+*   A gravação atômica de arquivos foi para `internal/atomico`, para a fila poder usar `internal/skills` sem ciclo de import.
+*   **Três checagens novas no `forge gate`.** O P-27 compara o corpo do PR (`--pr-body`) com o `.github/pull_request_template.md`: seção ausente, fora de ordem ou texto-modelo sem preencher. Nesta versão ele **só avisa**, sem reprovar. O P-28 reprova a entrada do `sdd/releases/history.md` que não segue `
+*   **As lições chegam ao Builder sem depender do prompt do Líder.** O `forge context <task>` ganha, depois das rules, a seção `## Lições das regras`, com as entradas de `sdd/memory/licoes/<ID>.md` dos IDs citados pela spec e pela fila, uma linha `lições: N de <ID>` por regra e as mais recentes primeiro (feat-106-41d).
+*   **Teto de 1 KB.** A seção escolhe por rodada (a mais recente de cada regra, depois a segunda...), para uma regra não ocupar o teto sozinha; a entrada que não cabe é cortada com reticências ou fica de fora. Regra que a task não cita não entra, e sem lições a seção não aparece.
+*   A leitura por regra é a de `internal/licoes` (`LicoesDaRegra`), a mesma casa da gravação. A skill do Builder e o job do pipeline só pedem o `lessons.md` inteiro quando o contexto não trouxe lições.
 
-### Em preparação para a 5.3.4: a fila sabe quando o PR da task foi mesclado
+**Avisos antes de atualizar:**
 
-*   **Novo status `merged`, terminal, depois de `approved`.** Cada task da fila ganha os campos opcionais `pr` e `merged_at` (RFC 3339); filas antigas seguem válidas e o estado por feature (`state/<sid>.json`) preserva os dois campos (feat-104-20a).
-*   **`forge queue merged <task-id>... --pr <n>`** marca as tasks `approved` como `merged` logo depois do merge, na raiz principal. Várias tasks de um PR vão no mesmo comando; a iniciativa vem de `--iniciativa` ou do prefixo do task ID, sem depender da branch. `--pr` é obrigatório com VCS `github` e proibido com `nenhum`; o comando não chama `gh` nem a rede. Task fora de `approved` recusa o lote inteiro sem gravar nada, citando o status atual.
-*   **O número do PR fica na task:** `forge pipeline pr-opened` grava o `pr` nas tasks do job, e `forge queue review --pr <n>` também.
-*   **`merged` aparece como concluída em todo lugar** (`forge status`, painel, arquivamento, limpeza de worktree), por uma regra única, `queue.Concluida`. Nesta fase a dependência ainda libera com `approved` ou `merged`; exigir só `merged` fica para a próxima etapa.
-*   **Um parecer registrado sobre uma task `merged` não muda o status dela:** o parecer é gravado e a task segue `merged`.
 *   **Use o mesmo binário em todas as janelas (sessão e workers).** Um binário anterior apaga `pr` e `merged_at` ao regravar o `queue.json` e pode fazer `merged` regredir; no modo por feature (`state/`), um binário anterior deixa de ler a fila da iniciativa. Limpe o cache antigo em `~/.cache/forge-sdd/<versão-antiga>`.
+*   **Rode `forge queue reconcile` uma vez depois de atualizar:** filas antigas com tasks `approved` já mescladas deixam de liberar as dependentes até a reconciliação (ou o `forge queue merged`).
 
 ### Versão 5.3.3 — O Agente Executa Sozinho e o Terminal Volta ao Menu (Beta)
 

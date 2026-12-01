@@ -6,5 +6,5 @@
 **Fix pendente:** fix-104-14 (README com a esteira duplicada), aguarda Gate 1.
 **fix-104-19**: 19a a 19d mescladas (#344 a #347), entregues na 5.3.3-beta.
 **fix-104-18** (lock órfão com dois donos; a 126 reusa): aprovada em 2026-12-01; feat-104-18a mesclada (#350) e entregue na 5.3.3-beta; Windows só compilado (decisão do dono).
-**fix-104-20** (5.3.4-beta, status `merged` na fila): aprovada em 2026-12-01; 20a (#352) e 20b (#356) mescladas; 20c em PR.
-Sinal: split-feito 2026-12-01 (fix-104-20)
+**fix-104-20** (status `merged` na fila): 20a, 20b e 20c mescladas (#352, #356, #355) e entregues na 5.3.4-beta.
+Sinal: entregue 2026-12-01 (fix-104-20, 5.3.4-beta)
