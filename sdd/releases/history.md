@@ -4,7 +4,7 @@ Este arquivo registra o histórico de entregas de produto deste projeto.
 
 ## Entregas
 
-### Versão 5.3.2 — Sem tmux, as Sessões Abrem sem Aviso (Beta)
+### Em preparação para a 5.3.2: Sem tmux, as Sessões Abrem sem Aviso
 
 *   **Sem tmux, sem aviso:** com o tmux escolhido (`--terminal tmux` ou `terminal: tmux` no `forge.json`) e ausente, as sessões abrem em janelas do sistema sem aviso e sem dica de instalação, e a checagem do menu deixa de perguntar "Há avisos acima. Abrir mesmo assim?" por causa disso (`feat-97-06`). Com `session_mode: live`, continua a linha que informa a troca para `headless`.
 
