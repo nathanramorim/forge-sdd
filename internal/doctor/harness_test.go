@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/forge-sdd/cli/internal/testutil"
 )
 
 const veredito = ".agents/skills/sdd-governanca/references/veredito.md"
@@ -133,7 +135,8 @@ func arvore(t *testing.T, dir string) string {
 
 func TestDiagnoseDetectaWorktreeOrfao(t *testing.T) {
 	dir := projeto(t, "5.0.0")
-	escreve(t, dir, ".forge/runtime/worktrees/job-1/feat-1/x", "x")
+	testutil.InitRepo(t, dir, "main")
+	testutil.Git(t, dir, "worktree", "add", "-q", "--detach", filepath.Join(dir, ".forge", "runtime", "worktrees", "job-1", "feat-1"), "HEAD")
 	escreve(t, dir, ".claude/worktrees/agent-1/x", "x")
 	c := achar(t, Diagnose(dir, deps("5.0.0")), "worktrees")
 	if c.Status != StatusAviso {

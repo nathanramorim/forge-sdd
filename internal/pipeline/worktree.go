@@ -1,10 +1,12 @@
 package pipeline
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/forge-sdd/cli/internal/layout"
@@ -46,31 +48,77 @@ func CreateWorktree(dir, jobID, taskID, baseRef string) (string, error) {
 	return path, nil
 }
 
-// RemoveWorktree remove o worktree e a branch auxiliar. O caminho precisa estar dentro de
-// .forge/runtime/worktrees (links simbólicos são resolvidos antes de conferir).
+// RemoveWorktree remove o worktree da task e a branch auxiliar. Um worktree que já não está em
+// disco conta como removido.
 func RemoveWorktree(dir, jobID, taskID string) error {
 	path, err := WorktreePath(dir, jobID, taskID)
 	if err != nil {
 		return err
 	}
-	root, err := filepath.EvalSymlinks(layout.Worktrees(dir))
-	if err != nil {
-		return nil // nada a remover
-	}
-	real, err := filepath.EvalSymlinks(path)
-	if err != nil {
+	if _, err := filepath.EvalSymlinks(path); errors.Is(err, os.ErrNotExist) {
 		return nil // já removido
 	}
-	rel, err := filepath.Rel(root, real)
-	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+	return RemoveWorktreePath(dir, path, true)
+}
+
+// RemoveWorktreePath remove um worktree pelo caminho. Depois de resolver links simbólicos, o caminho
+// precisa estar dentro de .forge/runtime/worktrees e constar em ListarWorktreesGit (SEG-01). Sem
+// force, o git recusa um worktree com alteração ou arquivo não rastreado. A branch auxiliar
+// forge/<job>-<task> só é apagada no layout de dois níveis.
+func RemoveWorktreePath(dir, path string, force bool) error {
+	repo, err := filepath.Abs(dir)
+	if err != nil {
+		return fmt.Errorf("resolver %q: %w", dir, err)
+	}
+	alvo, err := filepath.Abs(path)
+	if err != nil {
+		return fmt.Errorf("resolver %q: %w", path, err)
+	}
+	if err := confirmarDentroDeWorktrees(repo, alvo); err != nil {
+		return err
+	}
+	raiz, err := filepath.EvalSymlinks(layout.Worktrees(repo))
+	if err != nil {
+		return fmt.Errorf("resolver a raiz de worktrees: %w", err)
+	}
+	real, err := filepath.EvalSymlinks(alvo)
+	if err != nil {
+		return fmt.Errorf("resolver %q: %w", alvo, err)
+	}
+	rel, ok := relativoDentro(raiz, real)
+	if !ok || rel == "." {
 		return fmt.Errorf("worktree %q fora de %s: recusado", path, layout.Worktrees(dir))
 	}
-	if _, err := layout.Git(dir, "worktree", "remove", "--force", real); err != nil {
+	lista, err := ListarWorktreesGit(repo)
+	if err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(lista, func(g WorktreeGit) bool { return g.Path == real }) {
+		return fmt.Errorf("%q não é um worktree registrado no git: recusado", path)
+	}
+	// A configuração do usuário não pode esconder arquivo não rastreado da conferência do git.
+	args := []string{"-c", "status.showUntrackedFiles=normal", "worktree", "remove"}
+	if force {
+		args = append(args, "--force")
+	}
+	if _, err := layout.Git(repo, append(args, real)...); err != nil {
 		return fmt.Errorf("remover worktree: %w", err)
 	}
-	_, _ = layout.Git(dir, "branch", "-D", "forge/"+jobID+"-"+taskID)
-	_ = os.Remove(filepath.Dir(path)) // remove a pasta do job quando vazia
+	if partes := strings.Split(filepath.ToSlash(rel), "/"); len(partes) == 2 {
+		// Melhor esforço: a branch pode não existir e a pasta do job só sai quando vazia.
+		_, _ = layout.Git(repo, "branch", "-D", "forge/"+partes[0]+"-"+partes[1])
+		_ = os.Remove(filepath.Dir(real))
+	}
 	return nil
+}
+
+// relativoDentro devolve o caminho de alvo relativo a base e se alvo está em base (ou é a própria).
+func relativoDentro(base, alvo string) (string, bool) {
+	rel, err := filepath.Rel(base, alvo)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", false
+	}
+	return rel, true
 }
 
 // confirmarDentroDeWorktrees recusa um caminho cujo pai, depois de resolver links simbólicos, saia
@@ -88,11 +136,9 @@ func confirmarDentroDeWorktrees(dir, path string) error {
 	if err != nil {
 		return err
 	}
-	dentro := func(base, alvo string) bool {
-		rel, err := filepath.Rel(base, alvo)
-		return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
-	}
-	if !dentro(repo, raiz) || !dentro(raiz, pai) {
+	_, raizNoRepo := relativoDentro(repo, raiz)
+	_, paiNaRaiz := relativoDentro(raiz, pai)
+	if !raizNoRepo || !paiNaRaiz {
 		return fmt.Errorf("caminho de worktree %q sai de %s: recusado", path, layout.Worktrees(dir))
 	}
 	if fi, err := os.Lstat(path); err == nil && fi.Mode()&os.ModeSymlink != 0 {

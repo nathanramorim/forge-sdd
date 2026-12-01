@@ -63,15 +63,19 @@ type menuEnv struct {
 }
 
 // runSubcommand executa o RunE de um subcomando com as flags dele zeradas, sem reexecutar o binário.
-// O reset (Value.Set(DefValue)) vale para flags escalares; um flag de lista (StringSlice etc.) o
-// quebraria, e o teste TestRunSubcommand_NenhumFlagDeLista impede que um apareça sem ajuste.
+// O reset é Value.Set(DefValue) nas flags escalares e Replace(nil) nas de lista (pflag.SliceValue,
+// como --remover do gc); o teste TestRunSubcommand_NenhumFlagDeLista impede um tipo sem reset.
 func runSubcommand(args ...string) error {
 	sub, rest, err := rootCmd.Find(args)
 	if err != nil || sub == rootCmd {
 		return fmt.Errorf("comando %q não encontrado", strings.Join(args, " "))
 	}
 	sub.Flags().VisitAll(func(f *pflag.Flag) {
-		_ = f.Value.Set(f.DefValue)
+		if lista, ok := f.Value.(pflag.SliceValue); ok {
+			_ = lista.Replace(nil)
+		} else {
+			_ = f.Value.Set(f.DefValue)
+		}
 		f.Changed = false
 	})
 	if err := sub.ParseFlags(rest); err != nil {
