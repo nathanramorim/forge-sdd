@@ -1,82 +1,147 @@
 # fix-119-01 — Entrega concluída no mundo real não encerra tarefas nem iniciativa
 
-**Branch:** `fix/119-encerramento-automatico` (só a spec; a correção vai em branch por feature, ADR-0022)
-**Origem:** relato do `hub-busize` (iniciativas `3c23-onboarding-enxuto` e `f52d`): guia publicado (Planning #38), ajustes em PR, mas o `status.md` ainda lista T1, T4 e T7 como pendentes ("Não arquivar até a T7") e o `forge status` as mostra como ativas.
-**Tamanho:** `M`
-**Status:** `spec`
+**Branch da spec:** `docs/119-01-status-reconcilia` (só a spec; a correção vai em uma branch por feature, ADR-0022)
+**Origem:** relato do `hub-busize` (iniciativas `3c23-onboarding-enxuto` e `f52d`) e conferência manual da fila em 01/12/2026 (PR #371: 103 tasks entregues estavam defasadas; PR #372: 20 iniciativas arquivadas à mão).
+**Tamanho:** `M` (quatro tasks, ver "Divisão em tasks")
+**Status:** `spec` (revisão 2, 01/12/2026)
 
 ## Sintoma
 
-Trabalho entregue (PR mesclado, publicado) não vira "concluído" sozinho. O `status.md` e a fila ficam desatualizados, a iniciativa segue ativa no `forge status` e ninguém sugere `/archive`.
+Trabalho entregue (PR mesclado) não vira "concluído" sozinho. A fila e o `status.md` ficam defasados, a iniciativa segue ativa no `forge status` e ninguém sugere `/archive`. Em 01/12/2026, depois do #371 e do #372, o `forge status` ainda lista 25 iniciativas "ativas": várias são discoveries de backlog sem fila (107, 109, 110, 111, 114, 115, 116, 120, 121, 126, 128, 66, 67, 68, 93), misturadas com as que têm trabalho aberto.
 
 ## Feature Correlacionada
 
-- **Arquivo de origem:** `sdd/discovery/105-experiencia-cli-e-harness/features/feat-105-05-status-esconde-concluida.md`; `internal/pipeline/archive.go` (`ListArchiveCandidates`, `pendingReason`); `internal/layout/scan.go` (`buildInitiative`).
-- **Causa-raiz (a confirmar na implementação):** "concluída" depende só de `queue.json` com todos os itens fechados. Nada reconcilia a fila com o mundo real (PR mesclado). Iniciativa sem fila nunca é candidata (`len(q.Items)==0`). O `status.md` é prosa livre que ninguém cruza com a fila. Além disso, a 105-05 esconde itens `completed`/`approved`, mas `pendingReason` só aceita `approved`: os dois critérios divergem.
-- **Evidência:** caso do `hub-busize` acima; leitura de `ListArchiveCandidates`.
+- **Arquivos de origem:** `sdd/discovery/105-experiencia-cli-e-harness/features/feat-105-05-status-esconde-concluida.md`; `internal/pipeline/status_short.go` (`IsConcluded`, `initiativeActive`); `internal/pipeline/archive.go` (`ListArchiveCandidates`, `pendingReason`); `internal/layout/scan.go` (`buildInitiative`); `internal/queue/reconciliar.go` (fix-104-20, `Reconciliar`, `branchServe`); `internal/queue/mesclada.go` (`Concluida`, `MarcarMesclada`).
+- **Causas-raiz (confirmadas no código e na conferência de 01/12):**
+  1. **Ninguém reconcilia na hora da consulta.** `forge queue reconcile` (fix-104-20) existe, mas só roda quando alguém lembra; o `forge status` lê a fila crua.
+  2. **O casamento só conhece a branch.** `branchServe` exige `<tipo>/<número da task>` na branch. Ficam de fora: PR de consolidação vindo da branch da iniciativa (#77, `feat/81-tokens-por-janela-e-reset-suave`, sem spec nos arquivos), PR com várias features (#78, #307: branch sem número, mas tocam as specs `feat-84-0x`, `feat-125-0x`) e PR cujo título traz o ID (`feat(104-21b): …`).
+  3. **Três critérios de "concluída".** `pipeline.IsConcluded` aceita `completed`, `approved`, `merged` e `done`; `queue.Concluida` aceita só `approved` e `merged` (usado por `pendingReason`, `Reconciliar` e `MarcarMesclada`). O status legado `completed` some do `status`, mas trava o `archive` e a reconciliação o trata como aberto.
+  4. **Sem saída manual para o que a reconciliação não acha.** `forge queue merged` recusa o lote se alguma task não estiver `approved`.
+  5. **Iniciativa sem fila nunca é concluída nem backlog.** `ListArchiveCandidates` descarta `len(q.Items)==0` e o `status` a mostra como ativa.
+- **Evidência:** caso do `hub-busize`; diff do #371 (103 tasks); `gh pr view 77 78 307 --json headRefName,files`.
 
 ## Modelo do módulo
 
-**Completo** (`ARQ-11`): regra nova em `internal/pipeline` (função pura, testável), adaptador em `cmd/forge-sdd`, texto nas skills e no template do `status.md`.
+**Completo** (`ARQ-11`): regras puras em `internal/queue` (casamento, critério de concluída, impressão digital do cache) e `internal/layout` (classificação da iniciativa); orquestração em `internal/pipeline` (status com reconciliação); adaptadores finos em `cmd/forge-sdd` (`status`, `queue merged`, `queue reconcile`); texto em `.claude/commands/status.md` e no template do `status.md`.
 
 ## Dependências novas
 
-Nenhuma (`SEG-07`). A consulta de PR mesclado usa o adaptador `internal/vcs`.
+Nenhuma (`SEG-07`). O `gh` já é usado pelo adaptador `internal/vcs` (ADR-0036).
 
 ## Rules e IDs da Constituição Aplicáveis
 
-`DUP-01`, `DUP-02`, `ARQ-01`, `ARQ-05`, `ARQ-10`, `COD-01`, `TST-02`, `TST-03`. Rules: `sdd-arquitetura`, `sdd-codigo-e-testes`, `sdd-fluxo-e-portao`.
+`DUP-01`, `DUP-02`, `ARQ-01`, `ARQ-02`, `ARQ-05`, `ARQ-10`, `ARQ-11`, `COD-01`, `COD-03`, `SEG-01`, `SEG-03`, `TST-02`, `TST-03`, `FLX-01`, `GOV-01`. Rules: `sdd-arquitetura`, `sdd-codigo-e-testes`, `sdd-reuso-e-duplicacao`, `sdd-fluxo-e-portao`, `sdd-seguranca`.
 
 ## Decisões do projeto aplicadas
 
-- Reconciliar é **proposta por padrão**; só grava com `--aplicar`. Nunca mescla, nunca arquiva sozinho.
-- Sem rede ou sem `gh`: degrada em silêncio para o comportamento atual.
-- Um critério único de "concluída" (`DUP-01`), usado por `status`, `archive` e `doctor`.
+- **ADR-0015/ADR-0016:** quem grava a fila é a raiz principal, sob a trava (`travarFila`). Em worktree, o `status` reconcilia em modo `--dry-run` e só avisa.
+- **ADR-0012:** task concluída nunca regride; `merged` é terminal.
+- **ADR-0022:** uma branch por feature do split; esta branch carrega só a spec.
+- **ADR-0036:** `gh` no terminal, por argv, com prazo (`SEG-03`); saída saneada antes de imprimir (`SEG-01`, `notify.Sanitize`).
+- **fix-104-20 (`merged` + `forge queue reconcile`):** é o único reconciliador (`DUP-01`). Este fix só o chama de outro lugar e amplia o casamento; não cria `forge archive --reconciliar`.
+- **Prova de entrega é só PR mesclado** (gate de 23/11, decisão 2, mantida).
+- **Nunca arquiva sozinho:** arquivar segue como sugestão (`/archive`).
 
 ## O que já existe
 
 | Procurei | Onde | Achei | Decisão |
 |---|---|---|---|
-| Esconder concluída | feat-105-05, `layout.buildInitiative` | só olha a fila (`completed`/`approved`) | **estender**: mesma função, critério unificado |
-| Arquivar concluídas | `forge archive --concluidas`, `pipeline.ListArchiveCandidates` | exige fila não vazia e itens `approved` | **estender**: aceitar `completed` e iniciativa sem fila com `status.md` marcado como concluída |
-| Mudar status de tarefa | `queue.SetTaskStatuses` | já grava de forma atômica | **reusar** para fechar as tarefas |
-| PR por branch | `internal/vcs` (`ProcurarPRAberto`) | acha só PR aberto | **estender** o adaptador com `ProcurarPRMesclado(branch)` |
-| Higiene no doctor | `internal/doctor` | sem checagem de iniciativa velha | **estender** com aviso `iniciativa-entregue-nao-encerrada` |
-| Fechamento no CLOSE | skills `sdd-build`, `sdd-governanca`, `sdd-operacao` | mandam atualizar `status.md`, sem fechar a fila | **estender** o texto do CLOSE |
+| Reconciliar fila com PR mesclado | `queue.Reconciliar`, `forge queue reconcile` (fix-104-20) | uma listagem do `gh`, prazo total, degradação com `Pulada`, `--dry-run` | **reusar** no `status`; **estender** o casamento (título, branch da iniciativa, arquivos da spec) |
+| Gravar `merged` | `queue.MarcarMesclada`, `gravarMesclada` | grava atômico, só aceita `approved` | **estender**: aceitar `queued`, `review_pending` e `completed` com aviso |
+| Critério de concluída | `queue.Concluida`, `pipeline.IsConcluded` | dois critérios divergentes | **unificar** em `queue.Concluida`; `IsConcluded` passa a delegar |
+| Esconder concluída | feat-105-05, `initiativeActive` | só olha a fila | **estender** com backlog e `Estado: concluida` |
+| Arquivar concluídas | `forge archive --concluidas`, `ListArchiveCandidates` | exige fila não vazia | **estender**: aceitar sem fila com `Estado: concluida` |
+| Lista de PRs mesclados | `vcs.Adaptador.ListarPRsMesclados` | já traz `title` | **reusar** o título; **estender** com `ListarArquivosDosPRs` só para o modo profundo |
+| Pasta de runtime | `layout.ForgeRuntime` (`.forge/runtime`, no `.gitignore`) | existe | **reusar** para o cache |
+| Higiene no doctor | `internal/doctor` | sem checagem de iniciativa entregue | **estender** com aviso |
 
-Nada novo duplica conceito: tudo estende o que já existe.
+Nada novo duplica conceito.
 
 ## Comportamento esperado
 
-1. `forge status` sinaliza "entregue? rode `forge archive --reconciliar`" quando há PR mesclado para as branches da fila, mas itens ainda abertos.
-2. `forge archive --reconciliar [--aplicar]` lista as tarefas cujo PR está mesclado; com `--aplicar` fecha na fila, atualiza `Status` e `Próximo passo` do `status.md` (≤ 1 KB) e sugere `/archive`.
-3. Iniciativa sem fila, com a linha `Estado: concluida` no `status.md`, entra em `--concluidas`. Se o `status.md` ainda diz "Não arquivar até a T…" e a fila (ou o PR) já está fechada, o `forge archive` avisa a divergência.
-4. `ListArchiveCandidates` e `status` usam a mesma função de "concluída".
-5. O CLOSE das skills de Builder e Reviewer passa a propor, como passo manual após o merge, rodar `forge archive --reconciliar`; só `--aplicar` grava.
-6. `forge doctor` avisa (não falha) sobre iniciativa entregue e não encerrada.
+### A. Critério único e classificação (task 119-01a)
+1. `queue.Concluida(status)` aceita `approved`, `merged` e os legados `completed` e `done`. `pipeline.IsConcluded`, `pendingReason`, `ListArchiveCandidates` e o doctor usam só ela.
+2. Iniciativa classificada por uma função pura `layout.Classificar` em: **concluída** (fila com itens, todos concluídos; ou sem fila com `Estado: concluida` no `status.md`); **backlog** (sem fila ou fila vazia, sem `Estado: concluida` e sem fix com `**Status:**` pendente); **ativa** (o resto).
+3. `forge status` mostra as ativas como hoje, as de backlog numa linha separada (`Backlog (N): 107, 109, …`) e esconde as concluídas com a sugestão `N iniciativa(s) entregue(s), rode /archive` (nunca arquiva).
+4. `forge archive --concluidas` aceita iniciativa sem fila com `Estado: concluida`. Se o `status.md` diz `Estado: concluida` e a fila tem item aberto, avisa a divergência e não arquiva.
+5. `forge doctor` avisa (não falha) `iniciativa-entregue-nao-arquivada`.
 
-## Decisões do gate (Nathan, 2026-11-23)
+### B. Reconciliar ao consultar (task 119-01b)
+6. `forge status` (snapshot, curto, `--full`, `--compact` e a abertura do `--live`) chama `queue.Reconciliar` antes de ler a fila, com `PrazoTotal` de 4 s e executor com prazo de 4 s por chamada.
+7. **Cache curto** em `.forge/runtime/reconciliacao.json`: impressão digital (SHA-256 das tasks candidatas: iniciativa, ID, status, PR, ordenadas) e instante. O `status` não chama o `gh` quando não há candidatas, ou quando a digital é igual e a última consulta tem menos de 10 min (2 min se foi `Pulada`). `forge queue reconcile` ignora o cache e o renova.
+8. **Degradação:** sem `gh`, sem rede, prazo estourado ou VCS nenhum, o `status` mostra a fila como está, com uma linha `GitHub não consultado (<motivo>); lista pode estar defasada`, e sai com código 0.
+9. Grava só promoções a `merged` com PR mesclado (o que `Reconciliar` já faz). Na raiz principal grava; em worktree roda `DryRun` e avisa `N task(s) entregue(s) não gravadas; rode forge status na raiz principal`.
+10. `--sem-reconciliar` desliga a consulta. O `/status` (`.claude/commands/status.md`) diz que a lista já vem reconciliada.
 
-1. **Escopo:** um fix só, dentro da iniciativa 119 (escopo M); o Builder divide em tasks na fila.
-2. **Prova de entrega:** só PR mesclado. "Publicado" (Planning, wiki) não conta.
-3. **Modo:** reconciliar só com `--aplicar`; nada muda sozinho, nem no merge pelo Reviewer.
-4. **Iniciativa sem fila:** declara-se concluída pela linha `Estado: concluida` no `status.md`.
-5. **hub-busize (f52d e 3c23):** correção manual lá, fora deste repositório.
+### C. Casamento além da branch (task 119-01c)
+11. **Título:** o PR mesclado casa com a task quando o título traz o tipo e o número exatos (`feat(104-21b)`, `fix-119-01`, `feat/84-03`), com fronteira nos dois lados: `169-01` não casa `69-01`, `104-21` não casa `104-21b`, `fix(69-01)` não casa `feat-69-01`. Vale para qualquer status (fora de concluída, com o aviso de estado defasado que já existe).
+12. **Branch da iniciativa:** PR cuja branch é igual ao campo `branch` do `queue.json` da iniciativa promove só as tasks da própria iniciativa já concluídas localmente (`approved`, `completed`, `done`) e sem PR registrado, e só quando houver exatamente um PR mesclado dessa branch.
+13. **Arquivos da spec (modo profundo, `forge queue reconcile --profundo`):** uma segunda listagem (`gh pr list --state merged --limit 100 --json number,files`) casa o PR que toca o arquivo da spec da task e ao menos um arquivo fora de `sdd/` (PR só de spec não conta), só para tasks já concluídas localmente. O `status` nunca usa o modo profundo; se sobram concluídas sem PR, mostra `rode forge queue reconcile --profundo`.
+14. **Ambiguidade:** task com mais de um PR candidato (por qualquer evidência) não é promovida e ganha o aviso que já existe. Evidência explícita (título ou arquivo da spec) pode servir a várias tasks do mesmo PR (#78, #307); evidência por branch segue a regra atual de PR disputado.
+15. Casamento sempre dentro da iniciativa da task; branches de spec e PRs já registrados em outra task continuam excluídos.
+
+### D. Saída manual (task 119-01d)
+16. `forge queue merged <task>... --pr N` aceita também tasks em `queued`, `review_pending` e `completed`, com o aviso `<task>: estado local defasado (<status> → merged, PR #N informado à mão)` por task. `running` e `blocked` continuam recusados (lote inteiro, sem gravar). `--pr` segue obrigatório com VCS github.
+
+## Decisões do gate
+
+### Nathan, 2026-12-01 (vigente)
+1. **Reconciliar ao consultar:** "quando eu perguntar o status, essa lista deve estar atualizada". O `forge status` e o `/status` reconciliam com o GitHub antes de mostrar, com prazo curto; sem rede ou sem `gh`, mostram o que há e avisam; gravam só o que tem PR mesclado; nunca arquivam sozinhos. **Substitui a decisão 3 de 23/11.**
+2. Reusar `forge queue reconcile` (fix-104-20); `forge archive --reconciliar` sai da spec.
+
+### Nathan, 2026-11-23
+1. **Escopo:** um fix só, dentro da iniciativa 119; o Builder divide em tasks na fila. (Mantida; a divisão está abaixo.)
+2. **Prova de entrega:** só PR mesclado. "Publicado" (Planning, wiki) não conta. (Mantida.)
+3. ~~**Modo:** reconciliar só com `--aplicar`; nada muda sozinho, nem no merge pelo Reviewer.~~ **Substituída** pela decisão 1 de 01/12.
+4. **Iniciativa sem fila:** declara-se concluída pela linha `Estado: concluida` no `status.md`. (Mantida.)
+5. **hub-busize (f52d e 3c23):** correção manual lá, fora deste repositório. (Mantida.)
+
+## Divisão em tasks (ADR-0022, uma branch por feature)
+
+| Task | Branch | Tamanho | Depende de |
+|---|---|---|---|
+| `fix-119-01a` critério único e classificação (A) | `fix/119-01a-criterio-unico` | S | — |
+| `fix-119-01b` status reconcilia, cache e degradação (B) | `fix/119-01b-status-reconcilia` | M | 01a |
+| `fix-119-01c` casamento por título, branch da iniciativa e arquivos (C) | `fix/119-01c-casamento-amplo` | M | — |
+| `fix-119-01d` `queue merged` aceita estado defasado (D) | `fix/119-01d-merged-manual` | S | — |
+
+01a, 01c e 01d podem correr em paralelo; 01b entra depois de 01a.
 
 ## Critérios de Aceitação Executáveis
 
 ```bash
 set -o pipefail
 go build ./... && go vet ./...
-go test ./internal/pipeline ./internal/queue ./internal/vcs ./internal/layout ./internal/doctor -count=1
-go test ./cmd/forge-sdd -run 'Archive|Status|Reconcil' -count=1
+go test ./internal/queue -run 'Concluida|Reconcili|Casamento|Mesclada|Cache' -count=1
+go test ./internal/layout -run 'Classificar' -count=1
+go test ./internal/pipeline -run 'Concluded|Archive|StatusReconcilia' -count=1
+go test ./internal/doctor -run 'Entregue' -count=1
+go test ./cmd/forge-sdd -run 'Status|QueueMerged|QueueReconcile|Archive' -count=1
 go test ./... -count=1
 ```
 
-Cada comportamento acima ganha ao menos um teste nomeado (`TestReconciliar*`, `TestConcluidaCriterioUnico`).
+Testes nomeados obrigatórios (todos com `vcs.Adaptador` falso, sem rede real):
+
+- `TestConcluidaCriterioUnico`: `completed`, `done`, `approved`, `merged` concluem; `IsConcluded`, `pendingReason` e o doctor concordam na mesma tabela.
+- `TestClassificarBacklogAtivaConcluida`: sem fila sem marcador = backlog; sem fila com `Estado: concluida` = concluída; sem fila com fix pendente = ativa.
+- `TestStatusReconciliaAntesDeMostrar`: PR mesclado promove a task e o `status` já a mostra concluída.
+- `TestStatusSemRedeNaoGravaNemTrava` (negativo): adaptador que bloqueia além do prazo; o `status` volta em ≤ 5 s, código 0, fila byte a byte igual, aviso presente.
+- `TestStatusSemGhNaoGrava` (negativo): `exec.ErrNotFound`; fila intacta, aviso `gh ausente`.
+- `TestStatusCacheNaoChamaGh`: duas chamadas seguidas com a mesma digital fazem uma só consulta ao adaptador; mudar o status de uma task invalida o cache.
+- `TestStatusEmWorktreeNaoGrava` (negativo): fora da raiz principal, nada gravado, aviso presente.
+- `TestStatusNuncaArquiva` (negativo): iniciativa concluída continua em `sdd/discovery/`; a saída sugere `/archive`.
+- `TestCasamentoPorTitulo`: `feat(104-21b): …` promove `feat-104-21b-*`.
+- `TestCasamentoTituloNaoCasaTipoOuNumeroVizinho` (negativo, defeito da 20b): `fix(69-01)` não promove `feat-69-01`; `feat(169-01)` não promove `feat-69-01`; `feat(104-21)` não promove `feat-104-21b`.
+- `TestCasamentoOutraIniciativaNaoCasa` (negativo): PR que cita a spec ou o ID de uma task da iniciativa X não promove a task de mesmo sufixo na iniciativa Y.
+- `TestCasamentoAmbiguoNaoPromove` (negativo): título aponta #10 e branch aponta #11 para a mesma task; nada muda, aviso cita os dois.
+- `TestCasamentoBranchDaIniciativa`: um PR da branch da iniciativa promove só as tasks concluídas localmente; dois PRs da mesma branch não promovem nada.
+- `TestCasamentoArquivosSoComCodigo` (negativo): PR que toca só `sdd/` não casa pela spec.
+- `TestQueueMergedAceitaDefasadaComAviso`: `queued`, `review_pending` e `completed` viram `merged` com aviso; `running` e `blocked` recusam o lote sem gravar.
 
 ## Fora do escopo
 
-- Heurística sobre texto livre do `status.md` para achar "pendências" (só o marcador explícito de concluída).
-- Publicação (Planning, wiki) como prova de entrega: só PR mesclado conta.
-- Corrigir os `status.md` do `hub-busize` (fora deste repositório).
+- Heurística sobre texto livre do `status.md` (só o marcador `Estado: concluida`).
+- Publicação (Planning, wiki) como prova de entrega.
+- Arquivar automaticamente.
+- Corrigir os `status.md` do `hub-busize`.
+- Commitar a fila atualizada: o `status` grava na árvore da raiz como o `queue reconcile` já grava; o commit segue o fluxo de PR atual.
