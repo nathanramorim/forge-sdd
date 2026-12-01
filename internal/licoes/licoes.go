@@ -165,6 +165,29 @@ func truncateLessonEntry(entry string, maxLen int) string {
 
 func utf8RuneStart(b byte) bool { return b&0xC0 != 0x80 }
 
+// Cortar encurta uma entrada para caber em max bytes, com reticências e sem partir um caractere
+// UTF-8 (o mesmo corte da gravação orçada).
+func Cortar(entrada string, max int) string { return truncateLessonEntry(entrada, max) }
+
+// LicoesDaRegra lê as entradas de sdd/memory/licoes/<id>.md na ordem do arquivo (mais recente
+// primeiro). Sem o arquivo não devolve nada nem erro; um ID fora do formato AAA-00 é recusado antes
+// de virar caminho (SEG-01). É a leitura única por regra (DUP-01), usada pelo `forge context`.
+func LicoesDaRegra(dir, id string) ([]string, error) {
+	rid := strings.TrimSpace(id)
+	if !ruleIDPattern.MatchString(rid) {
+		return nil, fmt.Errorf("rule inválida: %s", rid)
+	}
+	path := filepath.Join(Pasta(dir), rid+".md")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("falha ao ler %s: %w", path, err)
+	}
+	return parseLessonEntriesWithHeader(string(data), ruleLessonHeader(rid)), nil
+}
+
 func formatLessonEntry(pattern, fix, ref string) string {
 	if ref != "" {
 		return fmt.Sprintf("- %s → %s (%s)", pattern, fix, ref)

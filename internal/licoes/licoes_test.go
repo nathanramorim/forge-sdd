@@ -315,6 +315,28 @@ func TestLicoes_FeatureVaziaNaoConta(t *testing.T) {
 	assert.NoFileExists(t, filepath.Join(dir, "sdd", "memory", "lessons.md"))
 }
 
+// feat-106-41d: a leitura por regra devolve as entradas da mais recente para a mais antiga; sem
+// arquivo, nada; ID fora do formato é recusado antes de virar caminho.
+func TestLicoes_LicoesDaRegraLeMaisRecentePrimeiro(t *testing.T) {
+	dir := t.TempDir()
+	entradas, err := LicoesDaRegra(dir, "ARQ-01")
+	require.NoError(t, err)
+	assert.Empty(t, entradas)
+
+	_, err = AppendRuleLesson(dir, "ARQ-01", "antiga", "f1", "")
+	require.NoError(t, err)
+	_, err = AppendRuleLesson(dir, "ARQ-01", "nova", "f2", "")
+	require.NoError(t, err)
+	entradas, err = LicoesDaRegra(dir, "ARQ-01")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"- nova → f2", "- antiga → f1"}, entradas)
+
+	for _, id := range []string{"../ARQ-01", "arq-01", "ARQ-1"} {
+		_, err := LicoesDaRegra(dir, id)
+		require.Error(t, err, id)
+	}
+}
+
 func TestLicoes_RegistrarRecusaPadraoInvalido(t *testing.T) {
 	dir := t.TempDir()
 	for _, p := range []string{"a/b", "..", "Maiuscula"} {

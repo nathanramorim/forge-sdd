@@ -13,8 +13,8 @@ Papel: Builder. Implementa só o escopo da task, em contexto isolado.
 Comando: `/implementar [feature]` (`references/implementar.md`); `/proxima-feature` é alias. Job do pipeline: `references/worker-job.md`.
 
 ## Antes de implementar
-1. Leia `sdd/memory/lessons.md`.
-2. Pegue a task com `forge queue next` e leia a spec dela. Rode `forge context <task>` para obter só os IDs, rules e skills aplicáveis; carregue apenas esses arquivos.
+1. Pegue a task com `forge queue next` e leia a spec dela. Rode `forge context <task>` para obter só os IDs, rules, skills e lições aplicáveis; carregue apenas esses arquivos.
+2. Se o contexto não trouxe a seção de lições, leia `sdd/memory/lessons.md`.
 3. Leia o critério de conclusão primeiro; se já estiver atendido, encerre sem alterar código.
 4. Biblioteca externa só se a Spec autorizar (`SEG-07`); consulte `context7` na versão exata se estiver ativo em `sdd/memory/mcps.md`.
 

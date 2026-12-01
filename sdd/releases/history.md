@@ -4,6 +4,12 @@ Este arquivo registra o histórico de entregas de produto deste projeto.
 
 ## Entregas
 
+### Em preparação para a 5.3.4: o `forge context` entrega as lições das regras da task
+
+*   **As lições chegam ao Builder sem depender do prompt do Líder.** O `forge context <task>` ganha, depois das rules, a seção `## Lições das regras`, com as entradas de `sdd/memory/licoes/<ID>.md` dos IDs citados pela spec e pela fila, uma linha `lições: N de <ID>` por regra e as mais recentes primeiro (feat-106-41d).
+*   **Teto de 1 KB.** A seção escolhe por rodada (a mais recente de cada regra, depois a segunda...), para uma regra não ocupar o teto sozinha; a entrada que não cabe é cortada com reticências ou fica de fora. Regra que a task não cita não entra, e sem lições a seção não aparece.
+*   A leitura por regra é a de `internal/licoes` (`LicoesDaRegra`), a mesma casa da gravação. A skill do Builder e o job do pipeline só pedem o `lessons.md` inteiro quando o contexto não trouxe lições.
+
 ### Em preparação para a 5.3.4: o agente registra o merge na fila sozinho
 
 *   **Agora o agente fecha o ciclo do merge sem devolver a você.** Depois do merge (o dele ou o seu, quando você avisa), ele marca as tasks do PR como mescladas na raiz principal e reconcilia a fila; o merge e o `gh pr ready` continuam com você (regra "Quem executa" em `.agents/rules/sdd-fluxo-e-portao.md`, `forge queue merged <tasks> --pr <n>` e `forge queue reconcile`, feat-104-20c).
