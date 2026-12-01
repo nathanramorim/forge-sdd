@@ -2,7 +2,7 @@
   "feature_id": "",
   "branch": "",
   "spec_status": "reviewed",
-  "updated_at": "2026-12-01T08:49:29Z",
+  "updated_at": "2026-12-01T10:38:53Z",
   "items": [
     {
       "task_id": "feat-104-19a",
@@ -104,7 +104,6 @@
       "title": "feat-104-18a: guarda do lock no kernel",
       "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-18a-guarda-do-lock-no-kernel.md",
       "status": "queued",
-      "depends_on": [],
       "rules": [
         "ARQ-01",
         "ARQ-04",
@@ -121,6 +120,91 @@
         "DUP-02",
         "FLX-01",
         "FLX-02",
+        "GOV-01"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-104-20a",
+      "title": "feat-104-20a: status `merged` e `forge queue merged`",
+      "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-20a-status-merged-e-queue-merged.md",
+      "status": "queued",
+      "rules": [
+        "ARQ-01",
+        "ARQ-02",
+        "ARQ-04",
+        "ARQ-06",
+        "ARQ-11",
+        "COD-01",
+        "COD-02",
+        "COD-03",
+        "COD-04",
+        "TST-01",
+        "TST-02",
+        "TST-03",
+        "TST-04",
+        "DUP-01",
+        "DUP-02",
+        "SEG-07",
+        "FLX-01",
+        "GOV-01"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-104-20b",
+      "title": "feat-104-20b: reconciliação da fila e regra de dependência só `merged`",
+      "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-20b-reconciliacao-e-regra-de-dependencia.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-104-20a"
+      ],
+      "rules": [
+        "ARQ-01",
+        "ARQ-02",
+        "ARQ-04",
+        "ARQ-05",
+        "ARQ-06",
+        "ARQ-11",
+        "COD-01",
+        "COD-02",
+        "COD-03",
+        "COD-04",
+        "TST-01",
+        "TST-02",
+        "TST-03",
+        "TST-04",
+        "DUP-01",
+        "DUP-02",
+        "SEG-01",
+        "SEG-03",
+        "SEG-07",
+        "FLX-01",
+        "FLX-02",
+        "GOV-01"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-104-20c",
+      "title": "feat-104-20c: passo pós-merge na skill, na regra e na documentação",
+      "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-20c-skill-regra-e-documentacao.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-104-20a"
+      ],
+      "rules": [
+        "FLX-01",
+        "FLX-02",
+        "DUP-01",
+        "DUP-02",
+        "ARQ-11",
+        "COD-04",
+        "TST-01",
+        "TST-02",
         "GOV-01"
       ],
       "skills_used": [],
