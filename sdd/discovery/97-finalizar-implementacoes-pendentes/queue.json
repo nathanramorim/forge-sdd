@@ -3,7 +3,7 @@
   "branch": "",
   "origem": "toca-ai",
   "spec_status": "reviewed",
-  "updated_at": "2026-11-30T23:43:45Z",
+  "updated_at": "2026-12-01T01:03:38Z",
   "items": [
     {
       "task_id": "feat-97-01",
@@ -57,7 +57,7 @@
       "task_id": "feat-97-04",
       "title": "feat-97-04: listagem real de worktrees e gc dedicado",
       "spec_path": "sdd/discovery/97-finalizar-implementacoes-pendentes/features/feat-97-04-listagem-real-e-gc-dedicado.md",
-      "status": "queued",
+      "status": "approved",
       "rules": [
         "ARQ-01",
         "ARQ-02",
@@ -78,13 +78,20 @@
         "TST-05"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 1,
+      "governance_verdict": {
+        "veredito": "conforme",
+        "achados": [],
+        "resumo": "Camada B conforme e Conferência 2 aprovada; mesclado em 7c4727d.",
+        "ponto": "entrega",
+        "feature": "feat-97-04"
+      }
     },
     {
       "task_id": "feat-97-06",
       "title": "feat-97-06: sem tmux, as sessões abrem sem aviso",
       "spec_path": "sdd/discovery/97-finalizar-implementacoes-pendentes/features/feat-97-06-tmux-silencioso.md",
-      "status": "queued",
+      "status": "approved",
       "rules": [
         "ARQ-01",
         "ARQ-11",
@@ -99,13 +106,20 @@
         "TST-05"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 1,
+      "governance_verdict": {
+        "veredito": "conforme",
+        "achados": [],
+        "resumo": "Camada B conforme e Conferência 2 aprovada; mesclado em 1791feb.",
+        "ponto": "entrega",
+        "feature": "feat-97-06"
+      }
     },
     {
       "task_id": "feat-97-05",
       "title": "feat-97-05: prompt de worktrees único e atalho \"Abrir com o salvo\" no menu",
       "spec_path": "sdd/discovery/97-finalizar-implementacoes-pendentes/features/feat-97-05-prompt-unico-e-atalho-do-menu.md",
-      "status": "queued",
+      "status": "approved",
       "depends_on": [
         "feat-97-04"
       ],
@@ -127,13 +141,20 @@
         "TST-05"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 1,
+      "governance_verdict": {
+        "veredito": "conforme",
+        "achados": [],
+        "resumo": "Camada B conforme e Conferência 2 aprovada; mesclado em 84e4f4a.",
+        "ponto": "entrega",
+        "feature": "feat-97-05"
+      }
     },
     {
       "task_id": "feat-97-07",
       "title": "feat-97-07: comando de chat /limpar-worktrees",
       "spec_path": "sdd/discovery/97-finalizar-implementacoes-pendentes/features/feat-97-07-limpar-worktrees-no-chat.md",
-      "status": "queued",
+      "status": "approved",
       "depends_on": [
         "feat-97-04"
       ],
@@ -149,13 +170,20 @@
         "TST-05"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 1,
+      "governance_verdict": {
+        "veredito": "conforme",
+        "achados": [],
+        "resumo": "Camada B conforme e Conferência 2 aprovada; mesclado em 52bd27b.",
+        "ponto": "entrega",
+        "feature": "feat-97-07"
+      }
     },
     {
       "task_id": "feat-97-08",
       "title": "feat-97-08: `gh` no lugar do MCP do git",
       "spec_path": "sdd/discovery/97-finalizar-implementacoes-pendentes/features/feat-97-08-gh-no-lugar-do-mcp-git.md",
-      "status": "queued",
+      "status": "approved",
       "depends_on": [
         "feat-97-06"
       ],
@@ -182,7 +210,14 @@
         "TST-05"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 1,
+      "governance_verdict": {
+        "veredito": "conforme",
+        "achados": [],
+        "resumo": "Camada B conforme e Conferência 2 aprovada; mesclado em cfa4321.",
+        "ponto": "entrega",
+        "feature": "feat-97-08"
+      }
     }
   ]
 }

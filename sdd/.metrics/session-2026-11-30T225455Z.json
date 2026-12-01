@@ -1,0 +1,22 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "fix-97-02-up-repete-prompts-e-worktrees.md",
+  "agent_path": null,
+  "tokens_input": 4000,
+  "tokens_output": 5756,
+  "turns": 0,
+  "duration_seconds": 0,
+  "criterio_atendido": false,
+  "model": "",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "sdd/discovery/97-finalizar-implementacoes-pendentes/fixes/fix-97-02-up-repete-prompts-e-worktrees.md",
+    "sdd/discovery/97-finalizar-implementacoes-pendentes/status.md"
+  ],
+  "outcome": "blocked",
+  "sdd_version": "5.3.1-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}

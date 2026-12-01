@@ -4,40 +4,30 @@ Este arquivo registra o histórico de entregas de produto deste projeto.
 
 ## Entregas
 
-### Em preparação para a 5.3.2: Limpar Worktrees Direto do Chat
+### Versão 5.3.2 — O `forge up` Pergunta Uma Vez e o `gh` Substitui o MCP do git (Beta)
 
-Ainda não publicada: no commit de release esta entrega se junta à da feat-97-04 sob "Versão 5.3.2 — ... (Beta)". Esta entrega é a feat-97-07 do conserto de `forge up` que repetia prompts e worktrees.
-
-*   **Novo comando de chat `/limpar-worktrees`** (Claude, Gemini e Copilot). O agente roda `forge pipeline worktree gc --dry-run`, oferece numa pergunta de múltipla escolha só as entradas marcadas `[pode remover]` e remove as que você marcar com `forge pipeline worktree gc --remover <entrada>`. Sem entrada segura, ele avisa e para; nada é removido sem a sua escolha.
-
-### Em preparação para a 5.3.2: Uma Pergunta de Worktrees e o Atalho "Abrir com o Salvo"
-
-Ainda não publicada: no commit de release o título passa a "Versão 5.3.2 — ... (Beta)". Esta entrega é a feat-97-05 do conserto de `forge up` que repetia prompts e worktrees.
+Compatível com a 5.0.0 e inclui tudo da 5.3.1-beta. Conserta o `forge up` que percorria a escolha de agente a cada abertura e repetia a pergunta dos worktrees em todas as janelas, com uma lista de worktrees que oferecia pastas que não eram worktree (fix-97-02).
 
 *   **Agora o "Iniciar esteira" pergunta os worktrees ociosos uma vez só, no começo.** As janelas do Builder e do Reviewer (`forge worker`) e o `forge inbox` nunca perguntam. O `up` aberto pelo menu não repete a pergunta, e o `forge up --dry-run` não pergunta nem remove nada.
 *   **Novo atalho "Abrir com o salvo".** Com o agente de cada sessão já gravado, o menu mostra o resumo (agentes, permissões, modo e onde abre) e oferece Abrir ou Reconfigurar. Abrir pula as perguntas e só para se a checagem encontrar um bloqueio; Reconfigurar segue o fluxo de sempre. Na primeira vez o menu vai direto para a configuração.
 *   **As falhas da limpeza viram uma linha.** Em vez de um erro por worktree, sai `N worktree(s) não removido(s); detalhe em forge pipeline worktree gc`. O rótulo de cada worktree na pergunta usa a mesma entrada do `gc` (`nome` ou `job/task`).
 *   **Nova opção "Limpar worktrees ociosos" no Diagnóstico do menu**, que roda o mesmo `forge pipeline worktree gc` da linha de comando.
-
-### Em preparação para a 5.3.2: A Limpeza de Worktrees Só Oferece Worktree de Verdade
-
-Ainda não publicada: no commit de release o título passa a "Versão 5.3.2 — ... (Beta)". Esta entrega é a feat-97-04 do conserto de `forge up` que repetia prompts e worktrees.
-
 *   **Agora a lista de worktrees ociosos vem do git.** Só entra o que o `git worktree list` registra sob `.forge/runtime/worktrees`; uma pasta comum, um registro sem pasta e um worktree com outro worktree dentro nunca são oferecidos. Um worktree de um nível (`.forge/runtime/worktrees/<nome>`) vira uma única entrada, em vez de uma entrada por subpasta.
 *   **Agora a remoção é por caminho conferido.** O caminho precisa estar dentro de `.forge/runtime/worktrees` e constar na lista do git. O worktree de um nível é removido sem `--force`: o git recusa se houver alteração ou arquivo não rastreado, e o forge ignora a configuração `status.showUntrackedFiles` do usuário nessa conferência. Worktree travado (`git worktree lock`) nunca é marcado como seguro.
 *   **Novo `forge pipeline worktree gc --remover <entrada>`** (repetível), para limpar sem terminal interativo: remove só as entradas pedidas, sem confirmação, recusa a entrada que não está na lista ou está protegida, segue com as demais e sai com erro se alguma foi recusada ou falhou. `--dry-run` vence `--remover` e não remove nada. O `gc` imprime uma linha por entrada, no formato `[pode remover] <entrada>: <motivo>`.
 *   **O Builder cria o worktree da tarefa pelo comando certo.** O `worker-job.md` passa a mandar usar `forge pipeline worktree add --id <job> --task <task>`, que cria o layout `<job>/<task>`.
-
-### Em preparação para a 5.3.2: `gh` no Lugar do MCP do git
-
+*   **Novo comando de chat `/limpar-worktrees`** (Claude, Gemini e Copilot). O agente roda `forge pipeline worktree gc --dry-run`, oferece numa pergunta de múltipla escolha só as entradas marcadas `[pode remover]` e remove as que você marcar com `forge pipeline worktree gc --remover <entrada>`. Sem entrada segura, ele avisa e para; nada é removido sem a sua escolha.
+*   **Sem tmux, sem aviso:** com o tmux escolhido (`--terminal tmux` ou `terminal: tmux` no `forge.json`) e ausente, as sessões abrem em janelas do sistema sem aviso e sem dica de instalação, e a checagem do menu deixa de perguntar "Há avisos acima. Abrir mesmo assim?" por causa disso (`feat-97-06`). Com `session_mode: live`, continua a linha que informa a troca para `headless`.
 *   **Sem o MCP do git:** o projeto novo não traz mais o servidor `git` (`uvx mcp-server-git`) no `.vscode/mcp.json` nem no `.gemini/mcp.json`; o `context7` continua. As instruções orientam o `gh` para PR e checks e o `git` pelo terminal (`feat-97-08`, ADR-0036).
 *   **O forge confere o `gh`:** com VCS `github`, o `forge init`, o `forge update` e o `forge doctor` conferem se o `gh` está instalado e autenticado (`gh auth status`, sem mostrar a saída). Faltando o `gh`, mostram o comando do gerenciador do sistema e perguntam "Instalar o gh agora com `<comando>`?"; só instalam depois do sim. Sem terminal, com `--yes` ou com `--dry-run`, só avisam. O login continua com você (`gh auth login`).
 *   **Seu `mcp.json` editado fica como está:** o `forge update` tira a entrada `git` só do `mcp.json` igual ao que o forge publicou. Editado por você, o arquivo é mantido, com aviso e `mcp.novo.json` ao lado para revisar.
 *   **tmux no doctor:** com `terminal: tmux` no `forge.json` e sem o tmux no PATH, o `forge doctor` mostra o comando que o instala; o forge não o instala (ADR-0026 D-4).
 
-### Em preparação para a 5.3.2: Sem tmux, as Sessões Abrem sem Aviso
+**Avisos antes de atualizar:**
 
-*   **Sem tmux, sem aviso:** com o tmux escolhido (`--terminal tmux` ou `terminal: tmux` no `forge.json`) e ausente, as sessões abrem em janelas do sistema sem aviso e sem dica de instalação, e a checagem do menu deixa de perguntar "Há avisos acima. Abrir mesmo assim?" por causa disso (`feat-97-06`). Com `session_mode: live`, continua a linha que informa a troca para `headless`.
+*   **`mcp.json`:** o `forge update` passa a tratar o `.vscode/mcp.json` e o `.gemini/mcp.json` como arquivos gerenciados. Antes ele sobrescrevia sempre; agora, se você editou o arquivo, ele fica como está e o novo vai para `mcp.novo.json`.
+*   **`forge worker` e `forge inbox`:** deixam de perguntar sobre worktrees ociosos. Para limpar, use o menu, `forge up`, `/limpar-worktrees` ou `forge pipeline worktree gc`.
+*   **Instalação do `gh` no Debian/Ubuntu:** `apt-get install gh` sem o repositório oficial do GitHub CLI pode trazer um pacote antigo. Se o `gh` instalado falhar ao abrir PR, siga https://github.com/cli/cli/blob/trunk/docs/install_linux.md.
 
 ### Versão 5.3.1 — Regras para as Telas e Aprovação da Spec com Nome Claro (Beta)
 
