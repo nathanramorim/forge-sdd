@@ -4,7 +4,8 @@
 **Origem:** iniciativa 118 (dona do `forge update` e da skill `release-beta-forge-sdd`, proposta no `/archive` dela). Alvo: **5.3.5-beta**.
 **Tamanho:** `M` (três features `S`)
 **Depende de:** PR #360 (`docs/atualizar.md`), já na `main` (`8643e9a`)
-**Status:** `spec` para revisão
+**Status:** spec aprovada; split em feat-118-06d, 06e e 06f
+**Aprovação da spec:** aprovada ([Seguir] do dono com as 6 recomendações em 2026-12-01)
 
 **Decisão do dono (01/12/2026):** "essas informações do que rodar na nova versão é importante ter em um guia, pelo menos da versão". O guia existe (`docs/atualizar.md`, #360) e passa a ser **regra do processo, no gate e no `forge update`**.
 
@@ -63,23 +64,25 @@ O guia `docs/atualizar.md` foi escrito à mão depois da 5.3.4-beta, quando o do
 
 | Feature | Escopo | Depende de | Tamanho |
 |---|---|---|---|
-| `fix-118-06a` gate P-30 | `internal/guia` (`Secoes`, `Secao`, `TemPasso`), `releaseVersions` comum, `checkP30Guia`, ligação no `RunChecks` junto do P-28, linha em `concepts.md` | — | `S` |
-| `fix-118-06b` guia no `forge update` | `docs/atualizar.go` (`embed`), `guia.Intervalo(texto, anterior, nova)`, impressão no fim do update e do dry-run | 06a (`internal/guia`) | `S` |
-| `fix-118-06c` skill do release | passo novo na `release-beta-forge-sdd` | — | `S` |
+| `feat-118-06d` gate P-30 | `internal/guia` (`Secoes`, `Secao`, `TemPasso`), `releaseVersions` comum, `checkP30Guia`, ligação no `RunChecks` junto do P-28, linha em `concepts.md` | — | `S` |
+| `feat-118-06e` guia no `forge update` | `docs/atualizar.go` (`embed`), `guia.Intervalo(texto, anterior, nova)`, impressão no fim do update e do dry-run | 06d (`internal/guia`) | `S` |
+| `feat-118-06f` skill do release | passo novo na `release-beta-forge-sdd` | — | `S` |
+
+Os ids seguem de `06d` porque `feat-118-06a` a `06c` já existem (doctor e hook, `--dry-run`, JSON inválido e `--yes`), e a fila só reconhece `NN` com uma letra (`depRefRe`).
 
 O release 5.3.5-beta é o primeiro sob o P-30: o seu commit de release precisa da seção `## 5.3.5-beta`.
 
 ## Arquivos que toca
 
-- 06a: `internal/guia/guia.go` e teste (novos); `internal/gate/p28_history.go` (extração), `internal/gate/p30_guia.go` e teste (novos), `internal/gate/gate.go` (uma linha); `sdd/spec/concepts.md`.
-- 06b: `docs/atualizar.go` (novo, só `//go:embed atualizar.md`); `internal/guia/intervalo.go` e teste; `cmd/forge-sdd/main.go` e um teste novo em `cmd/forge-sdd`.
-- 06c: `.agents/skills/release-beta-forge-sdd/SKILL.md`.
+- 06d: `internal/guia/guia.go` e teste (novos); `internal/gate/p28_history.go` (extração), `internal/gate/p30_guia.go` e teste (novos), `internal/gate/gate.go` (uma linha); `sdd/spec/concepts.md`.
+- 06e: `docs/atualizar.go` (novo, só `//go:embed atualizar.md`); `internal/guia/intervalo.go` e teste; `cmd/forge-sdd/main.go` e um teste novo em `cmd/forge-sdd`.
+- 06f: `.agents/skills/release-beta-forge-sdd/SKILL.md`.
 
 ## Impacto e riscos
 
 - Release sem a seção para no gate do CI (`--mode bloqueio`). O custo é pequeno: o guia é curto e o release é raro.
 - Release sem nada a rodar ainda precisa de um passo; a seção pode dizer só "Nada a rodar além de 'Em toda atualização'" como item de lista.
-- Um arquivo `.go` em `docs/` entra no deploy da LP (que publica `docs/`) e marca a LP como desatualizada quando muda. Inofensivo, mas visível (ver A confirmar 1).
+- Um arquivo `.go` em `docs/` entra no deploy da LP (que publica `docs/`) e marca a LP como desatualizada quando muda. Inofensivo, mas visível (Decisões 1).
 - O binário fica alguns KB maior.
 - O guia mostrado é o do binário: um `--upgrade` para uma versão mais nova que o binário cai no link (item 6).
 - Mudança de texto do guia depois do release só chega a quem instalar o binário seguinte.
@@ -95,7 +98,7 @@ IDs: `ARQ-01`, `ARQ-02`, `ARQ-03`, `ARQ-05`, `ARQ-11`, `COD-01`, `COD-03`, `COD-
 
 ## Critérios de Aceitação Executáveis
 
-### fix-118-06a — gate P-30
+### feat-118-06d — gate P-30
 
 ```bash
 set -o pipefail
@@ -116,7 +119,7 @@ go vet ./... && go test ./...
 - `TestGuia_SecoesEPassos`: `internal/guia` lê o `docs/atualizar.md` real, acha as seções `5.3.2-beta` a `5.3.4-beta`, cada uma com passo, e ignora "Em toda atualização".
 - `TestP30_SemCommitDeReleaseNaoExigeSecao`: branch com `feat(x): ...` e guia sem a seção da versão do binário passa.
 
-### fix-118-06b — guia no `forge update`
+### feat-118-06e — guia no `forge update`
 
 ```bash
 set -o pipefail
@@ -138,7 +141,7 @@ go vet ./... && go test ./...
 - `TestUpdateVersaoDesconhecidaMostraLink`: versão anterior `dev` mostra o link; versão nova acima da maior seção mostra as seções do intervalo e o link.
 - `TestIntervaloSoSufixoNaoMostraNada`: `5.3.4-beta` para `5.3.4` devolve intervalo vazio.
 
-### fix-118-06c — skill do release
+### feat-118-06f — skill do release
 
 ```bash
 grep -q 'docs/atualizar.md' .agents/skills/release-beta-forge-sdd/SKILL.md
@@ -147,14 +150,14 @@ grep -q 'docs/atualizar.md' .agents/skills/release-beta-forge-sdd/SKILL.md
 go test ./... -count=1
 ```
 
-## A confirmar
+## Decisões (aprovadas pelo dono em 2026-12-01)
 
-1. **Onde fica o `embed`:** recomendo `docs/atualizar.go` (pacote `docs`, uma variável, ao lado da fonte). A alternativa é um arquivo na raiz do módulo (`//go:embed docs/atualizar.md`), que não entra no deploy da LP mas cria um pacote raiz que hoje não existe.
-2. **Reprovar ou avisar:** recomendo **reprovar** no commit de release (o P-27 só avisa; aqui o custo é pequeno e o release é raro).
-3. **P-30 novo ou P-28 estendido:** recomendo **P-30 novo**, com a detecção comum. O P-28 confere o `history.md` (`FLX-07`), o P-30 confere o guia, e um ID por checagem deixa a evidência clara.
-4. **Seção "Em toda atualização" no `forge update`:** recomendo não imprimir (o usuário já fechou as sessões e instalou para chegar ali) e deixar só o link. Imprimir os passos 3 e 5 (cache e `forge doctor`) é a alternativa.
-5. **Aviso de binário com versão diferente entre a sessão e os workers** (proposto na 5.3.4, sem decisão): **não entra aqui**. O aviso é do `forge up`, do worker e do `doctor --harness` (que já lê a versão do binário), não do guia. Se o dono quiser, vira um fix próprio da iniciativa dona do pipeline, com o guia citando o aviso depois.
-6. **Rule `sdd-fluxo-e-portao`:** não é alterada (o P-28 também não está listado nela, e ela é publicada nos projetos dos usuários). Citar o P-30 nela fica para quando a lista dos P for revisada.
+1. **`embed`:** em `docs/atualizar.go` (pacote `docs`, uma variável, ao lado da fonte).
+2. **Reprovar:** o P-30 reprova o commit de release sem a seção.
+3. **P-30 novo**, com a detecção de release comum ao P-28.
+4. **"Em toda atualização" no `forge update`:** não é impressa; só o link do guia.
+5. **Aviso de binário com versão diferente:** fora deste fix (se o dono quiser, fix próprio da iniciativa dona do pipeline).
+6. **Rule `sdd-fluxo-e-portao`:** sem alteração.
 
 ## Fora do escopo
 
@@ -162,4 +165,4 @@ go test ./... -count=1
 - Gerar o guia a partir do `history.md` ou o contrário.
 - Mostrar o guia no `forge doctor` ou no menu.
 - Guia para projetos dos usuários (o P-30 só se aplica onde o `docs/atualizar.md` existe).
-- Aviso de binário com versão diferente (A confirmar 5).
+- Aviso de binário com versão diferente (Decisões 5).
