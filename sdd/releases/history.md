@@ -4,6 +4,15 @@ Este arquivo registra o histórico de entregas de produto deste projeto.
 
 ## Entregas
 
+### Em preparação para a 5.3.2: A Limpeza de Worktrees Só Oferece Worktree de Verdade
+
+Ainda não publicada: no commit de release o título passa a "Versão 5.3.2 — ... (Beta)". Esta entrega é a feat-97-04 do conserto de `forge up` que repetia prompts e worktrees.
+
+*   **Agora a lista de worktrees ociosos vem do git.** Só entra o que o `git worktree list` registra sob `.forge/runtime/worktrees`; uma pasta comum, um registro sem pasta e um worktree com outro worktree dentro nunca são oferecidos. Um worktree de um nível (`.forge/runtime/worktrees/<nome>`) vira uma única entrada, em vez de uma entrada por subpasta.
+*   **Agora a remoção é por caminho conferido.** O caminho precisa estar dentro de `.forge/runtime/worktrees` e constar na lista do git. O worktree de um nível é removido sem `--force`: o git recusa se houver alteração ou arquivo não rastreado, e o forge ignora a configuração `status.showUntrackedFiles` do usuário nessa conferência. Worktree travado (`git worktree lock`) nunca é marcado como seguro.
+*   **Novo `forge pipeline worktree gc --remover <entrada>`** (repetível), para limpar sem terminal interativo: remove só as entradas pedidas, sem confirmação, recusa a entrada que não está na lista ou está protegida, segue com as demais e sai com erro se alguma foi recusada ou falhou. `--dry-run` vence `--remover` e não remove nada. O `gc` imprime uma linha por entrada, no formato `[pode remover] <entrada>: <motivo>`.
+*   **O Builder cria o worktree da tarefa pelo comando certo.** O `worker-job.md` passa a mandar usar `forge pipeline worktree add --id <job> --task <task>`, que cria o layout `<job>/<task>`.
+
 ### Em preparação para a 5.3.2: `gh` no Lugar do MCP do git
 
 *   **Sem o MCP do git:** o projeto novo não traz mais o servidor `git` (`uvx mcp-server-git`) no `.vscode/mcp.json` nem no `.gemini/mcp.json`; o `context7` continua. As instruções orientam o `gh` para PR e checks e o `git` pelo terminal (`feat-97-08`, ADR-0036).

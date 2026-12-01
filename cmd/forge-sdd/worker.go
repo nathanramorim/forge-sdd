@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -14,6 +15,7 @@ import (
 	"github.com/forge-sdd/cli/internal/config"
 	"github.com/forge-sdd/cli/internal/layout"
 	"github.com/forge-sdd/cli/internal/monitor"
+	"github.com/forge-sdd/cli/internal/notify"
 	"github.com/forge-sdd/cli/internal/pipeline"
 	"github.com/forge-sdd/cli/internal/queue"
 	"github.com/forge-sdd/cli/internal/survey"
@@ -240,9 +242,18 @@ var gcAskConfirm = func(text string) (bool, error) { return survey.ConfirmYesNo(
 var pipelineWorktreeGcCmd = &cobra.Command{
 	Use:   "gc",
 	Short: "Lista e remove worktrees ociosos (jobs concluídos/aprovados ou orphans)",
+	Long: `Lista os worktrees do git sob .forge/runtime/worktrees (<job>/<task> ou <nome>) e remove os
+seguros, com confirmação. --remover <entrada> (repetível) remove só as entradas pedidas, sem
+perguntar; entrada fora da lista ou protegida é recusada e o comando termina com erro.
+--dry-run só lista, mesmo com --remover.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		dir, _ := cmd.Flags().GetString("dir")
 		dry, _ := cmd.Flags().GetBool("dry-run")
+		remover, err := cmd.Flags().GetStringArray("remover")
+		if err != nil {
+			return fmt.Errorf("ler --remover: %w", err)
+		}
+		porEntrada := len(remover) > 0 && !dry
 		out := cmd.OutOrStdout()
 
 		stale, err := pipeline.ListStaleWorktrees(dir)
@@ -251,6 +262,9 @@ var pipelineWorktreeGcCmd = &cobra.Command{
 		}
 		if len(stale) == 0 {
 			fmt.Fprintln(out, "nenhum worktree ocioso encontrado.")
+			if porEntrada {
+				return gcRemover(dir, out, stale, remover)
+			}
 			return nil
 		}
 
@@ -262,7 +276,11 @@ var pipelineWorktreeGcCmd = &cobra.Command{
 				status = "pode remover"
 				safe = append(safe, w)
 			}
-			fmt.Fprintf(out, "  [%s] %s/%s — %s\n", status, w.JobID, w.TaskID, w.Reason)
+			fmt.Fprintf(out, "  [%s] %s: %s\n", status, notify.Sanitize(w.Entrada(), 200, false), notify.Sanitize(w.Reason, 300, false))
+		}
+
+		if porEntrada {
+			return gcRemover(dir, out, stale, remover)
 		}
 
 		if len(safe) == 0 {
@@ -281,18 +299,37 @@ var pipelineWorktreeGcCmd = &cobra.Command{
 			return nil
 		}
 
-		errs := pipeline.SweepWorktrees(dir, safe)
-		fmt.Fprintf(out, "%d worktree(s) removido(s).\n", len(safe)-len(errs))
-		for _, e := range errs {
-			fmt.Fprintf(out, "  erro: %s\n", e)
-		}
+		gcSweep(dir, out, safe)
 		return nil
 	},
+}
+
+// gcSweep remove os alvos, imprime o resultado e devolve quantos erros houve.
+func gcSweep(dir string, out io.Writer, alvos []pipeline.StaleWorktree) int {
+	errs := pipeline.SweepWorktrees(dir, alvos)
+	fmt.Fprintf(out, "%d worktree(s) removido(s).\n", len(alvos)-len(errs))
+	for _, e := range errs {
+		fmt.Fprintf(out, "  erro: %s\n", e)
+	}
+	return len(errs)
+}
+
+// gcRemover remove só as entradas pedidas, sem confirmação; recusa ou falha termina em erro.
+func gcRemover(dir string, out io.Writer, lista []pipeline.StaleWorktree, entradas []string) error {
+	alvos, recusas := pipeline.SelecionarWorktrees(lista, entradas)
+	for _, r := range recusas {
+		fmt.Fprintf(out, "  recusado: %s\n", notify.Sanitize(r.Error(), 400, false))
+	}
+	if n := len(recusas) + gcSweep(dir, out, alvos); n > 0 {
+		return fmt.Errorf("%d entrada(s) recusada(s) ou com falha", n)
+	}
+	return nil
 }
 
 func init() {
 	pipelineWorktreeGcCmd.Flags().String("dir", ".", "Diretório alvo")
 	pipelineWorktreeGcCmd.Flags().Bool("dry-run", false, "Lista sem remover")
+	pipelineWorktreeGcCmd.Flags().StringArray("remover", nil, "Entrada da lista a remover sem confirmação (repetível)")
 	pipelineWorktreeCmd.AddCommand(pipelineWorktreeGcCmd)
 }
 

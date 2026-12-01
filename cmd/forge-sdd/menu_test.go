@@ -301,7 +301,10 @@ func TestRunSubcommand_NenhumFlagDeLista(t *testing.T) {
 	var walk func(c *cobra.Command)
 	walk = func(c *cobra.Command) {
 		c.Flags().VisitAll(func(f *pflag.Flag) {
-			assert.NotContains(t, f.Value.Type(), "Slice", "%s --%s: o reset do menu não vale para flags de lista", c.CommandPath(), f.Name)
+			if _, ok := f.Value.(pflag.SliceValue); ok {
+				return // o reset do menu zera com Replace(nil)
+			}
+			assert.NotContains(t, f.Value.Type(), "Slice", "%s --%s: o reset do menu não vale para este tipo de lista", c.CommandPath(), f.Name)
 			assert.NotContains(t, f.Value.Type(), "Array", "%s --%s", c.CommandPath(), f.Name)
 			assert.NotContains(t, f.Value.Type(), "stringTo", "%s --%s", c.CommandPath(), f.Name)
 		})
@@ -310,6 +313,18 @@ func TestRunSubcommand_NenhumFlagDeLista(t *testing.T) {
 		}
 	}
 	walk(rootCmd)
+}
+
+func TestRunSubcommand_ZeraFlagDeListaEntreChamadas(t *testing.T) {
+	dir := projetoComWorktrees(t, "um")
+	_, err := runRoot(t, "pipeline", "worktree", "gc", "--dir", dir, "--dry-run", "--remover", "um")
+	require.NoError(t, err)
+
+	require.NoError(t, runSubcommand("pipeline", "worktree", "gc", "--dir", dir, "--dry-run"))
+
+	got, err := pipelineWorktreeGcCmd.Flags().GetStringArray("remover")
+	require.NoError(t, err)
+	assert.Empty(t, got)
 }
 
 func TestMenu_AcaoEMesmoResultadoDoSubcomando(t *testing.T) {
