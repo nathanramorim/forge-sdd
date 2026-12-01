@@ -66,8 +66,10 @@ type candidata struct {
 
 // Reconciliar promove a merged as tasks cujo PR foi mesclado: a fila é cache, o PR é a verdade.
 // Task com PR registrado: o PR decide. Task sem PR (legado): um único PR mesclado cuja branch tem
-// o tipo e o número da task (fix/ só casa com fix-), fora da branch da spec e de PR já registrado
-// em outra task; PR que serve a mais de uma task, ou task com mais de um PR, é ambíguo. approved vira merged; outro status também, com o
+// o tipo e o número da task (fix/ só casa com fix-; exceção: fix/<n> serve a feat-<n> quando a spec
+// da feature cita um fix em **Origem:** e nenhum fix com esse número existe na fila, em fixes/ ou no
+// arquivo), fora da branch da spec e de PR já registrado em outra task; PR que serve a mais de uma
+// task, ou task com mais de um PR, é ambíguo. approved vira merged; outro status também, com o
 // aviso de estado defasado (a barreira da feat-106-21 garante que o merge prova o parecer). Sem
 // gh, sem rede, com o prazo estourado ou com VCS nenhum, a fila não é tocada e o motivo vai em
 // Avisos, sem erro. Erro só para falha local (ler ou gravar a fila).
