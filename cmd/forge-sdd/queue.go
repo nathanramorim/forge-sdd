@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/forge-sdd/cli/internal/config"
 	"github.com/forge-sdd/cli/internal/notify"
@@ -262,6 +263,13 @@ var queueReviewCmd = &cobra.Command{
 			return errors.New(saneado(err.Error()))
 		}
 
+		if pr, _ := cmd.Flags().GetInt("pr"); pr > 0 && res.Item != nil {
+			// O parecer já foi registrado: falhar aqui só avisa, não desfaz o registro.
+			if err := gravarPRDaTask(dir, res.Item.TaskID, pr); err != nil {
+				fmt.Fprintf(os.Stderr, "aviso: PR #%d não gravado na task: %s\n", pr, saneado(err.Error()))
+			}
+		}
+
 		noPR, _ := cmd.Flags().GetBool("no-pr")
 		if res.Item != nil && res.Parecer.Veredito == queue.VerdictConforme && !noPR {
 			q, loadErr := queue.Load(dir)
@@ -273,6 +281,53 @@ var queueReviewCmd = &cobra.Command{
 		}
 		return nil
 	},
+}
+
+var queueMergedCmd = &cobra.Command{
+	Use:   "merged <task-id>...",
+	Short: "Marca como merged as tasks approved cujo PR foi mesclado (roda na raiz principal)",
+	Long: `Grava o status merged, o número do PR e o instante do merge nas tasks informadas.
+Roda na raiz principal, logo depois do merge; várias tasks de um PR no mesmo comando.
+Não chama gh nem a rede: confia no número (a reconciliação confirma depois).
+Só approved vira merged; merged é terminal. --pr é obrigatório com VCS github e proibido
+com VCS nenhum (merge local). Sem --iniciativa, a iniciativa vem do prefixo do task ID.`,
+	Args: cobra.MinimumNArgs(1),
+	RunE: func(cmd *cobra.Command, args []string) error {
+		dir, _ := cmd.Flags().GetString("dir")
+		pr, _ := cmd.Flags().GetInt("pr")
+		nomeVCS, err := vcs.LeVCS(dir)
+		if err != nil {
+			return err
+		}
+		switch {
+		case nomeVCS == "nenhum" && cmd.Flags().Changed("pr"):
+			return fmt.Errorf("--pr não vale com VCS nenhum: o merge é local, sem PR")
+		case nomeVCS != "nenhum" && pr <= 0:
+			return fmt.Errorf("--pr <n> é obrigatório com VCS %s: informe o número do PR mesclado", nomeVCS)
+		}
+		ini, _ := cmd.Flags().GetString("iniciativa")
+		if ini == "" {
+			if ini, err = queue.IniciativaDaTask(dir, args[0]); err != nil {
+				return err
+			}
+		}
+		n, err := queue.MarcarMesclada(dir, ini, args, pr, time.Now())
+		if err != nil {
+			return errors.New(saneado(err.Error()))
+		}
+		fmt.Fprintf(cmd.OutOrStdout(), "✓ %d task(s) marcada(s) como %s na iniciativa %s\n", n, queue.StatusMerged, ini)
+		return nil
+	},
+}
+
+// gravarPRDaTask grava o número do PR na task, na iniciativa resolvida pelo prefixo do ID.
+func gravarPRDaTask(dir, taskID string, pr int) error {
+	ini, err := queue.IniciativaDaTask(dir, taskID)
+	if err != nil {
+		return err
+	}
+	_, err = queue.GravarPR(dir, ini, []string{taskID}, pr)
+	return err
 }
 
 // saneado tira controles de terminal de texto que mistura dados de arquivo e de argumento (SEG-01).
@@ -447,7 +502,7 @@ var queueStationsCmd = &cobra.Command{
 			}
 			activeCount := 0
 			for _, it := range sq.Items {
-				if it.Status != queue.StatusApproved {
+				if !queue.Concluida(it.Status) {
 					activeCount++
 				}
 			}
@@ -562,6 +617,10 @@ func init() {
 	queueReviewCmd.Flags().String("ponto", "", "Ponto revisado: spec ou entrega (com --head; na fila o padrão é entrega)")
 	queueReviewCmd.Flags().String("head", "", "SHA completo do commit revisado (o HEAD de --dir); grava o parecer em verdicts/")
 	queueReviewCmd.Flags().Bool("no-pr", false, "Pular criação automática de PR após veredito conforme")
+	queueReviewCmd.Flags().Int("pr", 0, "Número do PR da task (opcional); gravado no item da fila")
+
+	queueMergedCmd.Flags().String("dir", ".", "Diretório alvo do projeto Forge-SDD (a raiz principal)")
+	queueMergedCmd.Flags().Int("pr", 0, "Número do PR mesclado (obrigatório com VCS github; proibido com nenhum)")
 
 	queueListCmd.Flags().String("dir", ".", "Diretório alvo do projeto Forge-SDD")
 	queueListCmd.Flags().Bool("json", false, "Exibir saída em formato JSON")
@@ -590,6 +649,7 @@ func init() {
 	queueCmd.AddCommand(queueOpcoesCmd)
 	queueCmd.AddCommand(queueCompleteCmd)
 	queueCmd.AddCommand(queueReviewCmd)
+	queueCmd.AddCommand(queueMergedCmd)
 	queueCmd.AddCommand(queueListCmd)
 	queueCmd.AddCommand(queuePanelCmd)
 	queueCmd.AddCommand(queueHandoffCmd)

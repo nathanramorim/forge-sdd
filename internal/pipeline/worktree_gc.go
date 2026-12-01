@@ -185,7 +185,7 @@ func classificarWorktree(dir string, wt *StaleWorktree) {
 		for _, item := range q.Items {
 			if gcMatchesTask(item.TaskID, wt.TaskID) {
 				wt.TaskStatus = item.Status
-				if item.Status == queue.StatusApproved {
+				if queue.Concluida(item.Status) {
 					wt.Safe = true
 					wt.Reason = "job concluído e aprovado"
 				} else {

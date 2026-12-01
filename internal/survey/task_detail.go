@@ -68,7 +68,7 @@ func InspectTaskDetails(dir string, q *queue.Queue, taskID string) (*TaskDetailV
 // PipelineFlowDiagram retorna o diagrama linear de progresso nas 3 estações (Discovery -> Builder -> Reviewer).
 func PipelineFlowDiagram(status string) string {
 	switch strings.ToLower(strings.TrimSpace(status)) {
-	case queue.StatusApproved, "conforme", "done", "completed":
+	case queue.StatusApproved, queue.StatusMerged, "conforme", "done", "completed":
 		return "[✓ 1. Discovery] ──► [✓ 2. Builder] ──► [✓ 3. Reviewer (Concluída)]"
 	case queue.StatusReviewPending, "review":
 		return "[✓ 1. Discovery] ──► [✓ 2. Builder] ──► [▶ 3. Reviewer (Auditando)]"
@@ -139,7 +139,7 @@ func BuildTaskDetailView(dir string, item queue.QueueItem) *TaskDetailView {
 
 	// Ajusta estimativa ou valor de duração
 	switch strings.ToLower(status) {
-	case queue.StatusApproved, "conforme", "done":
+	case queue.StatusApproved, queue.StatusMerged, "conforme", "done":
 		view.Duration = "1m15s"
 		if view.Verdict == "—" {
 			view.Verdict = "conforme"

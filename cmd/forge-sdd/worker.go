@@ -121,6 +121,9 @@ var pipelinePROpenedCmd = &cobra.Command{
 		if _, err := queue.SetTaskStatuses(dir, entry.Job.Initiative, entry.Job.TaskIDs, queue.StatusReviewPending); err != nil {
 			return fmt.Errorf("atualizar a fila da iniciativa: %w", err)
 		}
+		if _, err := queue.GravarPR(dir, entry.Job.Initiative, entry.Job.TaskIDs, number); err != nil {
+			return fmt.Errorf("gravar o PR nas tasks da fila: %w", err)
+		}
 		fmt.Fprintf(cmd.OutOrStdout(), "PR #%d registrado no job %s\n", number, id)
 		return nil
 	},

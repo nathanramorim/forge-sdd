@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/forge-sdd/cli/internal/layout"
+	"github.com/forge-sdd/cli/internal/queue"
 )
 
 // RoleTokens consolida a contabilidade de tokens acumulados de um papel.
@@ -260,9 +261,9 @@ func CalculateTaskTokenMetrics(dir, taskID, specPath, status string, totalTasks 
 	passedBuilder := st == "building" || st == "processing" || st == "in_progress" ||
 		st == "review_pending" || st == "review" ||
 		st == "changes_requested" || st == "violacao" || st == "failed" || st == "error" ||
-		st == "approved" || st == "conforme" || st == "done" || st == "completed"
+		queue.Concluida(st) || st == "conforme" || st == "done" || st == "completed"
 	passedReviewer := st == "changes_requested" || st == "violacao" ||
-		st == "approved" || st == "conforme" || st == "done" || st == "completed"
+		queue.Concluida(st) || st == "conforme" || st == "done" || st == "completed"
 
 	if passedBuilder && res.BuilderTokens == 0 {
 		if initBld > 0 {

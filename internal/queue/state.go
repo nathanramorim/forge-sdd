@@ -33,6 +33,7 @@ var (
 	allStatus = map[string]bool{
 		StatusQueued: true, StatusBuilding: true, StatusReviewPending: true,
 		StatusApproved: true, StatusChangesRequested: true, StatusBlocked: true,
+		StatusMerged: true,
 	}
 )
 
@@ -47,6 +48,8 @@ type FeatureState struct {
 	HeadSHA           string   `json:"head_sha,omitempty"`
 	BlockedReason     string   `json:"blocked_reason,omitempty"`
 	GovernanceVerdict *Verdict `json:"governance_verdict,omitempty"`
+	PR                int      `json:"pr,omitempty"`
+	MergedAt          string   `json:"merged_at,omitempty"`
 }
 
 // StateID devolve o sid (nome do arquivo) de uma task: o ID normalizado, validado.
@@ -101,6 +104,14 @@ func (s FeatureState) Validate() error {
 	}
 	if s.HeadSHA != "" && !headSHARe.MatchString(s.HeadSHA) {
 		return fmt.Errorf("head_sha %q inválido", s.HeadSHA)
+	}
+	if s.PR < 0 {
+		return fmt.Errorf("pr %d negativo", s.PR)
+	}
+	if s.MergedAt != "" {
+		if _, err := time.Parse(time.RFC3339, s.MergedAt); err != nil {
+			return fmt.Errorf("merged_at inválido: %w", err)
+		}
 	}
 	if len(s.BlockedReason) > maxBlockedReasonB {
 		return errors.New("blocked_reason grande demais")
@@ -203,12 +214,14 @@ func stateFromItem(it QueueItem) FeatureState {
 	return FeatureState{
 		TaskID: it.TaskID, Status: it.Status, Attempt: it.Attempts,
 		BlockedReason: it.BlockedReason, GovernanceVerdict: it.GovernanceVerdict,
+		PR: it.PR, MergedAt: it.MergedAt,
 	}
 }
 
 func applyState(it *QueueItem, st *FeatureState) {
 	it.Status, it.Attempts = st.Status, st.Attempt
 	it.BlockedReason, it.GovernanceVerdict = st.BlockedReason, st.GovernanceVerdict
+	it.PR, it.MergedAt = st.PR, st.MergedAt
 }
 
 // overlayStates sobrepõe aos itens do plano o estado das features que têm arquivo. Fila antiga
@@ -278,6 +291,7 @@ func restorePlan(path string, q *Queue, overlaid map[int]bool) {
 		if r, ok := byID[q.Items[i].TaskID]; ok {
 			q.Items[i].Status, q.Items[i].Attempts = r.Status, r.Attempts
 			q.Items[i].BlockedReason, q.Items[i].GovernanceVerdict = r.BlockedReason, r.GovernanceVerdict
+			q.Items[i].PR, q.Items[i].MergedAt = r.PR, r.MergedAt
 		}
 	}
 }

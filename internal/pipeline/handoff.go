@@ -147,8 +147,9 @@ func featureDaTask(it queue.QueueItem) (id, nome string) {
 	return m[1], strings.TrimSuffix(base, ".md")
 }
 
-// EstadosDaFila traduz o status da fila para o estado da onda que PodeComecar entende. Na fila,
-// `approved` é o mesmo marco que EligibleTasks exige da dependência; ele vale como mesclada.
+// EstadosDaFila traduz o status da fila para o estado da onda que PodeComecar entende. `merged`
+// vale como mesclada; `approved` também, só nesta etapa transitória da fix-104-20 (o mesmo marco
+// que EligibleTasks aceita): a feat-104-20b passa a exigir só merged.
 func EstadosDaFila(q *queue.Queue) map[string]string {
 	estados := map[string]string{}
 	if q == nil {
@@ -157,7 +158,7 @@ func EstadosDaFila(q *queue.Queue) map[string]string {
 	for _, it := range q.Items {
 		var e string
 		switch it.Status {
-		case queue.StatusApproved:
+		case queue.StatusMerged, queue.StatusApproved:
 			e = TaskMesclada
 		case queue.StatusQueued:
 			e = TaskPendente
@@ -219,10 +220,10 @@ func opcaoDaFeature(g *grupoDeFeature, estados map[string]string) (*OpcaoHandoff
 	dentro := map[string]bool{}
 	var faltam []queue.QueueItem
 	for _, it := range g.itens {
-		switch it.Status {
-		case queue.StatusApproved:
+		switch {
+		case queue.Concluida(it.Status):
 			continue
-		case queue.StatusQueued:
+		case it.Status == queue.StatusQueued:
 			dentro[queue.NormalizeTaskID(it.TaskID)] = true
 			faltam = append(faltam, it)
 		default:
