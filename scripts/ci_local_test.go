@@ -144,6 +144,41 @@ func TestCILocalPassaEGravaSeloComHEAD(t *testing.T) {
 	}
 }
 
+// gateFalso grava em raiz um cmd/forge-sdd que registra os argumentos em raiz/gate-args e sai com 1
+// quando raiz/reprovar existe; no forge-sdd real, o ci-local.sh roda o gate a partir desse pacote.
+func gateFalso(t *testing.T, raiz string) {
+	t.Helper()
+	dir := filepath.Join(raiz, "cmd", "forge-sdd")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	src := "package main\n\nimport (\n\t\"os\"\n\t\"strings\"\n)\n\nfunc main() {\n" +
+		"\t_ = os.WriteFile(\"gate-args\", []byte(strings.Join(os.Args[1:], \" \")), 0o644)\n" +
+		"\tif _, err := os.Stat(\"reprovar\"); err == nil {\n\t\tos.Exit(1)\n\t}\n}\n"
+	if err := os.WriteFile(filepath.Join(dir, "main.go"), []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCILocalRodaOGateComBaseAntesDoSelo(t *testing.T) {
+	raiz := repoDeTeste(t, true)
+	gateFalso(t, raiz)
+	out, err := rodarCILocal(t, raiz)
+	if err != nil || !temSelo(raiz) {
+		t.Fatalf("gate aprovado deveria gravar o selo: %v %s", err, out)
+	}
+	args, _ := os.ReadFile(filepath.Join(raiz, "gate-args"))
+	if string(args) != "gate --base origin/main --mode bloqueio" {
+		t.Fatalf("argumentos do gate: %q", args)
+	}
+	// Negativo: gate reprovado não grava selo.
+	_ = os.WriteFile(filepath.Join(raiz, "reprovar"), nil, 0o644)
+	out, err = rodarCILocal(t, raiz)
+	if err == nil || temSelo(raiz) {
+		t.Fatalf("gate reprovado não pode gravar selo: %v %s", err, out)
+	}
+}
+
 func TestCILocalSeloNaoVersionado(t *testing.T) {
 	dir, _ := os.Getwd()
 	gi, err := os.ReadFile(filepath.Join(dir, "..", ".gitignore"))

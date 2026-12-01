@@ -4,6 +4,12 @@ Este arquivo registra o histórico de entregas de produto deste projeto.
 
 ## Entregas
 
+### Em preparação para a 5.3.4: o `forge gate` confere o PR, o history.md e as instruções raiz
+
+*   **Três checagens novas no `forge gate`.** O P-27 compara o corpo do PR (`--pr-body`) com o `.github/pull_request_template.md`: seção ausente, fora de ordem ou texto-modelo sem preencher. Nesta versão ele **só avisa**, sem reprovar. O P-28 reprova a entrada do `sdd/releases/history.md` que não segue `### Em preparação para a X.Y.Z: ...`; `### Versão X.Y.Z` só passa com o commit `release: X.Y.Z` na branch. O P-29 reprova a instrução raiz (`CLAUDE.md`, `AGENTS.md` e as demais) que a branch alterou e que passou de 1536 bytes (feat-106-41c).
+*   **Flag `--base`.** O P-28 e o P-29 rodam só com `forge gate --base <ref>`, sobre o que a branch mudou desde `merge-base(ref, HEAD)`. O `scripts/ci-local.sh` e o CI do PR pronto rodam o gate com `--base origin/main --mode bloqueio`; o CI também passa o corpo do PR por arquivo.
+*   **Push forçado pede o selo do CI local.** A barreira de PR passa a exigir o selo do `scripts/ci-local.sh` do HEAD no `git push --force`, `-f` ou `--force-with-lease`, o push que vem depois do rebase. Projeto sem `scripts/ci-local.sh` segue livre.
+
 ### Em preparação para a 5.3.4: achado repetido em outra feature vira lição sozinho
 
 *   **O achado do parecer ganha identidade.** O campo opcional `padrao` (slug de até 48 caracteres) forma com a regra a assinatura `<regra>/<padrao>`, por exemplo `FLX-03/pr-fora-do-template`. O registro recusa slug com `/`, `..` ou maiúscula; parecer antigo, sem `padrao`, continua válido e não conta (feat-106-41a).

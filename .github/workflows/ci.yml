@@ -50,6 +50,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # O gate compara com origin/main (P-28, P-29): precisa do histórico.
+          fetch-depth: 0
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -59,6 +62,20 @@ jobs:
 
       - name: Passos do CI (scripts/ci-local.sh)
         run: scripts/ci-local.sh test
+
+      # feat-106-41c: o gate roda sobre o que o PR mudou e lê o corpo por arquivo (nunca pela rede).
+      # O corpo entra por variável de ambiente, sem interpolar no script (SEG-01). P-27 só avisa.
+      - name: Portão de Governança (forge gate --base)
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          corpo=()
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            printf '%s\n' "$PR_BODY" > "$RUNNER_TEMP/pr-body.md"
+            corpo=(--pr-body "$RUNNER_TEMP/pr-body.md")
+          fi
+          go run ./cmd/forge-sdd gate --base origin/main --mode bloqueio "${corpo[@]}"
 
   lint:
     runs-on: ubuntu-latest

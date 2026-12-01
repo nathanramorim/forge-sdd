@@ -5,6 +5,8 @@
 # toolchain do lint na primeira execucao.
 # Lint (fix-106-39): versao e toolchain vem de scripts/lint-versao.env; o binario e procurado em
 # .forge/bin/golangci-lint e depois no PATH. Sem a versao exata nao ha selo.
+# Gate (feat-106-41c): no modo tudo roda `forge gate --base origin/main --mode bloqueio` (P-28 e P-29
+# sobre o que a branch mudou); reprovado, nao ha selo. Rode `git fetch origin` antes.
 # Uso: scripts/ci-local.sh [tudo|test]   (test = sem lint e sem selo; o job lint do GitHub usa a action).
 set -euo pipefail
 modo="${1:-tudo}"
@@ -48,6 +50,9 @@ GOOS=windows go build ./... && GOOS=windows go vet ./...
 GOOS=darwin go build ./... && GOOS=darwin go vet ./...
 
 [ "$modo" = "tudo" ] || exit 0
+if [ -d cmd/forge-sdd ]; then
+  go run ./cmd/forge-sdd gate --base origin/main --mode bloqueio
+fi
 mkdir -p .forge/runtime
 head_sha="$(git rev-parse HEAD)"
 printf '{"head_sha": "%s", "gerado_em": "%s"}\n' "$head_sha" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > .forge/runtime/ci-local.json

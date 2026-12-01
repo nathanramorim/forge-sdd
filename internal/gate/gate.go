@@ -36,6 +36,8 @@ type Options struct {
 	Criteria bool
 	// CriteriaExec, junto com Criteria, também executa o bloco de critérios com bash -e.
 	CriteriaExec bool
+	// Base é a ref de comparação (ex.: origin/main); habilita o P-28 e o P-29 sobre merge-base(Base, HEAD)..HEAD.
+	Base string
 }
 
 // CheckResult representa o resultado de uma verificação individual P-xx da Camada A.
@@ -164,6 +166,13 @@ func RunChecks(dir string, opts Options) ([]CheckResult, error) {
 	// P-20 (GOV-02): validação de blocos constitution-exception
 	if opts.PRBodyPath != "" || opts.PRBodyText != "" {
 		results = append(results, checkP20ConstitutionException(dir, opts.PRBodyPath, opts.PRBodyText, now))
+		// P-27 (FLX-03): corpo do PR contra o template; nesta versão só avisa
+		results = append(results, checkP27Template(dir, opts.PRBodyPath, opts.PRBodyText))
+	}
+
+	// P-28 (FLX-07) e P-29 (DUP-10): só com a ref de comparação
+	if opts.Base != "" {
+		results = append(results, checkP28History(dir, opts.Base), checkP29Instructions(dir, opts.Base))
 	}
 
 	// P-21 (Regra 14 / Orçamento): sdd/memory/progress.md existe e <= 1024 bytes
@@ -449,24 +458,32 @@ func isScannableTextFile(name string) bool {
 	return strings.HasPrefix(name, ".env") || name == layout.SddrcFileName
 }
 
+// readPRBody devolve o corpo do PR: o arquivo de prBodyPath (relativo a dir) ou, sem ele, prBodyText.
+func readPRBody(dir, prBodyPath, prBodyText string) (string, error) {
+	if prBodyPath == "" {
+		return prBodyText, nil
+	}
+	resolved := prBodyPath
+	if !filepath.IsAbs(prBodyPath) {
+		resolved = filepath.Join(dir, prBodyPath)
+	}
+	data, err := os.ReadFile(resolved)
+	if err != nil {
+		return "", err
+	}
+	return string(data), nil
+}
+
 func checkP20ConstitutionException(dir, prBodyPath, prBodyText string, now time.Time) CheckResult {
-	text := prBodyText
-	if prBodyPath != "" {
-		resolved := prBodyPath
-		if !filepath.IsAbs(prBodyPath) {
-			resolved = filepath.Join(dir, prBodyPath)
+	text, err := readPRBody(dir, prBodyPath, prBodyText)
+	if err != nil {
+		return CheckResult{
+			ID:          "P-20",
+			Rule:        "GOV-02",
+			Passed:      false,
+			Evidence:    fmt.Sprintf("falha ao ler arquivo de PR body %q: %v", prBodyPath, err),
+			Remediation: "Informar um caminho válido em --pr-body.",
 		}
-		data, err := os.ReadFile(resolved)
-		if err != nil {
-			return CheckResult{
-				ID:          "P-20",
-				Rule:        "GOV-02",
-				Passed:      false,
-				Evidence:    fmt.Sprintf("falha ao ler arquivo de PR body %q: %v", prBodyPath, err),
-				Remediation: "Informar um caminho válido em --pr-body.",
-			}
-		}
-		text = string(data)
 	}
 
 	if !strings.Contains(text, "constitution-exception:") {

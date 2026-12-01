@@ -361,3 +361,61 @@ func TestPRGuardLeRegistroForaDaFila(t *testing.T) {
 	registrar("violacao")
 	conferir(false, "violação posterior")
 }
+
+// Push forçado (feat-106-41c): o push que vem depois do rebase exige o selo do CI local do HEAD.
+func TestPRGuardPushForcadoSemSeloBloqueia(t *testing.T) {
+	semSelo := t.TempDir()
+	comCILocal(t, semSelo)
+	velho := raizComSelo(t, "1111111")
+	casos := []string{
+		"git push --force",
+		"git push -f origin feat/x",
+		"git push --force-with-lease",
+		"git push --force-with-lease=feat/x:abc123 origin feat/x",
+		"git push -uf origin feat/x",
+		"git -C . push --force origin feat/x",
+		"git fetch origin && git rebase origin/main && git push --force-with-lease",
+		"env GIT_TRACE=0 git push -f",
+	}
+	for _, raiz := range []string{semSelo, velho} {
+		for _, c := range casos {
+			out, rc := rodarPRGuard(t, "", "--check", c, "--head", headFalso, "--raiz", raiz)
+			if rc == 0 || !strings.Contains(out, "scripts/ci-local.sh") {
+				t.Fatalf("%q sem selo do HEAD deveria bloquear apontando ci-local.sh: rc=%d out=%s", c, rc, out)
+			}
+		}
+	}
+	// Com o selo do HEAD, o push forçado passa.
+	comSelo := raizComSelo(t, headFalso)
+	for _, c := range casos {
+		if out, rc := rodarPRGuard(t, "", "--check", c, "--head", headFalso, "--raiz", comSelo); rc != 0 {
+			t.Fatalf("%q com selo do HEAD deveria passar: rc=%d out=%s", c, rc, out)
+		}
+	}
+}
+
+func TestPRGuardPushComumPassa(t *testing.T) {
+	semSelo := t.TempDir()
+	comCILocal(t, semSelo)
+	for _, c := range []string{
+		"git push",
+		"git push -u origin feat/x",
+		"git push -o ci.skip origin feat/x",
+		"git push origin --follow-tags",
+		"git log --force",
+		"echo git push --force",
+	} {
+		if out, rc := rodarPRGuard(t, "", "--check", c, "--head", headFalso, "--raiz", semSelo); rc != 0 {
+			t.Fatalf("%q não é push forçado e deveria passar: rc=%d out=%s", c, rc, out)
+		}
+	}
+}
+
+func TestPRGuardPushForcadoSemCiLocalPassa(t *testing.T) {
+	semScript := t.TempDir() // sem scripts/ci-local.sh: fail-open (ADR-0027)
+	for _, c := range []string{"git push --force", "git push -f", "git push --force-with-lease"} {
+		if out, rc := rodarPRGuard(t, "", "--check", c, "--head", headFalso, "--raiz", semScript); rc != 0 {
+			t.Fatalf("%q sem ci-local.sh no projeto deveria passar: rc=%d out=%s", c, rc, out)
+		}
+	}
+}
