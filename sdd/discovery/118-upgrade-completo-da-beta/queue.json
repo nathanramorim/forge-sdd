@@ -1,14 +1,15 @@
 {
   "feature_id": "",
   "branch": "",
+  "escrito_por": "5.3.5-beta",
   "spec_status": "reviewed",
-  "updated_at": "2026-12-01T16:15:42Z",
+  "updated_at": "2026-12-01T20:18:50Z",
   "items": [
     {
       "task_id": "feat-118-06d",
       "title": "feat-118-06d: gate P-30, o commit de release exige a seção da versão no guia de atualização",
       "spec_path": "sdd/discovery/118-upgrade-completo-da-beta/features/feat-118-06d-gate-p30-guia-de-atualizacao.md",
-      "status": "queued",
+      "status": "merged",
       "rules": [
         "ARQ-01",
         "ARQ-02",
@@ -28,13 +29,15 @@
         "GOV-01"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 363,
+      "merged_at": "2026-12-01T17:10:48Z"
     },
     {
       "task_id": "feat-118-06e",
       "title": "feat-118-06e: o `forge update` mostra os passos do guia entre a versão do projeto e a nova",
       "spec_path": "sdd/discovery/118-upgrade-completo-da-beta/features/feat-118-06e-guia-no-forge-update.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-118-06d"
       ],
@@ -57,13 +60,15 @@
         "GOV-01"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 366,
+      "merged_at": "2026-12-01T17:39:22Z"
     },
     {
       "task_id": "feat-118-06f",
       "title": "feat-118-06f: a skill de release ganha o passo do guia de atualização",
       "spec_path": "sdd/discovery/118-upgrade-completo-da-beta/features/feat-118-06f-passo-do-guia-na-skill-de-release.md",
-      "status": "queued",
+      "status": "merged",
       "rules": [
         "ARQ-11",
         "DUP-01",
@@ -73,7 +78,9 @@
         "TST-03"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 364,
+      "merged_at": "2026-12-01T17:12:56Z"
     }
   ]
 }

@@ -1,8 +1,9 @@
 {
   "feature_id": "",
   "branch": "",
+  "escrito_por": "5.3.5-beta",
   "spec_status": "reviewed",
-  "updated_at": "2026-12-01T16:59:04Z",
+  "updated_at": "2026-12-01T20:18:50Z",
   "items": [
     {
       "task_id": "feat-104-19a",
@@ -265,7 +266,7 @@
       "task_id": "feat-104-21a",
       "title": "feat-104-21a: versão do worker, registro e `doctor`",
       "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-21a-registro-do-worker-e-doctor.md",
-      "status": "queued",
+      "status": "merged",
       "rules": [
         "ARQ-01",
         "ARQ-02",
@@ -284,13 +285,15 @@
         "GOV-01"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 367,
+      "merged_at": "2026-12-01T19:06:55Z"
     },
     {
       "task_id": "feat-104-21d",
       "title": "feat-104-21d: aviso do cache no launcher npm e guia da 5.3.5-beta",
       "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-21d-aviso-do-cache-e-guia-da-5-3-5.md",
-      "status": "queued",
+      "status": "merged",
       "rules": [
         "ARQ-04",
         "ARQ-05",
@@ -308,13 +311,15 @@
         "GOV-01"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 365,
+      "merged_at": "2026-12-01T17:30:10Z"
     },
     {
       "task_id": "feat-104-21b",
       "title": "feat-104-21b: guarda da fila e recusa do worker mais antigo",
       "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-21b-guarda-da-fila-e-recusa-do-worker.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-104-21a"
       ],
@@ -335,13 +340,15 @@
         "GOV-01"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 369,
+      "merged_at": "2026-12-01T20:15:18Z"
     },
     {
       "task_id": "feat-104-21c",
       "title": "feat-104-21c: `forge up` com a mesma versão e `--reiniciar`",
       "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-21c-forge-up-mesma-versao-e-reiniciar.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-104-21a"
       ],
@@ -366,7 +373,9 @@
         "GOV-01"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 368,
+      "merged_at": "2026-12-01T20:04:15Z"
     }
   ]
 }

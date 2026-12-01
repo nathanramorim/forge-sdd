@@ -6,48 +6,37 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
-### Em preparação para a 5.3.5: a fila recusa ser regravada por um forge mais antigo
+### Versão 5.3.5 — Uma Versão do Forge em Todas as Janelas e o Guia de Atualização no Próprio Forge (Beta)
 
-*   **A fila guarda a versão que a gravou.** `queue.json` e os arquivos de `state/` ganham o campo `escrito_por`. Todo ponto que grava a fila (`Save`, `WriteFeatureState`, a mudança de status das tasks, `SetOrigem` e `AddItem`) carimba a própria versão e, antes de gravar, confere a do arquivo em disco (feat-104-21b).
-*   **Forge mais antigo não apaga campos novos.** Se a fila ou o estado foram gravados por uma versão mais nova, o comando falha com "a fila foi gravada pela 5.3.6-beta e este binário é a 5.3.5-beta; atualize o forge e reabra as janelas com forge up --reiniciar", e o arquivo fica intacto. Mesma versão, versão mais antiga, arquivo sem carimbo e binário `dev` gravam como antes.
-*   **Worker mais antigo sai sem gravar.** Ao iniciar, o `forge worker` compara a própria versão com a dos outros workers vivos e com a das filas. Se algum for mais novo, ele avisa, apaga o próprio registro e sai com erro, sem reivindicar job nem tocar o barramento. Se só houver workers mais antigos, ele avisa e segue.
-*   Binários 5.3.1 a 5.3.4 não conhecem o campo: contra eles valem o aviso do worker novo, o `doctor` e o `forge up`.
-*   **Modo por feature (`state/`):** depois que a 5.3.5 grava um `state/<sid>.json`, um binário anterior para com `unknown field "escrito_por"` em vez de apagar campos; voltar a uma versão anterior exige editar esses arquivos à mão.
-
-### Em preparação para a 5.3.5: o `forge up` não reaproveita janelas de outra versão e ganha `--reiniciar`
+Compatível com a 5.0.0 e inclui tudo da 5.3.4-beta. O `forge up` não reaproveita mais janelas de outra versão e ganha `--reiniciar`; a fila recusa ser regravada por um forge mais antigo; o `forge doctor --harness` mostra a versão de cada worker; o `forge update` mostra o que rodar na versão nova; e o release só sai com a seção dele no guia de atualização (fix-104-21 e fix-118-06).
 
 *   **Conferência antes de reconectar ou abrir.** O `forge up` lista os workers vivos do projeto (`monitor.WorkersAtivos`) antes de reconectar à sessão tmux existente ou de abrir as janelas do sistema. Com todos na versão do binário, reconecta como antes, sem aviso. Com algum de outra versão, ou anterior à 5.3.5, não reconecta: imprime cada worker (nome, PID, versão, origem) e sai com erro, por exemplo "a sessão forge já tem workers da 5.3.1-beta; rode forge up --reiniciar para fechá-la e abrir com a 5.3.5-beta". Binário `dev` não compara versão (feat-104-21c).
 *   **`forge up --reiniciar`.** Fecha a sessão tmux do projeto (`tmux kill-session -t =<sessão>`, nome validado, alvo exato) e manda `SIGTERM` só para os workers do registro deste projeto (`.forge/runtime/workers`), reconferidos na hora do sinal: PID vivo, comando de worker forge e o mesmo processo que gravou o registro (início igual ao `iniciado_em`, com tolerância de 10 s, e mesmo binário). Um PID reaproveitado, mesmo por um worker de outro projeto, nunca recebe sinal; depois abre tudo com o binário atual. Nada achado só pelo texto do `ps` recebe sinal. Os workers sem registro (anteriores à 5.3.5) não são encerrados: o `up` lista o PID e o comando de cada um para você fechá-los à mão e sai com erro se algum continuar aberto. Com `--dry-run`, só imprime o `kill-session`, os PIDs e a lista.
 *   **Detecção mais estrita e com o tmux.** O projeto é reconhecido no texto do `ps` pelo caminho inteiro: `/x/proj` não casa com `/x/proj-2`, `/x/proj 2`, `/x/proj (1)` nem `/x/proj&co`. O worker é reconhecido pelo comando (`<bin> worker --role ...`), o que inclui o painel do `forge up` no tmux, antes invisível. Só conta o executável do forge (`forge`, `forge-sdd` ou o binário atual). O `forge worker` também encerra com `SIGHUP`, quando a janela fecha, e apaga o próprio registro. Isso vale para a recusa do `up`, a contagem de workers e o `doctor`.
 *   **A sessão tmux nova usa o binário atual.** Ela recebe `FORGE_SDD_BIN` e o diretório do binário no início do `PATH` (`tmux set-environment`), e o painel aberto pelo `new-session` exporta as duas variáveis, para o agente do modo live chamar o mesmo `forge`.
 *   **Menu.** Em "Iniciar esteira", com worker de outra versão aberto, o menu lista os workers e pergunta se fecha e abre com a versão atual (padrão: não). O sim roda o `up` com `--reiniciar`; o não volta ao menu sem abrir nada.
-
-### Em preparação para a 5.3.5: o `forge doctor --harness` mostra a versão de cada worker
-
+*   **A fila guarda a versão que a gravou.** `queue.json` e os arquivos de `state/` ganham o campo `escrito_por`. Todo ponto que grava a fila (`Save`, `WriteFeatureState`, a mudança de status das tasks, `SetOrigem` e `AddItem`) carimba a própria versão e, antes de gravar, confere a do arquivo em disco (feat-104-21b).
+*   **Forge mais antigo não apaga campos novos.** Se a fila ou o estado foram gravados por uma versão mais nova, o comando falha com "a fila foi gravada pela 5.3.6-beta e este binário é a 5.3.5-beta; atualize o forge e reabra as janelas com forge up --reiniciar", e o arquivo fica intacto. Mesma versão, versão mais antiga, arquivo sem carimbo e binário `dev` gravam como antes.
+*   **Worker mais antigo sai sem gravar.** Ao iniciar, o `forge worker` compara a própria versão com a dos outros workers vivos e com a das filas. Se algum for mais novo, ele avisa, apaga o próprio registro e sai com erro, sem reivindicar job nem tocar o barramento. Se só houver workers mais antigos, ele avisa e segue.
+*   Binários 5.3.1 a 5.3.4 não conhecem o campo: contra eles valem o aviso do worker novo, o `doctor` e o `forge up`.
+*   **Modo por feature (`state/`):** depois que a 5.3.5 grava um `state/<sid>.json`, um binário anterior para com `unknown field "escrito_por"` em vez de apagar campos; voltar a uma versão anterior exige editar esses arquivos à mão.
 *   **O worker grava a própria versão.** Ao iniciar, o `forge worker` (inclusive o despachante live) grava `.forge/runtime/workers/<nome>.json` com nome, papel, PID, versão e caminho do binário, e apaga o arquivo ao sair normalmente. O nome é validado antes de montar o caminho, e nome que tenta sair da pasta é recusado (feat-104-21a).
 *   **Um critério só de worker vivo.** `monitor.WorkersAtivos` cruza os despachantes do projeto vistos pelo `ps` com os registros, pelo PID: versão exata pelo registro, versão deduzida do caminho do cache do npm, ou "anterior à 5.3.5" quando o processo vivo não tem registro. Registro de PID morto não conta. A contagem de workers ativos (despacho da fila, Go do pipeline e checagem de fila sem worker do `doctor`) passa a usar esse critério.
 *   **`forge doctor --harness`, checagem `workers`:** lista só os workers deste projeto, com a versão de cada um (`forge-builder pid 123 5.3.5-beta (registro)`). Algum de outra versão, ou anterior à 5.3.5, vira aviso com a sugestão de `forge up --reiniciar`; o doctor não encerra processos nem executa binários. O `ok` informa quantas versões antigas há no cache do npm, sem apagar nada.
 *   A comparação de versão (pré-lançamento antes da final) passa a ter uma casa só, `config.VersaoMenor`, usada pelo `doctor` e pelo `monitor`.
-
-### Em preparação para a 5.3.5: o `forge update` mostra o que rodar na versão nova
-
-*   **Passos do guia no fim do `forge update` e do `--dry-run`.** Depois de uma troca de versão, o update imprime as seções de `docs/atualizar.md` das versões maiores que a do projeto e até a nova, da mais antiga para a mais nova, e por último o link do guia (que cobre "Em toda atualização"). Mesma versão, downgrade ou só troca de sufixo: nada. Versão desconhecida (projeto em `dev`, ou destino acima da maior seção do guia): o link, com as seções conhecidas do intervalo (feat-118-06e).
-*   **Guia embutido no binário.** `docs/atualizar.go` embute `docs/atualizar.md` (fonte única, sem cópia do texto em código ou template) e `guia.Intervalo` filtra as seções pela versão, com `config.CompareVersions` (feat-118-06e).
-
-### Em preparação para a 5.3.5: o launcher do npm avisa das outras versões no cache e o guia ganha a seção da 5.3.5-beta
-
 *   **Aviso do cache no launcher do npm.** Depois de garantir o binário, o `npm/bin/run.js` lista as pastas irmãs no cache (`<cache>/forge-sdd/<versão>/`) com nome de versão e avisa, no stderr, que há binários de outras versões e que uma janela antiga pede `forge up --reiniciar`. Cada versão é avisada uma vez (marcador `.avisado-<versão>` na pasta da versão atual); nada é executado nem apagado, e qualquer erro é silencioso, sem mudar o código de saída (feat-104-21d).
 *   **Testes do launcher com `node --test`.** `npm/test/run.test.js` cobre o aviso com outra versão, só a versão atual, a segunda execução e a pasta ilegível, sem rede; os testes não vão para o pacote npm (feat-104-21d).
 *   **Seção `## 5.3.5-beta` no guia de atualização.** O `docs/atualizar.md` traz os passos já conhecidos da 5.3.5: mesmo binário em todas as janelas, `forge up --reiniciar` quando houver sessão de outra versão, o worker mais antigo que para sem gravar e o `forge doctor --harness` com a versão de cada worker. O commit de release completa a seção (feat-104-21d).
-
-### Em preparação para a 5.3.5: a skill de release lembra o guia de atualização
-
-*   **A skill `release-beta-forge-sdd` ganha o passo do guia:** logo depois das notas no `history.md`, o release escreve a seção `## <versão>` em `docs/atualizar.md` com o que rodar antes e depois e os cuidados; sem nada a rodar, o item "Nada a rodar além de Em toda atualização". A skill aponta para o guia sem copiar o conteúdo dele, e o P-30 do gate reprova o release sem a seção (feat-118-06f).
-
-### Em preparação para a 5.3.5: o release exige a seção da versão no guia de atualização
-
+*   **Passos do guia no fim do `forge update` e do `--dry-run`.** Depois de uma troca de versão, o update imprime as seções de `docs/atualizar.md` das versões maiores que a do projeto e até a nova, da mais antiga para a mais nova, e por último o link do guia (que cobre "Em toda atualização"). Mesma versão, downgrade ou só troca de sufixo: nada. Versão desconhecida (projeto em `dev`, ou destino acima da maior seção do guia): o link, com as seções conhecidas do intervalo (feat-118-06e).
+*   **Guia embutido no binário.** `docs/atualizar.go` embute `docs/atualizar.md` (fonte única, sem cópia do texto em código ou template) e `guia.Intervalo` filtra as seções pela versão, com `config.CompareVersions` (feat-118-06e).
 *   **P-30 no `forge gate --base`.** O commit `release: X.Y.Z` reprova sem a seção `## X.Y.Z` (ou `## X.Y.Z-beta`) em `docs/atualizar.md` com pelo menos um passo (item de lista ou bloco de código). Sem commit de release na branch, ou em projeto sem o guia, o P-30 passa; o release que apaga o guia reprova (feat-118-06d).
 *   **Pacote `internal/guia`.** Lê as seções do guia de atualização (`Secoes`, `TemPasso`, `Secao.DaVersao`) e é a leitura única para o gate e, em seguida, o `forge update`. A detecção do commit de release passa a ser uma só para o P-28 e o P-30 (feat-118-06d).
+*   **A skill `release-beta-forge-sdd` ganha o passo do guia:** logo depois das notas no `history.md`, o release escreve a seção `## <versão>` em `docs/atualizar.md` com o que rodar antes e depois e os cuidados; sem nada a rodar, o item "Nada a rodar além de Em toda atualização". A skill aponta para o guia sem copiar o conteúdo dele, e o P-30 do gate reprova o release sem a seção (feat-118-06f).
+
+**Avisos antes de atualizar:** siga a seção `## 5.3.5-beta` do [guia de atualização](https://github.com/nathanramorim/forge-sdd/blob/main/docs/atualizar.md). Em resumo:
+
+*   **Feche as janelas e os workers abertos por versões anteriores antes de atualizar.** Nenhum binário até a 5.3.4 respeita a guarda nova da fila. Depois, se o `forge up` recusar, rode `forge up --reiniciar` e feche à mão os workers antigos que ele listar.
+*   **Modo por feature (`state/`):** depois que a 5.3.5 grava na fila, um binário anterior deixa de lê-la (erro `unknown field "escrito_por"`); voltar de versão exige editar esses arquivos à mão.
 
 ### Versão 5.3.4 — A Fila Sabe do Merge e o Aprendizado Fecha Sozinho (Beta)
 
