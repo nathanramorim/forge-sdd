@@ -4,6 +4,12 @@ Este arquivo registra o histórico de entregas de produto deste projeto.
 
 ## Entregas
 
+### Em preparação para a 5.3.3: o agente sobe o worker depois do despacho
+
+*   **Depois do `forge dispatch`, o agente segue sozinho até o parecer.** Sem worker ativo, o `dispatch` orienta o próprio agente a rodar `forge worker --role builder --once` em segundo plano e, ao chegar em `review_pending`, `forge worker --role reviewer --once`; com worker ativo, só manda acompanhar o job. Nenhuma das mensagens fala mais em outro terminal, painel ou `forge up` (feat-104-19b).
+*   **O `/implementar` (modo pipeline) e o passo 9 do `/split-features` não param mais em "entregue ao Builder".** O agente roda o worker (ou subagentes no chat), acompanha o job e relata o PR em draft com a Camada A e a Camada B; pendência do gate continua com você. O `forge doctor` e o `forge pipeline toca-ai` trocam o "inicie os workers" pela mesma orientação.
+*   **A regra "Quem executa" passa a listar a ação irreversível entre o que fica com você**, alinhada ao passo PLAN das instruções raiz.
+
 ### Em preparação para a 5.3.3: o `forge up` e o `forge doctor` conferem o `gh` e o push antes de abrir as janelas
 
 Antes, as janelas do `forge up` travavam na autenticação do `gh` e do `git`, que a checagem prévia não testava (feat-104-19d).

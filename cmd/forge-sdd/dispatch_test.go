@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -76,4 +77,62 @@ func TestDispatchCLI_BloqueiaSemCardEDespachaComCard(t *testing.T) {
 	require.Len(t, pend, 1)
 	assert.Equal(t, "CU-1", pend[0].Job.Card.ID)
 	assert.FileExists(t, filepath.Join(dir, "sdd/discovery/77-auth-oauth/card-evidence.json"))
+}
+
+// dispatchComDetector despacha com o detector de worker injetado; comCard grava a evidência do card
+// (card obrigatório), senão desliga pm_mcp.require_existing_card.
+func dispatchComDetector(t *testing.T, workerVivo, comCard bool, extra ...string) string {
+	t.Helper()
+	dir := dispatchProject(t)
+	if comCard {
+		ev := fmt.Sprintf(`{"provider":"clickup","id":"CU-1","url":"https://app.clickup.com/t/1","status":"To Do","feature":"auth-oauth","checked_at":%q}`, time.Now().UTC().Format(time.RFC3339))
+		testutil.WriteFile(t, dir, "sdd/discovery/77-auth-oauth/card-evidence.json", ev)
+	} else {
+		def := config.DefaultForgeConfig()
+		def.PMMCP.RequireExistingCard = false
+		cfg, _ := json.Marshal(def)
+		testutil.WriteFile(t, dir, ".forge/config/forge.json", string(cfg))
+	}
+	workerRunner = runnerWorkers(dir, workerVivo)
+	t.Cleanup(func() { workerRunner = nil })
+	resetDispatchFlags()
+	out, err := runRoot(t, append([]string{"dispatch", "auth-oauth", "--dir", dir}, extra...)...)
+	require.NoError(t, err)
+	return out
+}
+
+func assertSemOutroTerminal(t *testing.T, out string) {
+	t.Helper()
+	for _, proibido := range []string{"outro terminal", "forge up", "painel"} {
+		assert.NotContains(t, out, proibido)
+	}
+}
+
+func TestDispatchSemWorkerOrientaAgenteARodarWorker(t *testing.T) {
+	out := dispatchComDetector(t, false, false)
+	assert.Contains(t, out, "enfileirado em builder/pending")
+	assert.Contains(t, out, `Próximo passo do agente: rode em segundo plano "forge worker --role builder --once"`)
+	assert.Contains(t, out, `ao chegar em review_pending, "forge worker --role reviewer --once"`)
+	assert.NotContains(t, out, "Worker ativo")
+	assertSemOutroTerminal(t, out)
+}
+
+func TestDispatchComWorkerAtivoNaoSugereSegundoWorker(t *testing.T) {
+	out := dispatchComDetector(t, true, false)
+	assert.Regexp(t, `Worker ativo: acompanhe o job \S+\.`, out)
+	assert.NotContains(t, out, "forge worker")
+	assertSemOutroTerminal(t, out)
+}
+
+func TestDispatchInstrucaoDoCardSaiAntesDaLinhaDoWorker(t *testing.T) {
+	out := dispatchComDetector(t, false, true)
+	card, worker := strings.Index(out, `para "In Progress"`), strings.Index(out, "forge worker --role builder --once")
+	require.True(t, card >= 0 && worker > card, "a instrução do card sai antes da linha do worker:\n%s", out)
+	assertSemOutroTerminal(t, out)
+}
+
+func TestDispatchDryRunNaoOrientaWorker(t *testing.T) {
+	out := dispatchComDetector(t, false, true, "--dry-run")
+	assert.Contains(t, out, "[DRY-RUN]")
+	assert.NotContains(t, out, "forge worker")
 }

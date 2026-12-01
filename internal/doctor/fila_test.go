@@ -48,3 +48,20 @@ func TestDoctorFilaSemWorker(t *testing.T) {
 }
 
 var errNoTmux = errors.New("sem tmux")
+
+func TestFilaSemWorkerOrientaWorkerEmSegundoPlano(t *testing.T) {
+	dir := projeto(t, "5.0.0")
+	enfileira(t, dir)
+	c := achar(t, Diagnose(dir, deps("5.0.0")), "fila-sem-worker")
+	if c.Status != StatusAviso {
+		t.Fatalf("fila parada sem worker deve avisar: %+v", c)
+	}
+	if !strings.Contains(c.Sugestao, "forge worker --role") || !strings.Contains(c.Sugestao, "--once") || !strings.Contains(c.Sugestao, "segundo plano") {
+		t.Fatalf("a correção deve orientar o worker em segundo plano: %q", c.Sugestao)
+	}
+	for _, proibido := range []string{"inicie os workers", "outro terminal", "forge up"} {
+		if strings.Contains(c.Sugestao, proibido) {
+			t.Fatalf("a correção não pode citar %q: %q", proibido, c.Sugestao)
+		}
+	}
+}

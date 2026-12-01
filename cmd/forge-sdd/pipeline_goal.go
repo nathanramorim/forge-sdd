@@ -20,7 +20,7 @@ var askConsent = func(text string) (bool, error) { return survey.ConfirmYesNo(te
 var workerRunner monitor.CommandRunner
 
 // semWorkerAviso é o aviso de fila sem consumidor; só informa, nunca falha.
-const semWorkerAviso = "nenhum worker ativo: as etapas ficam na fila; para executar neste chat, oriente os subagentes (veja a skill) ou inicie os workers"
+const semWorkerAviso = "nenhum worker ativo: as etapas ficam na fila; o agente roda \"forge worker --role <papel> --once\" em segundo plano ou orquestra subagentes (veja a skill)"
 
 var pipelineTocaAiCmd = &cobra.Command{
 	Use:   "toca-ai <iniciativa>",
