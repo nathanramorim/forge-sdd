@@ -9,7 +9,7 @@
 ## 1. Resolver o alvo e reportar o plano
 - **Sem argumento:** use a iniciativa da branch atual (`forge status`).
 - **Com argumento:** procure `sdd/discovery/*<nome>*`. Se houver mais de uma correspondência, liste e pergunte. Use `forge status --all-branches` para achar iniciativas que vivem em outra branch.
-- Reporte iniciativa, branch e tasks na fila (por situação) e aguarde confirmação do usuário, a menos que `--yes` tenha sido pedido.
+- Reporte iniciativa, branch e tasks na fila (por situação) e siga direto para a seção 3: a pergunta de handoff já é a confirmação.
 
 ## 2. Uma branch e um PR por feature (Regra 15, `FLX-02`, ADR-0022)
 
@@ -23,12 +23,13 @@ parte dela:
 - A ordem dentro da onda respeita o plano: uma feature só começa com as dependências **mescladas**
   (feat-106-24c), não apenas abertas.
 
-## 3. Laço da fila
-Para cada task em ordem de dependência:
-1. `forge queue next` e implemente conforme `.agents/skills/sdd-build/SKILL.md` (leia o arquivo, sem a ferramenta Skill).
-2. Rode os critérios da spec e `forge gate`; `forge queue complete <task-id>`.
-3. Camada B: acione o Analista de Governança (`.agents/skills/sdd-governanca/SKILL.md`: leia o arquivo, sem a ferramenta Skill); registre com `forge queue review`. Em `violacao`, corrija e repita a task; em `conforme`, siga.
-4. Pare ao esgotar a fila ou quando o portão falhar de forma que exija decisão humana.
+## 3. Handoff por pergunta
+1. Rode `forge queue opcoes --json`: `features` (feature inteira: todas as tasks dela numa branch e num PR), `tasks` (tasks soltas) e `bloqueadas` (com o motivo).
+2. Pergunte com `AskUserQuestion` em `multiSelect` (ou o equivalente da CLI do agente): as features inteiras primeiro, depois as tasks soltas. São até 4 opções por pergunta; com mais, pagine de 4 em 4 por feature, em até 4 perguntas. O que depende de algo não mesclado não é opção marcável: cite no texto como "(bloqueada: espera X mesclada)". Nada marcado: pare.
+3. A seleção é a confirmação. Rode o selecionado em paralelo, até `builder.max_parallel_tasks`, um worktree isolado por unidade (`forge pipeline worktree add`), em subagentes ou workers em segundo plano conforme a linha **Quem executa** da rule de fluxo. Não pergunte entre uma task e outra.
+4. Em cada unidade, implemente conforme `.agents/skills/sdd-build/SKILL.md` (leia o arquivo, sem a ferramenta Skill). Rode os critérios da spec e `forge gate` e faça `forge queue complete <task-id>`. Feature inteira: todas as tasks na mesma branch e no mesmo PR em draft (seção 2).
+5. Camada B em cada PR: acione o Analista de Governança (`.agents/skills/sdd-governanca/SKILL.md`: leia o arquivo, sem a ferramenta Skill); registre com `forge queue review`. Em `violacao`, corrija e repita; em `conforme`, siga.
+6. Pare só quando o portão falhar de forma que exija decisão humana. O bloqueado volta numa nova pergunta depois que a dependência for mesclada.
 
 ## 4. Fechamento
 - Atualize `status.md` da iniciativa (até 1 KB) e escreva a release note no topo de `sdd/releases/history.md` (seção `## Entregas`).
