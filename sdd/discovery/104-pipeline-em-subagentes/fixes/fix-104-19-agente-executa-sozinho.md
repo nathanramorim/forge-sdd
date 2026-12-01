@@ -2,7 +2,7 @@
 
 **Iniciativa:** 104-pipeline-em-subagentes
 **Branch da spec:** `fix/104-19-agente-executa-sozinho`
-**Status:** `spec` (aguarda Conferência 1 e o [Seguir] do dono)
+**Status:** `aprovada` ([Seguir] do dono em 2026-12-01); split em feat-104-19a a 19d
 **Tamanho:** G, fatiado em 4 features (19a a 19d), cada uma P ou M
 **Alvo:** 5.3.3-beta
 
