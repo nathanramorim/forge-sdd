@@ -442,6 +442,12 @@ func psDeWorkers(dir string, procs map[int]string) monitor.CommandRunner {
 	}
 }
 
+// inicioDoPSFalso é o iniciado_em coerente com o etime 01:00 de psDeWorkers: o registro só vale
+// para o processo vivo que começou nesse instante (identidade do processo, feat-104-21c).
+func inicioDoPSFalso() string {
+	return time.Now().Add(-time.Minute).UTC().Format(time.RFC3339)
+}
+
 // semProcessos é um ps falso sem nenhum worker vivo, para os testes não dependerem do ps real.
 func semProcessos(name string, args ...string) ([]byte, error) {
 	return psDeWorkers("", nil)(name, args...)
@@ -489,7 +495,7 @@ func TestRunWorker_MaisAntigoNaoGravaFila(t *testing.T) {
 		"worker vivo mais novo": {
 			filaEm: "5.3.5-beta",
 			procs:  map[int]string{4242: "/opt/forge/forge-sdd worker --role reviewer"},
-			regs:   []monitor.RegistroWorker{{Nome: "forge-reviewer", Papel: "reviewer", PID: 4242, Versao: "5.3.6-beta", Bin: "/opt/forge/forge-sdd", IniciadoEm: "2026-12-01T10:00:00Z"}},
+			regs:   []monitor.RegistroWorker{{Nome: "forge-reviewer", Papel: "reviewer", PID: 4242, Versao: "5.3.6-beta", Bin: "/opt/forge/forge-sdd", IniciadoEm: inicioDoPSFalso()}},
 			origem: "mais antigo que forge-reviewer 5.3.6-beta",
 		},
 		"worker vivo no cache de versão mais nova": {
@@ -530,7 +536,7 @@ func TestRunWorker_MaisNovoSoAvisa(t *testing.T) {
 	t.Cleanup(func() { config.SetBinaryVersion("") })
 	dir := workerProject(t)
 	filaCarimbada(t, dir, "5.3.4-beta")
-	require.NoError(t, monitor.GravarRegistro(dir, monitor.RegistroWorker{Nome: "forge-reviewer", Papel: "reviewer", PID: 4242, Versao: "5.3.4-beta", Bin: "/opt/forge/forge-sdd", IniciadoEm: "2026-12-01T10:00:00Z"}))
+	require.NoError(t, monitor.GravarRegistro(dir, monitor.RegistroWorker{Nome: "forge-reviewer", Papel: "reviewer", PID: 4242, Versao: "5.3.4-beta", Bin: "/opt/forge/forge-sdd", IniciadoEm: inicioDoPSFalso()}))
 	ps := psDeWorkers(dir, map[int]string{
 		4242:        "/opt/forge/forge-sdd worker --role reviewer",
 		4244:        "/opt/antigo/forge-sdd worker --role builder",
@@ -547,7 +553,6 @@ func TestRunWorker_MaisNovoSoAvisa(t *testing.T) {
 // Worker de versão mais nova num projeto irmão de prefixo (proj e proj-2) não é deste projeto:
 // não bloqueia nem avisa. O critério de projeto é o de monitor.WorkersAtivos (DUP-01).
 func TestRunWorker_ProjetoIrmaoDePrefixoNaoBloqueia(t *testing.T) {
-	t.Skip("feat-104-21c: depende do casamento do projeto por caminho exato em monitor.InspectProjectProcesses; o Skip sai no rebase sobre a 21c")
 	config.SetBinaryVersion("5.3.5-beta")
 	t.Cleanup(func() { config.SetBinaryVersion("") })
 	dir := workerProject(t)
