@@ -192,7 +192,7 @@ func TestReconciliar_LegadoAmbiguoOuBranchDaSpecNaoMuda(t *testing.T) {
 	assert.Equal(t, antes, lerBytes(t, path))
 	avisos := strings.Join(rel.Avisos, "\n")
 	assert.Contains(t, avisos, "feat-77-08: sem PR registrado e mais de um PR mesclado casa com a branch (#10, #11)")
-	assert.Contains(t, avisos, "1 task(s) approved sem PR candidato; use --verbose para listar")
+	assert.Contains(t, avisos, "1 task(s) concluída(s) sem PR candidato; use --verbose para listar")
 	assert.NotContains(t, avisos, "fix-77-20:", "sem --verbose, a task sem candidato só entra no resumo")
 
 	opts := opcoesTeste(adaptadorGh(t, g))
@@ -203,8 +203,8 @@ func TestReconciliar_LegadoAmbiguoOuBranchDaSpecNaoMuda(t *testing.T) {
 }
 
 // Negativo: feat-N-01 e fix-N-01 na mesma fila e só o fix tem PR mesclado (fix/N-01-...): a
-// feature não casa com a branch do fix, nem quando o tipo vem só do nome da spec. Sem fix com o
-// mesmo número, a feature nascida de um fix casa com fix/N-03-... (convenção do projeto).
+// feature não casa com a branch do fix, nem quando o tipo vem só do nome da spec. A feature
+// nascida de um fix (**Origem:** fix-...) casa com fix/N-03-... quando nenhum fix-N-03 existe.
 func TestReconciliar_FeatEFixComMesmoNumeroNaoSeConfundem(t *testing.T) {
 	dir := t.TempDir()
 	path := writeInitiativeQueue(t, dir,
@@ -212,7 +212,8 @@ func TestReconciliar_FeatEFixComMesmoNumeroNaoSeConfundem(t *testing.T) {
 		QueueItem{TaskID: "77-02", Status: StatusApproved, SpecPath: "sdd/discovery/" + testInitiative + "/features/feat-77-02-x.md"},
 		QueueItem{TaskID: "fix-77-01", Status: StatusReviewPending},
 		QueueItem{TaskID: "fix-77-02", Status: StatusApproved},
-		QueueItem{TaskID: "feat-77-03", Status: StatusApproved},
+		QueueItem{TaskID: "feat-77-03", Status: StatusApproved, SpecPath: writeSpecFile(t, dir,
+			"sdd/discovery/"+testInitiative+"/features/feat-77-03-x.md", "# feat-77-03\n\n**Origem:** `fix-77-30` (fixes/...)\n")},
 	)
 	g := &ghFalso{lista: `[
 		{"number":318,"headRefName":"fix/77-01-skill-por-caminho","mergedAt":"2026-12-01T10:00:00Z","title":"a"},
@@ -409,4 +410,43 @@ func TestReconciliar_FilaSemCandidatasNaoChamaGh(t *testing.T) {
 func TestReconciliar_SemAdaptadorEhErro(t *testing.T) {
 	_, err := Reconciliar(t.TempDir(), OpcoesReconciliar{})
 	require.Error(t, err)
+}
+
+// Negativo: fix-N-02 existe só como spec em fixes/ (fora da fila) e o PR mesclado está em
+// fix/N-02-...; a feat-N-02, mesmo nascida de um fix, não muda: o número é do fix.
+func TestReconciliar_FixSoEmFixesReservaONumero(t *testing.T) {
+	dir := t.TempDir()
+	writeSpecFile(t, dir, "sdd/discovery/"+testInitiative+"/fixes/fix-77-02-fila-defasada.md", "# fix-77-02\n")
+	writeSpecFile(t, dir, "sdd/archive/discovery/76-velha/fixes/fix-77-09-arquivado.md", "# fix-77-09\n")
+	origem := "# feat\n\n**Origem:** `fix-77-01`\n"
+	path := writeInitiativeQueue(t, dir,
+		QueueItem{TaskID: "feat-77-02", Status: StatusApproved, SpecPath: writeSpecFile(t, dir, "sdd/discovery/"+testInitiative+"/features/feat-77-02-a.md", origem)},
+		QueueItem{TaskID: "feat-77-09", Status: StatusApproved, SpecPath: writeSpecFile(t, dir, "sdd/discovery/"+testInitiative+"/features/feat-77-09-b.md", origem)},
+		QueueItem{TaskID: "feat-77-05", Status: StatusApproved, SpecPath: writeSpecFile(t, dir, "sdd/discovery/"+testInitiative+"/features/feat-77-05-c.md", "# sem origem\n")},
+	)
+	antes := lerBytes(t, path)
+	g := &ghFalso{lista: `[
+		{"number":80,"headRefName":"fix/77-02-fila-defasada","mergedAt":"2026-12-01T10:00:00Z","title":"fix-77-02"},
+		{"number":81,"headRefName":"fix/77-09-x","mergedAt":"2026-12-01T10:00:00Z","title":"fix-77-09"},
+		{"number":82,"headRefName":"fix/77-05-y","mergedAt":"2026-12-01T10:00:00Z","title":"fix(77-05)"}]`}
+	rel, err := Reconciliar(dir, opcoesTeste(adaptadorGh(t, g)))
+	require.NoError(t, err)
+	assert.Empty(t, rel.Promovidas, "fix em fixes/ ou no arquivo reserva o número; sem **Origem:** de fix não há tipo cruzado")
+	assert.Equal(t, antes, lerBytes(t, path))
+}
+
+// Negativo: a spec do fix declara a branch em **Branch:** (sem "da spec"); o PR dessa branch não
+// casa com a task do fix nem com outra.
+func TestReconciliar_BranchDaSpecComCabecalhoBranchEhExcluida(t *testing.T) {
+	dir := t.TempDir()
+	spec := writeSpecFile(t, dir, "sdd/discovery/"+testInitiative+"/fixes/fix-77-04-up-repete.md",
+		"# fix-77-04\n\n**Branch:** `fix/77-04-up-repete` (só a spec)\n")
+	path := writeInitiativeQueue(t, dir, QueueItem{TaskID: "fix-77-04", Status: StatusApproved, SpecPath: spec})
+	antes := lerBytes(t, path)
+	g := &ghFalso{lista: `[{"number":331,"headRefName":"fix/77-04-up-repete","mergedAt":"2026-12-01T10:00:00Z","title":"docs: spec do fix-77-04"}]`}
+	rel, err := Reconciliar(dir, opcoesTeste(adaptadorGh(t, g)))
+	require.NoError(t, err)
+	assert.Empty(t, rel.Promovidas)
+	assert.Equal(t, antes, lerBytes(t, path))
+	assert.Equal(t, "fix/77-04-up-repete", branchDaSpec("**Branch:** fix/77-04-up-repete (a partir de main)"), "sem crases também vale")
 }

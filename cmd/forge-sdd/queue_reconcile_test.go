@@ -100,7 +100,7 @@ func TestQueueReconcileCmd_VerboseListaSemCandidato(t *testing.T) {
 	resetReconcileFlags(t)
 	out, err := runRoot(t, "queue", "reconcile", "--dry-run", "--dir", dir)
 	require.NoError(t, err)
-	assert.Contains(t, out, "aviso: 1 task(s) approved sem PR candidato; use --verbose para listar")
+	assert.Contains(t, out, "aviso: 1 task(s) concluída(s) sem PR candidato; use --verbose para listar")
 	assert.NotContains(t, out, "104-20a: sem PR registrado")
 
 	resetReconcileFlags(t)
