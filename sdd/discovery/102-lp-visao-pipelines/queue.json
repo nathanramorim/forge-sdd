@@ -8,7 +8,7 @@
       "task_id": "feat-102-01-hero-e-esteira-de-3-sessoes",
       "title": "feat-102-01 — Título, hero e esteira de 3 sessões",
       "spec_path": "sdd/discovery/102-lp-visao-pipelines/features/feat-102-01-hero-e-esteira-de-3-sessoes.md",
-      "status": "approved",
+      "status": "merged",
       "rules": [
         "ARQ-11",
         "DUP-02",
@@ -27,13 +27,15 @@
         "veredito": "conforme",
         "achados": [],
         "resumo": "LP na visão de pipelines (3 sessões) fiel ao README, a docs/pipeline.md e ao código; critérios, go vet e forge gate passam; ids e docs/edicao preservados. Dúvida da 102-01 (rótulo PM + Arquiteto) resolvida depois do parecer."
-      }
+      },
+      "pr": 115,
+      "merged_at": "2026-11-20T04:08:36Z"
     },
     {
       "task_id": "feat-102-02-emulador-e-comandos-do-pipeline",
       "title": "feat-102-02 — Emulador e guia de comandos com o fluxo do pipeline",
       "spec_path": "sdd/discovery/102-lp-visao-pipelines/features/feat-102-02-emulador-e-comandos-do-pipeline.md",
-      "status": "approved",
+      "status": "merged",
       "depends_on": [
         "feat-102-01"
       ],
@@ -55,13 +57,15 @@
         "veredito": "conforme",
         "achados": [],
         "resumo": "LP na visão de pipelines (3 sessões) fiel ao README, a docs/pipeline.md e ao código; critérios, go vet e forge gate passam; ids e docs/edicao preservados. Dúvida da 102-01 (rótulo PM + Arquiteto) resolvida depois do parecer."
-      }
+      },
+      "pr": 115,
+      "merged_at": "2026-11-20T04:08:36Z"
     },
     {
       "task_id": "feat-102-03-governanca-comparativo-e-video",
       "title": "feat-102-03 — Governança, comparativo e vídeo na visão de pipelines",
       "spec_path": "sdd/discovery/102-lp-visao-pipelines/features/feat-102-03-governanca-comparativo-e-video.md",
-      "status": "approved",
+      "status": "merged",
       "depends_on": [
         "feat-102-01"
       ],
@@ -83,7 +87,9 @@
         "veredito": "conforme",
         "achados": [],
         "resumo": "LP na visão de pipelines (3 sessões) fiel ao README, a docs/pipeline.md e ao código; critérios, go vet e forge gate passam; ids e docs/edicao preservados. Dúvida da 102-01 (rótulo PM + Arquiteto) resolvida depois do parecer."
-      }
+      },
+      "pr": 115,
+      "merged_at": "2026-11-20T04:08:36Z"
     }
   ]
 }

@@ -6,3 +6,5 @@
 **Falta conferir (humano):** celular em 390 px; disparo manual do workflow de encerramento.
 **Dependência externa:** PR #112 mesclado, para o deploy automático da LP.
 **Vigência:** a edição termina em 23/11/2026, 0h de Brasília.
+
+**Fila conferida em 01/12/2026:** as 8 tasks marcadas como `merged` pelo PR #111. O código da feat-101-01 a 06 (`docs/edicao/*`, `encerrar-edicao`) saiu de propósito com a feat-112-01 (#173), que encerrou a Edição Missões.

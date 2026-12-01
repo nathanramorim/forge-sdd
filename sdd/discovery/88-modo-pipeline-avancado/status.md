@@ -1,12 +1,5 @@
-# Status — Iniciativa 88
+# Status — 88-modo-pipeline-avancado
 
-**Iniciativa:** 88-modo-pipeline-avancado
-**Branch:** feat/88-modo-pipeline-avancado
-**Status:** Builder implementou 88-01..88-08; PR aberto para revisão
-**Próximo passo:** Builder implementa (88-01, 88-03 e 88-08 podem ir em paralelo); Reviewer confere.
-
-## A confirmar
-- [ ] Aprovação da spec (Gate 1 humano; o modo avançado ainda não existe)
-- [ ] Gesto →/← viável no `huh` (88-02)
-- [ ] ADR-0013 aprovada
-- [ ] Task 88-08 (Settings e default do card) incluída na iniciativa
+**Status:** entregue. 88-01 a 88-08 na `main`; o fix-88-04 entrou pelo PR #94 (despachado pela 94-02, PR #93).
+Fila conferida em 01/12/2026: tasks marcadas como `merged` com o PR de cada uma.
+**Próximo passo:** `/archive`.

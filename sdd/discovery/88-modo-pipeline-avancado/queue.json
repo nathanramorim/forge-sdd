@@ -8,10 +8,12 @@
       "task_id": "fix-88-04",
       "title": "fix-88-04-ask-user-merge-apos-aprovacao",
       "spec_path": "sdd/discovery/88-modo-pipeline-avancado/fixes/fix-88-04-ask-user-merge-apos-aprovacao.md",
-      "status": "queued",
+      "status": "merged",
       "rules": [],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 94,
+      "merged_at": "2026-11-19T02:36:25Z"
     }
   ]
 }
