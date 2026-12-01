@@ -4,92 +4,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
-	"os/exec"
-	"runtime"
-	"strings"
 
 	"github.com/forge-sdd/cli/internal/config"
 )
-
-// InstallEnv é o ambiente do instalador do tmux; tudo injetável para os testes nunca instalarem
-// pacote de verdade nem pedirem senha.
-type InstallEnv struct {
-	GOOS     string
-	LookPath func(string) (string, error)
-	// Geteuid devolve o usuário efetivo; nil conta como "não é root" (com sudo), para o resultado
-	// não depender de quem roda o teste.
-	Geteuid func() int
-}
-
-// DefaultInstallEnv usa o sistema, o PATH e o usuário reais.
-func DefaultInstallEnv() InstallEnv {
-	return InstallEnv{GOOS: runtime.GOOS, LookPath: exec.LookPath, Geteuid: os.Geteuid}
-}
-
-func (e InstallEnv) has(name string) bool {
-	if e.LookPath == nil {
-		return false
-	}
-	_, err := e.LookPath(name)
-	return err == nil
-}
-
-func (e InstallEnv) isRoot() bool { return e.Geteuid != nil && e.Geteuid() == 0 }
-
-// installer é uma linha da tabela de gerenciadores, na ordem em que são tentados.
-type installer struct {
-	manager   string
-	args      []string
-	label     string // sistema ou distribuição, para a mensagem
-	needsRoot bool   // pede sudo quando a pessoa não é root
-}
-
-var installTable = []installer{
-	{"brew", []string{"install", "tmux"}, "Homebrew", false}, // o brew recusa rodar como root
-	{"apt-get", []string{"install", "-y", "tmux"}, "Debian/Ubuntu", true},
-	{"dnf", []string{"install", "-y", "tmux"}, "Fedora/RHEL", true},
-	{"pacman", []string{"-S", "--noconfirm", "tmux"}, "Arch", true},
-	{"apk", []string{"add", "tmux"}, "Alpine", true},
-	{"zypper", []string{"--non-interactive", "install", "tmux"}, "openSUSE", true},
-}
-
-// InstallPlan escolhe o comando que instala o tmux pelo SO e pelos programas no PATH, na ordem da
-// tabela. Com ok=true, desc nomeia o sistema ("macOS", "Debian/Ubuntu"...) e argv é o comando, sem
-// shell, com sudo na frente quando a pessoa não é root e o gerenciador pede. Com ok=false (Windows
-// nativo, sem gerenciador conhecido ou sem sudo), desc explica o motivo.
-func InstallPlan(env InstallEnv) (argv []string, desc string, ok bool) {
-	if env.GOOS == "windows" {
-		return nil, "o tmux não existe no Windows nativo (use o WSL ou --terminal native)", false
-	}
-	for _, in := range installTable {
-		if env.GOOS == "darwin" && in.manager != "brew" {
-			continue
-		}
-		if !env.has(in.manager) {
-			continue
-		}
-		cmd := append([]string{in.manager}, in.args...)
-		if in.needsRoot && !env.isRoot() {
-			if !env.has("sudo") {
-				return nil, fmt.Sprintf("instalar com %s exige root, e o sudo não está no PATH", in.manager), false
-			}
-			cmd = append([]string{"sudo"}, cmd...)
-		}
-		label := in.label
-		if in.manager == "brew" {
-			label = "Homebrew"
-			if env.GOOS == "darwin" {
-				label = "macOS"
-			}
-		}
-		return cmd, label, true
-	}
-	return nil, "não achei um gerenciador de pacotes conhecido (brew, apt-get, dnf, pacman, apk ou zypper)", false
-}
-
-// InstallCommandLine mostra o argv como a pessoa o digitaria (os argumentos da tabela são simples).
-func InstallCommandLine(argv []string) string { return strings.Join(argv, " ") }
 
 // TerminalPrompt é o que a decisão do terminal precisa; injetável nos testes.
 type TerminalPrompt struct {

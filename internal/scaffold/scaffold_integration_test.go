@@ -57,5 +57,5 @@ func TestScaffoldIntegration_Gemini(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join(dir, ".gemini", "mcp.json"))
 	require.NoError(t, err)
 	assert.Contains(t, string(data), "context7")
-	assert.Contains(t, string(data), "git")
+	assert.NotContains(t, string(data), "mcp-server-git")
 }

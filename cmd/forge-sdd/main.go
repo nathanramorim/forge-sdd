@@ -210,10 +210,22 @@ func runInitFlow(cmd *cobra.Command, dirArg string) error {
 			printTutorialHint()
 		}
 	}
+	conferirGh(cmd.ErrOrStderr(), targetDir, isInteractive() && !yes, cfg.DryRun)
 	return nil
 }
 
+// runUpdateFlow atualiza a estrutura e, no fim, confere o gh (conferirGh).
 func runUpdateFlow(cmd *cobra.Command, targetDir string) error {
+	if err := updateFlow(cmd, targetDir); err != nil {
+		return err
+	}
+	yes, _ := cmd.Flags().GetBool("yes")
+	dryRun, _ := cmd.Flags().GetBool("dry-run")
+	conferirGh(cmd.ErrOrStderr(), targetDir, isInteractive() && !yes, dryRun)
+	return nil
+}
+
+func updateFlow(cmd *cobra.Command, targetDir string) error {
 	rc, err := config.ReadSddrc(targetDir)
 	if err != nil {
 		return err

@@ -57,7 +57,7 @@ func TestRuleEditadaFicaIntocadaEGeraNovo(t *testing.T) {
 
 func TestRuleDe50ReconhecidaPelaTabelaDeHashes(t *testing.T) {
 	for rel := range v50Table {
-		if !regraGerenciada(rel) {
+		if !arquivoGerenciado(rel) {
 			continue
 		}
 		cfg := cfgInstrucao()
@@ -114,7 +114,7 @@ func TestRegrasComCRLFNaoViramEditadas(t *testing.T) {
 			return err
 		}
 		rel, _ := filepath.Rel(dir, p)
-		if !regraGerenciada(filepath.ToSlash(rel)) {
+		if !arquivoGerenciado(filepath.ToSlash(rel)) {
 			return nil
 		}
 		geridos++

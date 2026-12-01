@@ -170,6 +170,9 @@ inconsistências de configuração dos agentes de IA e progresso das features.`,
 		fmt.Println("\n🛡️  Barreira de PR (pr_guard):")
 		hookSemScript := reportPRGuardCoverage(targetDir, rc.Agents)
 
+		// 3c. gh e tmux (feat-97-08): fora de --harness e --json, que só leem.
+		reportFerramentas(cmd.OutOrStdout(), targetDir, isInteractive())
+
 		// 4. Verificação de arquivos essenciais de metodologia
 		fmt.Println("\n📁 Arquivos de Metodologia:")
 		constitutionPath := layout.Constitution(targetDir)

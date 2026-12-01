@@ -246,7 +246,7 @@ func decideDestino(rel, dest, targetDir string, rendered []byte, cfg config.Conf
 
 	// Rules sdd-* e schema.json: do forge (igual à 5.0 ou ao template atual) são atualizados;
 	// divergentes são do usuário (preservados, com aviso e .novo ao lado).
-	if regraGerenciada(rel) {
+	if arquivoGerenciado(rel) {
 		if _, serr := os.Lstat(dest); serr == nil {
 			if !arquivoDoForge(rel, dest, rendered, cfg) {
 				return decisao{Preservar: true, Tipo: tipoRegra}

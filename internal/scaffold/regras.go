@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/forge-sdd/cli/internal/config"
@@ -14,14 +15,30 @@ import (
 
 const schemaMetricasRel = "sdd/.metrics/schema.json"
 
-// regraGerenciada diz se o caminho (relativo, com "/") é uma rule sdd-* ou o schema de métricas,
-// arquivos que o forge entregou e atualiza por igualdade byte a byte (feat-118-04). Rules de
-// outros nomes pertencem ao usuário e nunca entram.
-func regraGerenciada(rel string) bool {
-	if rel == schemaMetricasRel {
+// mcpGerenciados são os mcp.json que o forge entrega (Copilot e Gemini); editados pelo usuário,
+// ficam como estão e recebem o .novo ao lado (feat-97-08).
+var mcpGerenciados = []string{".vscode/mcp.json", ".gemini/mcp.json"}
+
+// arquivoGerenciado diz se o caminho (relativo, com "/") é uma rule sdd-*, o schema de métricas ou
+// um mcp.json do forge, arquivos que o forge entregou e atualiza por igualdade byte a byte
+// (feat-118-04). Rules de outros nomes pertencem ao usuário e nunca entram.
+func arquivoGerenciado(rel string) bool {
+	if rel == schemaMetricasRel || slices.Contains(mcpGerenciados, rel) {
 		return true
 	}
 	return strings.HasPrefix(rel, ".agents/rules/sdd-") && strings.HasSuffix(rel, ".md")
+}
+
+// relDestino é o caminho no projeto de um template de templatesFS ("templates/..."): sem o prefixo,
+// sem ".tmpl" e, nos templates de agente, sem "agents/<agente>/" (como em renderDir).
+func relDestino(p string) string {
+	rel := strings.TrimSuffix(strings.TrimPrefix(p, "templates/"), ".tmpl")
+	if resto, ok := strings.CutPrefix(rel, "agents/"); ok {
+		if _, depois, ok := strings.Cut(resto, "/"); ok {
+			return depois
+		}
+	}
+	return rel
 }
 
 // arquivoDoForge: o arquivo existente é regular e igual ao template atual (nada a mudar), a um texto
@@ -54,15 +71,15 @@ func avisaRegraPreservada(targetDir, dest, rel string, rendered []byte) {
 	fmt.Fprintf(os.Stderr, msg, notify.Sanitize(rel, 300, false), notify.Sanitize(filepath.ToSlash(novo), 300, false))
 }
 
-// PlanoRegras classifica as rules sdd-* e o schema.json existentes: atualizar (do forge, diferem do
+// PlanoRegras classifica os arquivos gerenciados existentes (rules sdd-*, schema.json e mcp.json): atualizar (do forge, diferem do
 // template atual) e manter (editados pelo usuário). Não escreve nada (ARQ-05).
 func PlanoRegras(targetDir string, cfg config.Config) (atualizar, manter []string) {
 	_ = fs.WalkDir(templatesFS, "templates", func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return err
 		}
-		rel := strings.TrimSuffix(strings.TrimPrefix(p, "templates/"), ".tmpl")
-		if !regraGerenciada(rel) {
+		rel := relDestino(p)
+		if !arquivoGerenciado(rel) {
 			return nil
 		}
 		dest := filepath.Join(targetDir, filepath.FromSlash(rel))

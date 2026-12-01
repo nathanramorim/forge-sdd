@@ -289,7 +289,7 @@ func init() {
 	sessionRecordCmd.Flags().String("model", "", "Modelo usado na sessão")
 	sessionRecordCmd.Flags().Int("rework-lines", 0, "Linhas retrabalhadas na sessão")
 	sessionRecordCmd.Flags().Int("context7-calls", 0, "Número de chamadas ao MCP context7")
-	sessionRecordCmd.Flags().Int("git-calls", 0, "Número de chamadas ao MCP git")
+	sessionRecordCmd.Flags().Int("git-calls", 0, "Número de chamadas ao git ou ao gh")
 	sessionRecordCmd.Flags().String("files-touched", "", "Arquivos tocados na sessão, separados por vírgula")
 	sessionRecordCmd.Flags().Int("tokens-cache-read", 0, "Tokens lidos do cache (medição real)")
 	sessionRecordCmd.Flags().Int("tokens-cache-creation", 0, "Tokens gravados no cache (medição real)")

@@ -4,6 +4,13 @@ Este arquivo registra o histórico de entregas de produto deste projeto.
 
 ## Entregas
 
+### Em preparação para a 5.3.2: `gh` no Lugar do MCP do git
+
+*   **Sem o MCP do git:** o projeto novo não traz mais o servidor `git` (`uvx mcp-server-git`) no `.vscode/mcp.json` nem no `.gemini/mcp.json`; o `context7` continua. As instruções orientam o `gh` para PR e checks e o `git` pelo terminal (`feat-97-08`, ADR-0036).
+*   **O forge confere o `gh`:** com VCS `github`, o `forge init`, o `forge update` e o `forge doctor` conferem se o `gh` está instalado e autenticado (`gh auth status`, sem mostrar a saída). Faltando o `gh`, mostram o comando do gerenciador do sistema e perguntam "Instalar o gh agora com `<comando>`?"; só instalam depois do sim. Sem terminal, com `--yes` ou com `--dry-run`, só avisam. O login continua com você (`gh auth login`).
+*   **Seu `mcp.json` editado fica como está:** o `forge update` tira a entrada `git` só do `mcp.json` igual ao que o forge publicou. Editado por você, o arquivo é mantido, com aviso e `mcp.novo.json` ao lado para revisar.
+*   **tmux no doctor:** com `terminal: tmux` no `forge.json` e sem o tmux no PATH, o `forge doctor` mostra o comando que o instala; o forge não o instala (ADR-0026 D-4).
+
 ### Em preparação para a 5.3.2: Sem tmux, as Sessões Abrem sem Aviso
 
 *   **Sem tmux, sem aviso:** com o tmux escolhido (`--terminal tmux` ou `terminal: tmux` no `forge.json`) e ausente, as sessões abrem em janelas do sistema sem aviso e sem dica de instalação, e a checagem do menu deixa de perguntar "Há avisos acima. Abrir mesmo assim?" por causa disso (`feat-97-06`). Com `session_mode: live`, continua a linha que informa a troca para `headless`.

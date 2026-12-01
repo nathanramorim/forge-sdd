@@ -7,7 +7,7 @@ import (
 	"github.com/forge-sdd/cli/internal/eol"
 )
 
-// regrasPublicadas mapeia, por caminho, o sha256 (em LF) de cada rule sdd-* e schema.json publicado
+// regrasPublicadas mapeia, por caminho, o sha256 (em LF) de cada rule sdd-*, schema.json e mcp.json publicado
 // pelo forge depois da 5.0 para a primeira versão que o publicou ("próxima": está na main e sai na
 // release seguinte); os textos da 5.0 já estão em v50Table e os anteriores a ela ficam de fora.
 // Mudou um template gerenciado: acrescente a linha nova (um teste cobra). Linha de texto que saiu em
@@ -19,6 +19,15 @@ var regrasPublicadas = map[string]map[string]string{
 	},
 	".agents/rules/sdd-frontend-e-ux.md": {
 		"70733d2760221e367b8814e3d837c0f65f93881a38beae72285ecca17a17f0ba": "próxima",
+	},
+	// Com o servidor git (uvx mcp-server-git), igual desde antes da 5.0 até a 5.3.1-beta.
+	".vscode/mcp.json": {
+		"24e84f0af7d0a210019e8cefc6b633b8e07403dabd4ec245966296af8b92d00c": "5.0.0",
+		"158548c71ac2c30f58a407bb093df9e8693407a175110fa1b71f4ffcfc25ca76": "próxima",
+	},
+	".gemini/mcp.json": {
+		"24e84f0af7d0a210019e8cefc6b633b8e07403dabd4ec245966296af8b92d00c": "5.0.0",
+		"158548c71ac2c30f58a407bb093df9e8693407a175110fa1b71f4ffcfc25ca76": "próxima",
 	},
 	schemaMetricasRel: {
 		"75bb3992ad68b9c7da8d571dc9b83b91f1ef7d00865a8ea78b338036719a853a": "5.1.0-beta",
