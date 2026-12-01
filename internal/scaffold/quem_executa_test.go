@@ -128,7 +128,7 @@ func linhaQuemExecuta(rule string) string {
 func gatesHumanosFaltando(linha string) []string {
 	devolve, _, _ := strings.Cut(linha, "O resto ele executa")
 	var faltam []string
-	for _, g := range []string{"Aprovação da spec", "[Seguir]", "[Continuar]", "merge", "`gh pr ready`", "`gh auth login`", "decisão de produto"} {
+	for _, g := range []string{"Aprovação da spec", "[Seguir]", "[Continuar]", "merge", "`gh pr ready`", "`gh auth login`", "decisão de produto", "ação irreversível"} {
 		if !strings.Contains(devolve, g) {
 			faltam = append(faltam, g)
 		}
@@ -144,6 +144,6 @@ func TestRegraQuemExecutaPreservaGatesHumanos(t *testing.T) {
 	}
 
 	semMerge := "**Quem executa:** o agente só devolve ao humano: Aprovação da spec, [Seguir], [Continuar] e `gh auth login`. O resto ele executa: merge e `gh pr ready`."
-	assert.ElementsMatch(t, []string{"merge", "`gh pr ready`", "decisão de produto"}, gatesHumanosFaltando(semMerge))
+	assert.ElementsMatch(t, []string{"merge", "`gh pr ready`", "decisão de produto", "ação irreversível"}, gatesHumanosFaltando(semMerge))
 	assert.Empty(t, linhaQuemExecuta("**Modo de trabalho:** Só ofereça workers se a pessoa pedir."))
 }

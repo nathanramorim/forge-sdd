@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	"github.com/forge-sdd/cli/internal/bus"
+	"github.com/forge-sdd/cli/internal/layout"
+	"github.com/forge-sdd/cli/internal/monitor"
 	"github.com/forge-sdd/cli/internal/pipeline"
 	"github.com/spf13/cobra"
 )
@@ -60,10 +62,30 @@ o comando orienta forge pipeline init.`,
 		if res.CardInstruction != "" {
 			fmt.Fprintf(out, "Próximo passo do agente: %s\n", res.CardInstruction)
 		} else {
-			fmt.Fprintln(out, "Despacho sem card (pm_mcp.require_existing_card: false). O Builder já pode pegar o job; acompanhe pelo painel dele.")
+			fmt.Fprintln(out, "Despacho sem card (pm_mcp.require_existing_card: false).")
+		}
+		if !dry {
+			fmt.Fprintln(out, workerLine(dir, res.Job))
 		}
 		return nil
 	},
+}
+
+// workerLine escolhe a orientação depois do despacho: com worker ativo, só acompanhar o job; sem
+// worker do papel da fila do job, o próprio agente sobe o worker em segundo plano (regra "Quem
+// executa", feat-104-19b).
+func workerLine(dir string, job *bus.Job) string {
+	papel, ok := bus.RoleForType(job.Type)
+	if !ok {
+		papel = layout.RoleBuilder
+	}
+	if n, err := monitor.ActiveWorkersPorPapel(dir, papel, workerRunner); err == nil && n > 0 {
+		return fmt.Sprintf("Worker ativo: acompanhe o job %s.", job.ID)
+	}
+	if papel == layout.RoleReviewer {
+		return `Próximo passo do agente: rode em segundo plano "forge worker --role reviewer --once".`
+	}
+	return `Próximo passo do agente: rode em segundo plano "forge worker --role builder --once"; ao chegar em review_pending, "forge worker --role reviewer --once".`
 }
 
 func init() {

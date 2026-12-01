@@ -368,13 +368,22 @@ func KillZombiesWithSignaler(report *ProjectProcessReport, signaler Signaler) ([
 // ActiveWorkers conta os workers (despachantes de fila) vivos do projeto, reaproveitando a
 // inspeção de processos de InspectProjectProcesses.
 func ActiveWorkers(dir string, runner CommandRunner) (int, error) {
+	return ActiveWorkersPorPapel(dir, "", runner)
+}
+
+// ActiveWorkersPorPapel conta os workers vivos do projeto que consomem a fila do papel (builder ou
+// reviewer); papel vazio conta todos.
+func ActiveWorkersPorPapel(dir, papel string, runner CommandRunner) (int, error) {
 	rep, err := InspectProjectProcesses(dir, runner)
 	if err != nil {
 		return 0, err
 	}
 	n := 0
 	for _, p := range rep.Processes {
-		if strings.Contains(p.Role, "despachante") {
+		if !strings.Contains(p.Role, "despachante") {
+			continue
+		}
+		if papel == "" || strings.HasPrefix(p.Role, "forge-"+papel+"-ctl") {
 			n++
 		}
 	}

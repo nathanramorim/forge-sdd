@@ -30,5 +30,5 @@ func checaFilaSemWorker(dir string, d Deps) Checagem {
 	if err == nil && n > 0 {
 		return ok(id, fmt.Sprintf("%d job(s) na fila e %d worker(s) ativo(s)", jobs, n))
 	}
-	return aviso(id, fmt.Sprintf("%d job(s) na fila e nenhum worker ativo", jobs), "no chat, oriente os subagentes (veja a skill); ou inicie os workers se quiser a esteira")
+	return aviso(id, fmt.Sprintf("%d job(s) na fila e nenhum worker ativo", jobs), "o agente roda \"forge worker --role <papel> --once\" em segundo plano ou orquestra subagentes no chat (veja a skill)")
 }
