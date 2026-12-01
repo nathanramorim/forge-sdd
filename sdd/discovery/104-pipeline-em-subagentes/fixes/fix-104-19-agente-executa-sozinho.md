@@ -91,7 +91,7 @@ O texto de `toca-ai.md:10-13`, de `implementar.md`, de `split-features.md` e dos
 
 ### Handoff do `/implementar` por pergunta
 
-- `forge queue handoff [--json]` (novo, em `cmd/`) chama `pipeline.OpcoesDeHandoff(q, estados)`, que devolve:
+- `forge queue opcoes [--json]` (novo, em `cmd/`) chama `pipeline.OpcoesDeHandoff(q, estados)`, que devolve:
   - `features`: uma opção por feature ou fix com todas as suas tasks, executável se nenhuma task tem dependência externa não mesclada;
   - `tasks`: as tasks prontas, a partir de `EligibleTasks` filtrado por `PodeComecar`;
   - `bloqueadas`: as tasks e features com o motivo (`espera <id> mesclada`).
@@ -158,15 +158,15 @@ go test ./internal/doctor -list 'TestFilaSemWorkerOrientaWorkerEmSegundoPlano' |
 go test ./internal/doctor -run 'TestFilaSemWorkerOrientaWorkerEmSegundoPlano' -count=1
 
 # --- 19c: handoff do /implementar ---
-grep -F 'forge queue handoff' .agents/skills/sdd-build/references/implementar.md internal/scaffold/templates/.agents/skills/sdd-build/references/implementar.md.tmpl
+grep -F 'forge queue opcoes' .agents/skills/sdd-build/references/implementar.md internal/scaffold/templates/.agents/skills/sdd-build/references/implementar.md.tmpl
 grep -F 'feature inteira' .agents/skills/sdd-build/references/implementar.md internal/scaffold/templates/.agents/skills/sdd-build/references/implementar.md.tmpl
 go test ./internal/pipeline -list 'TestOpcoesDeHandoffOfereceFeatureInteira' | grep -F 'TestOpcoesDeHandoffOfereceFeatureInteira'
 go test ./internal/pipeline -run 'TestOpcoesDeHandoffOfereceFeatureInteira' -count=1
 # negativo: task com dependência não mesclada não é oferecida como executável
 go test ./internal/pipeline -list 'TestOpcoesDeHandoffNaoOfereceDependenciaNaoMesclada' | grep -F 'TestOpcoesDeHandoffNaoOfereceDependenciaNaoMesclada'
 go test ./internal/pipeline -run 'TestOpcoesDeHandoffNaoOfereceDependenciaNaoMesclada' -count=1
-go test ./cmd/forge-sdd -list 'TestQueueHandoffJSON' | grep -F 'TestQueueHandoffJSON'
-go test ./cmd/forge-sdd -run 'TestQueueHandoffJSON' -count=1
+go test ./cmd/forge-sdd -list 'TestQueueOpcoesJSON' | grep -F 'TestQueueOpcoesJSON'
+go test ./cmd/forge-sdd -run 'TestQueueOpcoesJSON' -count=1
 # negativo: a skill não pede confirmação entre uma task e outra
 go test ./internal/scaffold -list 'TestImplementarSemConfirmacaoEntreTasks' | grep -F 'TestImplementarSemConfirmacaoEntreTasks'
 go test ./internal/scaffold -run 'TestImplementarSemConfirmacaoEntreTasks' -count=1
