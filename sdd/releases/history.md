@@ -6,6 +6,10 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
+### Em preparação para a 5.3.5: a skill de release lembra o guia de atualização
+
+*   **A skill `release-beta-forge-sdd` ganha o passo do guia:** logo depois das notas no `history.md`, o release escreve a seção `## <versão>` em `docs/atualizar.md` com o que rodar antes e depois e os cuidados; sem nada a rodar, o item "Nada a rodar além de Em toda atualização". A skill aponta para o guia sem copiar o conteúdo dele, e o P-30 do gate reprova o release sem a seção (feat-118-06f).
+
 ### Em preparação para a 5.3.5: o release exige a seção da versão no guia de atualização
 
 *   **P-30 no `forge gate --base`.** O commit `release: X.Y.Z` reprova sem a seção `## X.Y.Z` (ou `## X.Y.Z-beta`) em `docs/atualizar.md` com pelo menos um passo (item de lista ou bloco de código). Sem commit de release na branch, ou em projeto sem o guia, o P-30 passa; o release que apaga o guia reprova (feat-118-06d).
