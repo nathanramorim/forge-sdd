@@ -4,7 +4,7 @@ O que fazer, versão por versão, para atualizar o forge num projeto que já usa
 
 ## Em toda atualização
 
-1. **Feche as sessões abertas.** Feche as janelas do `forge up` (Discovery, Builder e Reviewer) e os workers em segundo plano. No tmux: `tmux kill-session -t <sessão do projeto>`. Sessões e workers precisam usar o mesmo binário.
+1. **Feche as sessões abertas.** Feche as janelas do `forge up` (Discovery, Builder e Reviewer) e os workers em segundo plano. No tmux: `tmux kill-session -t <sessão do projeto>`. Sessões e workers precisam usar o mesmo binário; a partir da 5.3.5-beta, se sobrar sessão ou worker de outra versão, `forge up --reiniciar` fecha tudo e abre de novo com a versão atual.
 2. **Instale a versão nova:**
    ```bash
    npm install -g @nathanramorim/forge-sdd@beta   # prévia
@@ -16,6 +16,26 @@ O que fazer, versão por versão, para atualizar o forge num projeto que já usa
 5. **Confira:** `forge doctor`.
 
 Depois, faça os passos da versão de destino e de todas as versões entre a sua e ela, da mais antiga para a mais nova.
+
+## 5.3.5-beta
+
+**Antes de atualizar:** feche as janelas e os workers abertos por versões anteriores (passo 1). Os binários 5.3.1 a 5.3.4 não conhecem a guarda nova da fila e ainda podem apagar os campos `pr` e `merged_at` ao regravar o `queue.json`.
+
+**Depois de atualizar:**
+
+- **Use o mesmo binário em todas as janelas.** Se o `forge up` recusar abrir porque há sessão ou worker de outra versão, reinicie tudo com a versão atual:
+  ```bash
+  forge up --reiniciar
+  ```
+- **Confira a versão de cada worker do projeto:**
+  ```bash
+  forge doctor --harness
+  ```
+
+**Cuidados:**
+
+- **Worker mais antigo para sem gravar.** Um comando 5.3.5 ou mais novo não regrava uma fila gravada por versão mais nova: ele para sem gravar e pede para atualizar o forge.
+- **Aviso do cache do npm.** O launcher do npm avisa uma vez quando há binários de outras versões no cache (`~/.cache/forge-sdd/`) e lembra do `forge up --reiniciar`. Ele não apaga nada; apagar as pastas antigas à mão (passo 3) continua opcional.
 
 ## 5.3.4-beta
 

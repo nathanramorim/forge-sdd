@@ -6,6 +6,12 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
+### Em preparação para a 5.3.5: o launcher do npm avisa das outras versões no cache e o guia ganha a seção da 5.3.5-beta
+
+*   **Aviso do cache no launcher do npm.** Depois de garantir o binário, o `npm/bin/run.js` lista as pastas irmãs no cache (`<cache>/forge-sdd/<versão>/`) com nome de versão e avisa, no stderr, que há binários de outras versões e que uma janela antiga pede `forge up --reiniciar`. Cada versão é avisada uma vez (marcador `.avisado-<versão>` na pasta da versão atual); nada é executado nem apagado, e qualquer erro é silencioso, sem mudar o código de saída (feat-104-21d).
+*   **Testes do launcher com `node --test`.** `npm/test/run.test.js` cobre o aviso com outra versão, só a versão atual, a segunda execução e a pasta ilegível, sem rede; os testes não vão para o pacote npm (feat-104-21d).
+*   **Seção `## 5.3.5-beta` no guia de atualização.** O `docs/atualizar.md` traz os passos já conhecidos da 5.3.5: mesmo binário em todas as janelas, `forge up --reiniciar` quando houver sessão de outra versão, o worker mais antigo que para sem gravar e o `forge doctor --harness` com a versão de cada worker. O commit de release completa a seção (feat-104-21d).
+
 ### Em preparação para a 5.3.5: a skill de release lembra o guia de atualização
 
 *   **A skill `release-beta-forge-sdd` ganha o passo do guia:** logo depois das notas no `history.md`, o release escreve a seção `## <versão>` em `docs/atualizar.md` com o que rodar antes e depois e os cuidados; sem nada a rodar, o item "Nada a rodar além de Em toda atualização". A skill aponta para o guia sem copiar o conteúdo dele, e o P-30 do gate reprova o release sem a seção (feat-118-06f).
