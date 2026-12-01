@@ -21,4 +21,4 @@ forge-sdd: stack . Fluxo por feature em `sdd/FLOW.md`.
 - Nunca commite em `main`; uma branch por iniciativa.
 - Uma estação, uma responsabilidade; a Governança só lê.
 - Respostas de planejamento até 500 tokens; o detalhe vai para as skills.
-- MCPs em `.gemini/mcp.json` (`context7`, `git`); estado em `sdd/memory/mcps.md`.
+- MCP `context7` em `.gemini/mcp.json` (`sdd/memory/mcps.md`); `gh` (PR e checks) e `git` pelo terminal.

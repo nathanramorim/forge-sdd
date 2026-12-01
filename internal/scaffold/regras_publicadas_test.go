@@ -22,6 +22,7 @@ const regraNovoRel = ".agents/rules/sdd-fluxo-e-portao.novo.md"
 // reconhecer. Ao substituir um texto que saiu em tag, guarde aqui a cópia dele.
 var fixturesPublicadas = map[string]string{
 	"ef71a944-sdd-fluxo-e-portao.md": regraRel,
+	"24e84f0a-mcp.json":              mcpVscodeRel,
 }
 
 func fixturePublicada(t *testing.T, nome string) []byte {
@@ -165,8 +166,8 @@ func semRegistro(t *testing.T, fsys fs.FS) []string {
 		if err != nil || d.IsDir() {
 			return err
 		}
-		rel := strings.TrimSuffix(strings.TrimPrefix(p, "templates/"), ".tmpl")
-		if !regraGerenciada(rel) {
+		rel := relDestino(p)
+		if !arquivoGerenciado(rel) {
 			return nil
 		}
 		b, err := fs.ReadFile(fsys, p)

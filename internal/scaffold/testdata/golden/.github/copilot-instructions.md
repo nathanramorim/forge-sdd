@@ -22,4 +22,4 @@ demo: stack go.
 - Nunca commite em `main`; uma branch por iniciativa.
 - Uma estação, uma responsabilidade; a Governança só lê.
 - Respostas de planejamento até 500 tokens; o detalhe vai para as skills.
-- MCPs `context7` e `git` (estado em `sdd/memory/mcps.md`).
+- MCP `context7` (`sdd/memory/mcps.md`); `gh` (PR e checks) e `git` pelo terminal.
