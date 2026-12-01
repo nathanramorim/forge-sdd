@@ -2,12 +2,17 @@ package pipeline
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/forge-sdd/cli/internal/bus"
 	"github.com/forge-sdd/cli/internal/config"
+	"github.com/forge-sdd/cli/internal/ferramentas"
+	"github.com/forge-sdd/cli/internal/layout"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -222,4 +227,66 @@ func TestPreflight_GeminiChecaBinarioAgy(t *testing.T) {
 	require.NotNil(t, itBloq, "sem agy no PATH deve bloquear")
 	assert.Contains(t, itBloq.Message, "agy")
 	assert.Contains(t, itBloq.Action, "@google/antigravity-cli")
+}
+
+// projetoComVCS cria um projeto com a linha de VCS na Constituição e os arquivos do claude.
+func projetoComVCS(t *testing.T, nome string) (string, PreflightEnv) {
+	t.Helper()
+	dir := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "sdd", "memory"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "sdd", "memory", "constitution.md"), []byte("| VCS / Work Item System | "+nome+" |\n"), 0o644))
+	return dir, penvFor(dir, []string{"claude"}, "CLAUDE.md", ".claude/agents/lider.md", ".claude/agents/builder.md", ".claude/agents/reviewer.md")
+}
+
+func TestPreflightIncluiGitHubComVCSGithub(t *testing.T) {
+	cfg := config.DefaultForgeConfig()
+	achados := []ferramentas.AchadoGitHub{
+		{Nome: ferramentas.AchadoGhLogin, Nivel: ferramentas.NivelOK, Mensagem: "gh autenticado"},
+		{Nome: ferramentas.AchadoGhWorkflow, Nivel: ferramentas.NivelBloqueio, Mensagem: "sem workflow", Correcao: ferramentas.CorrecaoWorkflow, ExigeHumano: true},
+	}
+	chamadas := 0
+	github := func(string) []Item { chamadas++; return ItensGitHub(achados) }
+
+	t.Run("VCS github inclui os achados e bloqueia", func(t *testing.T) {
+		dir, env := projetoComVCS(t, "github")
+		env.GitHub = github
+		items := Preflight(dir, cfg, env)
+		wf := findItem(items, "github", LevelBlock)
+		require.NotNil(t, wf, FormatPreflight(items))
+		assert.Equal(t, "sem workflow", wf.Message)
+		assert.Equal(t, "rode você mesmo (o forge não roda): gh auth refresh -s workflow", wf.Action)
+		assert.NotNil(t, findItem(items, "github", LevelOK))
+		assert.True(t, PreflightBlocked(items))
+		assert.Contains(t, FormatPreflight(items), "✗ github: sem workflow")
+	})
+
+	t.Run("outro VCS não confere o GitHub", func(t *testing.T) {
+		chamadas = 0
+		dir, env := projetoComVCS(t, "gitlab")
+		env.GitHub = github
+		items := Preflight(dir, cfg, env)
+		assert.Zero(t, chamadas)
+		assert.Nil(t, findItem(items, "github", LevelBlock))
+	})
+
+	t.Run("sem função injetada não confere", func(t *testing.T) {
+		dir, env := projetoComVCS(t, "github")
+		for _, it := range Preflight(dir, cfg, env) {
+			assert.NotEqual(t, "github", it.Session)
+		}
+	})
+}
+
+func TestSpecsPendentesDoBuilderIgnoraSpecAusente(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "sdd"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "sdd", "feat.md"), []byte("mexe em .github/workflows/ci.yml"), 0o644))
+	now := time.Now()
+	for i, spec := range []string{"sdd/feat.md", "sdd/ausente.md"} {
+		job := bus.Job{SchemaVersion: bus.SchemaVersion, ID: fmt.Sprintf("job-%d", i), Type: bus.TypeFeatureBuild, Priority: bus.PriorityNormal,
+			Feature: "feat", Title: "t", SpecPath: spec, PR: bus.PR{Branch: "feat/x", BaseBranch: "main"}, Attempt: 1, MaxReworkAttempts: 3, CreatedAt: now, UpdatedAt: now}
+		_, _, err := bus.Enqueue(dir, layout.RoleBuilder, job, now)
+		require.NoError(t, err)
+	}
+	assert.Equal(t, []string{"mexe em .github/workflows/ci.yml"}, SpecsPendentesDoBuilder(dir))
 }

@@ -4,6 +4,16 @@ Este arquivo registra o histórico de entregas de produto deste projeto.
 
 ## Entregas
 
+### Em preparação para a 5.3.3: o `forge up` e o `forge doctor` conferem o `gh` e o push antes de abrir as janelas
+
+Antes, as janelas do `forge up` travavam na autenticação do `gh` e do `git`, que a checagem prévia não testava (feat-104-19d).
+
+*   **Agora a checagem roda do jeito das janelas:** sem terminal, sem prompt do git (`GIT_TERMINAL_PROMPT=0`) e com SSH em `BatchMode`. Ela confere o login do `gh`, o escopo `workflow` do token, o helper de credencial do git (com remoto HTTPS) e o acesso de push (`git ls-remote origin HEAD` e a permissão no repositório).
+*   **O `forge up` e o `forge doctor` mostram as mesmas linhas.** Os dois usam a mesma checagem e a mesma formatação. Sem login, ou com push negado, o `forge up` não abre as janelas.
+*   **Sem o escopo `workflow`, o aviso vira bloqueio quando um job pendente do Builder mexe em `.github/workflows/`.** Com a pasta no projeto e nenhum job tocando nela, fica só o aviso.
+*   **O forge nunca roda `gh auth login` nem `gh auth refresh`.** Os dois aparecem só como ação para você rodar. O `gh auth setup-git` é oferecido no `forge doctor`, com confirmação e só com terminal; sem terminal, com `--yes` ou com `--dry-run`, só aparece o aviso.
+*   **A conta e os escopos do token nunca aparecem na saída** (`SEG-05`). Uma falha de SSH vira um motivo legível: chave recusada, `SSH_AUTH_SOCK` ausente (comum no tmux) ou host fora do `known_hosts`.
+
 ### Em preparação para a 5.3.3: o agente executa sozinho o que não precisa de você
 
 *   **Acabou a pergunta a cada comando.** O agente só para quando a decisão é sua: produto, gate humano (Aprovação da spec, [Seguir], [Continuar], merge) ou ação irreversível; o resto ele executa, confere e relata (passo PLAN das instruções raiz, feat-104-19a).

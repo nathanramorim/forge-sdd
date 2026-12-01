@@ -5,10 +5,12 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/forge-sdd/cli/internal/config"
 	"github.com/forge-sdd/cli/internal/ferramentas"
+	"github.com/forge-sdd/cli/internal/pipeline"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -34,13 +36,36 @@ func depsFalsas(t *testing.T, tools ...string) ferramentasDeps {
 			}
 			return "", errors.New("not found")
 		}},
-		runGh: func(string, ...string) (string, error) { return "", nil },
+		runGh:  func(string, ...string) (string, error) { return "", nil },
+		execGh: execGhFalso(nil),
 	}
 	if t != nil {
 		d.confirmar = func(string) (bool, error) { t.Fatal("Confirmar não devia ser chamado"); return false, nil }
 		d.rodar = func([]string) error { t.Fatal("Rodar não devia ser chamado"); return nil }
 	}
 	return d
+}
+
+// execGhFalso responde como um repositório com o gh logado (com workflow), remoto HTTPS com o helper
+// do gh e permissão de escrita; troca dá respostas diferentes por comando. Nunca roda git nem gh.
+func execGhFalso(troca map[string]string) ferramentas.Executor {
+	respostas := map[string]string{
+		"gh auth status":            "  ✓ Logged in to github.com account contasecreta (keyring)\n  - Active account: true\n  - Token scopes: 'repo', 'workflow'\n",
+		"git remote get-url origin": "https://github.com/dono/repo.git",
+		"git config --get-all credential.https://github.com.helper":   "!gh auth git-credential",
+		"git ls-remote origin HEAD":                                   "abc\tHEAD",
+		"gh repo view --json viewerPermission --jq .viewerPermission": "WRITE",
+	}
+	for k, v := range troca {
+		respostas[k] = v
+	}
+	return func(_ string, _ []string, name string, args ...string) (string, error) {
+		out, ok := respostas[strings.Join(append([]string{name}, args...), " ")]
+		if !ok || strings.HasPrefix(out, "ERRO:") {
+			return strings.TrimPrefix(out, "ERRO:"), errors.New("exit status 1")
+		}
+		return out, nil
+	}
 }
 
 func usarDeps(t *testing.T, d ferramentasDeps) {
@@ -70,17 +95,57 @@ func TestDoctorOfereceGhComTerminal(t *testing.T) {
 
 func TestDoctorAvisaGhSemLogin(t *testing.T) {
 	d := depsFalsas(t, "gh")
-	d.runGh = func(string, ...string) (string, error) { return "Token: gho_xxx", errors.New("exit status 1") }
+	d.execGh = execGhFalso(map[string]string{"gh auth status": "ERRO:Token: gho_xxx"})
 	usarDeps(t, d)
 	var out bytes.Buffer
 	reportFerramentas(&out, t.TempDir(), true)
-	assert.Contains(t, out.String(), "'gh' instalado, mas sem login; rode `gh auth login`")
+	assert.Contains(t, out.String(), "✗ github: o gh está sem login")
+	assert.Contains(t, out.String(), "rode você mesmo (o forge não roda): gh auth login")
 	assert.NotContains(t, out.String(), "gho_xxx")
 
 	out.Reset()
 	usarDeps(t, depsFalsas(t, "gh"))
 	reportFerramentas(&out, t.TempDir(), true)
-	assert.Contains(t, out.String(), "✓ 'gh' instalado e autenticado")
+	assert.Contains(t, out.String(), "✓ github: gh autenticado")
+	assert.Contains(t, out.String(), "✓ github: push liberado")
+	assert.NotContains(t, out.String(), "contasecreta")
+}
+
+func TestDoctorEPreflightMostramMesmoGitHub(t *testing.T) {
+	casos := map[string]map[string]string{
+		"tudo certo":   nil,
+		"sem login":    {"gh auth status": "ERRO:not logged in"},
+		"push negado":  {"gh repo view --json viewerPermission --jq .viewerPermission": "READ"},
+		"sem workflow": {"gh auth status": "  ✓ Logged in to github.com account contasecreta (keyring)\n  - Active account: true\n  - Token scopes: 'repo'\n"},
+		"sem helper":   {"git config --get-all credential.https://github.com.helper": "ERRO:"},
+	}
+	for nome, troca := range casos {
+		t.Run(nome, func(t *testing.T) {
+			d := depsFalsas(t, "gh")
+			d.execGh = execGhFalso(troca)
+			usarDeps(t, d)
+			dir := t.TempDir()
+			require.NoError(t, os.MkdirAll(filepath.Join(dir, ".github", "workflows"), 0o755))
+
+			var doctor bytes.Buffer
+			reportFerramentas(&doctor, dir, false)
+
+			env := pipeline.PreflightEnv{
+				LookPath: func(n string) (string, error) { return "/bin/" + n, nil },
+				Exists:   func(string) bool { return true },
+				GitHub:   func(dir string) []pipeline.Item { return itensGitHub(dir, ferramentasEnv(), false) },
+			}
+			var doPreflight []pipeline.Item
+			for _, it := range pipeline.Preflight(dir, config.DefaultForgeConfig(), env) {
+				if it.Session == "github" {
+					doPreflight = append(doPreflight, it)
+				}
+			}
+			require.NotEmpty(t, doPreflight)
+			assert.Contains(t, doctor.String(), pipeline.FormatPreflight(doPreflight), "o doctor mostra exatamente as linhas do preflight")
+			assert.NotContains(t, doctor.String(), "contasecreta")
+		})
+	}
 }
 
 func TestDoctorMostraComandoDoTmux(t *testing.T) {
@@ -103,6 +168,10 @@ func TestDoctorHarnessNaoOfereceInstalar(t *testing.T) {
 	d := depsFalsas(t)
 	d.install.LookPath = func(string) (string, error) { t.Fatal("o --harness não confere o gh"); return "", nil }
 	d.runGh = func(string, ...string) (string, error) { t.Fatal("o --harness não chama o gh"); return "", nil }
+	d.execGh = func(string, []string, string, ...string) (string, error) {
+		t.Fatal("o --harness não chama o gh nem o git")
+		return "", nil
+	}
 	usarDeps(t, d)
 	dir := t.TempDir()
 	for _, args := range [][]string{{"doctor", "--harness", dir}, {"doctor", "--harness", "--json", dir}} {

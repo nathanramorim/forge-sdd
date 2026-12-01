@@ -34,6 +34,12 @@ func (e OfertaEnv) avisa(format string, a ...any) {
 	_, _ = fmt.Fprintf(e.Saida, prefixo+format+"\n", a...)
 }
 
+// podePerguntar diz se a oferta pode perguntar e rodar: há terminal, sem --dry-run e com quem
+// pergunte e rode (ADR-0026 D-4, ARQ-05).
+func (e OfertaEnv) podePerguntar() bool {
+	return e.Interativo && !e.DryRun && e.Confirmar != nil && e.Rodar != nil
+}
+
 // Oferecer confere se f está no PATH e devolve se ela está disponível no fim. Faltando, mostra o
 // comando que a instala; só pergunta com Interativo e sem DryRun, e só roda o comando depois do sim.
 // Depois de rodar, confere o PATH de novo.
@@ -47,7 +53,7 @@ func Oferecer(f Ferramenta, env OfertaEnv) bool {
 		return false
 	}
 	linha := InstallCommandLine(argv)
-	if !env.Interativo || env.DryRun || env.Confirmar == nil || env.Rodar == nil {
+	if !env.podePerguntar() {
 		env.avisa("o %s não está no PATH; para instalar (%s): %s", f.Nome, desc, linha)
 		return false
 	}
