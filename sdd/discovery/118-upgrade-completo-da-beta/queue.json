@@ -1,0 +1,79 @@
+{
+  "feature_id": "",
+  "branch": "",
+  "spec_status": "reviewed",
+  "updated_at": "2026-12-01T16:15:42Z",
+  "items": [
+    {
+      "task_id": "feat-118-06d",
+      "title": "feat-118-06d: gate P-30, o commit de release exige a seção da versão no guia de atualização",
+      "spec_path": "sdd/discovery/118-upgrade-completo-da-beta/features/feat-118-06d-gate-p30-guia-de-atualizacao.md",
+      "status": "queued",
+      "rules": [
+        "ARQ-01",
+        "ARQ-02",
+        "ARQ-11",
+        "COD-01",
+        "COD-03",
+        "COD-05",
+        "DUP-01",
+        "DUP-02",
+        "SEG-03",
+        "SEG-07",
+        "TST-01",
+        "TST-02",
+        "TST-03",
+        "TST-05",
+        "FLX-07",
+        "GOV-01"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-118-06e",
+      "title": "feat-118-06e: o `forge update` mostra os passos do guia entre a versão do projeto e a nova",
+      "spec_path": "sdd/discovery/118-upgrade-completo-da-beta/features/feat-118-06e-guia-no-forge-update.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-118-06d"
+      ],
+      "rules": [
+        "ARQ-01",
+        "ARQ-02",
+        "ARQ-03",
+        "ARQ-05",
+        "ARQ-11",
+        "COD-01",
+        "COD-03",
+        "COD-05",
+        "DUP-01",
+        "DUP-02",
+        "SEG-07",
+        "TST-01",
+        "TST-02",
+        "TST-03",
+        "TST-05",
+        "GOV-01"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-118-06f",
+      "title": "feat-118-06f: a skill de release ganha o passo do guia de atualização",
+      "spec_path": "sdd/discovery/118-upgrade-completo-da-beta/features/feat-118-06f-passo-do-guia-na-skill-de-release.md",
+      "status": "queued",
+      "rules": [
+        "ARQ-11",
+        "DUP-01",
+        "DUP-02",
+        "FLX-07",
+        "GOV-01",
+        "TST-03"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    }
+  ]
+}
