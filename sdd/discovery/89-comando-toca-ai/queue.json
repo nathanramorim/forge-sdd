@@ -8,7 +8,7 @@
       "task_id": "feat-89-01",
       "title": "feat-89-01 — Motor do `/toca-ai`: `forge pipeline toca-ai` enfileira as etapas e o Go cuida do resto",
       "spec_path": "sdd/discovery/89-comando-toca-ai/features/feat-89-01-motor-toca-ai-no-pipeline.md",
-      "status": "approved",
+      "status": "merged",
       "depends_on": [
         "nenhuma",
         "(usa",
@@ -34,13 +34,15 @@
         "TST-01"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 87,
+      "merged_at": "2026-11-17T01:49:12Z"
     },
     {
       "task_id": "feat-89-02",
       "title": "feat-89-02 — Comando `/toca-ai`: o Líder planeja e gera todas as specs, o motor executa",
       "spec_path": "sdd/discovery/89-comando-toca-ai/features/feat-89-02-comando-toca-ai-e-skill.md",
-      "status": "approved",
+      "status": "merged",
       "depends_on": [
         "feat-89-01"
       ],
@@ -50,7 +52,9 @@
         "TST-01"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 87,
+      "merged_at": "2026-11-17T01:49:12Z"
     }
   ]
 }

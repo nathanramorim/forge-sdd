@@ -9,7 +9,7 @@
       "task_id": "feat-125-01-adr-aprovacao-da-spec",
       "title": "feat-125-01 — ADR-0033: Aprovação da spec",
       "spec_path": "sdd/discovery/125-aprovacao-da-spec-e-guias/features/feat-125-01-adr-aprovacao-da-spec.md",
-      "status": "approved",
+      "status": "merged",
       "rules": [
         "FLX-01",
         "DUP-02"
@@ -43,13 +43,15 @@
           }
         ],
         "resumo": "Diff fiel à spec 125 e à ADR-0033; duas dúvidas baixas corrigidas."
-      }
+      },
+      "pr": 307,
+      "merged_at": "2026-11-29T19:32:57Z"
     },
     {
       "task_id": "feat-125-02-marcador-aprovacao-da-spec",
       "title": "feat-125-02 — Marcador `Aprovação da spec:` com leitura do legado",
       "spec_path": "sdd/discovery/125-aprovacao-da-spec-e-guias/features/feat-125-02-marcador-aprovacao-da-spec.md",
-      "status": "approved",
+      "status": "merged",
       "depends_on": [
         "feat-125-01"
       ],
@@ -86,13 +88,15 @@
           }
         ],
         "resumo": "Diff fiel à spec 125 e à ADR-0033; duas dúvidas baixas corrigidas."
-      }
+      },
+      "pr": 307,
+      "merged_at": "2026-11-29T19:32:57Z"
     },
     {
       "task_id": "feat-125-03-nome-novo-nos-textos",
       "title": "feat-125-03 — Nome novo na Constituição, fluxo, skills, templates e docs",
       "spec_path": "sdd/discovery/125-aprovacao-da-spec-e-guias/features/feat-125-03-nome-novo-nos-textos.md",
-      "status": "approved",
+      "status": "merged",
       "depends_on": [
         "feat-125-02"
       ],
@@ -129,13 +133,15 @@
           }
         ],
         "resumo": "Diff fiel à spec 125 e à ADR-0033; duas dúvidas baixas corrigidas."
-      }
+      },
+      "pr": 307,
+      "merged_at": "2026-11-29T19:32:57Z"
     },
     {
       "task_id": "feat-125-04-guia-do-fluxo",
       "title": "feat-125-04 — Guia do fluxo em `docs/guia-do-fluxo.html`",
       "spec_path": "sdd/discovery/125-aprovacao-da-spec-e-guias/features/feat-125-04-guia-do-fluxo.md",
-      "status": "approved",
+      "status": "merged",
       "depends_on": [
         "feat-125-03"
       ],
@@ -172,13 +178,15 @@
           }
         ],
         "resumo": "Diff fiel à spec 125 e à ADR-0033; duas dúvidas baixas corrigidas."
-      }
+      },
+      "pr": 307,
+      "merged_at": "2026-11-29T19:32:57Z"
     },
     {
       "task_id": "feat-125-05-guia-de-configuracao",
       "title": "feat-125-05 — Guia de configuração em `docs/guia-de-configuracao.html`",
       "spec_path": "sdd/discovery/125-aprovacao-da-spec-e-guias/features/feat-125-05-guia-de-configuracao.md",
-      "status": "approved",
+      "status": "merged",
       "rules": [
         "FLX-01",
         "DUP-02"
@@ -212,13 +220,15 @@
           }
         ],
         "resumo": "Diff fiel à spec 125 e à ADR-0033; duas dúvidas baixas corrigidas."
-      }
+      },
+      "pr": 307,
+      "merged_at": "2026-11-29T19:32:57Z"
     },
     {
       "task_id": "feat-125-06-guia-consolidado",
       "title": "feat-125-06 — Guia consolidado em `docs/guia-forge-sdd.html`",
       "spec_path": "sdd/discovery/125-aprovacao-da-spec-e-guias/features/feat-125-06-guia-consolidado.md",
-      "status": "review_pending",
+      "status": "merged",
       "depends_on": [
         "feat-125-04",
         "feat-125-05"
@@ -228,13 +238,15 @@
         "SEG-07"
       ],
       "skills_used": [],
-      "attempts": 1
+      "attempts": 1,
+      "pr": 307,
+      "merged_at": "2026-11-29T19:32:57Z"
     },
     {
       "task_id": "feat-125-07-equipes-e-escala",
       "title": "feat-125-07 — Visão \"Equipes e escala\" no guia consolidado",
       "spec_path": "sdd/discovery/125-aprovacao-da-spec-e-guias/features/feat-125-07-equipes-e-escala.md",
-      "status": "review_pending",
+      "status": "merged",
       "depends_on": [
         "feat-125-06"
       ],
@@ -243,7 +255,9 @@
         "SEG-07"
       ],
       "skills_used": [],
-      "attempts": 1
+      "attempts": 1,
+      "pr": 307,
+      "merged_at": "2026-11-29T19:32:57Z"
     }
   ]
 }

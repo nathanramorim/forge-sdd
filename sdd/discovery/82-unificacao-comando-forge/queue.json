@@ -8,7 +8,7 @@
       "task_id": "82-01",
       "title": "feat-82-01 — Padronização no CLI Go e Monitor",
       "spec_path": "sdd/discovery/82-unificacao-comando-forge/features/feat-82-01-cli-root-e-mensagens.md",
-      "status": "review_pending",
+      "status": "merged",
       "rules": [
         "ARQ-01",
         "COD-01",
@@ -17,13 +17,15 @@
         "DUP-01"
       ],
       "skills_used": [],
-      "attempts": 1
+      "attempts": 1,
+      "pr": 77,
+      "merged_at": "2026-11-15T20:10:43Z"
     },
     {
       "task_id": "82-02",
       "title": "feat-82-02 — Atualização de Templates de Scaffold e Golden Files",
       "spec_path": "sdd/discovery/82-unificacao-comando-forge/features/feat-82-02-templates-e-golden-files.md",
-      "status": "review_pending",
+      "status": "merged",
       "depends_on": [
         "82-01"
       ],
@@ -33,13 +35,15 @@
         "TST-02"
       ],
       "skills_used": [],
-      "attempts": 1
+      "attempts": 1,
+      "pr": 77,
+      "merged_at": "2026-11-15T20:10:43Z"
     },
     {
       "task_id": "82-03",
       "title": "feat-82-03 — Prompts, Regras e Documentação",
       "spec_path": "sdd/discovery/82-unificacao-comando-forge/features/feat-82-03-prompts-rules-e-docs.md",
-      "status": "review_pending",
+      "status": "merged",
       "depends_on": [
         "82-01"
       ],
@@ -50,7 +54,9 @@
         "GOV-01"
       ],
       "skills_used": [],
-      "attempts": 1
+      "attempts": 1,
+      "pr": 77,
+      "merged_at": "2026-11-15T20:10:43Z"
     }
   ]
 }

@@ -9,7 +9,7 @@
       "task_id": "feat-124-01",
       "title": "feat-124-01 — Limites de orçamento da ADR-0032",
       "spec_path": "sdd/discovery/124-regra-frontend-e-ux/features/feat-124-01-limites-de-orcamento.md",
-      "status": "approved",
+      "status": "merged",
       "rules": [
         "DUP-04",
         "FLX-05",
@@ -24,13 +24,15 @@
         "head_sha": "73dd2e0c2f73082a83b7831debff9efdacd18951",
         "ponto": "entrega",
         "feature": "feat-124-01"
-      }
+      },
+      "pr": 311,
+      "merged_at": "2026-11-29T16:16:33Z"
     },
     {
       "task_id": "feat-124-02",
       "title": "feat-124-02 — Prefixo `UXI` reconhecido pelo forge",
       "spec_path": "sdd/discovery/124-regra-frontend-e-ux/features/feat-124-02-prefixo-uxi.md",
-      "status": "approved",
+      "status": "merged",
       "depends_on": [
         "feat-124-01"
       ],
@@ -50,13 +52,15 @@
         "head_sha": "3061ddbee787c53e0e382e3cfb905a12c9f60423",
         "ponto": "entrega",
         "feature": "feat-124-02"
-      }
+      },
+      "pr": 312,
+      "merged_at": "2026-11-29T16:37:37Z"
     },
     {
       "task_id": "feat-124-03",
       "title": "feat-124-03 — Seção `UXI` e rule de frontend e UX no template",
       "spec_path": "sdd/discovery/124-regra-frontend-e-ux/features/feat-124-03-secao-e-rule-no-template.md",
-      "status": "approved",
+      "status": "merged",
       "depends_on": [
         "feat-124-01",
         "feat-124-02"
@@ -76,13 +80,15 @@
         "head_sha": "da76a3cc2168cb2c34fb54756935266954eef7b9",
         "ponto": "entrega",
         "feature": "feat-124-03"
-      }
+      },
+      "pr": 313,
+      "merged_at": "2026-11-29T16:57:19Z"
     },
     {
       "task_id": "feat-124-04",
       "title": "feat-124-04 — O `update` acrescenta a seção nos projetos existentes",
       "spec_path": "sdd/discovery/124-regra-frontend-e-ux/features/feat-124-04-acrescimo-no-update.md",
-      "status": "review_pending",
+      "status": "merged",
       "depends_on": [
         "feat-124-03"
       ],
@@ -95,7 +101,9 @@
         "TST-04"
       ],
       "skills_used": [],
-      "attempts": 1
+      "attempts": 1,
+      "pr": 314,
+      "merged_at": "2026-11-29T20:26:27Z"
     }
   ]
 }

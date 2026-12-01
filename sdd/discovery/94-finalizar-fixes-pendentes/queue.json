@@ -8,19 +8,21 @@
       "task_id": "feat-94-01",
       "title": "feat-94-01 — Merge PR #91 (fix-88-03 aprovado)",
       "spec_path": "sdd/discovery/94-finalizar-fixes-pendentes/features/feat-94-01-merge-pr-91.md",
-      "status": "approved",
+      "status": "merged",
       "rules": [
         "FLX-02",
         "GOV-01"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 92,
+      "merged_at": "2026-11-19T02:54:59Z"
     },
     {
       "task_id": "feat-94-02",
       "title": "feat-94-02 — Dispatch e finalizar fix-88-04",
       "spec_path": "sdd/discovery/94-finalizar-fixes-pendentes/features/feat-94-02-dispatch-e-finalizar-fix-88-04.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-94-01"
       ],
@@ -30,7 +32,9 @@
         "GOV-01"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 93,
+      "merged_at": "2026-11-19T01:52:35Z"
     }
   ]
 }

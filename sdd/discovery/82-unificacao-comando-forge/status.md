@@ -1,14 +1,5 @@
-# Status — Discovery 82
+# Status — 82-unificacao-comando-forge
 
-## Status
-```
-Iniciativa 82 implementada na branch feat/82-unificacao-comando-forge.
-Tasks 82-01, 82-02 e 82-03 concluídas pelo Builder e movidas para review_pending.
-Suíte de testes, vet, golden files e gate 100% verdes.
-```
-
-## Proximo passo
-Revisão pelo Reviewer e aprovação no Portão de Governança.
-
-## A confirmar
-Nenhum.
+**Status:** entregue. 82-01 a 82-03 na `main` pelo PR #77 (v4.6.1): o CLI, os templates e a documentação usam `forge` como comando primário.
+Fila conferida em 01/12/2026: tasks marcadas como `merged` com o PR de cada uma.
+**Próximo passo:** `/archive`.

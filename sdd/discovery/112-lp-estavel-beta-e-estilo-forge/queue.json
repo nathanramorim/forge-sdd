@@ -9,7 +9,7 @@
       "task_id": "feat-112-01",
       "title": "feat-112-01 — Encerrar a Edição Missões antes do prazo",
       "spec_path": "sdd/discovery/112-lp-estavel-beta-e-estilo-forge/features/feat-112-01-encerrar-edicao-missoes.md",
-      "status": "approved",
+      "status": "merged",
       "rules": [
         "COD-04",
         "DUP-01",
@@ -17,13 +17,15 @@
         "TST-05"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 173,
+      "merged_at": "2026-11-21T16:26:11Z"
     },
     {
       "task_id": "feat-112-02",
       "title": "feat-112-02 — Versões estável e beta na LP, lidas do npm ao vivo",
       "spec_path": "sdd/discovery/112-lp-estavel-beta-e-estilo-forge/features/feat-112-02-versoes-estavel-e-beta-na-lp.md",
-      "status": "approved",
+      "status": "merged",
       "depends_on": [
         "feat-112-01"
       ],
@@ -36,13 +38,15 @@
         "TST-05"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 173,
+      "merged_at": "2026-11-21T16:26:11Z"
     },
     {
       "task_id": "feat-112-03",
       "title": "feat-112-03 — Seletor de novidades da versão na LP",
       "spec_path": "sdd/discovery/112-lp-estavel-beta-e-estilo-forge/features/feat-112-03-seletor-de-novidades-na-lp.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-112-01",
         "feat-112-02"
@@ -60,7 +64,9 @@
         "FLX-07"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 181,
+      "merged_at": "2026-11-21T21:25:13Z"
     }
   ]
 }

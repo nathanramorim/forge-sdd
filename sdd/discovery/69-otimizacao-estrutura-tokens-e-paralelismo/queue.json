@@ -9,7 +9,7 @@
       "task_id": "69-01",
       "title": "feat-69-01 — Remoção do Forge Studio",
       "spec_path": "sdd/discovery/69-otimizacao-estrutura-tokens-e-paralelismo/features/feat-69-01-remocao-do-studio.md",
-      "status": "approved",
+      "status": "merged",
       "rules": [
         "ARQ-01",
         "ARQ-02",
@@ -48,13 +48,15 @@
           }
         ],
         "resumo": "Camada A verde (build, vet, test -race, gate). Cinco achados da primeira revisao (ADR sem GOV-01, spec com importador impreciso, decisao de warmup, teste de heartbeat, docs HTTP) corrigidos e reverificados em c1e9d72. Restam duas duvidas baixas aceitas."
-      }
+      },
+      "pr": 77,
+      "merged_at": "2026-11-15T20:10:43Z"
     },
     {
       "task_id": "69-02",
       "title": "feat-69-02 — Pacote `internal/layout`: Dono dos Caminhos da Iniciativa",
       "spec_path": "sdd/discovery/69-otimizacao-estrutura-tokens-e-paralelismo/features/feat-69-02-pacote-layout-caminhos-da-iniciativa.md",
-      "status": "approved",
+      "status": "merged",
       "rules": [
         "ARQ-01",
         "ARQ-02",
@@ -69,13 +71,15 @@
         "veredito": "conforme",
         "achados": [],
         "resumo": "Camada A verde em f74ef66. Achados da rodada 1 corrigidos: linha Branch atual do Reuse Check, literais trocados por constantes do layout, layout registrado em concepts.md e helper de git de teste extraido para internal/testutil. Sem achados novos."
-      }
+      },
+      "pr": 77,
+      "merged_at": "2026-11-15T20:10:43Z"
     },
     {
       "task_id": "69-03",
       "title": "feat-69-03 — Fila e Status por Iniciativa",
       "spec_path": "sdd/discovery/69-otimizacao-estrutura-tokens-e-paralelismo/features/feat-69-03-fila-e-status-por-iniciativa.md",
-      "status": "approved",
+      "status": "merged",
       "rules": [
         "COD-01",
         "DUP-04",
@@ -103,13 +107,15 @@
           }
         ],
         "resumo": "Achados da rodada 1 atendidos: scaffold cria sdd/.runtime/.gitignore com teste, teste de heranca cria a beta a partir da alfa, ha controle negativo com CONFLICT na fila global, Enqueue recusa branch de outra iniciativa e o escopo 4 esta registrado como adiado."
-      }
+      },
+      "pr": 77,
+      "merged_at": "2026-11-15T20:10:43Z"
     },
     {
       "task_id": "69-04",
       "title": "feat-69-04 — Subcomandos `status` e `next-id`",
       "spec_path": "sdd/discovery/69-otimizacao-estrutura-tokens-e-paralelismo/features/feat-69-04-subcomandos-status-e-next-id.md",
-      "status": "approved",
+      "status": "merged",
       "rules": [
         "ARQ-06",
         "ARQ-10",
@@ -146,13 +152,15 @@
           }
         ],
         "resumo": "Violacoes da rodada 1 resolvidas: sanitizacao de texto de refs, limite de 64 KB por blob, next-id recursivo, erros reais do git propagados, .sddrc invalido falha e workitem normalizado com checagem de uso."
-      }
+      },
+      "pr": 77,
+      "merged_at": "2026-11-15T20:10:43Z"
     },
     {
       "task_id": "69-06",
       "title": "feat-69-06 — Skills por Estação",
       "spec_path": "sdd/discovery/69-otimizacao-estrutura-tokens-e-paralelismo/features/feat-69-06-skills-por-estacao.md",
-      "status": "approved",
+      "status": "merged",
       "rules": [
         "DUP-05",
         "DUP-06",
@@ -178,13 +186,15 @@
           }
         ],
         "resumo": "Camada A verde. Instrucoes raiz de 1.354 a 1.375 bytes e teste com nome de projeto de 50 caracteres; skill de governanca restaurou vetores de injecao, descricao, exemplo do S-01 e as sete verificacoes com tools somente leitura intacto; implementar, nova-feature e instrucoes raiz restauraram detalhes; edicao de DUP-10 e sobrescrita de sdd-* cobertas pelo ADR 0003."
-      }
+      },
+      "pr": 77,
+      "merged_at": "2026-11-15T20:10:43Z"
     },
     {
       "task_id": "69-05",
       "title": "feat-69-05 — Migração do Legado e Templates no Novo Layout",
       "spec_path": "sdd/discovery/69-otimizacao-estrutura-tokens-e-paralelismo/features/feat-69-05-migracao-do-legado-e-templates.md",
-      "status": "approved",
+      "status": "merged",
       "rules": [
         "ARQ-03",
         "ARQ-05",
@@ -198,13 +208,15 @@
         "veredito": "conforme",
         "achados": [],
         "resumo": "Camada A verde em 6aeafe2. SEG-02: o PoC de link simbolico em sdd/features foi repetido e o update (dry-run e real) recusa sem tocar fora do projeto; refuseSymlinkedRoots e parentIsSymlink cobertos por testes. A comparacao de obsoletos aceita qualquer Stack e mantem Project exato. Mensagem do init, backups/.gitignore e aviso do dry-run corrigidos. Limite de legacy/ documentado no ADR 0002."
-      }
+      },
+      "pr": 77,
+      "merged_at": "2026-11-15T20:10:43Z"
     },
     {
       "task_id": "69-07",
       "title": "feat-69-07 — Orçamento de Contexto e Constitution Enxuta",
       "spec_path": "sdd/discovery/69-otimizacao-estrutura-tokens-e-paralelismo/features/feat-69-07-orcamento-de-contexto-e-constitution.md",
-      "status": "approved",
+      "status": "merged",
       "rules": [
         "ARQ-06",
         "GOV-01",
@@ -225,13 +237,15 @@
             "severidade": "baixa",
             "arquivo": "internal/gate/gate.go",
             "linha": 0,
-            "evidencia": "if isAdapter \u0026\u0026 !managedAdapterNames[adapterBaseName(filepath.Base(m))] { continue }",
+            "evidencia": "if isAdapter && !managedAdapterNames[adapterBaseName(filepath.Base(m))] { continue }",
             "explicacao": "Adaptador com nome gerenciado personalizado pelo usuario acima de 300 bytes passa a reprovar o P-24; caso residual aceito.",
             "correcao": "Aceito: adaptadores gerenciados nao devem ser editados (documentado no ADR 0003 sobre sdd-* sobrescritos)."
           }
         ],
         "resumo": "Camada A verde em ebe4998. SEG-01 corrigido e reverificado por PoC (absoluto, .., link simbolico recusados, relativo legitimo funciona). P-24 so reprova arquivos gerados e passa no proprio repositorio. ADR 0003 cobre a reescrita dos IDs e a medicao (65.934 B e 31.680 B reproduzidos; Builder cerca de 59%). 45 IDs fixados por teste."
-      }
+      },
+      "pr": 77,
+      "merged_at": "2026-11-15T20:10:43Z"
     },
     {
       "task_id": "fix-69-01",
