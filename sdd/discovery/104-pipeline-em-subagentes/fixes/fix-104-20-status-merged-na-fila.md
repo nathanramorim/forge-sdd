@@ -3,10 +3,10 @@
 **Iniciativa:** 104-pipeline-em-subagentes
 **Branch da spec:** `fix/104-20-status-merged-na-fila` (só spec; o código vai em uma branch por feature do split, pelo Builder)
 **Origem:** Conferência 2 do PR #347 (feat-104-19c), 2026-12-01
-**Status:** `spec-para-revisao`
+**Status:** `aprovada` (split feito: feat-104-20a, 20b, 20c enfileiradas)
 **Tamanho:** M, fatiado em 3 features (20a a 20c)
 **Alvo:** 5.3.4-beta
-**Aprovação da spec:** pendente
+**Aprovação da spec:** aprovada ([Seguir] do dono com as 3 recomendações em 2026-12-01)
 
 ## Problema
 
@@ -231,7 +231,7 @@ go vet ./...
 - Azure DevOps (adaptador adiado).
 - Mudar o arquivamento automático: ele continua aceitando `approved` ou `merged` (`queue.Concluida`).
 
-## Decisões do dono (pendentes; a recomendação vale se aprovada)
+## Decisões do dono (aprovadas em 2026-12-01: valem as 3 recomendações)
 
 1. **Estado defasado:** a reconciliação promove a `merged` também `queued`/`review_pending` com PR mesclado casado, com aviso. É recomendado: corrige as filas da `main` de hoje. A alternativa é promover só `approved`, mas aí as filas da 104 e da 115 ficam travadas até marcação manual.
 2. **Legado sem PR registrado:** casar pela branch, com as exclusões do item 3.3 (recomendado). A alternativa é exigir `forge queue merged --pr` à mão para cada task antiga.
