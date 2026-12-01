@@ -4,6 +4,12 @@ Este arquivo registra o histórico de entregas de produto deste projeto.
 
 ## Entregas
 
+### Em preparação para a 5.3.2: Limpar Worktrees Direto do Chat
+
+Ainda não publicada: no commit de release esta entrega se junta à da feat-97-04 sob "Versão 5.3.2 — ... (Beta)". Esta entrega é a feat-97-07 do conserto de `forge up` que repetia prompts e worktrees.
+
+*   **Novo comando de chat `/limpar-worktrees`** (Claude, Gemini e Copilot). O agente roda `forge pipeline worktree gc --dry-run`, oferece numa pergunta de múltipla escolha só as entradas marcadas `[pode remover]` e remove as que você marcar com `forge pipeline worktree gc --remover <entrada>`. Sem entrada segura, ele avisa e para; nada é removido sem a sua escolha.
+
 ### Em preparação para a 5.3.2: Uma Pergunta de Worktrees e o Atalho "Abrir com o Salvo"
 
 Ainda não publicada: no commit de release o título passa a "Versão 5.3.2 — ... (Beta)". Esta entrega é a feat-97-05 do conserto de `forge up` que repetia prompts e worktrees.

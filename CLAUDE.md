@@ -15,7 +15,7 @@ forge-sdd: stack . Fluxo por feature em `sdd/FLOW.md`.
 - `.agents/rules/`: como cumprir a Constitution. `.agents/skills/sdd-*`: as 3 sessões.
 
 ## Comandos
-`/discovery`, `/split-features`, `/implementar [feature]`, `/revisar`, `/status`, `/nova-feature`, `/novo-fix`, `/archive`, `/doctor`, `/upgrade-sdd`, `/constitution`, `/c4-architecture`, `/tutorial` (`.claude/commands/`, `.claude/agents/`).
+`/discovery`, `/split-features`, `/implementar [feature]`, `/revisar`, `/status`, `/nova-feature`, `/novo-fix`, `/archive`, `/doctor`, `/limpar-worktrees`, `/upgrade-sdd`, `/constitution`, `/c4-architecture`, `/tutorial` (`.claude/commands/`, `.claude/agents/`).
 
 ## Regras
 - Nunca commite em `main`; uma branch por iniciativa.

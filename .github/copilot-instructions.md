@@ -15,7 +15,7 @@ forge-sdd: stack go. Fluxo por feature em `sdd/FLOW.md`.
 - `.agents/rules/`: como cumprir a Constitution. `.agents/skills/sdd-*`: as 3 sessões.
 
 ## Comandos
-`/discovery`, `/split-features`, `/implementar [feature]`, `/revisar`, `/status`, `/nova-feature`, `/novo-fix`, `/archive`, `/doctor`, `/upgrade-sdd`, `/constitution`, `/c4-architecture`, `/tutorial` (`.github/prompts/`, `.github/chatmodes/`).
+`/discovery`, `/split-features`, `/implementar [feature]`, `/revisar`, `/status`, `/nova-feature`, `/novo-fix`, `/archive`, `/doctor`, `/limpar-worktrees`, `/upgrade-sdd`, `/constitution`, `/c4-architecture`, `/tutorial` (`.github/prompts/`, `.github/chatmodes/`).
 
 ## Regras
 - Nunca commite em `main`; uma branch por iniciativa.

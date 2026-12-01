@@ -31,7 +31,7 @@ Dependendo do estado do seu projeto, siga uma das trilhas lógicas:
 3. `/nova-feature` → Mapeie dívidas técnicas ou novas evoluções.
 
 ### 💡 Comandos Universais
-Use `/status`, `/doctor`, `/revisar` e `/archive` conforme necessário durante as sessões.
+Use `/status`, `/doctor`, `/limpar-worktrees`, `/revisar` e `/archive` conforme necessário durante as sessões.
 
 > Mais detalhes em: \`HOWTO.md\` | Metodologia: [forge-sdd.vercel.app](https://forge-sdd.vercel.app)
 

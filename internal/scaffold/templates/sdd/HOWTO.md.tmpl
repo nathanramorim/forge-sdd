@@ -49,6 +49,7 @@ Use esta trilha para trazer a inteligência do SDD para um codebase que já poss
 |---------|-------------|
 | `/status` | Toda vez que abrir o chat para ver onde parou. |
 | `/doctor` | Se sentir que o agente está "perdido" ou esquecendo regras. |
+| `/limpar-worktrees` | Quando o pipeline deixar worktrees ociosos; você escolhe quais remover. |
 | `/archive` | Quando o chat ficar lento ou o agente avisar que o `status.md` da iniciativa está grande. |
 | `/revisar` | Sempre que o agente terminar de codar, antes de fazer o merge. |
 

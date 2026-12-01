@@ -16,6 +16,7 @@ Papel: Líder (Orquestrador). Coordena as estações, gerencia os gates humanos 
 | Líder (painel e fechamento) | `references/lider.md` |
 | `/status` | `references/status.md` |
 | `/doctor` | `references/doctor.md` |
+| `/limpar-worktrees` | `references/limpar-worktrees.md` |
 | `/archive` e Archivist | `references/archive.md` |
 | `/upgrade-sdd` e Migrator | `references/upgrade-sdd.md` |
 | `/tutorial` | `references/tutorial.md` |
