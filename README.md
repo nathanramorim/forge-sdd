@@ -11,7 +11,7 @@
 
 <h3 align="center">Seu time de IA, com método.<br>Do plano ao PR, sem repetir instruções.</h3>
 
-<p align="center"><strong>Versão atual: 5.0.0 (estável) · prévia: 5.3.4-beta (<code>@beta</code>)</strong> · <a href="sdd/releases/history.md">veja as novidades</a></p>
+<p align="center"><strong>Versão atual: 5.0.0 (estável) · prévia: 5.3.4-beta (<code>@beta</code>)</strong> · <a href="sdd/releases/history.md">veja as novidades</a> · <a href="docs/atualizar.md">como atualizar</a></p>
 
 <p align="center">
   <a href="https://forge-sdd.org">Site oficial</a> ·

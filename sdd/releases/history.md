@@ -2,6 +2,8 @@
 
 Este arquivo registra o histórico de entregas de produto deste projeto.
 
+Para atualizar um projeto que já usa o forge, siga o [guia de atualização](https://github.com/nathanramorim/forge-sdd/blob/main/docs/atualizar.md): ele diz o que rodar em cada versão.
+
 ## Entregas
 
 ### Versão 5.3.4 — A Fila Sabe do Merge e o Aprendizado Fecha Sozinho (Beta)
