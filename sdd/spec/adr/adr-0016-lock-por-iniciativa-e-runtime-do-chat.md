@@ -19,7 +19,7 @@ No modo `chat`, mais de um coordenador (chat, subagente, processo) pode tentar c
 
 ## Decisão
 - **D-1:** adotar **A**: `harness.AdquirirLock` cria `<iniciativa>.lock` em `.forge/runtime/chat/locks` (`pipeline.dirLocks`), com dono, PID e `Expira`; criação atômica por `Link` sem sobrescrever; `Renovar` e `Liberar` conferem a posse (`ErrLockPerdido`).
-- **D-2:** lock expirado só é tomado por `os.Rename` (um processo vence); nada é apagado antes da lease (15 min em `leaseLaco` e `leaseLeque`).
+- **D-2:** lock expirado só é tomado por `os.Rename` (um processo vence); nada é apagado antes da lease (15 min em `leaseLaco` e `leaseLeque`). **Substituída pela ADR-0037 (2026-12-01):** o vencido é tomado sob o guarda do sistema operacional `<ini>.lock.guarda`, sem `os.Rename`.
 - **D-3:** o id da iniciativa e o dono são validados e o caminho nunca sai do diretório de locks (`SEG-01`).
 - **D-4:** o estado do laço fica em `.forge/runtime/chat/`, gravado só pelo Go.
 

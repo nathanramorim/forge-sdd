@@ -4,6 +4,13 @@ Este arquivo registra o histórico de entregas de produto deste projeto.
 
 ## Entregas
 
+### Em preparação para a 5.3.3: o lock da iniciativa tem um dono só, mesmo quando fica órfão
+
+*   **Dois coordenadores não recebem mais o mesmo lock.** Na recuperação de um lock vencido, um podia apagar o lock que outro acabara de criar, e os dois seguiam como donos. Agora toda leitura seguida de mudança do lock (adquirir, renovar e liberar) acontece sob um guarda do sistema operacional, `<iniciativa>.lock.guarda`: `flock` no Linux e no macOS, `CreateFile` exclusivo no Windows, só com a biblioteca padrão (feat-104-18a, ADR-0037).
+*   **Processo que morre solta o guarda sozinho.** Não há mais descarte por idade: o guarda antigo `.tomada` e o laço de tentativas saíram. Se o guarda não sai em 10 s, o erro é "guarda do lock ocupado", que conta como lock ocupado e nunca como posse perdida.
+*   **Erro de leitura não apaga lock válido.** Só lock vencido, ilegível ou que não é arquivo regular é recuperado; um erro de E/S volta para quem chamou. Cada aquisição tem a sua `posse`: uma aquisição antiga do mesmo dono e PID não renova nem libera a nova.
+*   Encerre os coordenadores antes de atualizar: um binário antigo não respeita o guarda. O teste que falhava às vezes passou 500 vezes seguidas com `-race`.
+
 ### Em preparação para a 5.3.3: o /implementar pergunta uma vez e roda em paralelo
 
 *   **O `/implementar` pergunta uma vez só o que você quer executar.** O novo `forge queue opcoes [--json]` lista as features inteiras executáveis, depois as tasks soltas e, por último, as bloqueadas com o motivo ("espera X mesclada"). A skill faz uma pergunta de seleção múltipla (até 4 opções por pergunta, paginando de 4 em 4) e o que depende de algo não mesclado não pode ser marcado (feat-104-19c).
