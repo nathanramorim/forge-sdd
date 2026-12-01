@@ -29,6 +29,7 @@ func resetWorkerFlags() {
 		_ = upCmd.Flags().Set(f, "")
 	}
 	_ = upCmd.Flags().Set("dry-run", "false")
+	_ = upCmd.Flags().Set("sem-limpeza", "false")
 }
 
 func claimedJob(t *testing.T, dir string) {

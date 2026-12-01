@@ -4,6 +4,15 @@ Este arquivo registra o histórico de entregas de produto deste projeto.
 
 ## Entregas
 
+### Em preparação para a 5.3.2: Uma Pergunta de Worktrees e o Atalho "Abrir com o Salvo"
+
+Ainda não publicada: no commit de release o título passa a "Versão 5.3.2 — ... (Beta)". Esta entrega é a feat-97-05 do conserto de `forge up` que repetia prompts e worktrees.
+
+*   **Agora o "Iniciar esteira" pergunta os worktrees ociosos uma vez só, no começo.** As janelas do Builder e do Reviewer (`forge worker`) e o `forge inbox` nunca perguntam. O `up` aberto pelo menu não repete a pergunta, e o `forge up --dry-run` não pergunta nem remove nada.
+*   **Novo atalho "Abrir com o salvo".** Com o agente de cada sessão já gravado, o menu mostra o resumo (agentes, permissões, modo e onde abre) e oferece Abrir ou Reconfigurar. Abrir pula as perguntas e só para se a checagem encontrar um bloqueio; Reconfigurar segue o fluxo de sempre. Na primeira vez o menu vai direto para a configuração.
+*   **As falhas da limpeza viram uma linha.** Em vez de um erro por worktree, sai `N worktree(s) não removido(s); detalhe em forge pipeline worktree gc`. O rótulo de cada worktree na pergunta usa a mesma entrada do `gc` (`nome` ou `job/task`).
+*   **Nova opção "Limpar worktrees ociosos" no Diagnóstico do menu**, que roda o mesmo `forge pipeline worktree gc` da linha de comando.
+
 ### Em preparação para a 5.3.2: A Limpeza de Worktrees Só Oferece Worktree de Verdade
 
 Ainda não publicada: no commit de release o título passa a "Versão 5.3.2 — ... (Beta)". Esta entrega é a feat-97-04 do conserto de `forge up` que repetia prompts e worktrees.

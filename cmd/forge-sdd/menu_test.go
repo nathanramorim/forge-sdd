@@ -109,7 +109,7 @@ func TestMenu_PipelineIniciar(t *testing.T) {
 	assert.Equal(t, config.CLIClaude, cfg.CLIFor(config.SessionRoleDiscovery))
 	assert.Equal(t, config.CLICodex, cfg.CLIFor(config.SessionRoleBuilder))
 	assert.Equal(t, config.CLIGemini, cfg.CLIFor(config.SessionRoleReviewer))
-	assert.Equal(t, [][]string{{"up", "--dir", dir}}, rl.calls, "abre pelo mesmo `up`, com a escolha já gravada")
+	assert.Equal(t, [][]string{{"up", "--dir", dir, "--sem-limpeza"}}, rl.calls, "abre pelo mesmo `up`, com a escolha já gravada")
 	assert.Contains(t, out.String(), "Checagem antes de abrir")
 }
 
@@ -177,7 +177,7 @@ func TestMenu_AvisoPedeConfirmacao(t *testing.T) {
 	rl, _ := mk(false) // não abre mesmo assim
 	assert.Empty(t, rl.calls)
 	rl, p := mk(true, true) // aceita o aviso e confirma
-	assert.Equal(t, [][]string{{"up", "--dir", dir}}, rl.calls)
+	assert.Equal(t, [][]string{{"up", "--dir", dir, "--sem-limpeza"}}, rl.calls)
 	assert.Contains(t, strings.Join(p.asked, "|"), "Há avisos acima")
 }
 
@@ -186,8 +186,9 @@ func TestMenu_LembraAEscolha(t *testing.T) {
 		c.Sessions = map[string]string{config.SessionRoleBuilder: config.CLICodex, config.SessionRoleReviewer: config.CLIGemini}
 	})
 	p := &scripted{selects: map[string][]string{
-		"Forge SDD":        {valUp, "<esc>"},
-		"Agente da sessão": {"<esc>"},
+		"Forge SDD":         {valUp, "<esc>"},
+		"Abrir com o salvo": {"reconfigurar"},
+		"Agente da sessão":  {"<esc>"},
 	}}
 	env, _, _ := menuFor(t, dir, p, allFound())
 	require.NoError(t, runMenu(env))
@@ -202,8 +203,9 @@ func TestMenu_LembraAEscolha(t *testing.T) {
 	}
 	// Esc na primeira pergunta cancela antes da segunda; a escolha do builder volta marcada na próxima vez.
 	p2 := &scripted{selects: map[string][]string{
-		"Forge SDD":        {valUp, "<esc>"},
-		"Agente da sessão": {config.CLIClaude, "<esc>"},
+		"Forge SDD":         {valUp, "<esc>"},
+		"Abrir com o salvo": {"reconfigurar"},
+		"Agente da sessão":  {config.CLIClaude, "<esc>"},
 	}}
 	env2, _, _ := menuFor(t, dir, p2, allFound())
 	require.NoError(t, runMenu(env2))

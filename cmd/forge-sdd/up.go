@@ -39,12 +39,14 @@ não tiverem escolha própria. --dry-run só imprime os comandos.`,
 		if !found {
 			return fmt.Errorf("%w (sem .forge/config/forge.json não há pipeline para abrir)", pipeline.ErrNotPipelineMode)
 		}
-		checkStaleWorktrees(dir, cmd.OutOrStdout())
 		cfg, err = applySessionFlags(cmd, cfg)
 		if err != nil {
 			return err
 		}
 		dry, _ := cmd.Flags().GetBool("dry-run")
+		if semLimpeza, _ := cmd.Flags().GetBool("sem-limpeza"); !dry && !semLimpeza {
+			checkStaleWorktrees(dir, cmd.OutOrStdout())
+		}
 		abs, err := absDir(dir)
 		if err != nil {
 			return err
@@ -128,6 +130,8 @@ func init() {
 	upCmd.Flags().String("reviewer", "", "Agente da sessão forge-reviewer: claude, gemini, copilot ou codex")
 	upCmd.Flags().String("terminal", "", "Onde abrir: native ou auto (janelas do sistema, padrão) ou tmux (opção: três painéis; sem tmux, usa janelas)")
 	upCmd.Flags().Bool("dry-run", false, "Só imprime os comandos de abertura")
+	upCmd.Flags().Bool("sem-limpeza", false, "Não pergunta pelos worktrees ociosos (o menu já perguntou)")
+	_ = upCmd.Flags().MarkHidden("sem-limpeza")
 	rootCmd.AddCommand(upCmd)
 }
 
@@ -139,51 +143,51 @@ func absDir(dir string) (string, error) {
 	return abs, nil
 }
 
-// checkStaleWorktrees informa o usuário sobre worktrees ociosos encontrados em disco.
-// Silencioso em ambientes não interativos; a remoção real é feita via forge pipeline worktree gc.
-func checkStaleWorktrees(dir string, out io.Writer) {
+// staleMultiSelect é a seleção múltipla dos worktrees ociosos; variável para os testes.
+var staleMultiSelect = survey.RunMultiSelect
+
+// checkStaleWorktrees pergunta, uma vez, quais worktrees ociosos e seguros remover. Silencioso sem
+// terminal. As falhas da remoção viram uma linha só; o detalhe fica em forge pipeline worktree gc.
+func checkStaleWorktrees(dir string, out io.Writer) []error {
 	if !isInteractive() {
-		return
+		return nil
 	}
 	stale, err := pipeline.ListStaleWorktrees(dir)
 	if err != nil || len(stale) == 0 {
-		return
+		return nil
 	}
-	var safe []pipeline.StaleWorktree
+	options := make([]survey.MultiSelectOption, 0, len(stale))
+	porEntrada := make(map[string]pipeline.StaleWorktree, len(stale))
 	for _, w := range stale {
-		if w.Safe {
-			safe = append(safe, w)
+		if !w.Safe {
+			continue
 		}
+		entrada := w.Entrada()
+		options = append(options, survey.MultiSelectOption{Label: entrada + ": " + w.Reason, Value: entrada})
+		porEntrada[entrada] = w
 	}
-	if len(safe) == 0 {
-		return
+	if len(options) == 0 {
+		return nil
 	}
-	options := make([]survey.MultiSelectOption, 0, len(safe))
-	byPath := make(map[string]pipeline.StaleWorktree, len(safe))
-	for _, w := range safe {
-		key := w.JobID + "/" + w.TaskID
-		options = append(options, survey.MultiSelectOption{Label: key + " — " + w.Reason, Value: key})
-		byPath[key] = w
-	}
-	selected, err := survey.RunMultiSelect("Worktrees ociosos", "Selecione os worktrees seguros que deseja remover", options)
+	selected, err := staleMultiSelect("Worktrees ociosos", "Selecione os worktrees seguros que deseja remover", options)
 	if err != nil {
 		fmt.Fprintf(out, "não foi possível selecionar worktrees: %v\n", err)
-		return
+		return nil
 	}
 	targets := make([]pipeline.StaleWorktree, 0, len(selected))
-	for _, key := range selected {
-		if w, ok := byPath[key]; ok {
+	for _, entrada := range selected {
+		if w, ok := porEntrada[entrada]; ok {
 			targets = append(targets, w)
 		}
 	}
 	if len(targets) == 0 {
-		return
+		return nil
 	}
-	if errs := pipeline.SweepWorktrees(dir, targets); len(errs) > 0 {
-		for _, sweepErr := range errs {
-			fmt.Fprintf(out, "erro ao limpar worktree: %v\n", sweepErr)
-		}
+	errs := pipeline.SweepWorktrees(dir, targets)
+	if len(errs) > 0 {
+		fmt.Fprintf(out, "%d worktree(s) não removido(s); detalhe em forge pipeline worktree gc\n", len(errs))
 	}
+	return errs
 }
 
 // applySessionFlags aplica --cli e --discovery/--builder/--reviewer sobre a configuração, sem gravar.
