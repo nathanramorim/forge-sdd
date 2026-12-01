@@ -1,0 +1,195 @@
+package pipeline
+
+import (
+	"errors"
+	"sort"
+	"strconv"
+	"syscall"
+	"testing"
+
+	"github.com/forge-sdd/cli/internal/monitor"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// psProjetos é um ps falso (TST-04): cada processo é pid -> comando completo; sem tmux. O mapa é
+// lido a cada chamada, para simular processos que morrem entre duas leituras.
+func psProjetos(procs *map[int]string) monitor.CommandRunner {
+	return func(name string, _ ...string) ([]byte, error) {
+		if name != "ps" {
+			return nil, syscall.ENOENT
+		}
+		out := "PID PPID %CPU RSS ELAPSED COMMAND\n"
+		for pid, cmd := range *procs {
+			out += strconv.Itoa(pid) + " 1 0.0 1000 01:00 " + cmd + "\n"
+		}
+		return []byte(out), nil
+	}
+}
+
+// sinaisFalsos registra cada sinal e reprova o PID fora da lista permitida.
+type sinaisFalsos struct {
+	t         *testing.T
+	permitido map[int]bool
+	enviados  []int
+}
+
+func (s *sinaisFalsos) sinal(pid int, sig syscall.Signal) error {
+	if !s.permitido[pid] {
+		s.t.Errorf("SIGTERM no pid %d, fora dos workers do projeto", pid)
+	}
+	assert.Equal(s.t, syscall.SIGTERM, sig)
+	s.enviados = append(s.enviados, pid)
+	return nil
+}
+
+func workerCmd(dir, papel string) string {
+	return "/usr/local/bin/forge-sdd worker --role " + papel + " --name forge-" + papel + " --dir " + dir
+}
+
+func TestReiniciar_SoSinalizaWorkersDoProjeto(t *testing.T) {
+	dir, outro := t.TempDir(), t.TempDir()
+	procs := map[int]string{
+		101: workerCmd(dir, "builder"),
+		102: workerCmd(dir, "reviewer"),
+		201: workerCmd(outro, "builder"), // worker de outro projeto
+		301: "claude -n forge-discovery --dir " + dir,
+		401: "/usr/bin/vim notas.txt",
+	}
+	runner := psProjetos(&procs)
+	ativos, err := monitor.WorkersAtivos(dir, runner)
+	require.NoError(t, err)
+
+	plano, err := PlanoDeReinicio(TmuxSessionName(dir), false, ativos)
+	require.NoError(t, err)
+	assert.Empty(t, plano.Kill, "sem sessão tmux, nada de kill-session")
+	pids := append([]int(nil), plano.PIDs...)
+	sort.Ints(pids)
+	assert.Equal(t, []int{101, 102}, pids, "só os despachantes do projeto")
+
+	s := &sinaisFalsos{t: t, permitido: map[int]bool{101: true, 102: true}}
+	f := &fakeTmux{}
+	sinalizados, err := Reiniciar(dir, plano, f, runner, s.sinal)
+	require.NoError(t, err)
+	sort.Ints(sinalizados)
+	assert.Equal(t, []int{101, 102}, sinalizados)
+	assert.NotContains(t, s.enviados, 201, "o worker de outro projeto não recebe sinal")
+	assert.NotContains(t, s.enviados, 301, "o agente da Discovery não é worker")
+	assert.Empty(t, f.runs, "nas janelas do sistema o tmux não é chamado")
+}
+
+func TestReiniciar_TmuxFechaASessaoESoSinalizaQuemSobrou(t *testing.T) {
+	dir := t.TempDir()
+	procs := map[int]string{101: workerCmd(dir, "builder"), 102: workerCmd(dir, "reviewer")}
+	runner := psProjetos(&procs)
+	ativos, err := monitor.WorkersAtivos(dir, runner)
+	require.NoError(t, err)
+	sessao := TmuxSessionName(dir)
+	plano, err := PlanoDeReinicio(sessao, true, ativos)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"tmux", "kill-session", "-t", "=" + sessao}, plano.Kill, "alvo exato")
+
+	f := &fakeTmux{}
+	// O kill-session derruba o 102; o 101 (janela fora do tmux) sobrevive; o 999 nasce depois.
+	tmux := &tmuxQueMata{fakeTmux: f, aoMatar: func() {
+		delete(procs, 102)
+		procs[999] = workerCmd(dir, "builder")
+	}}
+	s := &sinaisFalsos{t: t, permitido: map[int]bool{101: true}}
+	sinalizados, err := Reiniciar(dir, plano, tmux, runner, s.sinal)
+	require.NoError(t, err)
+	assert.Equal(t, []int{101}, sinalizados, "quem saiu com a sessão não é sinalizado e o PID novo nunca entra")
+	assert.Equal(t, [][]string{plano.Kill}, f.runs)
+	assert.Nil(t, f.attached, "reiniciar não conecta: quem conecta é o plano de criação")
+}
+
+type tmuxQueMata struct {
+	*fakeTmux
+	aoMatar func()
+}
+
+func (m *tmuxQueMata) Run(argv []string) error {
+	if argv[1] == "kill-session" {
+		m.aoMatar()
+	}
+	return m.fakeTmux.Run(argv)
+}
+
+func TestReiniciar_FalhaNoKillSessionNaoSinaliza(t *testing.T) {
+	dir := t.TempDir()
+	procs := map[int]string{101: workerCmd(dir, "builder")}
+	runner := psProjetos(&procs)
+	ativos, err := monitor.WorkersAtivos(dir, runner)
+	require.NoError(t, err)
+	plano, err := PlanoDeReinicio(TmuxSessionName(dir), true, ativos)
+	require.NoError(t, err)
+	s := &sinaisFalsos{t: t, permitido: map[int]bool{}}
+	_, err = Reiniciar(dir, plano, &fakeTmux{failAt: "kill-session"}, runner, s.sinal)
+	require.Error(t, err)
+	assert.Empty(t, s.enviados)
+}
+
+func TestReiniciar_ErroDeSinalAparece(t *testing.T) {
+	plano := PlanoReinicio{PIDs: []int{101, 102}}
+	sinal := func(pid int, _ syscall.Signal) error {
+		if pid == 101 {
+			return errors.New("operation not permitted")
+		}
+		return nil
+	}
+	sinalizados, err := Reiniciar(t.TempDir(), plano, &fakeTmux{}, nil, sinal)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "pid 101")
+	assert.Equal(t, []int{102}, sinalizados)
+}
+
+func TestPlanoDeReinicio_SessaoInvalidaRecusa(t *testing.T) {
+	for _, nome := range []string{"", "forge", "x; rm -rf /", "outra-sessao"} {
+		_, err := PlanoDeReinicio(nome, true, nil)
+		assert.Error(t, err, "nome %q", nome)
+	}
+	p, err := PlanoDeReinicio("x; rm -rf /", false, []monitor.WorkerAtivo{{PID: 1}, {PID: 0}, {PID: 7}, {PID: 7}})
+	require.NoError(t, err, "sem sessão o nome nem é usado")
+	assert.Equal(t, []int{7}, p.PIDs, "PID 0 e 1 nunca entram; repetido entra uma vez")
+	assert.Equal(t, []string{"kill -TERM 7"}, p.Linhas())
+}
+
+func TestConferirVersaoDasJanelas(t *testing.T) {
+	dir := t.TempDir()
+	procs := map[int]string{101: workerCmd(dir, "builder"), 102: workerCmd(dir, "reviewer")}
+	runner := psProjetos(&procs)
+	require.NoError(t, monitor.GravarRegistro(dir, monitor.RegistroWorker{Nome: "forge-builder", Papel: "builder", PID: 101, Versao: "5.3.5-beta", Bin: "/usr/local/bin/forge-sdd"}))
+	require.NoError(t, monitor.GravarRegistro(dir, monitor.RegistroWorker{Nome: "forge-reviewer", Papel: "reviewer", PID: 102, Versao: "5.3.5-beta", Bin: "/usr/local/bin/forge-sdd"}))
+
+	outros, err := ConferirVersaoDasJanelas(dir, "5.3.5-beta", runner)
+	require.NoError(t, err)
+	assert.Empty(t, outros, "mesma versão: nada a recusar")
+
+	outros, err = ConferirVersaoDasJanelas(dir, "5.3.6-beta", runner)
+	require.NoError(t, err)
+	assert.Len(t, outros, 2)
+
+	procs[103] = "/home/u/.cache/forge-sdd/5.3.1-beta/forge-sdd worker --role builder --dir " + dir
+	procs[104] = "forge-sdd worker --role reviewer --dir " + dir
+	outros, err = ConferirVersaoDasJanelas(dir, "dev", runner)
+	require.NoError(t, err)
+	require.Len(t, outros, 1, "binário dev não compara versão; só o anterior bloqueia")
+	assert.Equal(t, 104, outros[0].PID)
+	assert.Equal(t, monitor.OrigemAnterior, outros[0].Origem)
+
+	_, err = ConferirVersaoDasJanelas(dir, "5.3.5-beta", func(string, ...string) ([]byte, error) { return nil, syscall.ENOENT })
+	assert.Error(t, err, "sem ps a conferência devolve o erro, sem inventar workers")
+}
+
+func TestErrJanelasDeOutraVersao_Mensagem(t *testing.T) {
+	ws := []monitor.WorkerAtivo{
+		{Nome: "forge-builder", PID: 11, Versao: "5.3.1-beta", Origem: monitor.OrigemCaminho},
+		{Nome: "forge-reviewer", PID: 12, Versao: "5.3.1-beta", Origem: monitor.OrigemRegistro},
+	}
+	e := &ErrJanelasDeOutraVersao{Workers: ws, Versao: "5.3.5-beta", Tmux: true}
+	assert.Equal(t, "a sessão forge já tem workers da 5.3.1-beta; rode forge up --reiniciar para fechá-la e abrir com a 5.3.5-beta", e.Error())
+	e = &ErrJanelasDeOutraVersao{Workers: []monitor.WorkerAtivo{{PID: 13, Origem: monitor.OrigemAnterior}}, Versao: "5.3.5-beta"}
+	assert.Equal(t, "o projeto já tem workers da versão anterior à 5.3.5; rode forge up --reiniciar para encerrá-los e abrir com a 5.3.5-beta", e.Error())
+	assert.Equal(t, "  forge-builder pid 11 versão 5.3.1-beta (caminho)\n  forge-reviewer pid 12 versão 5.3.1-beta (registro)\n", FormatarWorkers(ws))
+	assert.Equal(t, "  worker pid 13 versão desconhecida (anterior)\n", FormatarWorkers(e.Workers))
+}

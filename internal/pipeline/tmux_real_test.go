@@ -158,7 +158,11 @@ func TestTmuxReal_FalhaNoMeioLimpaSoASessaoCriada(t *testing.T) {
 	other := plan.Session + "-outra"
 	require.NoError(t, r.Run([]string{"tmux", "new-session", "-d", "-s", other, "sleep", "60"}))
 	// Quebra o passo de split do reviewer apontando para um painel que não existe.
-	plan.Create[5][5] = "=" + plan.Session + ":forge.9"
+	for _, step := range plan.Create {
+		if step[1] == "split-window" && step[2] == "-v" {
+			step[4] = "=" + plan.Session + ":forge.9"
+		}
+	}
 	_, err := LaunchTmux(plan, r)
 	require.Error(t, err)
 	assert.Error(t, r.Run([]string{"tmux", "has-session", "-t", "=" + plan.Session}), "a sessão pela metade foi removida")

@@ -449,12 +449,39 @@ func (e *menuEnv) startSessions(gesture string) {
 	} else if !e.reconfigure(&cfg) {
 		return
 	}
+	reiniciar, ok := e.confirmReinicio()
+	if !ok {
+		return
+	}
 	if err := config.SaveForgeConfig(e.dir, cfg); err != nil {
 		fmt.Fprintf(e.out, "\n✗ %v\n", err)
 		_ = e.p.Pause("Enter para voltar ao menu")
 		return
 	}
-	e.act("up", "--dir", e.dir, "--sem-limpeza")
+	args := []string{"up", "--dir", e.dir, "--sem-limpeza"}
+	if reiniciar {
+		args = append(args, "--reiniciar")
+	}
+	e.act(args...)
+}
+
+// confirmReinicio aplica no menu a mesma conferência do forge up: com worker do projeto de outra
+// versão, lista os workers e pergunta se fecha e abre com este binário (o up com --reiniciar). A
+// resposta padrão é não, e o não volta ao menu sem abrir nem gravar nada.
+func (e *menuEnv) confirmReinicio() (reiniciar, ok bool) {
+	versao := config.BinaryVersion()
+	outros, err := pipeline.ConferirVersaoDasJanelas(e.dir, versao, upProcessos)
+	if err != nil || len(outros) == 0 {
+		return false, true
+	}
+	fmt.Fprintf(e.out, "\nWorkers de outra versão (este binário é a %s):\n%s", versao, pipeline.FormatarWorkers(outros))
+	sim, err := e.p.Confirm("Fechar a sessão e os workers do projeto e abrir com a "+versao+"?", false)
+	if err != nil || !sim {
+		fmt.Fprintln(e.out, "\nNada foi aberto: as janelas abertas seguem com a outra versão (forge up --reiniciar fecha e abre de novo).")
+		_ = e.p.Pause("Enter para voltar ao menu")
+		return false, false
+	}
+	return true, true
 }
 
 // reconfigure pergunta agentes e permissões, checa e confirma; false cancela sem gravar.

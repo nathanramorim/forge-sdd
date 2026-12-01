@@ -26,7 +26,7 @@ func TestTmux_PlanoExato(t *testing.T) {
 	assert.Equal(t, name, plan.Session)
 	win := "=" + name + ":forge:meu-app"
 
-	c := plan.Create
+	c := semAmbiente(plan.Create)
 	require.GreaterOrEqual(t, len(c), 13)
 	assert.Equal(t, []string{"tmux", "new-session", "-d", "-s", name, "-n", "forge:meu-app", "-c", "/work/meu-app"}, c[0][:9])
 	assert.Contains(t, c[0][9], "claude -n forge-discovery --agent lider", "painel da Discovery")
@@ -68,7 +68,7 @@ func TestTmuxLivePlan(t *testing.T) {
 	win := "=" + name + ":forge:meu-app"
 	winCtl := "=" + name + ":forge-ctl"
 
-	c := plan.Create
+	c := semAmbiente(plan.Create)
 	// Janela principal: Discovery, Builder CLI, Reviewer CLI
 	assert.Contains(t, c[0][9], "claude -n forge-discovery --agent lider", "painel 0 da Discovery")
 	assert.Contains(t, c[4][7], "codex", "painel 1 do Builder com CLI interativa")
@@ -101,8 +101,8 @@ func TestTmuxLivePlan(t *testing.T) {
 	cfgHeadless.Sessions = cfg.Sessions
 	planHeadless, err := BuildTmuxPlan(env, cfgHeadless, false)
 	require.NoError(t, err)
-	assert.NotContains(t, planHeadless.Create[4][7], "--sandbox", "headless roda worker, não CLI interativa com sandbox no argv externo")
-	assert.Contains(t, planHeadless.Create[4][7], "worker --role builder")
+	assert.NotContains(t, semAmbiente(planHeadless.Create)[4][7], "--sandbox", "headless roda worker, não CLI interativa com sandbox no argv externo")
+	assert.Contains(t, semAmbiente(planHeadless.Create)[4][7], "worker --role builder")
 }
 
 func TestTmuxPlanProjectIdentity(t *testing.T) {
@@ -438,4 +438,60 @@ func TestTmux_PopupQueue(t *testing.T) {
 
 	popupCmd := TmuxPopupQueueCommand("/usr/local/bin/forge-sdd")
 	assert.Equal(t, []string{"tmux", "display-popup", "-w", "85%", "-h", "85%", "-E", "'/usr/local/bin/forge-sdd' queue --interactive"}, popupCmd)
+}
+
+// semAmbiente tira os set-environment do plano, para os testes que endereçam os passos por índice.
+func semAmbiente(steps [][]string) [][]string {
+	var out [][]string
+	for _, s := range steps {
+		if s[1] != "set-environment" {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func TestBuildTmuxPlan_PathComOBinario(t *testing.T) {
+	for _, modo := range []string{config.SessionModeHeadless, config.SessionModeLive} {
+		t.Run(modo, func(t *testing.T) {
+			env := lenv("linux", map[string]bool{"tmux": true}, map[string]string{"PATH": "/usr/bin:/bin"})
+			env.Bin = "/opt/forge 5/bin/forge-sdd"
+			cfg := config.DefaultForgeConfig()
+			cfg.SessionMode = modo
+			plan, err := BuildTmuxPlan(env, cfg, false)
+			require.NoError(t, err)
+			c := plan.Create
+			require.GreaterOrEqual(t, len(c), 3)
+			assert.Equal(t, "new-session", c[0][1])
+			assert.Equal(t, []string{"tmux", "set-environment", "-t", plan.Session, "FORGE_SDD_BIN", "/opt/forge 5/bin/forge-sdd"}, c[1])
+			assert.Equal(t, []string{"tmux", "set-environment", "-t", plan.Session, "PATH", "/opt/forge 5/bin:/usr/bin:/bin"}, c[2], "o diretório do binário vem antes do PATH herdado")
+			assert.True(t, strings.HasPrefix(c[0][9], `export FORGE_SDD_BIN='/opt/forge 5/bin/forge-sdd' PATH='/opt/forge 5/bin:/usr/bin:/bin' && cd `),
+				"o painel do new-session nasce antes do set-environment e exporta as duas, com aspas: %s", c[0][9])
+			for _, step := range c[3:] {
+				assert.NotEqual(t, "new-session", step[1], "nenhum painel nasce antes do set-environment além do primeiro")
+			}
+		})
+	}
+}
+
+func TestBuildTmuxPlan_PathSemPathHerdadoEBinarioRelativo(t *testing.T) {
+	env := lenv("linux", map[string]bool{"tmux": true}, nil)
+	plan, err := BuildTmuxPlan(env, config.DefaultForgeConfig(), false)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"tmux", "set-environment", "-t", plan.Session, "PATH", "/usr/local/bin"}, plan.Create[2], "sem PATH herdado, só o diretório do binário")
+
+	env.Bin = "forge-sdd"
+	plan, err = BuildTmuxPlan(env, config.DefaultForgeConfig(), false)
+	require.NoError(t, err)
+	for _, step := range plan.Create {
+		assert.NotEqual(t, "set-environment", step[1], "binário sem caminho absoluto não muda o PATH (viraria .)")
+	}
+	assert.NotContains(t, plan.Create[0][9], "export FORGE_SDD_BIN")
+}
+
+func TestBuildTmuxPlan_PathComAspasNaoViraComando(t *testing.T) {
+	env := lenv("linux", map[string]bool{"tmux": true}, map[string]string{"PATH": "/x'; touch /tmp/pwn #"})
+	plan, err := BuildTmuxPlan(env, config.DefaultForgeConfig(), false)
+	require.NoError(t, err)
+	assert.Contains(t, plan.Create[0][9], `PATH='/usr/local/bin:/x'\''; touch /tmp/pwn #' && cd `, "o PATH herdado vai entre aspas simples")
 }
