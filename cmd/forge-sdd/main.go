@@ -280,7 +280,11 @@ func updateFlow(cmd *cobra.Command, targetDir string) error {
 		} else if up, _ := cmd.Flags().GetBool("upgrade"); up {
 			rotulo = version + " (a do binário; com --upgrade o update real grava a mais recente do NPM)"
 		}
-		return printPlanoCompleto(cmd.OutOrStdout(), targetDir, planCfg, ci, rotulo)
+		if err := printPlanoCompleto(cmd.OutOrStdout(), targetDir, planCfg, ci, rotulo); err != nil {
+			return err
+		}
+		imprimirGuia(cmd.OutOrStdout(), projectVersion, planCfg.SddVersion)
+		return nil
 	}
 	upgradeFlag, _ := cmd.Flags().GetBool("upgrade")
 	versionFlag, _ := cmd.Flags().GetString("version")
@@ -439,6 +443,9 @@ func updateFlow(cmd *cobra.Command, targetDir string) error {
 				fmt.Println("  • Copilot: aceite as extensões recomendadas no VS Code")
 			}
 		}
+	}
+	if targetVersion != "" {
+		imprimirGuia(cmd.OutOrStdout(), projectVersion, targetVersion)
 	}
 	return nil
 }

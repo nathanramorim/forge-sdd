@@ -13,6 +13,11 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 *   **`forge doctor --harness`, checagem `workers`:** lista só os workers deste projeto, com a versão de cada um (`forge-builder pid 123 5.3.5-beta (registro)`). Algum de outra versão, ou anterior à 5.3.5, vira aviso com a sugestão de `forge up --reiniciar`; o doctor não encerra processos nem executa binários. O `ok` informa quantas versões antigas há no cache do npm, sem apagar nada.
 *   A comparação de versão (pré-lançamento antes da final) passa a ter uma casa só, `config.VersaoMenor`, usada pelo `doctor` e pelo `monitor`.
 
+### Em preparação para a 5.3.5: o `forge update` mostra o que rodar na versão nova
+
+*   **Passos do guia no fim do `forge update` e do `--dry-run`.** Depois de uma troca de versão, o update imprime as seções de `docs/atualizar.md` das versões maiores que a do projeto e até a nova, da mais antiga para a mais nova, e por último o link do guia (que cobre "Em toda atualização"). Mesma versão, downgrade ou só troca de sufixo: nada. Versão desconhecida (projeto em `dev`, ou destino acima da maior seção do guia): o link, com as seções conhecidas do intervalo (feat-118-06e).
+*   **Guia embutido no binário.** `docs/atualizar.go` embute `docs/atualizar.md` (fonte única, sem cópia do texto em código ou template) e `guia.Intervalo` filtra as seções pela versão, com `config.CompareVersions` (feat-118-06e).
+
 ### Em preparação para a 5.3.5: o launcher do npm avisa das outras versões no cache e o guia ganha a seção da 5.3.5-beta
 
 *   **Aviso do cache no launcher do npm.** Depois de garantir o binário, o `npm/bin/run.js` lista as pastas irmãs no cache (`<cache>/forge-sdd/<versão>/`) com nome de versão e avisa, no stderr, que há binários de outras versões e que uma janela antiga pede `forge up --reiniciar`. Cada versão é avisada uma vez (marcador `.avisado-<versão>` na pasta da versão atual); nada é executado nem apagado, e qualquer erro é silencioso, sem mudar o código de saída (feat-104-21d).
