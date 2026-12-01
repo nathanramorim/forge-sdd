@@ -93,6 +93,30 @@ func TestFormatLiveStatus_ComTodasTarefasAprovadas(t *testing.T) {
 	assert.Contains(t, out, "(nenhum commit recente)")
 }
 
+// fix-104-20: merged é concluída no forge status e no painel, como approved.
+func TestStatusLive_MergedContaComoConcluida(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, ".git"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, ".git", "HEAD"), []byte("ref: refs/heads/feat/80-status\n"), 0o644))
+	sddDir := filepath.Join(dir, "sdd", ".queue")
+	require.NoError(t, os.MkdirAll(sddDir, 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(sddDir, "queue.json"), []byte(`{"items":[{"task_id":"80-01","title":"Mesclada","status":"merged","pr":12},{"task_id":"80-02","title":"Aprovada","status":"approved"}]}`), 0o644))
+	gitFn := func(d string, max int) ([]string, error) { return nil, nil }
+
+	out, err := FormatLiveStatusWith(dir, nil, gitFn)
+	require.NoError(t, err)
+	assert.Contains(t, out, "[x] 80-01: Mesclada")
+	assert.Contains(t, out, "Próximo passo: /archive ou novo /discovery")
+
+	rich, err := FormatRichDashboard(dir, mockTmuxDeliverer{err: os.ErrNotExist}, gitFn, nil)
+	require.NoError(t, err)
+	assert.Contains(t, rich, "100% (2/2 tasks)")
+	assert.Contains(t, rich, "[✓] 80-01: Mesclada")
+
+	assert.True(t, IsConcluded(map[string]int{"merged": 1, "approved": 1}))
+	assert.False(t, IsConcluded(map[string]int{"merged": 1, "queued": 1}), "negativo: queued segue pendente")
+}
+
 func TestFormatRichDashboard(t *testing.T) {
 	dir := t.TempDir()
 	require.NoError(t, os.MkdirAll(filepath.Join(dir, ".git"), 0o755))

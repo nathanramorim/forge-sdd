@@ -20,6 +20,8 @@ const (
 	StatusApproved         = "approved"
 	StatusChangesRequested = "changes_requested"
 	StatusBlocked          = "blocked"
+	// StatusMerged é terminal: o PR da task foi mesclado (fix-104-20). Vem depois de approved.
+	StatusMerged = "merged"
 
 	VerdictConforme = harness.VereditoConforme
 	VerdictViolacao = harness.VereditoViolacao
@@ -49,6 +51,10 @@ type QueueItem struct {
 	Attempts          int      `json:"attempts"`
 	BlockedReason     string   `json:"blocked_reason,omitempty"`
 	GovernanceVerdict *Verdict `json:"governance_verdict,omitempty"`
+	// PR é o número do pull request da task (gravado por pr-opened, review --pr ou queue merged).
+	PR int `json:"pr,omitempty"`
+	// MergedAt é o instante do merge em RFC 3339 (só com status merged).
+	MergedAt string `json:"merged_at,omitempty"`
 }
 
 // Verdict é o Parecer da Camada B; o dono do contrato é internal/harness (DUP-01).
@@ -424,7 +430,8 @@ func EligibleTasks(q *Queue, max int) ([]QueueItem, error) {
 		}
 	}
 
-	// 3. Seleção de tarefas elegíveis: status == queued e todas DependsOn == approved
+	// 3. Seleção de tarefas elegíveis: status == queued e todas DependsOn concluídas. Etapa
+	// transitória da fix-104-20: approved ou merged libera; a feat-104-20b troca por Mesclada.
 	var eligible []QueueItem
 	for _, it := range q.Items {
 		if it.Status != StatusQueued {
@@ -434,7 +441,7 @@ func EligibleTasks(q *Queue, max int) ([]QueueItem, error) {
 		for _, dep := range cleanDependsOn(it.DependsOn) {
 			normDep := normalizeID(dep)
 			parent, exists := itemMap[normDep]
-			if !exists || parent.Status != StatusApproved {
+			if !exists || !Concluida(parent.Status) {
 				allApproved = false
 				break
 			}
@@ -550,7 +557,7 @@ func FormatExecutivePanel(q *Queue) string {
 
 	for _, item := range q.Items {
 		switch item.Status {
-		case StatusApproved:
+		case StatusApproved, StatusMerged:
 			approved = append(approved, item)
 		case StatusBuilding, StatusReviewPending, StatusChangesRequested, StatusBlocked:
 			inProgress = append(inProgress, item)

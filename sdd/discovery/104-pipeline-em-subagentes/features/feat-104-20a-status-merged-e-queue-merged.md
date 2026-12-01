@@ -3,7 +3,7 @@
 **Iniciativa:** 104-pipeline-em-subagentes
 **Origem:** `fix-104-20` (`fixes/fix-104-20-status-merged-na-fila.md`), itens 1, 2 e 4 (compatibilidade de exibição) do Desenho
 **Versão alvo:** 5.3.4-beta
-**Status:** enfileirada
+**Status:** implementada (aguarda revisão)
 **Tamanho:** M
 **Depende de:** nenhuma
 

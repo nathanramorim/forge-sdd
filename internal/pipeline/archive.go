@@ -81,7 +81,7 @@ func pendingReason(dir, name string) string {
 		return fmt.Sprintf("não consegui ler a fila da iniciativa: %v", err)
 	}
 	for _, it := range q.Items {
-		if it.Status != queue.StatusApproved {
+		if !queue.Concluida(it.Status) {
 			return fmt.Sprintf("tarefa %s ainda pendente (status: %s)", it.TaskID, it.Status)
 		}
 		approved[it.TaskID] = true

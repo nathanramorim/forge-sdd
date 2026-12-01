@@ -41,7 +41,7 @@ type QueueDrilldownTUI struct {
 // StatusBadge retorna a representação visual humanizada com ícone para cada status da task.
 func StatusBadge(status string) string {
 	switch strings.ToLower(status) {
-	case queue.StatusApproved, "conforme", "done", "completed":
+	case queue.StatusApproved, queue.StatusMerged, "conforme", "done", "completed":
 		return "[✓] Concluído"
 	case queue.StatusBuilding, "processing", "in_progress":
 		return "[▶] Em Andamento"
@@ -64,7 +64,7 @@ func StatusBadge(status string) string {
 // PipelineStageBadge indica em qual etapa da pipeline (Discovery -> Builder -> Reviewer) a tarefa está.
 func PipelineStageBadge(status string) string {
 	switch strings.ToLower(status) {
-	case queue.StatusApproved, "conforme", "done", "completed":
+	case queue.StatusApproved, queue.StatusMerged, "conforme", "done", "completed":
 		return "Disc→Bld→Rev ✓"
 	case queue.StatusReviewPending, "review":
 		return "Etapa 3/3: Reviewer"
@@ -80,7 +80,7 @@ func PipelineStageBadge(status string) string {
 // IsTaskCompleted retorna verdadeiro quando a tarefa já concluiu as 3 etapas (Discovery -> Builder -> Reviewer).
 func IsTaskCompleted(status string) bool {
 	switch strings.ToLower(status) {
-	case queue.StatusApproved, "conforme", "done", "completed":
+	case queue.StatusApproved, queue.StatusMerged, "conforme", "done", "completed":
 		return true
 	default:
 		return false

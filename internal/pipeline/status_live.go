@@ -92,7 +92,7 @@ func FormatLiveStatusWith(dir string, deliverer TmuxDeliverer, gitFn GitRunnerFn
 	} else {
 		for _, it := range q.Items {
 			mark := " "
-			if it.Status == queue.StatusApproved || it.Status == "done" {
+			if queue.Concluida(it.Status) || it.Status == "done" {
 				mark = "x"
 			}
 			fmt.Fprintf(&b, "   • [%s] %s: %s\n", mark, it.TaskID, it.Title)
@@ -109,7 +109,7 @@ func FormatLiveStatusWith(dir string, deliverer TmuxDeliverer, gitFn GitRunnerFn
 	case q != nil && len(q.Items) > 0:
 		allApproved := true
 		for _, it := range q.Items {
-			if it.Status != queue.StatusApproved && it.Status != "done" {
+			if !queue.Concluida(it.Status) && it.Status != "done" {
 				allApproved = false
 				break
 			}
@@ -282,7 +282,7 @@ func FormatRichDashboard(dir string, deliverer TmuxDeliverer, gitFn GitRunnerFn,
 	} else {
 		completed := 0
 		for _, it := range q.Items {
-			if it.Status == queue.StatusApproved || it.Status == "done" || it.Status == "completed" {
+			if queue.Concluida(it.Status) || it.Status == "done" || it.Status == "completed" {
 				completed++
 			}
 		}
@@ -291,7 +291,7 @@ func FormatRichDashboard(dir string, deliverer TmuxDeliverer, gitFn GitRunnerFn,
 		for _, it := range displayed {
 			mark := "[ ]"
 			switch it.Status {
-			case queue.StatusApproved, "done", "completed":
+			case queue.StatusApproved, queue.StatusMerged, "done", "completed":
 				mark = "[✓]"
 			case "in_progress", "processing":
 				mark = "[▶]"
@@ -339,7 +339,7 @@ func FormatRichDashboard(dir string, deliverer TmuxDeliverer, gitFn GitRunnerFn,
 	case q != nil && len(q.Items) > 0:
 		allApproved := true
 		for _, it := range q.Items {
-			if it.Status != queue.StatusApproved && it.Status != "done" && it.Status != "completed" {
+			if !queue.Concluida(it.Status) && it.Status != "done" && it.Status != "completed" {
 				allApproved = false
 				break
 			}

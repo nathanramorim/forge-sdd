@@ -87,14 +87,14 @@ func initiativeActive(it layout.InitiativeInfo) bool {
 	return !IsConcluded(it.Tasks)
 }
 
-// IsConcluded é a regra pura: há itens e todos estão concluídos (completed, approved ou done).
+// IsConcluded é a regra pura: há itens e todos estão concluídos (completed, approved, merged ou done).
 func IsConcluded(tasks map[string]int) bool {
 	total := 0
 	for status, n := range tasks {
 		if n <= 0 {
 			continue
 		}
-		if status != "completed" && status != queue.StatusApproved && status != "done" {
+		if status != "completed" && !queue.Concluida(status) && status != "done" {
 			return false
 		}
 		total += n

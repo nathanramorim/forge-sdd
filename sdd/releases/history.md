@@ -4,6 +4,15 @@ Este arquivo registra o histórico de entregas de produto deste projeto.
 
 ## Entregas
 
+### Em preparação para a 5.3.4: a fila sabe quando o PR da task foi mesclado
+
+*   **Novo status `merged`, terminal, depois de `approved`.** Cada task da fila ganha os campos opcionais `pr` e `merged_at` (RFC 3339); filas antigas seguem válidas e o estado por feature (`state/<sid>.json`) preserva os dois campos (feat-104-20a).
+*   **`forge queue merged <task-id>... --pr <n>`** marca as tasks `approved` como `merged` logo depois do merge, na raiz principal. Várias tasks de um PR vão no mesmo comando; a iniciativa vem de `--iniciativa` ou do prefixo do task ID, sem depender da branch. `--pr` é obrigatório com VCS `github` e proibido com `nenhum`; o comando não chama `gh` nem a rede. Task fora de `approved` recusa o lote inteiro sem gravar nada, citando o status atual.
+*   **O número do PR fica na task:** `forge pipeline pr-opened` grava o `pr` nas tasks do job, e `forge queue review --pr <n>` também.
+*   **`merged` aparece como concluída em todo lugar** (`forge status`, painel, arquivamento, limpeza de worktree), por uma regra única, `queue.Concluida`. Nesta fase a dependência ainda libera com `approved` ou `merged`; exigir só `merged` fica para a próxima etapa.
+*   **Um parecer registrado sobre uma task `merged` não muda o status dela:** o parecer é gravado e a task segue `merged`.
+*   **Use o mesmo binário em todas as janelas (sessão e workers).** Um binário anterior apaga `pr` e `merged_at` ao regravar o `queue.json` e pode fazer `merged` regredir; no modo por feature (`state/`), um binário anterior deixa de ler a fila da iniciativa. Limpe o cache antigo em `~/.cache/forge-sdd/<versão-antiga>`.
+
 ### Versão 5.3.3 — O Agente Executa Sozinho e o Terminal Volta ao Menu (Beta)
 
 Compatível com a 5.0.0 e inclui tudo da 5.3.2-beta. O agente passa a fazer o que não precisa de você (subir o worker, rodar o gate, abrir o PR em draft, conferir o `gh`), o `/implementar` pergunta uma vez e roda em paralelo, o terminal volta a ser escolhido pelo menu e o lock da iniciativa deixa de ter dois donos (fix-104-19, fix-115-02 e fix-104-18).

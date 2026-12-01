@@ -36,11 +36,11 @@ func CountMatches(dir, initiative string, taskIDs []string) (int, error) {
 
 // SetTaskStatuses atualiza o status das tasks informadas na fila de uma iniciativa específica,
 // sem depender da branch atual (a iniciativa ativa vem da branch, e o Reviewer ou o Builder podem
-// estar em outra). Tasks já aprovadas nunca regridem. Fila ausente ou tasks desconhecidas não são
+// estar em outra). Tasks já concluídas (approved ou merged) nunca regridem (ADR-0012). Fila ausente ou tasks desconhecidas não são
 // erro: devolve quantas tasks mudaram de status.
 func SetTaskStatuses(dir, initiative string, taskIDs []string, to string) (int, error) {
 	return mutateTasks(dir, initiative, taskIDs, func(it *QueueItem) bool {
-		if it.Status == to || it.Status == StatusApproved {
+		if it.Status == to || Concluida(it.Status) {
 			return false
 		}
 		it.Status = to
@@ -48,12 +48,12 @@ func SetTaskStatuses(dir, initiative string, taskIDs []string, to string) (int, 
 	})
 }
 
-// BlockTasks marca as tasks como blocked com o motivo (feat 88-06). Tasks já aprovadas não
+// BlockTasks marca as tasks como blocked com o motivo (feat 88-06). Tasks concluídas não
 // regridem. Tasks dependentes ficam paradas porque a dependência não chega a approved; as
 // independentes continuam elegíveis. Devolve quantas tasks mudaram.
 func BlockTasks(dir, initiative string, taskIDs []string, reason string) (int, error) {
 	return mutateTasks(dir, initiative, taskIDs, func(it *QueueItem) bool {
-		if it.Status == StatusApproved || (it.Status == StatusBlocked && it.BlockedReason == reason) {
+		if Concluida(it.Status) || (it.Status == StatusBlocked && it.BlockedReason == reason) {
 			return false
 		}
 		it.Status = StatusBlocked
