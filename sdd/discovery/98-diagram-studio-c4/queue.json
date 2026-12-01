@@ -3,26 +3,28 @@
   "branch": "feat/98-diagram-studio-c4",
   "base_branch": "main",
   "spec_status": "draft",
-  "updated_at": "2026-11-19T10:37:45Z",
+  "updated_at": "2026-12-01T12:48:49Z",
   "items": [
     {
       "task_id": "feat-98-01-diagrama-studio-c4",
       "title": "feat-98-01 — skill diagramas-c4-mermaid no repositório (escolha de motor)",
       "spec_path": "sdd/discovery/98-diagram-studio-c4/features/feat-98-01-diagrama-studio-c4.md",
-      "status": "queued",
+      "status": "merged",
       "rules": [
         "ARQ-11",
         "DUP-01",
         "COD-01"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 230,
+      "merged_at": "2026-11-22T14:11:33Z"
     },
     {
       "task_id": "feat-98-02-instalacao-opcional-skill-plugin",
       "title": "feat-98-02 — instalação opcional de skill/plugin limitada ao projeto aberto",
       "spec_path": "sdd/discovery/98-diagram-studio-c4/features/feat-98-02-instalacao-opcional-skill-plugin.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-98-01-diagrama-studio-c4"
       ],
@@ -38,7 +40,9 @@
         "GOV-01"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 234,
+      "merged_at": "2026-11-22T15:03:28Z"
     }
   ]
 }

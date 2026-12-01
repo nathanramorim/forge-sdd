@@ -2,13 +2,13 @@
   "feature_id": "",
   "branch": "",
   "spec_status": "reviewed",
-  "updated_at": "2026-12-01T10:55:52Z",
+  "updated_at": "2026-12-01T12:48:49Z",
   "items": [
     {
       "task_id": "feat-104-19a",
       "title": "feat-104-19a: regra única \"Quem executa\" e PLAN enxuto",
       "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-19a-regra-unica-e-plan-enxuto.md",
-      "status": "approved",
+      "status": "merged",
       "rules": [
         "FLX-01",
         "DUP-01",
@@ -28,13 +28,15 @@
         "resumo": "Camada B e Conferência 2 conformes; mesclado em afba763 (#344).",
         "ponto": "entrega",
         "feature": "feat-104-19a"
-      }
+      },
+      "pr": 344,
+      "merged_at": "2026-12-01T03:03:56Z"
     },
     {
       "task_id": "feat-104-19b",
       "title": "feat-104-19b: worker em segundo plano depois do despacho",
       "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-19b-worker-em-segundo-plano.md",
-      "status": "approved",
+      "status": "merged",
       "depends_on": [
         "feat-104-19a"
       ],
@@ -61,13 +63,15 @@
         "resumo": "Camada B e Conferência 2 conformes; mesclado em 42efd7f (#346).",
         "ponto": "entrega",
         "feature": "feat-104-19b"
-      }
+      },
+      "pr": 346,
+      "merged_at": "2026-12-01T03:25:00Z"
     },
     {
       "task_id": "feat-104-19c",
       "title": "feat-104-19c: handoff do /implementar por pergunta",
       "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-19c-handoff-do-implementar.md",
-      "status": "approved",
+      "status": "merged",
       "depends_on": [
         "feat-104-19b"
       ],
@@ -97,13 +101,15 @@
         "resumo": "Camada B e Conferência 2 conformes; mesclado em ff038de (#347).",
         "ponto": "entrega",
         "feature": "feat-104-19c"
-      }
+      },
+      "pr": 347,
+      "merged_at": "2026-12-01T08:47:25Z"
     },
     {
       "task_id": "feat-104-19d",
       "title": "feat-104-19d: checagem de gh e SSH no preflight e no doctor",
       "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-19d-checagem-de-gh-e-ssh.md",
-      "status": "approved",
+      "status": "merged",
       "rules": [
         "SEG-05",
         "DUP-01",
@@ -125,13 +131,15 @@
         "resumo": "Camada B e Conferência 2 conformes; mesclado em 09c2009 (#345).",
         "ponto": "entrega",
         "feature": "feat-104-19d"
-      }
+      },
+      "pr": 345,
+      "merged_at": "2026-12-01T03:18:15Z"
     },
     {
       "task_id": "feat-104-18a",
       "title": "feat-104-18a: guarda do lock no kernel",
       "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-18a-guarda-do-lock-no-kernel.md",
-      "status": "approved",
+      "status": "merged",
       "rules": [
         "ARQ-01",
         "ARQ-04",
@@ -158,13 +166,15 @@
         "resumo": "Camada B e Conferência 2 conformes; mesclado em 0249f3f (#350).",
         "ponto": "entrega",
         "feature": "feat-104-18a"
-      }
+      },
+      "pr": 350,
+      "merged_at": "2026-12-01T10:48:49Z"
     },
     {
       "task_id": "feat-104-20a",
       "title": "feat-104-20a: status `merged` e `forge queue merged`",
       "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-20a-status-merged-e-queue-merged.md",
-      "status": "queued",
+      "status": "merged",
       "rules": [
         "ARQ-01",
         "ARQ-02",
@@ -186,13 +196,15 @@
         "GOV-01"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 352,
+      "merged_at": "2026-12-01T11:30:15Z"
     },
     {
       "task_id": "feat-104-20b",
       "title": "feat-104-20b: reconciliação da fila e regra de dependência só `merged`",
       "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-20b-reconciliacao-e-regra-de-dependencia.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-104-20a"
       ],
@@ -221,13 +233,15 @@
         "GOV-01"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 356,
+      "merged_at": "2026-12-01T12:29:04Z"
     },
     {
       "task_id": "feat-104-20c",
       "title": "feat-104-20c: passo pós-merge na skill, na regra e na documentação",
       "spec_path": "sdd/discovery/104-pipeline-em-subagentes/features/feat-104-20c-skill-regra-e-documentacao.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-104-20a"
       ],
@@ -243,7 +257,9 @@
         "GOV-01"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 355,
+      "merged_at": "2026-12-01T12:36:52Z"
     }
   ]
 }

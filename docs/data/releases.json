@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "chave_conteudo": "9acf520e8d80c098",
-  "versao_historico": "2eb717d",
+  "chave_conteudo": "6c1544bb2fac50bf",
+  "versao_historico": "033b8b3",
   "versoes": [
     {
       "versao": "5.0.0",
@@ -52,102 +52,126 @@
       ]
     },
     {
-      "versao": "5.3.3",
-      "rotulo": "5.3.3-beta",
+      "versao": "5.3.4",
+      "rotulo": "5.3.4-beta",
       "canal": "beta",
-      "titulo": "O Agente Executa Sozinho e o Terminal Volta ao Menu (Beta)",
+      "titulo": "A Fila Sabe do Merge e o Aprendizado Fecha Sozinho (Beta)",
       "itens": [
         {
-          "titulo": "Acabou a pergunta a cada comando.",
-          "texto": "O agente só para quando a decisão é sua: produto, gate humano (Aprovação da spec, [Seguir], [Continuar], merge) ou ação irreversível; o resto ele executa, confere e relata (passo PLAN das instruções raiz, feat-104-19a)."
+          "titulo": "Novo status `merged`, terminal, depois de `approved`.",
+          "texto": "Cada task da fila ganha os campos opcionais `pr` e `merged_at` (RFC 3339); filas antigas seguem válidas e o estado por feature (`state/<sid>.json`) preserva os dois campos (feat-104-20a)."
         },
         {
-          "titulo": "Agora o agente não manda você abrir outro terminal.",
-          "texto": "Login interativo do `gh`, decisão de produto, gates e ação bloqueada por permissão continuam com você; `gh auth setup-git`, `forge gate`, subir o worker ou os subagentes e abrir o PR em draft ficam com ele (regra \"Quem executa\" em `.agents/rules/sdd-fluxo-e-portao.md`, no lugar de \"Modo de trabalho\"; o `/toca-ai` aponta para ela)."
+          "titulo": "`forge queue merged <task-id>... --pr <n>`",
+          "texto": "marca as tasks `approved` como `merged` logo depois do merge, na raiz principal. Várias tasks de um PR vão no mesmo comando; a iniciativa vem de `--iniciativa` ou do prefixo do task ID, sem depender da branch. `--pr` é obrigatório com VCS `github` e proibido com `nenhum`; o comando não chama `gh` nem a rede. Task fora de `approved` recusa o lote inteiro sem gravar nada, citando o status atual."
         },
         {
-          "titulo": "Depois do `forge dispatch`, o agente segue sozinho até o parecer.",
-          "texto": "Sem worker ativo, o `dispatch` orienta o próprio agente a rodar `forge worker --role builder --once` em segundo plano e, ao chegar em `review_pending`, `forge worker --role reviewer --once`; com worker ativo, só manda acompanhar o job. Nenhuma das mensagens fala mais em outro terminal, painel ou `forge up` (feat-104-19b)."
+          "titulo": "O número do PR fica na task",
+          "texto": "`forge pipeline pr-opened` grava o `pr` nas tasks do job, e `forge queue review --pr <n>` também."
         },
         {
-          "titulo": "O `/implementar` (modo pipeline) e o passo 9 do `/split-features` não param mais em \"entregue ao Builder\".",
-          "texto": "O agente roda o worker (ou subagentes no chat), acompanha o job e relata o PR em draft com a Camada A e a Camada B; pendência do gate continua com você. O `forge doctor` e o `forge pipeline toca-ai` trocam o \"inicie os workers\" pela mesma orientação."
+          "titulo": "`merged` aparece como concluída em todo lugar",
+          "texto": "(`forge status`, painel, arquivamento, limpeza de worktree), por uma regra única, `queue.Concluida`. Nesta fase a dependência ainda libera com `approved` ou `merged`; exigir só `merged` fica para a próxima etapa."
         },
         {
-          "titulo": "A regra \"Quem executa\" passa a listar a ação irreversível entre o que fica com você",
-          "texto": ", alinhada ao passo PLAN das instruções raiz."
+          "titulo": "Um parecer registrado sobre uma task `merged` não muda o status dela",
+          "texto": "o parecer é gravado e a task segue `merged`."
         },
         {
-          "titulo": "O `/implementar` pergunta uma vez só o que você quer executar.",
-          "texto": "O novo `forge queue opcoes [--json]` lista as features inteiras executáveis, depois as tasks soltas e, por último, as bloqueadas com o motivo (\"espera X mesclada\"). A skill faz uma pergunta de seleção múltipla (até 4 opções por pergunta, paginando de 4 em 4) e o que depende de algo não mesclado não pode ser marcado (feat-104-19c)."
+          "titulo": "Novo `forge queue reconcile [--iniciativa <id>] [--dry-run]`.",
+          "texto": "A fila é cache; o estado do PR é a verdade. O comando lista os PRs mesclados pelo `gh` uma vez (até 300) e faz no máximo 20 consultas avulsas para PRs registrados que não vieram na lista, com prazo de 10 s por chamada, sem terminal, e 30 s no total. As tasks com PR mesclado viram `merged` (feat-104-20b)."
         },
         {
-          "titulo": "Acabou a confirmação entre uma task e outra.",
-          "texto": "A seleção já é a confirmação: o que foi marcado roda em paralelo até `builder.max_parallel_tasks`, um worktree isolado por unidade, e cada feature inteira vira uma branch e um PR em draft com todas as tasks dela, com Camada A e Camada B."
+          "titulo": "Task com PR registrado: o PR decide.",
+          "texto": "Mesclado promove; aberto ou fechado sem merge não muda nada. Task antiga sem PR casa pela branch do mesmo tipo e número (`fix/69-01-...` com `fix-69-01`, `feat/...` com `feat-`); a única exceção é a feature nascida de um fix (`**Origem:** fix-...` na spec, como `feat-104-19a` em `fix/104-19a-...`), e só quando nenhum fix com esse número existe na fila, em `fixes/` ou no arquivo. As branches declaradas nas specs dos fixes (`**Branch da spec:**` ou `**Branch:**`) e os PRs já registrados em outra task ficam fora. Sem candidato, com mais de um PR candidato,"
+        },
+        {
+          "titulo": "A saída é curta",
+          "texto": "as tasks concluídas sem PR candidato viram uma linha só (\"N task(s) concluída(s) sem PR candidato; use --verbose para listar\"); `--verbose` lista uma a uma. Os ambíguos, os de estado defasado e os pulos continuam linha a linha."
+        },
+        {
+          "titulo": "Status defasado também é promovido, com aviso.",
+          "texto": "Uma task `queued` ou `review_pending` cujo PR já foi mesclado vira `merged` com o aviso `estado local defasado (<status> → merged, PR #n)`: um PR só é mesclado depois do parecer conforme do HEAD. `merged` nunca regride."
+        },
+        {
+          "titulo": "Sem `gh`, sem login, sem rede ou com o prazo estourado, a fila não é tocada",
+          "texto": "o comando sai com código 0 e imprime `aviso: reconciliação pulada: <motivo>`. Com VCS `nenhum`, avisa que não há PR para consultar. `--dry-run` lista o que mudaria sem gravar."
+        },
+        {
+          "titulo": "Agora só `merged` libera a dependente.",
+          "texto": "No `forge queue next --batch` e no `forge queue opcoes`, uma task `approved` (parecer conforme, PR ainda aberto) não libera quem depende dela: a dependente aparece em \"Bloqueada\" com \"espera X mesclada\". Encerra a etapa transitória da 20a."
+        },
+        {
+          "titulo": "O `forge queue opcoes` avisa das tasks aprovadas que aguardam merge",
+          "texto": "(\"N task(s) aprovadas aguardam merge; depois do merge rode forge queue merged ou forge queue reconcile\"), também no campo `aguardam_merge` do `--json`. Ele continua só leitura e sem rede."
+        },
+        {
+          "titulo": "Agora o agente fecha o ciclo do merge sem devolver a você.",
+          "texto": "Depois do merge (o dele ou o seu, quando você avisa), ele marca as tasks do PR como mescladas na raiz principal e reconcilia a fila; o merge e o `gh pr ready` continuam com você (regra \"Quem executa\" em `.agents/rules/sdd-fluxo-e-portao.md`, `forge queue merged <tasks> --pr <n>` e `forge queue reconcile`, feat-104-20c)."
+        },
+        {
+          "titulo": "O `/implementar` reconcilia a fila antes de perguntar o que executar.",
+          "texto": "Uma feature só fica bloqueada enquanto a dependência não estiver `merged` (`implementar.md`, seção 3)."
         },
         {
           "titulo": "",
-          "texto": "O `forge queue handoff`, depreciado pela ADR-0021, continua como estava; o comando novo tem outro nome para não quebrar quem ainda usa as flags antigas."
+          "texto": "A documentação de fluxos e conceitos passa a mostrar `approved → merged` e as regras `queue.Mesclada` (dependência) e `queue.Concluida` (exibição)."
         },
         {
-          "titulo": "Agora a checagem roda do jeito das janelas",
-          "texto": "sem terminal, sem prompt do git (`GIT_TERMINAL_PROMPT=0`) e com SSH em `BatchMode`. Ela confere o login do `gh`, o escopo `workflow` do token, o helper de credencial do git (com remoto HTTPS) e o acesso de push (`git ls-remote origin HEAD` e a permissão no repositório)."
+          "titulo": "O achado do parecer ganha identidade.",
+          "texto": "O campo opcional `padrao` (slug de até 48 caracteres) forma com a regra a assinatura `<regra>/<padrao>`, por exemplo `FLX-03/pr-fora-do-template`. O registro recusa slug com `/`, `..` ou maiúscula; parecer antigo, sem `padrao`, continua válido e não conta (feat-106-41a)."
         },
         {
-          "titulo": "O `forge up` e o `forge doctor` mostram as mesmas linhas.",
-          "texto": "Os dois usam a mesma checagem e a mesma formatação. Sem login, ou com push negado, o `forge up` não abre as janelas."
+          "titulo": "Quem grava a lição é o Go, no registro do parecer.",
+          "texto": "`forge queue review` (na fila e fora dela) e `forge bus review` conferem cada `violacao` ou `duvida` com `padrao`: se a assinatura já apareceu num parecer de outra feature, gravam a lição em `sdd/memory/licoes/<regra>.md` e no `lessons.md` com a marca `[<assinatura>]` e mostram `lição gravada: ...`. Rodadas da mesma feature contam uma vez, a lição não se repete e o orçamento de 2 KB continua valendo."
         },
         {
-          "titulo": "Sem o escopo `workflow`, o aviso vira bloqueio quando um job pendente do Builder mexe em `.github/workflows/`.",
-          "texto": "Com a pasta no projeto e nenhum job tocando nela, fica só o aviso."
+          "titulo": "Vocabulário reaproveitado.",
+          "texto": "`forge lessons padroes [--rule <ID>] [--json]` lista as assinaturas já vistas, com as features e se já há lição; o reviewer reusa o slug da classe. `forge lessons add --padrao <slug>` (exige `--rule`) grava a marca numa lição manual, que entra na mesma contagem."
         },
         {
-          "titulo": "O forge nunca roda `gh auth login` nem `gh auth refresh`.",
-          "texto": "Os dois aparecem só como ação para você rodar. O `gh auth setup-git` é oferecido no `forge doctor`, com confirmação e só com terminal; sem terminal, com `--yes` ou com `--dry-run`, só aparece o aviso."
+          "titulo": "",
+          "texto": "A gravação de lições saiu de `cmd/` para `internal/licoes`, a casa única que a fila e o pipeline chamam. O `scripts/licoes.py` lê a marca e a preserva ao regravar."
         },
         {
-          "titulo": "A conta e os escopos do token nunca aparecem na saída",
-          "texto": "(`SEG-05`). Uma falha de SSH vira um motivo legível: chave recusada, `SSH_AUTH_SOCK` ausente (comum no tmux) ou host fora do `known_hosts`."
+          "titulo": "Quem conta a terceira repetição é o Go.",
+          "texto": "`forge skills propose --reincidencias [--dry-run] [--json]` propõe uma skill para cada assinatura `<regra>/<padrao>` vista em 3 ou mais features distintas: `.agents/skills/reincidencia-<regra>-<padrao>/SKILL.md`, com `status: proposed`, `assinatura:` no frontmatter e as correções distintas dos pareceres como passos. Assinatura que já tem skill `proposed` ou `approved` não gera outra, e uma pasta com o mesmo nome nunca é sobrescrita (feat-106-41b)."
         },
         {
-          "titulo": "Sem rede, sai um aviso e as janelas abrem.",
-          "texto": "DNS que não resolve, rede inalcançável ou prazo estourado viram o aviso \"sem rede\", sem sugerir `gh auth login`. Antes de conferir, o forge mostra \"conferindo gh e acesso de push…\", e cada comando tem prazo de 10 s."
+          "titulo": "Fim de onda automático.",
+          "texto": "O registro do parecer na fila que deixa a iniciativa sem item em construção nem aguardando revisão roda as propostas e mostra `skill proposta: ...; o dono aprova com forge skills approve <slug>`. O `forge archive` faz o mesmo antes de mover as iniciativas. Aprovar continua só com o dono: a proposta não se aprova nem sincroniza adaptador."
         },
         {
-          "titulo": "Nova opção \"Onde abrir as sessões (janelas do sistema ou tmux)\" em Configurações",
-          "texto": ", que grava `terminal` no `.forge/config/forge.json`. \"Janelas do sistema\" grava `auto`, que continua abrindo janelas do sistema (ADR-0026 D-1); \"tmux (3 painéis)\" grava `tmux`. Esc volta sem gravar."
+          "titulo": "`candidate_skill` preenchido pelo Go.",
+          "texto": "`forge queue review` e `forge bus review` preenchem `name`, `reason: DUP-05` e `proposed_path` quando uma assinatura do parecer chega à terceira feature; o `candidate_skill` vindo do agente é mantido. O relatório da Governança só lista as propostas pendentes."
         },
         {
-          "titulo": "Sem o tmux no PATH, a opção aparece como \"tmux (3 painéis) (tmux não encontrado no PATH)\".",
-          "texto": "Escolher grava `tmux` mesmo assim, e o `forge up` abre em janelas sem aviso (ADR-0026 D-2). No Windows nativo, o tmux não é oferecido; a opção serve para limpar um `terminal: tmux` vindo de outro sistema."
+          "titulo": "",
+          "texto": "A gravação atômica de arquivos foi para `internal/atomico`, para a fila poder usar `internal/skills` sem ciclo de import."
         },
         {
-          "titulo": "O modo ao vivo fica alcançável pelo menu",
-          "texto": "depois de gravar `tmux`. Voltar para as janelas com `session_mode: live` gravado grava também `headless` e avisa \"Modo ao vivo exige tmux: o modo de sessão voltou para headless.\" (ADR-0026 D-3)."
+          "titulo": "Três checagens novas no `forge gate`.",
+          "texto": "O P-27 compara o corpo do PR (`--pr-body`) com o `.github/pull_request_template.md`: seção ausente, fora de ordem ou texto-modelo sem preencher. Nesta versão ele **só avisa**, sem reprovar. O P-28 reprova a entrada do `sdd/releases/history.md` que não segue `"
         },
         {
-          "titulo": "Dois coordenadores não recebem mais o mesmo lock.",
-          "texto": "Na recuperação de um lock vencido, um podia apagar o lock que outro acabara de criar, e os dois seguiam como donos. Agora toda leitura seguida de mudança do lock (adquirir, renovar e liberar) acontece sob um guarda do sistema operacional, `<iniciativa>.lock.guarda`: `flock` no Linux e no macOS, `CreateFile` exclusivo no Windows, só com a biblioteca padrão (feat-104-18a, ADR-0037)."
+          "titulo": "As lições chegam ao Builder sem depender do prompt do Líder.",
+          "texto": "O `forge context <task>` ganha, depois das rules, a seção `## Lições das regras`, com as entradas de `sdd/memory/licoes/<ID>.md` dos IDs citados pela spec e pela fila, uma linha `lições: N de <ID>` por regra e as mais recentes primeiro (feat-106-41d)."
         },
         {
-          "titulo": "Processo que morre solta o guarda sozinho.",
-          "texto": "Não há mais descarte por idade: o guarda antigo `.tomada` e o laço de tentativas saíram. Se o guarda não sai em 10 s, o erro é \"guarda do lock ocupado\", que conta como lock ocupado e nunca como posse perdida."
+          "titulo": "Teto de 1 KB.",
+          "texto": "A seção escolhe por rodada (a mais recente de cada regra, depois a segunda...), para uma regra não ocupar o teto sozinha; a entrada que não cabe é cortada com reticências ou fica de fora. Regra que a task não cita não entra, e sem lições a seção não aparece."
         },
         {
-          "titulo": "Erro de leitura não apaga lock válido.",
-          "texto": "Só lock vencido, ilegível ou que não é arquivo regular é recuperado; um erro de E/S volta para quem chamou. Cada aquisição tem a sua `posse`: uma aquisição antiga do mesmo dono e PID não renova nem libera a nova."
+          "titulo": "",
+          "texto": "A leitura por regra é a de `internal/licoes` (`LicoesDaRegra`), a mesma casa da gravação. A skill do Builder e o job do pipeline só pedem o `lessons.md` inteiro quando o contexto não trouxe lições."
         },
         {
-          "titulo": "Encerre os coordenadores e workers antes de atualizar",
-          "texto": "um binário antigo não respeita o guarda novo do lock (ADR-0037)."
+          "titulo": "Use o mesmo binário em todas as janelas (sessão e workers).",
+          "texto": "Um binário anterior apaga `pr` e `merged_at` ao regravar o `queue.json` e pode fazer `merged` regredir; no modo por feature (`state/`), um binário anterior deixa de ler a fila da iniciativa. Limpe o cache antigo em `~/.cache/forge-sdd/<versão-antiga>`."
         },
         {
-          "titulo": "Windows",
-          "texto": "a correção do lock foi compilada e conferida com `go vet` para Windows, mas os testes dela rodaram só em Linux e macOS."
-        },
-        {
-          "titulo": "O \"Abrir\" do menu passa a conferir o `gh` e o push",
-          "texto": "sem login ou com push negado, as janelas não abrem; sem rede, só sai um aviso."
+          "titulo": "Rode `forge queue reconcile` uma vez depois de atualizar",
+          "texto": "filas antigas com tasks `approved` já mescladas deixam de liberar as dependentes até a reconciliação (ou o `forge queue merged`)."
         }
       ]
     }

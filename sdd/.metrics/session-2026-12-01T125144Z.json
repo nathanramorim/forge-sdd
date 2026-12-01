@@ -1,0 +1,33 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/106-pr-draft-revisao-e-ci/fixes/fix-106-41-ciclo-de-aprendizado.md",
+  "phase": "release-5.3.4",
+  "agent_path": [
+    "lider",
+    "builder",
+    "governance",
+    "reviewer"
+  ],
+  "tokens_input": 20285,
+  "tokens_output": 68394,
+  "turns": 0,
+  "duration_seconds": 0,
+  "criterio_atendido": true,
+  "model": "claude-opus-5-5",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "README.md",
+    "npm/README.md",
+    "npm/package.json",
+    "cmd/forge-sdd/main.go",
+    "docs/index.html",
+    "docs/data/releases.json",
+    "sdd/releases/history.md"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.3.3-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}

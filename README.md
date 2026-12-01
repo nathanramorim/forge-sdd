@@ -11,7 +11,7 @@
 
 <h3 align="center">Seu time de IA, com método.<br>Do plano ao PR, sem repetir instruções.</h3>
 
-<p align="center"><strong>Versão atual: 5.0.0 (estável) · prévia: 5.3.3-beta (<code>@beta</code>)</strong> · <a href="sdd/releases/history.md">veja as novidades</a></p>
+<p align="center"><strong>Versão atual: 5.0.0 (estável) · prévia: 5.3.4-beta (<code>@beta</code>)</strong> · <a href="sdd/releases/history.md">veja as novidades</a></p>
 
 <p align="center">
   <a href="https://forge-sdd.org">Site oficial</a> ·
@@ -205,6 +205,7 @@ A telemetria é opcional e fica no seu projeto. No modo `forge worker --raw`, a 
 
 | Versão | Novidades |
 |---|---|
+| **5.3.4-beta** | Prévia (`@beta`): a fila sabe quando o PR foi mesclado (`forge queue merged` e `forge queue reconcile`) e só o merge libera a dependente; achado repetido vira lição sozinho e, na terceira feature, skill proposta; o `forge gate` confere o template do PR, o `history.md` e as instruções raiz; o `forge context` traz as lições das regras. Use o mesmo binário em todas as janelas e rode `forge queue reconcile` uma vez depois de atualizar. |
 | **5.3.3-beta** | Prévia (`@beta`): o agente executa sozinho o que não precisa de você (sobe o worker, roda o gate, abre o PR em draft), o `/implementar` pergunta uma vez e roda em paralelo com a opção de feature inteira, o `forge up` e o `forge doctor` conferem o `gh` e o push antes de abrir as janelas, o terminal volta a ser escolhido em Configurações e o lock da iniciativa não tem mais dois donos. |
 | **5.3.2-beta** | Prévia (`@beta`): o `forge up` faz a pergunta dos worktrees uma vez só e deixa abrir com a configuração salva, a limpeza de worktrees só oferece worktree de verdade (também pelo `/limpar-worktrees` no chat e por `forge pipeline worktree gc --remover`), sem tmux as sessões abrem sem aviso e o `gh` substitui o MCP do git (o forge confere o `gh` e oferece instalar, com confirmação). |
 | **5.3.1-beta** | Prévia (`@beta`): regras de frontend e UX para projetos com interface, "Aprovação da spec" no lugar de "Gate 1", o portão passa a cobrar o plano da iniciativa (`P-26`), o parecer da revisão pode ser registrado fora do pipeline (`forge queue review --head`) e a atualização deixa de dizer que você editou uma rule que ninguém editou. Leia os avisos nas notas antes de atualizar. |
