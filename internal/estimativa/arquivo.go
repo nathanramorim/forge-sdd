@@ -79,6 +79,12 @@ func Ler(dir, iniciativa string) (Estimativa, error) {
 	if err != nil {
 		return e, err
 	}
+	return lerArquivo(alvo)
+}
+
+// lerArquivo lê um estimativa.md já localizado: recusa o que não é arquivo comum e limita o tamanho.
+func lerArquivo(alvo string) (Estimativa, error) {
+	var e Estimativa
 	info, err := os.Lstat(alvo)
 	if err != nil {
 		return e, err

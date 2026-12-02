@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -245,7 +246,7 @@ func readSessionFilesContando(targetDir string) ([]sessionFileEntry, int, error)
 		if e.IsDir() || !strings.HasPrefix(name, "session-") || !strings.HasSuffix(name, ".json") {
 			continue
 		}
-		data, err := os.ReadFile(filepath.Join(metricsDir, name))
+		data, err := lerSessaoLimitada(filepath.Join(metricsDir, name))
 		if err != nil {
 			ilegiveis++
 			continue
@@ -264,6 +265,33 @@ func readSessionFilesContando(targetDir string) ([]sessionFileEntry, int, error)
 		result = append(result, sessionFileEntry{Metrics: m, Timestamp: ts})
 	}
 	return result, ilegiveis, nil
+}
+
+// maxBytesSessao limita o session-*.json lido: o conteúdo de sdd/.metrics é dado não confiável (SEG-01).
+const maxBytesSessao = 1 << 20
+
+// lerSessaoLimitada lê um session-*.json comum: recusa link simbólico e arquivo acima do limite.
+func lerSessaoLimitada(caminho string) ([]byte, error) {
+	info, err := os.Lstat(caminho)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() || info.Size() > maxBytesSessao {
+		return nil, fmt.Errorf("%s não é um arquivo comum de até %d bytes", filepath.Base(caminho), maxBytesSessao)
+	}
+	f, err := os.Open(caminho)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	dados, err := io.ReadAll(io.LimitReader(f, maxBytesSessao+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(dados) > maxBytesSessao {
+		return nil, fmt.Errorf("%s maior que %d bytes", filepath.Base(caminho), maxBytesSessao)
+	}
+	return dados, nil
 }
 
 // AggregateSessionMetrics lê todos os session-*.json em sdd/.metrics e

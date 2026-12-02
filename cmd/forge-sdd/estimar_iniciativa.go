@@ -34,6 +34,7 @@ func executarEstimarIniciativa(cmd *cobra.Command, dir, iniciativa string, asJSO
 	h.Conjunto.Descartes.Ilegiveis = ilegiveis
 	e := estimativa.EstimarIniciativa(iniciativa, specs, h, time.Now())
 	e.Congelada = congelar
+	regua := estimativa.Rotulo(calibrar(dir, entradas))
 
 	out := cmd.OutOrStdout()
 	if asJSON {
@@ -42,7 +43,7 @@ func executarEstimarIniciativa(cmd *cobra.Command, dir, iniciativa string, asJSO
 		if err := enc.Encode(e); err != nil {
 			return err
 		}
-	} else if err := escreverEstimarIniciativa(out, e); err != nil {
+	} else if err := escreverEstimarIniciativa(out, e, regua); err != nil {
 		return err
 	}
 	if dryRun {
@@ -57,7 +58,7 @@ func executarEstimarIniciativa(cmd *cobra.Command, dir, iniciativa string, asJSO
 	return nil
 }
 
-func escreverEstimarIniciativa(out io.Writer, e estimativa.Estimativa) error {
+func escreverEstimarIniciativa(out io.Writer, e estimativa.Estimativa, regua string) error {
 	fmt.Fprintf(out, "Estimativa da iniciativa %s (%s)\n\n", e.Iniciativa, e.Data)
 	w := tabwriter.NewWriter(out, 0, 2, 2, ' ', 0)
 	fmt.Fprintln(w, "SPEC\tTAMANHO\tMEDICAO\tN\tMEDIANA\tFAIXA\tROTULO")
@@ -98,6 +99,7 @@ func escreverEstimarIniciativa(out io.Writer, e estimativa.Estimativa) error {
 	fmt.Fprintf(out, "Sessões usadas: %d. Descartadas: %d (resumo do archive: %d; tokens zerados: %d; valores inválidos: %d; sem papel: %d; ilegíveis: %d).\n",
 		e.Amostra.Usadas, d.Total(), d.Resumo, d.Zeradas, d.Invalidas, d.SemPapel, d.Ilegiveis)
 	fmt.Fprintf(out, "Features com sessões fora da célula por tamanho: %d.\n", e.Amostra.ForaDaCelula)
+	fmt.Fprintf(out, "Régua: %s.\n", regua)
 	return nil
 }
 
