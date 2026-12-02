@@ -8,7 +8,7 @@
 4. **Origem:** identifique (ou pergunte) a feature ou iniciativa que gerou o bug.
 5. **Local:** `sdd/discovery/<id>-<nome>/fixes/fix-<id>-<nn>-<nome>.md`, na pasta da iniciativa de origem.
 6. **Conteúdo:** as seis seções obrigatórias de `.agents/skills/sdd-concepcao/SKILL.md` (leia o arquivo, sem a ferramenta Skill; incluindo `## Decisões do projeto aplicadas`) e a seção `## Feature Correlacionada` (arquivo de origem, causa-raiz e evidência do defeito).
-7. **Telemetria:** `forge session record --sessao spec --feature "<arquivo criado>" --tokens-input <N> --tokens-output <N> --outcome blocked --criterio-atendido=false --files-touched <lista>`. Nunca passe zeros: se não souber os tokens, omita as flags (o CLI vai estimar).
+7. **Telemetria:** `forge session record --sessao spec --feature "<arquivo criado>" --tokens-input <N> --tokens-output <N> --outcome blocked --criterio-atendido=false --files-touched <lista>`. Nunca passe zeros: se não souber os tokens, omita as flags (o CLI vai estimar). Com o Claude, acrescente `--transcricao auto` e omita as flags de tokens: o CLI lê os contadores reais da transcrição (`medicao: real`); com falha, estima e avisa. Outros agentes seguem sem a flag.
 
 **Issue/card (antes da Aprovação da spec):** rode `forge queue card --feature fix-<id>-<nn>-<nome>` na raiz do projeto. Gestor desligado: nada a fazer, em silêncio. GitHub: cria ou reaproveita a issue (`card-evidence.json`). MCP ativo em `sdd/memory/mcps.md`: crie o card e registre com `--provider/--id/--url`. Falha vira aviso e não bloqueia a spec.
 

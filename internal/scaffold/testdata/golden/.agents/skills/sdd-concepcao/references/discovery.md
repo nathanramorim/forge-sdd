@@ -11,7 +11,7 @@
 7. **Plano (`plan.md`):** fatias verticais (limite de 7 tasks por onda), dependências, paralelismo, rules/IDs por task e a seção `Fatias e validação`.
 8. **Estado:** crie `status.md` (até 1 KB) com `Status`, `Próximo passo` e `A confirmar`.
 9. Se `Nível de Linguagem` na Constitution for `iniciante`, explique C4 e critério de aceitação com exemplos simples, sem alterar os critérios.
-10. **Telemetria:** `forge session record --sessao spec --feature "sdd/discovery/<id>-<nome>/discovery.md" --tokens-input <N> --tokens-output <N> --outcome approved --criterio-atendido=true --files-touched <lista>`. Nunca passe zeros: se não souber os tokens, omita as flags (o CLI vai estimar).
+10. **Telemetria:** `forge session record --sessao spec --feature "sdd/discovery/<id>-<nome>/discovery.md" --tokens-input <N> --tokens-output <N> --outcome approved --criterio-atendido=true --files-touched <lista>`. Nunca passe zeros: se não souber os tokens, omita as flags (o CLI vai estimar). Com o Claude, acrescente `--transcricao auto` e omita as flags de tokens: o CLI lê os contadores reais da transcrição (`medicao: real`); com falha, estima e avisa. Outros agentes seguem sem a flag.
 
 **Issue/card (antes da Aprovação da spec):** rode `forge queue card --feature <id>-<nome>` (o `--dry-run` só mostra). Gestor desligado (padrão, `create_on_conception` ausente): nada a fazer, em silêncio. GitHub: cria ou reaproveita a issue e grava `card-evidence.json`. Gestor por MCP ativo em `sdd/memory/mcps.md`: crie o card com a ferramenta do MCP e registre com `--provider <p> --id <id> --url <https>`. Falha externa vira aviso, nunca bloqueia a spec. O `Dispatch` lê a evidência e o módulo `project` recebe o evento `spec.aberta`.
 

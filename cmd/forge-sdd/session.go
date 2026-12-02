@@ -81,7 +81,41 @@ com números da spec indicada em --feature; --dry-run imprime o JSON sem gravar.
 			return fmt.Errorf("--feature é obrigatório")
 		}
 
-		if !cmd.Flags().Changed("tokens-input") || !cmd.Flags().Changed("tokens-output") {
+		var commitCursor func() error
+		leuReal := false
+		if transcricao, _ := cmd.Flags().GetString("transcricao"); transcricao != "" {
+			dry, _ := cmd.Flags().GetBool("dry-run")
+			uso, commit, terr := usoDaTranscricao(targetDir, transcricao, cmd.ErrOrStderr())
+			if terr != nil {
+				return terr
+			}
+			if commit != nil {
+				leuReal = true
+				if !cmd.Flags().Changed("tokens-input") {
+					tokensInput = uso.TokensInput
+				}
+				if !cmd.Flags().Changed("tokens-output") {
+					tokensOutput = uso.TokensOutput
+				}
+				if !cmd.Flags().Changed("tokens-cache-read") {
+					cacheRead = uso.TokensCacheRead
+				}
+				if !cmd.Flags().Changed("tokens-cache-creation") {
+					cacheCreation = uso.TokensCacheCreation
+				}
+				if !cmd.Flags().Changed("model") {
+					model = uso.Model
+				}
+				if medicao == "" {
+					medicao = monitor.MedicaoReal
+				}
+				if !dry {
+					commitCursor = commit
+				}
+			}
+		}
+
+		if !leuReal && (!cmd.Flags().Changed("tokens-input") || !cmd.Flags().Changed("tokens-output")) {
 			est := monitor.EstimateSessionUsage(targetDir, feature, ft)
 			if !cmd.Flags().Changed("tokens-input") {
 				tokensInput = est.TokensInput
@@ -144,7 +178,12 @@ com números da spec indicada em --feature; --dry-run imprime o JSON sem gravar.
 		if err != nil {
 			return err
 		}
-		fmt.Printf("✓ Telemetria gravada em %s\n", path)
+		if commitCursor != nil {
+			if cerr := commitCursor(); cerr != nil {
+				fmt.Fprintf(cmd.ErrOrStderr(), "aviso: cursor da transcrição não gravado: %s\n", notify.Sanitize(cerr.Error(), 200, false))
+			}
+		}
+		fmt.Fprintf(cmd.OutOrStdout(), "✓ Telemetria gravada em %s\n", path)
 		return nil
 	},
 }
@@ -296,6 +335,7 @@ func init() {
 	sessionRecordCmd.Flags().Float64("cost-usd-tabela", 0, "Custo em dólares a preço de tabela (não é a fatura)")
 	sessionRecordCmd.Flags().String("medicao", "", "Origem dos tokens: real ou estimado")
 	sessionRecordCmd.Flags().String("sessao", "", "Tipo de sessão: spec grava o bloco spec (só /discovery, /nova-feature e /novo-fix)")
+	sessionRecordCmd.Flags().String("transcricao", "", "Lê os contadores de tokens da transcrição do Claude Code: caminho sob ~/.claude/projects ou auto")
 	sessionRecordCmd.Flags().Bool("dry-run", false, "Imprime o registro em JSON sem gravar nada")
 	sessionRecordCmd.Flags().String("outcome", "", "Resultado da sessão: approved, rejected ou blocked (obrigatório)")
 
