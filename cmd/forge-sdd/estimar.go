@@ -9,6 +9,7 @@ import (
 	"text/tabwriter"
 
 	"github.com/forge-sdd/cli/internal/estimativa"
+	"github.com/forge-sdd/cli/internal/monitor"
 	"github.com/spf13/cobra"
 )
 
@@ -37,6 +38,7 @@ type saidaEstimar struct {
 	DefinicaoToken string         `json:"definicao_token"`
 	Amostra        amostraEstimar `json:"amostra"`
 	Linhas         []linhaEstimar `json:"linhas"`
+	Regua          string         `json:"regua"`
 }
 
 var estimarCmd = &cobra.Command{
@@ -50,6 +52,10 @@ de 5 a 14 é "amostra pequena" (mediana e mín–máx); a partir de 15 mostra a
 mediana e a faixa p25–p75. Medição real e estimada ficam em linhas separadas e
 nunca são somadas. Sem argumento não cria nem altera arquivos.
 
+Com --calibracao, compara o estimado congelado (estimativa.md) com o real gasto
+e mostra o erro mediano e o rótulo da régua; só lê, não grava nada. A última
+linha das outras saídas traz esse rótulo.
+
 Com <iniciativa> (<id>-<nome>), estima cada feature e fix pelo Tamanho da spec,
 soma o total e grava sdd/discovery/<iniciativa>/estimativa.md (use --dry-run para
 só imprimir). Um estimativa.md congelado só é regravado com --forcar.`,
@@ -60,8 +66,20 @@ só imprimir). Um estimativa.md congelado só é regravado com --forcar.`,
 			dir = "."
 		}
 		asJSON, _ := cmd.Flags().GetBool("json")
+		calibracao, _ := cmd.Flags().GetBool("calibracao")
+		if calibracao && len(args) == 1 {
+			return fmt.Errorf("--calibracao não vale com <iniciativa> (ela lê todas as iniciativas e não grava)")
+		}
 		if len(args) == 1 {
 			return executarEstimarIniciativa(cmd, dir, args[0], asJSON)
+		}
+		if calibracao {
+			for _, f := range []string{"dry-run", "forcar", "congelar"} {
+				if cmd.Flags().Changed(f) {
+					return fmt.Errorf("--%s não vale com --calibracao (ela só lê)", f)
+				}
+			}
+			return executarCalibracao(cmd, dir, asJSON)
 		}
 		for _, f := range []string{"dry-run", "forcar", "congelar"} {
 			if cmd.Flags().Changed(f) {
@@ -80,6 +98,7 @@ só imprimir). Um estimativa.md congelado só é regravado com --forcar.`,
 		conjunto := estimativa.Amostra(registros)
 		conjunto.Descartes.Ilegiveis = ilegiveis
 		saida := montarEstimar(conjunto)
+		saida.Regua = estimativa.Rotulo(calibrar(dir, entradas))
 
 		out := cmd.OutOrStdout()
 		if asJSON {
@@ -177,6 +196,7 @@ func escreverEstimar(out io.Writer, s saidaEstimar) error {
 		s.Amostra.Usadas, d.Total(), d.Resumo, d.Zeradas, d.Invalidas, d.SemPapel, d.Ilegiveis)
 	fmt.Fprintln(out, "Linhas real e estimado são separadas e nunca somadas.")
 	fmt.Fprintln(out, "Percentis por interpolação linear, arredondados para inteiro.")
+	fmt.Fprintf(out, "Régua: %s.\n", s.Regua)
 	return nil
 }
 
@@ -196,6 +216,76 @@ func init() {
 	estimarCmd.Flags().Bool("json", false, "Saída em JSON")
 	estimarCmd.Flags().Bool("dry-run", false, "Só imprime a estimativa da iniciativa; não grava estimativa.md")
 	estimarCmd.Flags().Bool("forcar", false, "Regrava um estimativa.md já congelado")
+	estimarCmd.Flags().Bool("calibracao", false, "Compara o estimado congelado com o real gasto (somente leitura)")
 	estimarCmd.Flags().Bool("congelar", false, "Carimba o estimativa.md como congelado (use depois do Gate 1)")
 	rootCmd.AddCommand(estimarCmd)
+}
+
+// calibrar lê os estimativa.md congelados e compara com as sessões já lidas.
+func calibrar(dir string, entradas []sessionFileEntry) estimativa.Calibracao {
+	sessoes := make([]monitor.SessionMetrics, len(entradas))
+	for i, e := range entradas {
+		sessoes[i] = e.Metrics
+	}
+	estimativas, leitura := estimativa.LerCongeladas(dir)
+	c := estimativa.Calibrar(estimativas, sessoes)
+	c.Leitura.Ilegiveis, c.Leitura.Recusados = leitura.Ilegiveis, leitura.Recusados
+	c.Leitura.Rascunhos, c.Leitura.Truncada = leitura.Rascunhos, leitura.Truncada
+	return c
+}
+
+func executarCalibracao(cmd *cobra.Command, dir string, asJSON bool) error {
+	entradas, ilegiveis, err := readSessionFilesContando(dir)
+	if err != nil {
+		return err
+	}
+	c := calibrar(dir, entradas)
+	out := cmd.OutOrStdout()
+	if asJSON {
+		enc := json.NewEncoder(out)
+		enc.SetIndent("", "  ")
+		return enc.Encode(struct {
+			estimativa.Calibracao
+			SessoesIlegiveis int `json:"sessoes_ilegiveis"`
+		}{c, ilegiveis})
+	}
+	return escreverCalibracao(out, c, ilegiveis)
+}
+
+func escreverCalibracao(out io.Writer, c estimativa.Calibracao, ilegiveis int) error {
+	fmt.Fprintf(out, "Calibração: estimado congelado contra o real gasto (%d iniciativa(s) com estimativa congelada).\n\n", c.Iniciativas)
+	fmt.Fprintf(out, "Features avaliadas (com medição real): %d. Erro mediano: ", c.Avaliadas)
+	if c.Avaliadas == 0 {
+		fmt.Fprintln(out, "-.")
+	} else {
+		fmt.Fprintf(out, "%d %%.\n", c.ErroMedianoPct)
+	}
+	if len(c.MaioresDiferenca) > 0 {
+		fmt.Fprintf(out, "\nMaiores diferenças (até %d, por erro relativo):\n", estimativa.MaxMaioresDiferencas)
+		w := tabwriter.NewWriter(out, 0, 2, 2, ' ', 0)
+		fmt.Fprintln(w, "FEATURE\tINICIATIVA\tESTIMADO\tREAL\tERRO")
+		for _, d := range c.MaioresDiferenca {
+			fmt.Fprintf(w, "%s\t%s\t%d\t%d\t%d %%\n", d.Nome, d.Iniciativa, d.Estimado, d.Real, d.ErroPct)
+		}
+		if err := w.Flush(); err != nil {
+			return err
+		}
+	}
+	fmt.Fprintf(out, "\nFora do erro: %d sem medição real (só sessões estimadas)", c.SemMedicaoReal)
+	if len(c.NomesSemReal) > 0 {
+		fmt.Fprintf(out, " [%s]", strings.Join(c.NomesSemReal, ", "))
+	}
+	fmt.Fprintf(out, "; %d sem sessões; %d com real incompleto (builder ou reviewer faltando); %d sem estimativa; %d com estimativa inválida; %d com nome repetido e ambíguo.\n",
+		c.SemSessoes, c.Incompletas, c.SemEstimativa, c.Invalidas, c.Ambiguas)
+	l := c.Leitura
+	fmt.Fprintf(out, "Descartados na leitura: %d estimativa.md ilegível(is), %d recusado(s) (link simbólico ou não é arquivo comum), %d rascunho(s) não congelado(s); sessões: %d inválida(s) nas features comparadas, %d arquivo(s) ilegível(is).\n",
+		l.Ilegiveis, l.Recusados, l.Rascunhos, l.SessoesInvalidas, ilegiveis)
+	if l.Truncada {
+		fmt.Fprintf(out, "Leitura parou em %d iniciativas (limite).\n", estimativa.MaxIniciativasCalibracao)
+	}
+	fmt.Fprintf(out, "\nDefinição: %s.\n", c.Definicao)
+	fmt.Fprintf(out, "Método: %s.\n", c.Metodo)
+	fmt.Fprintf(out, "Meta: a partir de %d features avaliadas, erro mediano de até %d %%; antes disso, calibrando. A meta é revisável.\n", estimativa.LimiarCalibrada, estimativa.MetaErroMedianoPct)
+	fmt.Fprintf(out, "Régua: %s.\n", c.Rotulo)
+	return nil
 }

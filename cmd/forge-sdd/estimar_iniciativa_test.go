@@ -167,7 +167,7 @@ func TestEstimarFlagsDaIniciativaSemArgumentoErram(t *testing.T) {
 
 // resetarFlagsEstimar devolve as flags do comando ao estado inicial: o cobra guarda o valor entre execuções.
 func resetarFlagsEstimar() {
-	for _, f := range []string{"json", "dry-run", "forcar", "congelar"} {
+	for _, f := range []string{"json", "dry-run", "forcar", "congelar", "calibracao"} {
 		_ = estimarCmd.Flags().Set(f, "false")
 		estimarCmd.Flags().Lookup(f).Changed = false
 	}
@@ -182,7 +182,7 @@ func TestSaidaDeTextoAvisaTotaisSeparadosDeRealEEstimado(t *testing.T) {
 		},
 	}
 	var b strings.Builder
-	require.NoError(t, escreverEstimarIniciativa(&b, e))
+	require.NoError(t, escreverEstimarIniciativa(&b, e, "calibrando"))
 	out := b.String()
 	assert.Contains(t, out, "Real e estimado ficam em totais separados")
 	assert.Contains(t, out, "Total (real): mediana 300, faixa 100–500")
@@ -190,6 +190,6 @@ func TestSaidaDeTextoAvisaTotaisSeparadosDeRealEEstimado(t *testing.T) {
 
 	e.Totais = e.Totais[:1]
 	b.Reset()
-	require.NoError(t, escreverEstimarIniciativa(&b, e))
+	require.NoError(t, escreverEstimarIniciativa(&b, e, "calibrando"))
 	assert.NotContains(t, b.String(), "Real e estimado ficam")
 }

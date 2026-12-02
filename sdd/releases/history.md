@@ -6,6 +6,15 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
+### Em preparação para a 5.3.7: `forge estimar --calibracao` mede o erro da régua (feat-110-04)
+
+A régua de tokens passa a medir o próprio erro: compara o que a estimativa congelada previu com o que as sessões reais gastaram. Quem não usa o comando só vê uma linha a mais no fim da saída de `forge estimar`.
+
+*   **Erro por feature.** `forge estimar --calibracao` lê os `estimativa.md` congelados de `sdd/discovery/*` e `sdd/archive/discovery/*`, soma o real de cada feature (builder+reviewer, ou fix) e mostra o n avaliado, o erro mediano (`|real − estimado| / real`) e as 5 maiores diferenças; `--json` dá o mesmo. Só lê: nenhum arquivo é criado ou alterado.
+*   **Só medição real conta.** Feature que só tem sessões estimadas aparece como `sem medição real` e fica fora do erro; real e estimado nunca se misturam. O que ficou de fora (sem sessões, real incompleto, nome repetido ambíguo, arquivo ilegível ou recusado) é contado e mostrado.
+*   **Rótulo da régua.** `calibrando` até 14 features avaliadas; a partir de 15, `calibrada` se o erro mediano é de até 40 %, senão `fora da meta (erro mediano N %)`. `forge estimar` e `forge estimar <iniciativa>` mostram o rótulo na última linha. A meta é revisável.
+*   **Arquivos como dado.** Nome e texto vindos de arquivo passam pela sanitização antes de chegar ao terminal; a leitura tem limite de tamanho e de iniciativas e recusa link simbólico, inclusive nas sessões de `sdd/.metrics`.
+
 ### Em preparação para a 5.3.7: `forge estimar <iniciativa>` estima cada feature e a Discovery e o `/implementar` mostram
 
 Antes de aprovar a spec e antes de começar cada feature, dá para ver quanto ela deve consumir de tokens (feat-110-03). Quem não usa o comando não vê diferença.
