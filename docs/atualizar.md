@@ -17,6 +17,29 @@ O que fazer, versão por versão, para atualizar o forge num projeto que já usa
 
 Depois, faça os passos da versão de destino e de todas as versões entre a sua e ela, da mais antiga para a mais nova.
 
+## 5.3.6-beta
+
+**Depois de atualizar, em cada projeto:**
+
+- **Rode o status uma vez na raiz principal** (não num worktree). Ele consulta o GitHub e marca como `merged` as tasks com PR mesclado:
+  ```bash
+  forge status
+  git status   # a fila alterada fica sem commit: inclua no próximo PR
+  ```
+  Sem `gh` ou sem rede, ele só avisa e não grava. Para olhar sem consultar: `forge status --sem-reconciliar`.
+- **Arquive o que ficou entregue**, se o status sugerir `rode /archive`:
+  ```bash
+  forge archive --concluidas --dry-run   # mostra o que vai mover
+  forge archive --concluidas
+  ```
+  Fix em rascunho (sem aprovação) vai junto para `sdd/archive`, com aviso; retome com `/novo-fix` se ainda valer.
+- **Confira os avisos novos:** `forge doctor --harness`.
+
+**Cuidados:**
+
+- **`arquivada-sem-mover` no doctor:** o `progress-log.md` diz "arquivada", mas a pasta segue em `sdd/discovery` (linha escrita à mão em versões anteriores). Arquive de fato com `forge archive --initiative <id>` ou apague a linha à mão.
+- **Task entregue que o status não reconhece** (PR sem o número da task na branch nem no título): marque com `forge queue merged <task> --pr <n>`, que agora aceita também `queued`, `review_pending`, `completed` e `done`, com aviso.
+
 ## 5.3.5-beta
 
 **Antes de atualizar:** feche as janelas e os workers abertos por versões anteriores (passo 1). Nenhum binário até a 5.3.4 respeita a guarda nova da fila: os da 5.3.1 à 5.3.3 podem apagar os campos `pr` e `merged_at` ao regravar o `queue.json`, e a 5.3.4 apaga o campo novo `escrito_por`.
