@@ -95,8 +95,8 @@ func transporteSeguro(base http.RoundTripper, permitirLoopback bool) http.RoundT
 	}
 	d := &net.Dialer{Control: controlarDestino(permitirLoopback)}
 	t.Proxy = nil
-	t.Dial = nil //nolint:staticcheck // zera o discador legado do cliente injetado
-	t.DialTLS = nil
+	t.Dial = nil    //nolint:staticcheck // zera o discador legado do cliente injetado
+	t.DialTLS = nil //nolint:staticcheck // zera o discador TLS legado do cliente injetado
 	t.DialTLSContext = nil
 	t.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
 		return d.DialContext(ctx, network, addr)
