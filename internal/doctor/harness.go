@@ -13,6 +13,7 @@ import (
 	"github.com/forge-sdd/cli/internal/config"
 	"github.com/forge-sdd/cli/internal/harness"
 	"github.com/forge-sdd/cli/internal/layout"
+	"github.com/forge-sdd/cli/internal/modulo"
 	"github.com/forge-sdd/cli/internal/monitor"
 	"github.com/forge-sdd/cli/internal/notify"
 	"github.com/forge-sdd/cli/internal/pipeline"
@@ -56,12 +57,19 @@ type Deps struct {
 	Versao string
 	// Executavel é o caminho do próprio binário; serve só para contar versões antigas no cache.
 	Executavel string
+	// Modulos injeta as leituras dos módulos externos (ADR-0038). Vazio, como em Deps{}, é o
+	// mesmo que nenhum módulo permitido: nada é lido do disco do usuário nem executado.
+	Modulos modulo.DepsDoctor
+	// ExecutarModulos liga a capacidade `doctor` dos módulos (executa código de terceiros). O
+	// padrão é desligado: só o comando `forge doctor` na linha de comando liga. O MCP e os
+	// demais chamadores mostram apenas o estado de cada módulo.
+	ExecutarModulos bool
 }
 
 // DefaultDeps usa o sistema real e a versão do binário em execução.
 func DefaultDeps() Deps {
 	exe, _ := os.Executable()
-	return Deps{Runner: monitor.DefaultCommandRunner, Versao: config.BinaryVersion(), Executavel: exe}
+	return Deps{Runner: monitor.DefaultCommandRunner, Versao: config.BinaryVersion(), Executavel: exe, Modulos: depsModulos()}
 }
 
 // Diagnose roda todas as checagens sobre o projeto em dir, sem alterá-lo.
@@ -81,6 +89,9 @@ func Diagnose(dir string, d Deps) Relatorio {
 		checaIniciativaEntregue(entregues),
 		checaFixRascunhoEmEntregue(dir, entregues),
 	}}
+	mods := d.Modulos
+	mods.Executar = d.ExecutarModulos
+	r.Checagens = append(r.Checagens, checaModulos(dir, mods)...)
 	for _, c := range r.Checagens {
 		switch c.Status {
 		case StatusFalha:

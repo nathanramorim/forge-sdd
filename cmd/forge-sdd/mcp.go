@@ -31,7 +31,7 @@ da flag --dir; o cliente não escolhe caminho nem comando.`,
 		if dir == "" {
 			dir = "."
 		}
-		diag := func() ([]byte, error) { return mcpDoctorReport(dir, doctor.DefaultDeps()) }
+		diag := func() ([]byte, error) { return mcpDiagnostico(dir) }
 		transport := acp.NewDefaultStdioTransport(acp.NewMCPDispatcher(version, diag))
 		defer func() { _ = transport.Close() }()
 		if err := transport.Run(ctx); err != nil && err != ctx.Err() {
@@ -39,6 +39,12 @@ da flag --dir; o cliente não escolhe caminho nem comando.`,
 		}
 		return nil
 	},
+}
+
+// mcpDiagnostico é o que a ferramenta forge_doctor responde a um agente: DefaultDeps, sem executar
+// a capacidade doctor dos módulos (só o comando na linha de comando executa módulo).
+func mcpDiagnostico(dir string) ([]byte, error) {
+	return mcpDoctorReport(dir, doctor.DefaultDeps())
 }
 
 // mcpDoctorReport roda o doctor (somente leitura), valida o contrato e serializa em JSON.
