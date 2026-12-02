@@ -1,7 +1,7 @@
 # Status — 109-modulos-externos
 
-**Status:** Aprovação da spec em 2026-11-20 (decisões 1 a 6). Nada implementado. Proposta de divisão em PR draft, aguarda leitura do dono (02/12/2026).
-**Divisão proposta:** feat-109-01 (ADR e linha de base), 02 (instalar e autorizar), 03 (rodar o módulo), 04 (`doctor`), 05 (eventos e instantâneo). Não enfileiradas.
-**Reuse Check de 02/12:** campo, leitor e rule de `Módulos permitidos` já entregues pela 106 (#177, #184); ordem das ondas antiga obsoleta (ver `plan.md`).
-**Em aberto:** canal de volta (recomendado: sem canal na v1) e licença.
-**Próximo passo:** o dono lê o PR; depois, `forge queue enqueue` na ordem das features.
+Aprovação da spec: aprovada em 02/12/2026, pelo dono (mensagem no chat: "pode iniciar… conforme proposto")
+**Status:** divisão aprovada em 02/12/2026 (PR #383); features 109-01 a 05 aguardam o `forge queue enqueue` (não rodado nesta sessão). Nada implementado.
+**Decisões de 02/12:** (1) 109-01 a 03 em paralelo com 111-01 e 02; (2) repositório `forge-sdd-metricas` privado, "todos os direitos reservados", criado pelo dono quando o painel precisar; (3) voltas inferidas no painel; (4) painel só mostra lições e mede efeito; (5) v1 sem canal de volta.
+**Primeira onda:** feat-109-01 (sem dependência). Depois 02, 03, e então 04 e 05 em paralelo.
+**Em aberto:** licença definitiva do módulo.

@@ -2,7 +2,7 @@
 
 **Iniciativa:** 109-modulos-externos
 **Origem:** `plan.md`, tasks 109-06 (eventos) e 109-07 (instantâneo)
-**Status:** proposta (PR draft de 02/12/2026), aguarda leitura do dono; não enfileirada
+**Status:** spec aprovada em 02/12/2026 (PR #383)
 **Tamanho:** L
 **Depende de:** feat-109-03
 

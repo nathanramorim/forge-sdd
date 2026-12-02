@@ -3,7 +3,7 @@
 **Iniciativa:** 111-painel-de-metricas
 **Origem:** `plan.md`, tasks 111-02 (vereditos), 111-03 e 111-06
 **Repositório:** `forge-sdd-metricas` (privado). Os critérios rodam na raiz desse repositório.
-**Status:** proposta (PR draft de 02/12/2026), aguarda leitura do dono; não enfileirada
+**Status:** spec aprovada em 02/12/2026 (PR #383)
 **Tamanho:** M
 **Depende de:** feat-111-01
 

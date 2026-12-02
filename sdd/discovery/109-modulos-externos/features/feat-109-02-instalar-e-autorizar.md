@@ -2,7 +2,7 @@
 
 **Iniciativa:** 109-modulos-externos
 **Origem:** `plan.md`, tasks 109-02 (contrato), 109-03 (confiança) e a parte de instalação da 109-08
-**Status:** proposta (PR draft de 02/12/2026), aguarda leitura do dono; não enfileirada
+**Status:** spec aprovada em 02/12/2026 (PR #383)
 **Tamanho:** L
 **Depende de:** feat-109-01
 

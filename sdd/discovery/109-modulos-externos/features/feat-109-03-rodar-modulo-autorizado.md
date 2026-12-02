@@ -2,7 +2,7 @@
 
 **Iniciativa:** 109-modulos-externos
 **Origem:** `plan.md`, tasks 109-04 (só o que falta), 109-05, a parte de comandos dinâmicos da 109-08, a seção "Módulos" do `--help` (109-09) e o texto mínimo da 109-11
-**Status:** proposta (PR draft de 02/12/2026), aguarda leitura do dono; não enfileirada
+**Status:** spec aprovada em 02/12/2026 (PR #383)
 **Tamanho:** L
 **Depende de:** feat-109-02
 

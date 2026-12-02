@@ -3,7 +3,7 @@
 **Iniciativa:** 111-painel-de-metricas
 **Origem:** `plan.md`, task 111-12 (capacidade `doctor` e `resumo`) e o manifesto da seção 6 da discovery
 **Repositório:** `forge-sdd-metricas` (privado). Os critérios rodam na raiz desse repositório.
-**Status:** proposta (PR draft de 02/12/2026), aguarda leitura do dono; não enfileirada
+**Status:** spec aprovada em 02/12/2026 (PR #383)
 **Tamanho:** S
 **Depende de:** feat-111-01, feat-109-03 e feat-109-04
 

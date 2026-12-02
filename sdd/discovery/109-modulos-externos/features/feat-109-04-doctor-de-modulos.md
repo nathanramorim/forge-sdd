@@ -2,7 +2,7 @@
 
 **Iniciativa:** 109-modulos-externos
 **Origem:** `plan.md`, task 109-09 (checagem do `doctor` e capacidade `doctor` do módulo)
-**Status:** proposta (PR draft de 02/12/2026), aguarda leitura do dono; não enfileirada
+**Status:** spec aprovada em 02/12/2026 (PR #383)
 **Tamanho:** S
 **Depende de:** feat-109-03
 

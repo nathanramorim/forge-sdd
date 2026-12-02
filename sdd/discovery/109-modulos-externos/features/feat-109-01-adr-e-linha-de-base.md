@@ -2,7 +2,7 @@
 
 **Iniciativa:** 109-modulos-externos
 **Origem:** `plan.md`, tasks 109-12 (ADR antecipada, decisão do dono de 20/11/2026) e 109-01 (baseline)
-**Status:** proposta (PR draft de 02/12/2026), aguarda leitura do dono; não enfileirada
+**Status:** spec aprovada em 02/12/2026 (PR #383)
 **Tamanho:** M
 **Depende de:** nenhuma
 
