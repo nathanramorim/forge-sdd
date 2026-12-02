@@ -6,52 +6,37 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
-### Em preparação para a 5.3.6: o `forge status` reconcilia com o GitHub antes de mostrar
+### Versão 5.3.6 — O Status Já Vem Atualizado (Beta)
 
-Ao perguntar o status, a lista já vem atualizada: o `forge status` chama o mesmo reconciliador do `forge queue reconcile` antes de ler a fila, com prazo curto, cache e degradação (fix-119-01, feat-119-01b).
+Compatível com a 5.0.0 e inclui tudo da 5.3.5-beta. Ao perguntar o status, a lista já vem reconciliada com o GitHub: o `forge status` marca como entregue o que tem PR mesclado, separa as discoveries de backlog e sugere o `/archive` das iniciativas entregues. Um critério só de "concluída" vale para status, archive e doctor; a reconciliação acha o PR também pelo título; o `forge queue merged` aceita task com estado defasado; e o archive só registra "arquivada" depois de mover a pasta (fix-119-01).
 
 *   **Em todos os modos.** Snapshot, status curto, `--full`, `--compact` e a abertura do `--live` consultam os PRs mesclados antes de mostrar. Na raiz principal, grava só as tasks com PR mesclado; a fila alterada pode ficar sem commit e entra no próximo PR da iniciativa ou do release. O status nunca arquiva: a iniciativa entregue continua em `sdd/discovery` com a sugestão `rode /archive`.
 *   **Prazo de 4 s.** A consulta tem 4 s no total e 4 s por chamada do `gh`. Sem `gh`, sem rede, com o prazo estourado ou com VCS nenhum, o status mostra a fila como está, avisa `GitHub não consultado (<motivo>); lista pode estar defasada`, sai com código 0 e não grava nada.
 *   **Cache curto.** Em `.forge/runtime/reconciliacao.json`, com a impressão digital das tasks pendentes. O status não chama o `gh` quando nada está pendente, ou quando as pendentes não mudaram e a última consulta tem menos de 10 min (2 min se ela falhou). O `forge queue reconcile` sempre consulta e renova o cache.
 *   **Worktree só simula.** Fora da raiz principal o status roda em simulação e avisa `N task(s) entregue(s) não gravadas; rode forge status na raiz principal`.
 *   **`--sem-reconciliar`** desliga a consulta. Os avisos do `gh` passam por saneamento antes de ir para o terminal.
-
-### Em preparação para a 5.3.6: `forge queue merged` aceita task com estado defasado, com aviso
-
-O `forge queue merged <task> --pr N` deixa de recusar o lote inteiro quando a fila local não acompanhou o merge (fix-119-01, feat-119-01d).
-
-*   **Estado defasado vira merged, com aviso.** Além de `approved`, as tasks em `queued`, `review_pending` ou `completed` passam a `merged` com o PR e o instante do merge, e o comando imprime um aviso por task, no mesmo texto da reconciliação: "104-20a: estado local defasado (queued → merged, PR #371 informado à mão)". Com VCS nenhum, o aviso diz "merge local informado à mão". `approved` segue sem aviso.
-*   **O que continua recusado.** Task em execução (`building`, `running`), `blocked` ou `changes_requested` recusa o lote inteiro sem gravar nenhuma task, com erro que cita a task, a iniciativa e o status. Task desconhecida segue como erro, `merged` segue terminal e idempotente, e `--pr` segue obrigatório com VCS github e proibido com VCS nenhum.
-
-### Em preparação para a 5.3.6: Archive Honesto no Progress-Log
-
-O `progress-log.md` só diz "arquivada" quando a pasta saiu mesmo de `sdd/discovery`, e o `forge doctor --harness` mostra quando isso não bate (feat-119-01e).
-
-*   **Linha só depois do move.** O `forge archive` confere que a pasta saiu de `sdd/discovery` e chegou a `sdd/archive/discovery` antes de gravar `Iniciativa <id> concluída e arquivada`. Move que falha não grava nada, e a falha ao gravar a linha agora vira erro em vez de ser engolida.
-*   **Sem linha repetida.** A linha já presente, em qualquer formato (`com sucesso.`, `: 7 features…`), não é repetida, e o move acontece mesmo assim. O ID é casado inteiro: a linha de `118-x` não conta para `18-x`. A regra fica em `pipeline.LinhasDeArquivo`, usada pelo archive e pelo doctor.
-*   **Dois avisos no `forge doctor --harness`.** `arquivada-sem-mover` lista as iniciativas com a linha no progress-log e a pasta ainda em `sdd/discovery`; `arquivada-duplicada` lista os IDs com mais de uma linha. O doctor só avisa: não move pasta nem edita o progress-log.
-*   **`/archive` não escreve a linha à mão.** A referência do comando proíbe registrar "arquivada" no progress-log fora do `forge archive`.
-
-### Em preparação para a 5.3.6: a reconciliação acha o PR também pelo título
-
-O `forge queue reconcile` deixa de depender só de `<tipo>/<número da task>` na branch para achar o PR de uma task sem PR registrado (fix-119-01, feat-119-01c). Continua sendo o mesmo reconciliador, com os mesmos limites e as mesmas chamadas ao `gh`: o título já vinha na listagem. Na dúvida, não promove.
-
+*   **Task concluída:** `approved` e `merged`, além dos legados `completed` e `done`. Antes, o `completed` sumia do `status`, mas travava o `archive` e a reconciliação. O `forge queue merged` também aceita `done`, com o aviso de estado defasado, como o `completed`.
+*   **Fix em `fixes/`:** com task na fila, a fila decide, e o ID curto (`fix-101-01`) casa o ID longo da fila (`fix-101-01-alinhar-...`), mas `fix-10-01` não casa `fix-101-01`. Fix dividido em features fica entregue quando todas as features citadas no `**Status:**` estão concluídas na fila. Fix aprovado sem fila, implementado ou em revisão segura a iniciativa, com o motivo. Fix em rascunho não segura mais: vai junto para `sdd/archive`, e o `archive` avisa "levou o fix ... em rascunho; retome com /novo-fix se ainda valer".
+*   **Iniciativa:** entregue (fila toda concluída, ou sem fila com `Estado: concluida` no `status.md`), backlog (sem fila, sem o marcador e sem fix que segure) ou ativa. `Estado: concluida` com item aberto na fila é divergência: o `archive --concluidas` avisa e não arquiva.
+*   **`forge status`:** mostra as ativas como antes, as de backlog numa linha `Backlog (N): 107, 109, ...` e, para as entregues, sugere `N iniciativa(s) entregue(s), rode /archive`. O status nunca arquiva sozinho.
+*   **`forge doctor`:** novos avisos `iniciativa-entregue-nao-arquivada` e `fix-rascunho-em-iniciativa-entregue`.
 *   **Pelo título.** O PR casa quando o prefixo convencional do título (do início até o `:`) começa por `feat` ou `fix` e traz o número exato da task sob o tipo dela. Exemplos: `feat(104-21b): …`, `fix-119-01: …`, `feat/84-03: …` e `feat(84-01, 84-02): …`, que serve às duas.
 *   **Fronteira e tipo exatos.** Nada pode vir colado depois do número: `feat(104-21)`, `feat(104-21b1)` e `feat(104-21b-2)` não casam `feat-104-21b`, e `feat(169-01)` não casa `feat-69-01`. Cada palavra de tipo troca o tipo corrente: `fix(69-01)` não casa `feat-69-01`, e `feat(84-01) e docs(84-02): a` não casa `feat-84-02`.
 *   **O que não conta.** Uma citação depois do `:` ("pré-requisito da feat-119-01c"), um título sem `:` e um prefixo com `revert` ou `reverte` não contam. O número precisa ser da própria iniciativa: o 77-01 só casa numa iniciativa `77-…`.
 *   **Qualquer status.** O título vale para qualquer status; fora de concluída, sai o aviso de estado defasado.
 *   **Ambiguidade.** Task com mais de um PR candidato, pela branch ou pelo título, não muda, e o aviso cita cada PR com a evidência ("#10 pelo título, #11 pela branch"). O título pode servir a várias tasks do mesmo PR, mas nunca a tasks de iniciativas diferentes; a branch da task segue a regra do PR disputado. Branch da spec e PR já registrado em qualquer task continuam fora.
 *   **Fora desta entrega.** Por decisão do dono, a branch da iniciativa e os arquivos da spec não servem de evidência: são fracas demais para a reconciliação automática. O PR de consolidação e o PR com a iniciativa inteira se resolvem com `forge queue merged --pr`.
+*   **Estado defasado vira merged, com aviso.** Além de `approved`, as tasks em `queued`, `review_pending` ou `completed` passam a `merged` com o PR e o instante do merge, e o comando imprime um aviso por task, no mesmo texto da reconciliação: "104-20a: estado local defasado (queued → merged, PR #371 informado à mão)". Com VCS nenhum, o aviso diz "merge local informado à mão". `approved` segue sem aviso.
+*   **O que continua recusado.** Task em execução (`building`, `running`), `blocked` ou `changes_requested` recusa o lote inteiro sem gravar nenhuma task, com erro que cita a task, a iniciativa e o status. Task desconhecida segue como erro, `merged` segue terminal e idempotente, e `--pr` segue obrigatório com VCS github e proibido com VCS nenhum.
+*   **Linha só depois do move.** O `forge archive` confere que a pasta saiu de `sdd/discovery` e chegou a `sdd/archive/discovery` antes de gravar `Iniciativa <id> concluída e arquivada`. Move que falha não grava nada, e a falha ao gravar a linha agora vira erro em vez de ser engolida.
+*   **Sem linha repetida.** A linha já presente, em qualquer formato (`com sucesso.`, `: 7 features…`), não é repetida, e o move acontece mesmo assim. O ID é casado inteiro: a linha de `118-x` não conta para `18-x`. A regra fica em `pipeline.LinhasDeArquivo`, usada pelo archive e pelo doctor.
+*   **Dois avisos no `forge doctor --harness`.** `arquivada-sem-mover` lista as iniciativas com a linha no progress-log e a pasta ainda em `sdd/discovery`; `arquivada-duplicada` lista os IDs com mais de uma linha. O doctor só avisa: não move pasta nem edita o progress-log.
+*   **`/archive` não escreve a linha à mão.** A referência do comando proíbe registrar "arquivada" no progress-log fora do `forge archive`.
 
-### Em preparação para a 5.3.6: um critério só de "concluída" e a iniciativa classificada em ativa, backlog ou entregue
+**Avisos antes de atualizar:** siga a seção `## 5.3.6-beta` do [guia de atualização](https://github.com/nathanramorim/forge-sdd/blob/main/docs/atualizar.md). Em resumo:
 
-O `forge status`, o `forge archive` e o `forge doctor` passam a usar a mesma regra para dizer se uma task, um fix ou uma iniciativa terminou (feat-119-01a).
-
-*   **Task concluída:** `approved` e `merged`, além dos legados `completed` e `done`. Antes, o `completed` sumia do `status`, mas travava o `archive` e a reconciliação. O `forge queue merged` também aceita `done`, com o aviso de estado defasado, como o `completed`.
-*   **Fix em `fixes/`:** com task na fila, a fila decide, e o ID curto (`fix-101-01`) casa o ID longo da fila (`fix-101-01-alinhar-...`), mas `fix-10-01` não casa `fix-101-01`. Fix dividido em features fica entregue quando todas as features citadas no `**Status:**` estão concluídas na fila. Fix aprovado sem fila, implementado ou em revisão segura a iniciativa, com o motivo. Fix em rascunho não segura mais: vai junto para `sdd/archive`, e o `archive` avisa "levou o fix ... em rascunho; retome com /novo-fix se ainda valer".
-*   **Iniciativa:** entregue (fila toda concluída, ou sem fila com `Estado: concluida` no `status.md`), backlog (sem fila, sem o marcador e sem fix que segure) ou ativa. `Estado: concluida` com item aberto na fila é divergência: o `archive --concluidas` avisa e não arquiva.
-*   **`forge status`:** mostra as ativas como antes, as de backlog numa linha `Backlog (N): 107, 109, ...` e, para as entregues, sugere `N iniciativa(s) entregue(s), rode /archive`. O status nunca arquiva sozinho.
-*   **`forge doctor`:** novos avisos `iniciativa-entregue-nao-arquivada` e `fix-rascunho-em-iniciativa-entregue`.
+*   **O `forge status` passa a gravar a fila na raiz principal** quando acha PR mesclado; a mudança fica sem commit e entra no próximo PR. Para só olhar, use `forge status --sem-reconciliar`.
+*   **Fix em rascunho não segura mais a iniciativa:** o `/archive` o leva junto para `sdd/archive`, com aviso.
 
 ### Versão 5.3.5 — Uma Versão do Forge em Todas as Janelas e o Guia de Atualização no Próprio Forge (Beta)
 

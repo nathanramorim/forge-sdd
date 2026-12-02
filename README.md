@@ -11,7 +11,7 @@
 
 <h3 align="center">Seu time de IA, com método.<br>Do plano ao PR, sem repetir instruções.</h3>
 
-<p align="center"><strong>Versão atual: 5.0.0 (estável) · prévia: 5.3.5-beta (<code>@beta</code>)</strong> · <a href="sdd/releases/history.md">veja as novidades</a> · <a href="docs/atualizar.md">como atualizar</a></p>
+<p align="center"><strong>Versão atual: 5.0.0 (estável) · prévia: 5.3.6-beta (<code>@beta</code>)</strong> · <a href="sdd/releases/history.md">veja as novidades</a> · <a href="docs/atualizar.md">como atualizar</a></p>
 
 <p align="center">
   <a href="https://forge-sdd.org">Site oficial</a> ·
@@ -205,6 +205,7 @@ A telemetria é opcional e fica no seu projeto. No modo `forge worker --raw`, a 
 
 | Versão | Novidades |
 |---|---|
+| **5.3.6-beta** | Prévia (`@beta`): o `forge status` já vem atualizado (reconcilia com o GitHub, separa o backlog e sugere o `/archive` das entregues); um critério só de "concluída"; reconciliação pelo título; `forge queue merged` aceita estado defasado; archive honesto no progress-log. |
 | **5.3.5-beta** | Prévia (`@beta`): uma versão do forge em todas as janelas (o `forge up` recusa janelas de outra versão e ganha `--reiniciar`; a fila recusa ser regravada por um forge mais antigo; o `forge doctor --harness` mostra a versão de cada worker); o `forge update` mostra o que rodar na versão nova; o release exige a seção da versão no guia de atualização. Feche as janelas antigas antes de atualizar. |
 | **5.3.4-beta** | Prévia (`@beta`): a fila sabe quando o PR foi mesclado (`forge queue merged` e `forge queue reconcile`) e só o merge libera a dependente; achado repetido vira lição sozinho e, na terceira feature, skill proposta; o `forge gate` confere o template do PR, o `history.md` e as instruções raiz; o `forge context` traz as lições das regras. Use o mesmo binário em todas as janelas e rode `forge queue reconcile` uma vez depois de atualizar. |
 | **5.3.3-beta** | Prévia (`@beta`): o agente executa sozinho o que não precisa de você (sobe o worker, roda o gate, abre o PR em draft), o `/implementar` pergunta uma vez e roda em paralelo com a opção de feature inteira, o `forge up` e o `forge doctor` conferem o `gh` e o push antes de abrir as janelas, o terminal volta a ser escolhido em Configurações e o lock da iniciativa não tem mais dois donos. |
