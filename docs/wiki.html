@@ -246,7 +246,7 @@ Mostre quais têm features abertas e quais estão sem atividade.</pre>
       <ol class="example-steps">
         <li>
           <strong>Liste o módulo na Constituição.</strong>
-          <p>No campo <code>Módulos permitidos</code> (padrão <code>nenhum</code>). Vale o que está na branch base; a branch da feature não libera módulo.</p>
+          <p>No campo <code>Módulos permitidos</code> (padrão <code>nenhum</code>). Vale o que está na branch base; a branch da feature não libera módulo: o forge lê a Constituição da principal (<code>origin/main</code> ou a base declarada nela), nunca a da sua árvore de trabalho.</p>
         </li>
         <li>
           <strong>Instale e autorize, você mesmo.</strong>
@@ -256,7 +256,7 @@ forge modulo aprovar &lt;nome&gt; &lt;versão&gt;</pre>
         </li>
         <li>
           <strong>Use.</strong>
-          <p>O módulo só roda com as quatro coisas juntas: nome na Constituição da base, binário na sua pasta de usuário, hash igual ao autorizado e contrato compatível. Ele recebe só <code>PATH</code>, <code>HOME</code>, <code>LANG</code>, <code>TERM</code> e as variáveis <code>FORGE_*</code>; <code>GH_TOKEN</code> só se ele o declara. O <code>--help</code> ganha a seção "Módulos" só com módulo pronto.</p>
+          <p>O módulo só roda com as quatro coisas juntas: nome na Constituição da base, binário na sua pasta de usuário, hash igual ao autorizado e contrato compatível. Ele recebe só <code>PATH</code>, <code>HOME</code>, <code>LANG</code>, <code>TERM</code> e as variáveis <code>FORGE_*</code>; <code>GH_TOKEN</code> só se ele o declara; nesse caso o menu de autorização avisa que o módulo receberá o seu <code>GH_TOKEN</code>. O <code>--help</code> ganha a seção "Módulos" só com módulo pronto.</p>
         </li>
       </ol>
       <p>Limite honesto: o forge confere de quem é o binário, mas não confina o que um módulo autorizado faz (arquivos e rede).</p>

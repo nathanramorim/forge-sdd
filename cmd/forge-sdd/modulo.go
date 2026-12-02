@@ -13,15 +13,24 @@ import (
 var (
 	moduloRaiz      = modulo.RaizPadrao
 	moduloConfirmar = func(r modulo.Resumo) (bool, error) {
-		titulo := fmt.Sprintf("Autorizar o módulo %s %s?\nsha256 do binário: %s\nsha256 do manifesto: %s\npermissões declaradas (não impostas): %s",
-			r.Nome, r.Versao, r.HashBinario, r.HashManifesto, listaOuNenhuma(r.Permissoes))
-		v, err := huhPrompter{}.Select(titulo, []menuOption{
+		v, err := huhPrompter{}.Select(tituloAutorizacao(r), []menuOption{
 			{Label: "Não autorizar", Value: "nao"},
 			{Label: "Autorizar esta versão", Value: "sim"},
 		}, "nao")
 		return v == "sim", err
 	}
 )
+
+// tituloAutorizacao é o que o dono lê antes de autorizar. O GH_TOKEN declarado é entregue de
+// verdade ao módulo, então o texto o diz sem rodeio (SEG-04).
+func tituloAutorizacao(r modulo.Resumo) string {
+	t := fmt.Sprintf("Autorizar o módulo %s %s?\nsha256 do binário: %s\nsha256 do manifesto: %s\npermissões declaradas (não impostas): %s",
+		r.Nome, r.Versao, r.HashBinario, r.HashManifesto, listaOuNenhuma(r.Permissoes))
+	if r.RecebeGHToken {
+		t += "\nATENÇÃO: este módulo receberá o seu GH_TOKEN."
+	}
+	return t
+}
 
 func listaOuNenhuma(l []string) string {
 	if len(l) == 0 {

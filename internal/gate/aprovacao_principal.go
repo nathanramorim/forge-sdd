@@ -23,9 +23,12 @@ import (
 // prazoDaAtualizacao limita o `git fetch` que atualiza origin/<base> antes da leitura.
 const prazoDaAtualizacao = 20 * time.Second
 
+// prazoDaLeitura limita cada `git` de leitura (rev-parse, show, ls-tree, cat-file).
+const prazoDaLeitura = 10 * time.Second
+
 // refPrincipal devolve a ref de onde a aprovação é lida: `origin/<base>` (atualizada) ou, com o VCS
 // `nenhum` (merge local, sem PR), a `<base>` local. ok é falso quando a ref não existe.
-func refPrincipal(dir string) (ref string, ok bool) {
+func refPrincipal(dir string, atualizar bool) (ref string, ok bool) {
 	prefixo, remoto := "refs/remotes/origin/", true
 	if nome, err := vcs.LeVCS(dir); err == nil && nome == "nenhum" {
 		prefixo, remoto = "refs/heads/", false
@@ -40,7 +43,7 @@ func refPrincipal(dir string) (ref string, ok bool) {
 		return err == nil
 	}
 	ref = prefixo + "main"
-	if remoto {
+	if remoto && atualizar {
 		atualizaOrigem(dir, "main")
 	}
 	if !existe(ref) {
@@ -56,7 +59,7 @@ func refPrincipal(dir string) (ref string, ok bool) {
 			if !config.ValidBaseBranch(cfg.BaseBranch) {
 				return ref, false
 			}
-			if remoto {
+			if remoto && atualizar {
 				atualizaOrigem(dir, cfg.BaseBranch)
 			}
 			ref = prefixo + cfg.BaseBranch
@@ -79,7 +82,9 @@ func atualizaOrigem(dir, base string) {
 
 // gitLeitura roda um comando git de leitura, com argv explícito e sem shell (SEG-03).
 func gitLeitura(dir string, args ...string) (string, error) {
-	cmd := exec.Command("git", args...)
+	ctx, cancel := context.WithTimeout(context.Background(), prazoDaLeitura)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "git", args...)
 	cmd.Dir = dir
 	out, err := cmd.Output()
 	return string(out), err
@@ -88,7 +93,14 @@ func gitLeitura(dir string, args ...string) (string, error) {
 // arquivoNaPrincipal lê o arquivo (caminho relativo ao projeto, com `/`) da ref da principal.
 // Recusa link simbólico e o que não é arquivo regular: o texto do alvo não pode virar marcador.
 func arquivoNaPrincipal(dir, relativo string) (string, bool) {
-	ref, ok := refPrincipal(dir)
+	return ArquivoDaPrincipal(dir, relativo, true)
+}
+
+// ArquivoDaPrincipal é a leitura única de um arquivo regular da principal (DUP-01): a base vem do
+// forge.json da própria principal e nunca da árvore de trabalho, e link simbólico é recusado.
+// Com atualizar, origin/<base> é buscada antes (com prazo); sem rede vale a ref que já existe.
+func ArquivoDaPrincipal(dir, relativo string, atualizar bool) (string, bool) {
+	ref, ok := refPrincipal(dir, atualizar)
 	if !ok || strings.HasPrefix(relativo, "-") {
 		return "", false
 	}

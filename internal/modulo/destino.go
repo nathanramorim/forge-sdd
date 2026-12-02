@@ -13,23 +13,54 @@ import (
 // ErrDestinoBloqueado é a recusa de conectar num endereço interno (SSRF, SEG-01).
 var ErrDestinoBloqueado = errors.New("destino de rede interno recusado (SSRF)")
 
-// nat64 é o prefixo que embute um IPv4 nos últimos 4 bytes.
-var nat64 = netip.MustParsePrefix("64:ff9b::/96")
+// Faixas sempre recusadas além das que o netip já classifica (privado, loopback, link-local,
+// multicast e não especificado).
+var faixasBloqueadas = []netip.Prefix{
+	netip.MustParsePrefix("0.0.0.0/8"),      // "esta rede"
+	netip.MustParsePrefix("100.64.0.0/10"),  // espaço compartilhado de operadora (CGNAT)
+	netip.MustParsePrefix("192.0.0.0/24"),   // atribuições do protocolo IETF
+	netip.MustParsePrefix("198.18.0.0/15"),  // testes de desempenho
+	netip.MustParsePrefix("240.0.0.0/4"),    // reservado, inclui 255.255.255.255
+	netip.MustParsePrefix("::/96"),          // IPv4 compatível, inclui ::1 e ::
+	netip.MustParsePrefix("64:ff9b:1::/48"), // NAT64 local
+}
 
-// cgnat é o espaço compartilhado de operadora (100.64.0.0/10), que netip não trata como privado.
-var cgnat = netip.MustParsePrefix("100.64.0.0/10")
+var (
+	nat64       = netip.MustParsePrefix("64:ff9b::/96") // IPv4 nos últimos 4 bytes
+	sextoQuatro = netip.MustParsePrefix("2002::/16")    // 6to4: IPv4 nos bytes 2 a 5
+)
 
 // destinoBloqueado diz se o IP é privado, loopback, link-local (inclui 169.254.x.x e fe80::/10),
-// multicast, não especificado ou compartilhado. IPv4 mapeado em IPv6 e NAT64 são reduzidos ao IPv4.
+// multicast, não especificado, reservado ou de operadora. IPv4 mapeado em IPv6, NAT64 e 6to4 são
+// reduzidos ao IPv4 embutido, que é conferido de novo.
 func destinoBloqueado(ip netip.Addr) bool {
 	ip = ip.Unmap()
-	if ip.Is6() && nat64.Contains(ip) {
-		b := ip.As16()
-		ip = netip.AddrFrom4([4]byte{b[12], b[13], b[14], b[15]})
+	if !ip.IsValid() {
+		return true
 	}
-	return !ip.IsValid() || ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() ||
-		ip.IsLinkLocalMulticast() || ip.IsInterfaceLocalMulticast() || ip.IsMulticast() ||
-		ip.IsUnspecified() || cgnat.Contains(ip)
+	if ip.Is6() {
+		b := ip.As16()
+		switch {
+		case nat64.Contains(ip):
+			if destinoBloqueado(netip.AddrFrom4([4]byte{b[12], b[13], b[14], b[15]})) {
+				return true
+			}
+		case sextoQuatro.Contains(ip):
+			if destinoBloqueado(netip.AddrFrom4([4]byte{b[2], b[3], b[4], b[5]})) {
+				return true
+			}
+		}
+	}
+	if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() ||
+		ip.IsInterfaceLocalMulticast() || ip.IsMulticast() || ip.IsUnspecified() {
+		return true
+	}
+	for _, f := range faixasBloqueadas {
+		if f.Contains(ip) {
+			return true
+		}
+	}
+	return false
 }
 
 // controlarDestino roda no connect: recebe o endereço já resolvido que o sistema vai usar, então

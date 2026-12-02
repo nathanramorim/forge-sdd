@@ -4,11 +4,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
+	"syscall"
 )
 
 // Códigos de saída do módulo (ADR-0038 D-1). Qualquer outro valor é tratado como falha externa.
@@ -33,6 +36,8 @@ type Exec struct {
 	Stdin    io.Reader
 	Stdout   io.Writer
 	Stderr   io.Writer
+	// Sinais recebe SIGINT e SIGTERM enquanto o módulo roda. Nil usa os sinais reais do processo.
+	Sinais chan os.Signal
 
 	// Verificar confere o módulo de novo, imediatamente antes do exec. Nil usa modulo.Verificar.
 	Verificar func(Raiz, string, string) (Instalado, error)
@@ -87,7 +92,9 @@ func Executar(r Raiz, a Ativo, e Exec) (int, error) {
 	if rodar == nil {
 		rodar = func(c *exec.Cmd) error { return c.Run() }
 	}
+	parar := ignorarSinais(e.Sinais)
 	err = rodar(cmd)
+	parar()
 	if err == nil {
 		return SaidaOK, nil
 	}
@@ -147,4 +154,34 @@ func buscarVariavel(env []string, chave string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// ignorarSinais faz o forge sobreviver ao Ctrl+C enquanto o módulo roda: o terminal manda o sinal
+// ao grupo inteiro, o módulo faz a limpeza dele e o forge espera o filho terminar em vez de
+// morrer na hora. Devolve a função que restaura o comportamento normal.
+func ignorarSinais(ch chan os.Signal) func() {
+	real := ch == nil
+	if real {
+		ch = make(chan os.Signal, 4)
+		signal.Notify(ch, os.Interrupt, syscall.SIGTERM)
+	}
+	fim := make(chan struct{})
+	feito := make(chan struct{})
+	go func() {
+		defer close(feito)
+		for {
+			select {
+			case <-ch:
+			case <-fim:
+				return
+			}
+		}
+	}()
+	return func() {
+		if real {
+			signal.Stop(ch)
+		}
+		close(fim)
+		<-feito
+	}
 }

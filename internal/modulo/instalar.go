@@ -332,6 +332,7 @@ type Resumo struct {
 	HashBinario   string
 	HashManifesto string
 	Permissoes    []string
+	RecebeGHToken bool // o manifesto declara GH_TOKEN: o módulo o recebe de verdade
 }
 
 // Pedido reúne as condições de uma autorização. Confirmar é o menu (injetado).
@@ -360,7 +361,7 @@ func Aprovar(r Raiz, nome, versao string, pd Pedido) error {
 	}
 	ok, err := pd.Confirmar(Resumo{
 		Nome: nome, Versao: versao, HashBinario: ent.HashBinario, HashManifesto: ent.HashManifesto,
-		Permissoes: inst.Manifesto.Permissoes,
+		Permissoes: inst.Manifesto.Permissoes, RecebeGHToken: declaraToken(inst.Manifesto),
 	})
 	if err != nil {
 		return err

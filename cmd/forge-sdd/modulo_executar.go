@@ -7,11 +7,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/forge-sdd/cli/internal/config"
-	"github.com/forge-sdd/cli/internal/layout"
+	"github.com/forge-sdd/cli/internal/gate"
 	"github.com/forge-sdd/cli/internal/modulo"
 	"github.com/forge-sdd/cli/internal/notify"
-	"github.com/forge-sdd/cli/internal/queue"
 	"github.com/spf13/cobra"
 )
 
@@ -39,25 +37,15 @@ func lerConstituicaoLocal(dir string) (string, error) {
 	return string(data), err
 }
 
-// lerConstituicaoBase lê a Constituição da branch base com `git show`, preferindo o remoto. Sem
-// base legível devolve erro, e sem leitura não há módulo (falha em fechar).
+// lerConstituicaoBase lê a Constituição da branch principal pela leitura única do gate (DUP-01):
+// a base vem do forge.json da própria principal, nunca da árvore de trabalho, e não há fallback
+// para branch local. Sem atualizar a origem: o --help não faz rede. Sem leitura, sem módulo.
 func lerConstituicaoBase(dir string) (string, error) {
-	base := config.DefaultForgeConfig().BaseBranch
-	if cfg, found, err := config.LoadForgeConfig(dir); err == nil && found && cfg.BaseBranch != "" {
-		base = cfg.BaseBranch
+	txt, ok := gate.ArquivoDaPrincipal(dir, "sdd/memory/constitution.md", false)
+	if !ok {
+		return "", errors.New("Constituição da branch principal ilegível")
 	}
-	if err := queue.ValidBranchName(base); err != nil {
-		return "", err
-	}
-	var ultimo error
-	for _, ref := range []string{"origin/" + base, base} {
-		out, err := layout.Git(dir, "show", ref+":sdd/memory/constitution.md")
-		if err == nil {
-			return out, nil
-		}
-		ultimo = err
-	}
-	return "", ultimo
+	return txt, nil
 }
 
 // precisaCarregarModulos evita verificar hashes quando o comando pedido já é um comando do forge:
@@ -99,7 +87,14 @@ func registrarModulos(root *cobra.Command, dir string, d modulo.Deps) func() {
 	}
 }
 
+// reservados são nomes que o cobra cria depois do registro (ou usa internamente) e o comando
+// oculto do próprio forge; nenhum módulo pode tomá-los.
+var reservados = map[string]bool{"help": true, "completion": true, "__complete": true, "__completeNoDesc": true, "modulo": true}
+
 func existe(root *cobra.Command, nome string) bool {
+	if reservados[nome] {
+		return true
+	}
 	for _, c := range root.Commands() {
 		if c.Name() == nome || c.HasAlias(nome) {
 			return true
