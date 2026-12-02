@@ -42,7 +42,7 @@ var (
 	// ErrForaDaIniciativa indica caminho que sai de sdd/discovery (SEG-02).
 	ErrForaDaIniciativa = errors.New("caminho fora da pasta da iniciativa")
 
-	reTamanho  = regexp.MustCompile("^\\*\\*Tamanho:\\*\\*\\s*(.*)$")
+	reTamanho  = regexp.MustCompile(`^\*\*Tamanho:\*\*\s*(.*)$`)
 	reValorTam = regexp.MustCompile("^`?(P|S|M|L)`?(?:[^A-Za-z0-9`]|$)")
 	reNomeFora = regexp.MustCompile(`[^A-Za-z0-9._-]`)
 )

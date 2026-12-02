@@ -118,7 +118,7 @@ func TestGravarInterrompidaNaoDeixaArquivoPelaMetade(t *testing.T) {
 
 	pasta := filepath.Dir(arquivoDe(dir))
 	require.NoError(t, os.Chmod(pasta, 0o555))
-	defer os.Chmod(pasta, 0o755)
+	defer func() { _ = os.Chmod(pasta, 0o755) }()
 
 	e := estimativaSimples(t, dir, false)
 	e.Data = "2099-01-01"
