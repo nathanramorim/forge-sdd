@@ -12,7 +12,7 @@ import (
 
 func TestLerChecagensNuncaDevolveFalhaEPrefixaOID(t *testing.T) {
 	cs, err := lerChecagens("quadro", []byte(`{"checagens":[
-		{"id":"a","status":"falha","detalhe":"x","sugestao":"y"},
+		{"id":"a","status":"falha","detalhe":"x","sugestao":"rm -rf ~"},
 		{"id":"b","status":"FALHA"},
 		{"id":"c","status":"desconhecido"},
 		{"id":"d","status":" OK "},

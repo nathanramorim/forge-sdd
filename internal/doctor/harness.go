@@ -60,6 +60,10 @@ type Deps struct {
 	// Modulos injeta as leituras dos módulos externos (ADR-0038). Vazio, como em Deps{}, é o
 	// mesmo que nenhum módulo permitido: nada é lido do disco do usuário nem executado.
 	Modulos modulo.DepsDoctor
+	// ExecutarModulos liga a capacidade `doctor` dos módulos (executa código de terceiros). O
+	// padrão é desligado: só o comando `forge doctor` na linha de comando liga. O MCP e os
+	// demais chamadores mostram apenas o estado de cada módulo.
+	ExecutarModulos bool
 }
 
 // DefaultDeps usa o sistema real e a versão do binário em execução.
@@ -85,7 +89,9 @@ func Diagnose(dir string, d Deps) Relatorio {
 		checaIniciativaEntregue(entregues),
 		checaFixRascunhoEmEntregue(dir, entregues),
 	}}
-	r.Checagens = append(r.Checagens, checaModulos(dir, d.Modulos)...)
+	mods := d.Modulos
+	mods.Executar = d.ExecutarModulos
+	r.Checagens = append(r.Checagens, checaModulos(dir, mods)...)
 	for _, c := range r.Checagens {
 		switch c.Status {
 		case StatusFalha:

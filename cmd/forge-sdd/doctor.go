@@ -39,7 +39,7 @@ inconsistências de configuração dos agentes de IA e progresso das features.`,
 		}
 		if harnessMode, _ := cmd.Flags().GetBool("harness"); harnessMode {
 			asJSON, _ := cmd.Flags().GetBool("json")
-			err := runDoctorHarness(cmd.OutOrStdout(), cmd.ErrOrStderr(), targetDir, asJSON, doctor.DefaultDeps())
+			err := runDoctorHarness(cmd.OutOrStdout(), cmd.ErrOrStderr(), targetDir, asJSON, doctorDepsCLI())
 			var ec exitCodeErr
 			if errors.As(err, &ec) && ec.msg == "" {
 				// O relatório já foi escrito; o cobra não deve somar "Error:" vazio nem o uso.
@@ -458,4 +458,12 @@ func init() {
 	doctorCmd.Flags().Bool("harness", false, "Diagnostica o harness do pipeline (somente leitura; sai com 3 se houver falha)")
 	doctorCmd.Flags().Bool("verbose", false, "Lista os caminhos de features/tasks (o padrão imprime só o resumo)")
 	doctorCmd.Flags().Bool("json", false, "Com --harness, emite o relatório em JSON")
+}
+
+// doctorDepsCLI liga a execução da capacidade `doctor` dos módulos: só o comando na linha de
+// comando, conduzido pelo dono, executa módulo. O MCP usa DefaultDeps, sem execução.
+func doctorDepsCLI() doctor.Deps {
+	d := doctor.DefaultDeps()
+	d.ExecutarModulos = true
+	return d
 }

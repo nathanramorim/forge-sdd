@@ -107,9 +107,5 @@ func checagemDoModulo(m modulo.Checagem, usados map[string]bool) Checagem {
 	if m.Status == modulo.StatusOK {
 		return ok(id, detalhe)
 	}
-	sug := "consulte a documentação do módulo " + nome
-	if m.Sugestao != "" {
-		sug = "do módulo " + nome + ": " + m.Sugestao
-	}
-	return aviso(id, detalhe, sug)
+	return aviso(id, detalhe, "consulte a documentação do módulo "+nome)
 }

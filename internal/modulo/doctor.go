@@ -21,6 +21,7 @@ import (
 // tem prazo, tamanho e quantidade máximos, e nunca é interpretada como comando.
 const (
 	PrazoDoctor        = 10 * time.Second
+	PrazoTotalDoctor   = 30 * time.Second
 	maxSaidaDoctor     = 64 << 10
 	maxChecagensModulo = 20
 	maxTextoDoctor     = 200
@@ -55,7 +56,7 @@ type Estado struct {
 // Checagem é uma checagem devolvida pelo módulo, já saneada, com o ID prefixado e o status
 // limitado a "ok" ou "aviso": o módulo nunca produz falha nem imita uma checagem do core.
 type Checagem struct {
-	ID, Status, Detalhe, Sugestao string
+	ID, Status, Detalhe string
 }
 
 // Diagnostico é o resultado de Diagnosticar. Vazio quando nenhum módulo é permitido (RN-1).
@@ -69,8 +70,13 @@ type DepsDoctor struct {
 	Deps
 	// Ambiente é o ambiente do usuário; só as chaves da lista de Executar passam. Nil usa os.Environ.
 	Ambiente func() []string
-	// Prazo da capacidade `doctor`; zero usa PrazoDoctor.
+	// Executar liga a capacidade `doctor` do módulo. O padrão é desligado: só o comando
+	// `forge doctor` na linha de comando liga; o MCP e qualquer outro chamador só veem o estado.
+	Executar bool
+	// Prazo de cada módulo; zero usa PrazoDoctor.
 	Prazo time.Duration
+	// PrazoTotal vale para o conjunto de módulos; zero usa PrazoTotalDoctor.
+	PrazoTotal time.Duration
 }
 
 // Diagnosticar explica, módulo a módulo, por que ele roda ou não, e coleta as checagens da
@@ -93,10 +99,12 @@ func Diagnosticar(dir string, d DepsDoctor) Diagnostico {
 	}
 	var diag Diagnostico
 	var liberados []string
+	invalidos := 0
 	for _, n := range nomes {
 		switch {
 		case !nomeValido.MatchString(n):
-			diag.Estados = append(diag.Estados, Estado{Nome: limpar(n, 40), Problema: "nome inválido na Constituição", Sugestao: "corrija o campo Módulos permitidos da Constituição"})
+			invalidos++
+			diag.Estados = append(diag.Estados, Estado{Nome: fmt.Sprintf("nome-invalido-%d", invalidos), Problema: fmt.Sprintf("nome inválido na Constituição (%q)", limpar(n, 40)), Sugestao: "corrija o campo Módulos permitidos da Constituição"})
 		case !contem(local, n) || !contem(base, n):
 			diag.Estados = append(diag.Estados, Estado{Nome: n, Problema: "nome ausente de Módulos permitidos na Constituição da branch principal ou da árvore de trabalho", Sugestao: "o dono lista o módulo na Constituição e mescla na principal"})
 		default:
@@ -113,11 +121,16 @@ func Diagnosticar(dir string, d DepsDoctor) Diagnostico {
 		}
 		return diag
 	}
+	total := d.PrazoTotal
+	if total <= 0 {
+		total = PrazoTotalDoctor
+	}
+	limite := time.Now().Add(total)
 	for _, n := range liberados {
 		est := estadosDe(r, n, itens, d.Deps)
-		if i := maisNova(est); i >= 0 && contem(est[i].manifesto.Capacidades, capacidadeDoctor) {
+		if i := maisNova(est); d.Executar && i >= 0 && contem(est[i].manifesto.Capacidades, capacidadeDoctor) {
 			a := Ativo{Nome: n, Versao: est[i].Versao, Manifesto: est[i].manifesto}
-			cs, problema := rodarDoctor(dir, r, a, d)
+			cs, problema := rodarDoctor(dir, r, a, d, time.Until(limite))
 			est[i].Doctor = problema
 			diag.Checagens = append(diag.Checagens, cs...)
 		}
@@ -215,17 +228,23 @@ func explicar(err error, nome, versao string) (problema, sugestao string) {
 
 // rodarDoctor executa a capacidade `doctor` do módulo ativo, com prazo, e devolve as checagens
 // saneadas. Todo erro vira texto em problema; nada aqui trava nem derruba o doctor.
-func rodarDoctor(dir string, r Raiz, a Ativo, d DepsDoctor) ([]Checagem, string) {
+func rodarDoctor(dir string, r Raiz, a Ativo, d DepsDoctor, restante time.Duration) ([]Checagem, string) {
 	prazo := d.Prazo
 	if prazo <= 0 {
 		prazo = PrazoDoctor
+	}
+	if restante <= 0 {
+		return nil, "a capacidade doctor não rodou: o prazo total para os módulos acabou"
+	}
+	if restante < prazo {
+		prazo = restante
 	}
 	amb := os.Environ
 	if d.Ambiente != nil {
 		amb = d.Ambiente
 	}
 	saida := &saidaLimitada{max: maxSaidaDoctor}
-	expirou := false
+	expirou, segura := false, false
 	e := Exec{
 		Dir:       dir,
 		Args:      []string{capacidadeDoctor},
@@ -236,6 +255,9 @@ func rodarDoctor(dir string, r Raiz, a Ativo, d DepsDoctor) ([]Checagem, string)
 		Rodar: func(c *exec.Cmd) error {
 			err := comPrazo(c, prazo)
 			expirou = errors.Is(err, errPrazo)
+			if errors.Is(err, exec.ErrWaitDelay) { // saiu bem, mas um neto segurou a saída aberta
+				segura, err = true, nil
+			}
 			return err
 		},
 	}
@@ -253,6 +275,9 @@ func rodarDoctor(dir string, r Raiz, a Ativo, d DepsDoctor) ([]Checagem, string)
 	cs, err := lerChecagens(a.Nome, saida.bytes())
 	if err != nil {
 		return nil, "a saída da capacidade doctor não é um JSON de checagens válido e foi descartada"
+	}
+	if segura {
+		return cs, "o módulo deixou um processo segurando a saída; a saída recebida foi usada"
 	}
 	return cs, ""
 }
@@ -314,14 +339,14 @@ func (s *saidaLimitada) bytes() []byte {
 }
 
 // lerChecagens interpreta {"checagens":[{"id","status","detalhe","sugestao"}]}. O ID ganha o
-// prefixo modulo:<nome>; status que não seja "ok" vira "aviso" (nunca falha); texto é saneado.
+// prefixo modulo:<nome>; status que não seja "ok" vira "aviso" (nunca falha); o detalhe é saneado.
+// O campo sugestao, se vier, é lido e ignorado: a sugestão ao dono é sempre texto do core.
 func lerChecagens(nome string, data []byte) ([]Checagem, error) {
 	var bruto struct {
 		Checagens []struct {
-			ID       string `json:"id"`
-			Status   string `json:"status"`
-			Detalhe  string `json:"detalhe"`
-			Sugestao string `json:"sugestao"`
+			ID      string `json:"id"`
+			Status  string `json:"status"`
+			Detalhe string `json:"detalhe"`
 		} `json:"checagens"`
 	}
 	if err := json.Unmarshal(data, &bruto); err != nil {
@@ -343,7 +368,7 @@ func lerChecagens(nome string, data []byte) ([]Checagem, error) {
 		if strings.EqualFold(strings.TrimSpace(b.Status), StatusOK) {
 			status = StatusOK
 		}
-		out = append(out, Checagem{ID: id, Status: status, Detalhe: limpar(b.Detalhe, maxTextoDoctor), Sugestao: limpar(b.Sugestao, maxTextoDoctor)})
+		out = append(out, Checagem{ID: id, Status: status, Detalhe: limpar(b.Detalhe, maxTextoDoctor)})
 	}
 	return out, nil
 }

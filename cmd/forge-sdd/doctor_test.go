@@ -211,3 +211,10 @@ func TestInitNovoPassaNoDoctorHarness(t *testing.T) {
 	assert.NoError(t, runDoctorHarness(&out, &errB, dir, false, d), "saída: %s", out.String())
 	assert.NotContains(t, out.String(), "[falha]")
 }
+
+// Só o comando na linha de comando executa a capacidade doctor dos módulos; o MCP, que um agente
+// aciona, usa DefaultDeps e nunca executa módulo.
+func TestDoctorExecutaModuloSoNaLinhaDeComando(t *testing.T) {
+	assert.True(t, doctorDepsCLI().ExecutarModulos)
+	assert.False(t, doctor.DefaultDeps().ExecutarModulos)
+}

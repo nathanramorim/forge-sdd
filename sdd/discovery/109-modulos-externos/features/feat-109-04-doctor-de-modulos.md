@@ -15,7 +15,7 @@ Pela RN-2, um módulo quebrado é ignorado em silêncio. Sem um lugar para ver o
 - Checagem `modulos` só aparece com `Módulos permitidos` diferente de `nenhum`. Sem isso, a saída do `doctor` fica idêntica.
 - Lista nome, versão, contrato, hash curto e autorização.
 - Ausente, não autorizado, hash mudado ou contrato fora da faixa: **aviso**, nunca falha. O código de saída `ExitFalha` não muda por causa de módulo.
-- Capacidade `doctor` do módulo: prazo de 10 s, saída saneada, IDs sempre com o prefixo `modulo:<nome>` (o módulo não consegue imitar uma checagem do core).
+- Capacidade `doctor` do módulo: prazo de 10 s, saída saneada, IDs sempre com o prefixo `modulo:<nome>` (o módulo não consegue imitar uma checagem do core). Só o `forge doctor` na linha de comando executa o módulo (30 s no total para o conjunto); o MCP mostra só o estado. Formato da saída do módulo: `{"checagens":[{id, status, detalhe}]}`; o campo `sugestao` é lido e ignorado, e o core sempre sugere "consulte a documentação do módulo X".
 
 ## Modelo do módulo
 
