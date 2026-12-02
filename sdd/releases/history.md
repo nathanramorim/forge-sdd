@@ -6,6 +6,14 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
+### Em preparação para a 5.3.7: `forge estimar <iniciativa>` estima cada feature e a Discovery e o `/implementar` mostram
+
+Antes de aprovar a spec e antes de começar cada feature, dá para ver quanto ela deve consumir de tokens (feat-110-03). Quem não usa o comando não vê diferença.
+
+*   **Estimativa por feature.** `forge estimar <iniciativa>` lê as specs, usa o `Tamanho` e a faixa de builder+reviewer das features já concluídas do mesmo tamanho (n de 5 em diante); sem amostra do tamanho, cai na faixa do papel, com a nota; sem nada, diz `sem estimativa` e deixa a feature fora da soma, contando quantas ficaram de fora.
+*   **Total honesto.** A soma é `soma simples das faixas, não é intervalo de confiança`; medição real e estimada ficam em totais separados e nunca se somam. A saída mostra a definição de token, o método do percentil e o que foi descartado.
+*   **`estimativa.md`.** O comando grava `sdd/discovery/<id>-<nome>/estimativa.md` de forma atômica, só dentro da iniciativa; `--dry-run` só imprime, `--congelar` carimba a do Gate 1 e uma congelada só é regravada com `--forcar`. Nada do texto da spec entra no arquivo, só nomes saneados e números.
+*   **Onde aparece.** A Discovery roda o comando antes do menu final e o `/implementar` mostra a faixa de cada feature na pergunta.
 ### Em preparação para a 5.3.7: A Spec só Libera o Builder Quando o Dono Mescla (feat-126-05)
 
 Aprovar uma spec ou um fix passa a ser o dono mesclar o PR na principal. Nenhuma linha numa branch, na `queue.json` ou num parecer libera o Builder.
