@@ -96,3 +96,41 @@ func checaArquivadaDuplicada(dir string) Checagem {
 	return aviso(id, "linha repetida no progress-log: "+listar(dup),
 		"apague as linhas repetidas de sdd/memory/progress-log.md e mantenha a mais antiga")
 }
+
+// iniciativasEntregues lista as iniciativas de sdd/discovery classificadas como concluídas
+// (pipeline.ClassificarIniciativa), a mesma regra do status e do archive (DUP-01).
+func iniciativasEntregues(dir string) []string {
+	entries, err := os.ReadDir(layout.Discovery(dir))
+	if err != nil {
+		return nil
+	}
+	ids := make([]string, 0, len(entries))
+	for _, e := range entries {
+		if e.IsDir() && layout.ValidInitiative(e.Name()) {
+			ids = append(ids, e.Name())
+		}
+	}
+	return pipeline.ClassificarTodas(dir, ids).Concluidas
+}
+
+// checaIniciativaEntregue avisa (nunca falha) quando há iniciativa concluída ainda em sdd/discovery.
+func checaIniciativaEntregue(entregues []string) Checagem {
+	const id = "iniciativa-entregue-nao-arquivada"
+	if len(entregues) == 0 {
+		return ok(id, "nenhuma iniciativa entregue esperando o archive")
+	}
+	return aviso(id, fmt.Sprintf("%d iniciativa(s) entregue(s) em sdd/discovery: %s", len(entregues), listar(entregues)), "rode /archive (forge archive --concluidas) na branch principal")
+}
+
+// checaFixRascunhoEmEntregue avisa os fixes em rascunho que o archive levará junto com a pasta.
+func checaFixRascunhoEmEntregue(dir string, entregues []string) Checagem {
+	const id = "fix-rascunho-em-iniciativa-entregue"
+	var fixes []string
+	for _, ini := range entregues {
+		fixes = append(fixes, pipeline.FixesEmRascunho(dir, ini)...)
+	}
+	if len(fixes) == 0 {
+		return ok(id, "nenhum fix em rascunho em iniciativa entregue")
+	}
+	return aviso(id, fmt.Sprintf("%d fix(es) em rascunho em iniciativa entregue: %s", len(fixes), listar(fixes)), "o /archive leva o fix junto; retome com /novo-fix se ainda valer")
+}

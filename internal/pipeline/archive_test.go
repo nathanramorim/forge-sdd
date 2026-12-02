@@ -245,7 +245,7 @@ func TestArchive_MoveIdempotente_FixPendenteBloqueiaEFixFeitoNao(t *testing.T) {
 	res, err := AutoArchiveInitiative(dir, "79-clareza", now, git)
 	require.NoError(t, err)
 	assert.False(t, res.Archived)
-	assert.Contains(t, res.Reason, "fix fix-79-02 ainda pendente")
+	assert.Contains(t, res.Reason, "fix fix-79-02 aprovado e não enfileirado")
 
 	testutil.WriteFile(t, fixes, "fix-79-02-b.md", "# fix\n\n**Status:** `ready`\n")
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "sdd", "discovery", "79-clareza", "queue.json"),

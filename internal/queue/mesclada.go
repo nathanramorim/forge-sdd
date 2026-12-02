@@ -17,11 +17,21 @@ func Mesclada(status string) bool {
 	return status == StatusMerged
 }
 
-// Concluida é a única regra de "concluída" para exibir, arquivar e liberar worktree (DUP-01):
-// approved ou merged.
+// Concluida é a única regra de "concluída" para exibir, arquivar, reconciliar e liberar worktree
+// (DUP-01): approved, merged e os legados completed e done.
 func Concluida(status string) bool {
-	return status == StatusApproved || status == StatusMerged
+	switch status {
+	case StatusApproved, StatusMerged, statusLegadoCompleted, statusLegadoDone:
+		return true
+	}
+	return false
 }
+
+// Status legados de filas antigas que já contam como concluídos (feat-119-01a).
+const (
+	statusLegadoCompleted = "completed"
+	statusLegadoDone      = "done"
+)
 
 // defasadosAceitos são os status que a saída manual (queue merged) promove a merged com aviso:
 // o PR foi mesclado, mas a fila local não acompanhou (fix-119-01, item 16). "completed" é o

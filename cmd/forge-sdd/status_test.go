@@ -297,8 +297,24 @@ func TestStatusNaoEscondeFilaPendenteOuVazia(t *testing.T) {
 	escreveIniciativaFila(t, dir, "82-sem-fila", "")
 	out, err := runRoot(t, "status", "--dir", dir)
 	require.NoError(t, err)
-	for _, id := range []string{"80-pendente", "81-vazia", "82-sem-fila"} {
-		assert.Contains(t, out, id)
-	}
+	assert.Contains(t, out, "80-pendente")
+	assert.Contains(t, out, "Backlog (2): 81, 82", "fila vazia ou ausente vai para a linha de backlog (feat-119-01a)")
 	assert.NotContains(t, out, "[concluída]")
+	assert.NotContains(t, out, "rode /archive")
+}
+
+func TestStatusSugereArchiveSemArquivar(t *testing.T) {
+	dir := t.TempDir()
+	escreveIniciativaFila(t, dir, "79-velha", filaConcluida)
+	escreveIniciativaFila(t, dir, "78-legada", `{"items":[{"id":"a","status":"done"}]}`)
+	escreveIniciativaFila(t, dir, "90-viva", `{"items":[{"id":"a","status":"queued"}]}`)
+	out, err := runRoot(t, "status", "--dir", dir)
+	require.NoError(t, err)
+	assert.Contains(t, out, "2 iniciativa(s) entregue(s), rode /archive")
+	assert.NotContains(t, out, "Backlog")
+	assert.DirExists(t, filepath.Join(dir, "sdd", "discovery", "79-velha"), "o status nunca arquiva")
+
+	full, err := runRoot(t, "status", "--dir", dir, "--full")
+	require.NoError(t, err)
+	assert.Contains(t, full, "2 iniciativa(s) entregue(s), rode /archive")
 }

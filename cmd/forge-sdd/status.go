@@ -28,7 +28,8 @@ Com --tmux (ou -t), abre ou conecta diretamente ao painel vivo em uma janela/ses
 
 Com --all-branches, inclui iniciativas de todas as branches locais e remotas.
 Sem terminal (saída lida por agente), imprime só o status curto (até 1,5 KB); --full mostra tudo.
-Com --all, o status curto inclui as iniciativas com fila concluída (o padrão as esconde).
+Com --all, o status curto inclui as iniciativas concluídas e de backlog (o padrão as esconde,
+com a linha "Backlog (N): ..." e a sugestão de /archive para as entregues).
 Com --compact, imprime a versão tríplice enxuta (< 200 tokens) para agentes.`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -104,6 +105,7 @@ Com --compact, imprime a versão tríplice enxuta (< 200 tokens) para agentes.`,
 			if err := renderStatus(cmd.OutOrStdout(), items); err != nil {
 				return err
 			}
+			fmt.Fprint(cmd.OutOrStdout(), resumoDaClassificacao(dir, items))
 		}
 		return nil
 	},
@@ -126,6 +128,17 @@ func renderStatus(w io.Writer, items []layout.InitiativeInfo) error {
 		fmt.Fprintf(w, "    fila:    %s\n", formatTasks(it.Tasks))
 	}
 	return nil
+}
+
+// resumoDaClassificacao devolve a linha de backlog e a sugestão de /archive das iniciativas
+// listadas (feat-119-01a); o status nunca arquiva sozinho.
+func resumoDaClassificacao(dir string, items []layout.InitiativeInfo) string {
+	ids := make([]string, 0, len(items))
+	for _, it := range items {
+		ids = append(ids, it.ID)
+	}
+	r := pipeline.ClassificarTodas(dir, ids)
+	return pipeline.LinhasDeBacklogEEntregues(r.Backlog, r.Concluidas)
 }
 
 func orDash(s string) string {

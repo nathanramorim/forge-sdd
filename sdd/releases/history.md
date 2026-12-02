@@ -33,6 +33,16 @@ O `forge queue reconcile` deixa de depender só de `<tipo>/<número da task>` na
 *   **Ambiguidade.** Task com mais de um PR candidato, pela branch ou pelo título, não muda, e o aviso cita cada PR com a evidência ("#10 pelo título, #11 pela branch"). O título pode servir a várias tasks do mesmo PR, mas nunca a tasks de iniciativas diferentes; a branch da task segue a regra do PR disputado. Branch da spec e PR já registrado em qualquer task continuam fora.
 *   **Fora desta entrega.** Por decisão do dono, a branch da iniciativa e os arquivos da spec não servem de evidência: são fracas demais para a reconciliação automática. O PR de consolidação e o PR com a iniciativa inteira se resolvem com `forge queue merged --pr`.
 
+### Em preparação para a 5.3.6: um critério só de "concluída" e a iniciativa classificada em ativa, backlog ou entregue
+
+O `forge status`, o `forge archive` e o `forge doctor` passam a usar a mesma regra para dizer se uma task, um fix ou uma iniciativa terminou (feat-119-01a).
+
+*   **Task concluída:** `approved` e `merged`, além dos legados `completed` e `done`. Antes, o `completed` sumia do `status`, mas travava o `archive` e a reconciliação.
+*   **Fix em `fixes/`:** com task na fila, a fila decide, e o ID curto (`fix-101-01`) casa o ID longo da fila (`fix-101-01-alinhar-...`), mas `fix-10-01` não casa `fix-101-01`. Fix dividido em features fica entregue quando todas as features citadas no `**Status:**` estão concluídas na fila. Fix aprovado sem fila, implementado ou em revisão segura a iniciativa, com o motivo. Fix em rascunho não segura mais: vai junto para `sdd/archive`, e o `archive` avisa "levou o fix ... em rascunho; retome com /novo-fix se ainda valer".
+*   **Iniciativa:** entregue (fila toda concluída, ou sem fila com `Estado: concluida` no `status.md`), backlog (sem fila, sem o marcador e sem fix que segure) ou ativa. `Estado: concluida` com item aberto na fila é divergência: o `archive --concluidas` avisa e não arquiva.
+*   **`forge status`:** mostra as ativas como antes, as de backlog numa linha `Backlog (N): 107, 109, ...` e, para as entregues, sugere `N iniciativa(s) entregue(s), rode /archive`. O status nunca arquiva sozinho.
+*   **`forge doctor`:** novos avisos `iniciativa-entregue-nao-arquivada` e `fix-rascunho-em-iniciativa-entregue`.
+
 ### Versão 5.3.5 — Uma Versão do Forge em Todas as Janelas e o Guia de Atualização no Próprio Forge (Beta)
 
 Compatível com a 5.0.0 e inclui tudo da 5.3.4-beta. O `forge up` não reaproveita mais janelas de outra versão e ganha `--reiniciar`; a fila recusa ser regravada por um forge mais antigo; o `forge doctor --harness` mostra a versão de cada worker; o `forge update` mostra o que rodar na versão nova; e o release só sai com a seção dele no guia de atualização (fix-104-21 e fix-118-06).

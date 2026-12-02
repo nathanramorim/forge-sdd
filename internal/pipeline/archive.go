@@ -26,6 +26,7 @@ type ArchiveResult struct {
 	ArchiveDir    string   `json:"archive_dir,omitempty"`
 	MovedFiles    []string `json:"moved_files,omitempty"`
 	TelemetryPath string   `json:"telemetry_path,omitempty"`
+	Avisos        []string `json:"avisos,omitempty"`
 }
 
 // archiveGit é o git do archive automático; nil usa o git real (os testes trocam).
@@ -64,17 +65,10 @@ func CheckAndAutoArchive(dir string, job bus.Job, now time.Time, ncfg config.Not
 	return &ArchiveResult{Initiative: name, Reason: "pronta para arquivar (aviso enviado)"}, nil
 }
 
-var fixStatusRe = regexp.MustCompile("(?m)^\\*\\*Status:\\*\\*\\s*`?([A-Za-z_-]+)`?")
-
-// fixDoneStatuses são os valores de `**Status:**` de um fix que já foi entregue.
-var fixDoneStatuses = map[string]bool{"done": true, "approved": true, "merged": true}
-
 // pendingReason devolve por que a iniciativa não pode ser arquivada; vazio quando não há pendência.
-// Pendente é task ou fix da fila fora de approved e fix de fixes/ cujo `**Status:**` ainda não é de
-// entregue (done, approved ou merged) e que não tem item aprovado na fila.
+// Pendente é task da fila fora de concluída (queue.Concluida) e fix de fixes/ que segura a
+// iniciativa (queue.EstadoDoFix); fix em rascunho não segura e vai junto para o arquivo.
 func pendingReason(dir, name string) string {
-	initDir := filepath.Join(layout.Discovery(dir), name)
-	approved := map[string]bool{}
 	// Load da fila respeita o estado por feature (state/<sid>.json) quando a pasta existe.
 	q, err := queue.LoadForInitiative(dir, name)
 	if err != nil {
@@ -84,24 +78,8 @@ func pendingReason(dir, name string) string {
 		if !queue.Concluida(it.Status) {
 			return fmt.Sprintf("tarefa %s ainda pendente (status: %s)", it.TaskID, it.Status)
 		}
-		approved[it.TaskID] = true
 	}
-	entries, _ := os.ReadDir(filepath.Join(initDir, "fixes"))
-	for _, e := range entries {
-		n := e.Name()
-		m := fixFileRe.FindStringSubmatch(n)
-		if e.IsDir() || m == nil || approved[m[1]] {
-			continue
-		}
-		data, err := os.ReadFile(filepath.Join(initDir, "fixes", n))
-		if err != nil {
-			continue
-		}
-		if st := fixStatusRe.FindStringSubmatch(string(data)); st != nil && !fixDoneStatuses[strings.ToLower(st[1])] {
-			return fmt.Sprintf("fix %s ainda pendente (status: %s)", m[1], st[1])
-		}
-	}
-	return ""
+	return fixQueSegura(dir, name, q.Items)
 }
 
 // AutoArchiveInitiative move sdd/discovery/<id> para sdd/archive/discovery/<id> (a origem deixa de
@@ -140,6 +118,7 @@ func AutoArchiveInitiative(dir, initiativeID string, now time.Time, git queue.Gi
 	}
 	// Os totais saem antes do move: a telemetria da iniciativa continua em sdd/.metrics.
 	totals := initiativeTotals(dir, name)
+	avisos := avisosDeRascunho(dir, name)
 	if err := moveDirFn(initDir, archiveTarget); err != nil {
 		return nil, fmt.Errorf("falha ao mover %s para %s: %w", initDir, archiveTarget, err)
 	}
@@ -192,6 +171,7 @@ func AutoArchiveInitiative(dir, initiativeID string, now time.Time, git queue.Gi
 		ArchiveDir:    archiveTarget,
 		MovedFiles:    movedFiles,
 		TelemetryPath: tPath,
+		Avisos:        avisos,
 	}, nil
 }
 
@@ -275,8 +255,8 @@ func moveDir(src, dst string) error {
 	return os.RemoveAll(src)
 }
 
-// ListArchiveCandidates devolve as iniciativas sem task pendente e com ao menos uma task, em
-// sdd/discovery, sem mover nada (forge archive --concluidas --dry-run).
+// ListArchiveCandidates devolve as iniciativas de sdd/discovery classificadas como concluídas
+// (ClassificarIniciativa), sem mover nada (forge archive --concluidas --dry-run).
 func ListArchiveCandidates(dir string) []string {
 	entries, err := os.ReadDir(layout.Discovery(dir))
 	if err != nil {
@@ -287,11 +267,38 @@ func ListArchiveCandidates(dir string) []string {
 		if !e.IsDir() || !layout.ValidInitiative(e.Name()) {
 			continue
 		}
-		q, err := queue.LoadForInitiative(dir, e.Name())
-		if err != nil || len(q.Items) == 0 || pendingReason(dir, e.Name()) != "" {
+		if classe, _ := ClassificarIniciativa(dir, e.Name()); classe != ClasseConcluida {
 			continue
 		}
 		out = append(out, e.Name())
+	}
+	return out
+}
+
+// AvisosDeDivergencia lista as iniciativas com `Estado: concluida` no status.md e item aberto na
+// fila: o archive avisa e não as arquiva (feat-119-01a).
+func AvisosDeDivergencia(dir string) []string {
+	entries, err := os.ReadDir(layout.Discovery(dir))
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, e := range entries {
+		if !e.IsDir() || !layout.ValidInitiative(e.Name()) {
+			continue
+		}
+		if _, motivo := ClassificarIniciativa(dir, e.Name()); strings.HasPrefix(motivo, MotivoDivergencia) {
+			out = append(out, fmt.Sprintf("%s não arquivada: %s", e.Name(), motivo))
+		}
+	}
+	return out
+}
+
+// avisosDeRascunho avisa cada fix em rascunho levado junto com a pasta (decisão 3 do dono, 01/12).
+func avisosDeRascunho(dir, name string) []string {
+	var out []string
+	for _, id := range FixesEmRascunho(dir, name) {
+		out = append(out, fmt.Sprintf("levou o fix %s em rascunho; retome com /novo-fix se ainda valer", id))
 	}
 	return out
 }

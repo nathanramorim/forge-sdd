@@ -29,10 +29,11 @@ func TestConcluida_ApprovedEMerged(t *testing.T) {
 	assert.True(t, Concluida(StatusMerged))
 	assert.True(t, Mesclada(StatusMerged))
 	assert.False(t, Mesclada(StatusApproved), "approved ainda não é mesclada")
-	for _, s := range []string{StatusQueued, StatusBuilding, StatusReviewPending, StatusChangesRequested, StatusBlocked, "", "done"} {
+	for _, s := range []string{StatusQueued, StatusBuilding, StatusReviewPending, StatusChangesRequested, StatusBlocked, ""} {
 		assert.False(t, Concluida(s), s)
 		assert.False(t, Mesclada(s), s)
 	}
+	assert.False(t, Mesclada("done"), "legado done conclui, mas não é mesclada")
 }
 
 func TestMarcarMesclada_ApprovedViraMerged(t *testing.T) {

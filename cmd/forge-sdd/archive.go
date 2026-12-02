@@ -70,6 +70,7 @@ var archiveCmd = &cobra.Command{
 		}
 
 		fmt.Fprintf(out, "✓ Iniciativa %s arquivada com sucesso em %s\n", res.Initiative, res.ArchiveDir)
+		imprimirAvisos(out, res.Avisos)
 		if len(res.MovedFiles) > 0 {
 			fmt.Fprintf(out, "  Artefatos consolidados: %d arquivos\n", len(res.MovedFiles))
 		}
@@ -87,6 +88,9 @@ func archiveConcluidas(cmd *cobra.Command, dir string, dry bool) error {
 	if err := propostasDoArchive(out, dir, dry); err != nil {
 		return err
 	}
+	for _, aviso := range pipeline.AvisosDeDivergencia(dir) {
+		fmt.Fprintf(out, "aviso: %s\n", aviso)
+	}
 	candidates := pipeline.ListArchiveCandidates(dir)
 	if len(candidates) == 0 {
 		fmt.Fprintln(out, "Nenhuma iniciativa concluída para arquivar.")
@@ -95,6 +99,9 @@ func archiveConcluidas(cmd *cobra.Command, dir string, dry bool) error {
 	for _, id := range candidates {
 		if dry {
 			fmt.Fprintf(out, "candidata: %s\n", id)
+			for _, fix := range pipeline.FixesEmRascunho(dir, id) {
+				fmt.Fprintf(out, "  levaria o fix %s em rascunho\n", fix)
+			}
 			continue
 		}
 		res, err := pipeline.AutoArchiveInitiative(dir, id, time.Now().UTC(), nil)
@@ -103,11 +110,18 @@ func archiveConcluidas(cmd *cobra.Command, dir string, dry bool) error {
 		}
 		if res.Archived {
 			fmt.Fprintf(out, "✓ %s arquivada em %s\n", id, res.ArchiveDir)
+			imprimirAvisos(out, res.Avisos)
 		} else {
 			fmt.Fprintf(out, "- %s não arquivada: %s\n", id, res.Reason)
 		}
 	}
 	return nil
+}
+
+func imprimirAvisos(out io.Writer, avisos []string) {
+	for _, a := range avisos {
+		fmt.Fprintf(out, "  aviso: %s\n", a)
+	}
 }
 
 // propostasDoArchive é o segundo gatilho do fim de onda (feat-106-41b): roda antes de mover as
