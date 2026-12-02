@@ -22,7 +22,7 @@ Use AskUserQuestion com as opções:
 Execute a ação escolhida. Consulte `sdd/memory/clarify.md` → seção "Visualização pós-spec" para comportamento detalhado (macOS-only, fallbacks).
 
 7. **Gate e fila:** submeta ao Líder (`FLX-01`); aprovada, enfileire com `forge queue enqueue`.
-8. **Telemetria:** `forge session record --sessao spec --feature "<arquivo criado>" --tokens-input <N> --tokens-output <N> --outcome blocked --criterio-atendido=false --files-touched <lista>`. Nunca passe zeros: se não souber os tokens, omita as flags (o CLI vai estimar).
+8. **Telemetria:** `forge session record --sessao spec --feature "<arquivo criado>" --tokens-input <N> --tokens-output <N> --outcome blocked --criterio-atendido=false --files-touched <lista>`. Nunca passe zeros: se não souber os tokens, omita as flags (o CLI vai estimar). Com o Claude, acrescente `--transcricao auto` e omita as flags de tokens: o CLI lê os contadores reais da transcrição (`medicao: real`); com falha, estima e avisa. Outros agentes seguem sem a flag.
 
 ## PR da spec em draft (RN-1, RN-7)
 

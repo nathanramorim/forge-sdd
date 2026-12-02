@@ -36,6 +36,17 @@ Decide, antes de qualquer código, como o forge vai executar módulos opcionais 
 
 Ao planejar, o plano passa a ter a seção `Fatias e validação`: a fatia piloto, de baixo risco, vem primeiro, e cada fatia diz como é validada e como é revertida. Em migração de legado, o Strangler desvia por roteador, gateway ou feature flag uma fatia pequena (um fluxo ou endpoint), valida em produção e repete até aposentar o legado; construir o novo inteiro e virar a chave fica proibido. O plano aponta o critério de fatia do `/split-features` sem copiá-lo e troca a "única branch" por uma branch e um PR por feature, como manda a ADR-0022 (feat-120-02).
 
+### Em preparação para a 5.3.7: a sessão interativa grava os tokens reais, lidos da transcrição do Claude Code
+
+O `forge session record` ganha a flag `--transcricao <arquivo|auto>`: a Discovery, o `/nova-feature`, o `/novo-fix` e o `/implementar` em modo chat deixam de gravar só estimativa por bytes e passam a gravar `medicao: real` (feat-110-01).
+
+*   **Só contadores.** Lê da transcrição local (`~/.claude/projects/<projeto>/<sessão>.jsonl`) apenas `usage` (entrada, saída e cache) e `model`, mais o `uuid` do registro. Nenhum texto da conversa é guardado, impresso nem gravado.
+*   **`auto`.** Procura a transcrição mais recente da pasta do projeto. Soma também a pasta de subagentes da sessão; se ela não existir, avisa uma vez.
+*   **Sem dupla contagem.** Um cursor em `.forge/runtime/transcricao-cursor.json` faz cada registro somar só as mensagens novas. O `--dry-run` não grava o cursor.
+*   **Flags à mão vencem.** `--tokens-input`, `--tokens-output`, os de cache e `--model` passados à mão valem mais que a transcrição.
+*   **Nunca bloqueia.** Arquivo ausente, ilegível ou sem `usage`: grava estimado, avisa `transcrição não lida (<motivo>); tokens estimados` e sai com código 0.
+*   **Caminho confinado.** Caminho que, com os links simbólicos resolvidos, fica fora de `~/.claude/projects/` é recusado com erro.
+
 ### Versão 5.3.6 — O Status Já Vem Atualizado (Beta)
 
 Compatível com a 5.0.0 e inclui tudo da 5.3.5-beta. Ao perguntar o status, a lista já vem reconciliada com o GitHub: o `forge status` marca como entregue o que tem PR mesclado, separa as discoveries de backlog e sugere o `/archive` das iniciativas entregues. Um critério só de "concluída" vale para status, archive e doctor; a reconciliação acha o PR também pelo título; o `forge queue merged` aceita task com estado defasado; e o archive só registra "arquivada" depois de mover a pasta (fix-119-01).
