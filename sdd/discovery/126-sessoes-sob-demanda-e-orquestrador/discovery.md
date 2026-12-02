@@ -1,6 +1,6 @@
 # Discovery 126: sessões sob demanda e orquestrador
 
-Aprovação da spec: aprovada em 02/12/2026, pelo dono (mensagem no chat: "pode iniciar… conforme proposto")
+Aprovação da spec: aprovada em 02/12/2026, pelo dono ([Seguir] direto por AskUserQuestion no chat)
 
 Decisões do dono em 02/12/2026 (PR #384): (1) a 126 absorve a 107; (2) ordem chat, portão, esteira, janelas por último; (3) um verificador só, em Go, removendo `scripts/validar_entrega.py`; (4) MCP por papel vai para o backlog; (5) janelas (feat-126-11 a 14) e prova em projeto real (feat-126-15) ficam fora da fila e são reavaliadas depois da feat-126-10.
 
