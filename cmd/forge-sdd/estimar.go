@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	definicaoToken   = "token = entrada+saída (o cache aparece em coluna própria, quando houver)"
+	definicaoToken   = estimativa.DefinicaoToken
 	avisoEstimado    = "estimado pelo forge (bytes), não medido"
 	formatoDataSaida = "2006-01-02"
 )
@@ -40,22 +40,34 @@ type saidaEstimar struct {
 }
 
 var estimarCmd = &cobra.Command{
-	Use:   "estimar",
-	Short: "Mostra a faixa de tokens por papel, com n, rótulo e datas da amostra (somente leitura)",
+	Use:   "estimar [iniciativa]",
+	Short: "Mostra a faixa de tokens por papel; com <iniciativa>, estima cada feature e grava estimativa.md",
 	Long: `Lê sdd/.metrics/session-*.json e mostra, por papel (discovery, builder,
 reviewer, fix), a mediana, a faixa e o n das sessões já registradas.
 
 Rótulos por n: abaixo de 5 é "sem estimativa" (só o observado, sem mediana);
 de 5 a 14 é "amostra pequena" (mediana e mín–máx); a partir de 15 mostra a
 mediana e a faixa p25–p75. Medição real e estimada ficam em linhas separadas e
-nunca são somadas. Não cria nem altera arquivos.`,
-	Args: cobra.NoArgs,
+nunca são somadas. Sem argumento não cria nem altera arquivos.
+
+Com <iniciativa> (<id>-<nome>), estima cada feature e fix pelo Tamanho da spec,
+soma o total e grava sdd/discovery/<iniciativa>/estimativa.md (use --dry-run para
+só imprimir). Um estimativa.md congelado só é regravado com --forcar.`,
+	Args: cobra.MaximumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		dir, _ := cmd.Flags().GetString("dir")
 		if dir == "" {
 			dir = "."
 		}
 		asJSON, _ := cmd.Flags().GetBool("json")
+		if len(args) == 1 {
+			return executarEstimarIniciativa(cmd, dir, args[0], asJSON)
+		}
+		for _, f := range []string{"dry-run", "forcar", "congelar"} {
+			if cmd.Flags().Changed(f) {
+				return fmt.Errorf("--%s só vale com <iniciativa>", f)
+			}
+		}
 
 		entradas, ilegiveis, err := readSessionFilesContando(dir)
 		if err != nil {
@@ -182,5 +194,8 @@ func formatarTokens(v int64) string {
 func init() {
 	estimarCmd.Flags().String("dir", ".", "Diretório alvo do projeto Forge-SDD")
 	estimarCmd.Flags().Bool("json", false, "Saída em JSON")
+	estimarCmd.Flags().Bool("dry-run", false, "Só imprime a estimativa da iniciativa; não grava estimativa.md")
+	estimarCmd.Flags().Bool("forcar", false, "Regrava um estimativa.md já congelado")
+	estimarCmd.Flags().Bool("congelar", false, "Carimba o estimativa.md como congelado (use depois do Gate 1)")
 	rootCmd.AddCommand(estimarCmd)
 }

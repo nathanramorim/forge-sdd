@@ -15,7 +15,7 @@ import (
 
 func rodarEstimar(t *testing.T, dir string, extra ...string) string {
 	t.Helper()
-	_ = estimarCmd.Flags().Set("json", "false")
+	resetarFlagsEstimar()
 	args := append([]string{"estimar", "--dir", dir}, extra...)
 	out, err := runRoot(t, args...)
 	require.NoError(t, err)
