@@ -43,7 +43,7 @@ se for o caso, sobe "forge worker --role <papel> --once". No máximo um worker p
 
 Não avança estado, não grava aprovação, não mescla e não marca PR pronto. Com VCS nenhum ou
 Módulos permitidos = nenhum nunca chama gh nem az. Só uma instância por projeto (trava em
-.forge/runtime/condutor.lock). Sem branch principal, ou sem remoto com VCS github, para e pergunta.
+.forge/runtime/condutor/condutor-observar.lock, com o .guarda ao lado). Sem branch principal, ou sem remoto com VCS github, para e pergunta.
 Encerra limpo com Ctrl-C, SIGTERM ou SIGHUP. --dry-run só mostra o que subiria: não sobe nem grava.`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {

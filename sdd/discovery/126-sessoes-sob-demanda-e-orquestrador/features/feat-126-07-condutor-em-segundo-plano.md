@@ -77,3 +77,7 @@ go vet ./... && go test ./... -count=1
 ```
 
 **Teste negativo obrigatório (`TST-03`):** `TestSessaoSobDemandaSemDuplicarEDryRunNaoGrava` falha se dois jobs seguidos subirem dois workers do mesmo papel, ou se `--dry-run` gravar ou subir algo. `TestCondutorAbreSessoesSemAvancarEsteira` falha se, sem `no-fim` e `local`, o condutor enfileirar, mesclar ou mudar estado de task. `TestObservarRecusaIntervaloAbaixoDoMinimoENuncaAprova` falha se 29 s for aceito. `TestWorkerIgnoraIniciativaInativa` falha se o worker reivindicar job de iniciativa inativa.
+
+## Fica para depois
+
+`forge bus claim` e `forge worker --deliver` (`RunDeliverWorker`) chamam `bus.Claim` sem o filtro de iniciativa aprovada (preexistente). O condutor nunca passa `--deliver` e só sobe `worker --once` filtrado; fechar essas duas vias é trabalho à parte.

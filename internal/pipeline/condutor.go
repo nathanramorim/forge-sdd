@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -103,6 +104,9 @@ type DepsCondutor struct {
 	// Memoria guarda o estado entre passadas quando o arquivo de estado não pode ser lido ou
 	// gravado, para o limite de subidas valer mesmo assim; nil não guarda.
 	Memoria *EstadoCondutor
+	// Renovar é chamado durante a passada (antes de cada papel e depois de cada leitura que pode ir
+	// à rede) para a lease da trava não vencer numa passada longa; nil não faz nada.
+	Renovar func()
 }
 
 // Passada faz uma volta do condutor: para cada papel, vê se há job elegível sem worker vivo e, se
@@ -140,9 +144,11 @@ func Passada(ctx context.Context, dir string, deps DepsCondutor) (RelatorioCondu
 	if err != nil {
 		rel.Avisos = append(rel.Avisos, "estado do condutor ignorado: "+higieniza(err.Error(), 160, false))
 		estado = novoEstadoCondutor()
-		if deps.Memoria != nil && deps.Memoria.Papeis != nil {
-			estado = *deps.Memoria
-		}
+	}
+	if deps.Memoria != nil {
+		// A memória do laço vale sempre: estado ausente, apagado ou que não se grava não zera o
+		// limite de subidas nem o recuo (vale o mais restritivo dos dois).
+		estado = fundirEstados(estado, *deps.Memoria)
 	}
 	vivos, errVivos := deps.Presentes(dir)
 	if errVivos != nil {
@@ -154,10 +160,17 @@ func Passada(ctx context.Context, dir string, deps DepsCondutor) (RelatorioCondu
 			return rel, err
 		}
 		acao := Acao{Papel: papel}
+		if deps.Renovar != nil {
+			deps.Renovar()
+		}
+		elegivel := parada == "" && temJobElegivel(dir, papel, now, deps.Ativa)
+		if deps.Renovar != nil {
+			deps.Renovar()
+		}
 		switch {
 		case parada != "":
 			acao.Resultado, acao.Motivo = ResParado, parada
-		case !temJobElegivel(dir, papel, now, deps.Ativa):
+		case !elegivel:
 			acao.Resultado = ResSemJob
 		case temLeaseVivo(dir, papel, now):
 			acao.Resultado = ResPresente
@@ -169,7 +182,7 @@ func Passada(ctx context.Context, dir string, deps DepsCondutor) (RelatorioCondu
 			acao.Resultado = ResRecente
 		case estado.caiu(papel, now):
 			acao.Resultado = ResCaiu
-			acao.Motivo = fmt.Sprintf("o worker de %s caiu %d vezes em %s; olhe o log em .forge/runtime/logs e rode forge worker --role %s --once à mão", papel, limiteDeSubidas, janelaDeQueda, papel)
+			acao.Motivo = fmt.Sprintf("o worker de %s subiu %d vezes em %s sem ficar de pé; olhe o log em .forge/runtime/logs e rode forge worker --role %s --once à mão", papel, limiteDeSubidas, janelaDeQueda, papel)
 		case deps.DryRun:
 			acao.Resultado = ResSubiria
 		default:
@@ -247,6 +260,8 @@ type FiltroDeIniciativa struct {
 	Now func() time.Time
 	// SemRede lê a principal sem `git fetch` (o --dry-run é só leitura).
 	SemRede bool
+	// Renovar é chamado antes e depois de cada leitura da principal, que pode ir à rede.
+	Renovar func()
 	// Aprovada e AprovadaFix leem a aprovação só da principal; nil usa o gate (nunca a árvore).
 	Aprovada    func(dir, iniciativa string) bool
 	AprovadaFix func(dir, specRel string) bool
@@ -314,7 +329,13 @@ func (f *FiltroDeIniciativa) Ativa(dir string, j bus.Job) bool {
 	}
 	f.mu.Unlock()
 
+	if f.Renovar != nil {
+		f.Renovar()
+	}
 	ativa := f.aprovada(dir, j.Initiative, spec, fix)
+	if f.Renovar != nil {
+		f.Renovar()
+	}
 	f.mu.Lock()
 	f.cache[chave] = decisaoDoFiltro{ativa: ativa, ate: agora.Add(validadeDoFiltro)}
 	f.mu.Unlock()
@@ -398,6 +419,42 @@ func (e EstadoCondutor) subidaRecente(papel string, now time.Time) bool {
 // morrendo logo depois de subir, e subir de novo só repete a falha.
 func (e EstadoCondutor) caiu(papel string, now time.Time) bool {
 	return len(e.subidasNaJanela(papel, now)) >= limiteDeSubidas
+}
+
+// fundirEstados junta o estado do arquivo com o da memória do laço, por papel: a união das subidas
+// recentes, a subida mais nova e a maior contagem.
+func fundirEstados(a, b EstadoCondutor) EstadoCondutor {
+	res := novoEstadoCondutor()
+	res.Atualizado, res.PID = a.Atualizado, a.PID
+	for _, papel := range PapeisDoCondutor {
+		pa, pb := a.Papeis[papel], b.Papeis[papel]
+		p := pa
+		if pb.Subidas > p.Subidas {
+			p.Subidas = pb.Subidas
+		}
+		ta, ea := time.Parse(time.RFC3339, pa.UltimaSubida)
+		tb, eb := time.Parse(time.RFC3339, pb.UltimaSubida)
+		if eb == nil && (ea != nil || tb.After(ta)) {
+			p.UltimaSubida = pb.UltimaSubida
+		}
+		vistas := map[string]bool{}
+		var janela []string
+		for _, txt := range append(append([]string{}, pa.Janela...), pb.Janela...) {
+			if !vistas[txt] {
+				vistas[txt] = true
+				janela = append(janela, txt)
+			}
+		}
+		sort.Strings(janela)
+		if len(janela) > limiteDeSubidas {
+			janela = janela[len(janela)-limiteDeSubidas:]
+		}
+		p.Janela = janela
+		if p.Subidas > 0 || p.UltimaSubida != "" || len(janela) > 0 {
+			res.Papeis[papel] = p
+		}
+	}
+	return res
 }
 
 func (e *EstadoCondutor) registraSubida(papel string, now time.Time) {
@@ -576,19 +633,33 @@ func Observar(ctx context.Context, dir string, opts OpcoesObservar) error {
 		}
 		defer trava.Liberar()
 	}
+	// A lease é renovada também durante a passada: uma passada longa (fetch lento, muitas
+	// iniciativas) não pode matar o condutor sem outro dono.
+	var perdida error
+	renova := func() {
+		if err := trava.Renovar(agora()); err != nil && perdida == nil {
+			perdida = err
+		}
+	}
+	opts.Deps.Renovar = renova
 	if opts.Deps.Ativa == nil {
 		f := NovoFiltroDeIniciativa() // um filtro só: o cache vale entre as passadas
 		f.SemRede = opts.Deps.DryRun
+		f.Renovar = renova
 		opts.Deps.Ativa = f.Ativa
 	}
 	if opts.Deps.Memoria == nil {
 		opts.Deps.Memoria = &EstadoCondutor{}
 	}
 	for {
-		if err := trava.Renovar(agora()); err != nil {
-			return fmt.Errorf("a trava do condutor foi perdida: %w", err)
+		renova()
+		if perdida != nil {
+			return fmt.Errorf("a trava do condutor foi perdida: %w", perdida)
 		}
 		rel, err := Passada(ctx, dir, opts.Deps)
+		if perdida != nil {
+			return fmt.Errorf("a trava do condutor foi perdida: %w", perdida)
+		}
 		if err != nil {
 			if ctx.Err() != nil {
 				return nil

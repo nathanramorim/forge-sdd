@@ -5,4 +5,4 @@
 - **Despachar:** na sessão Discovery, `/implementar <feature>`: consulte o card pelo MCP, grave `card-evidence.json` e rode `forge dispatch <feature>`.
 - **Acompanhar:** `forge bus list --role builder|reviewer --state pending|processing|done|failed` e `forge inbox`.
 - **Recuperar:** `forge bus recover --role <papel>` devolve à fila os jobs com lease vencido; os workers já fazem isso sozinhos.
-- **Condutor:** `forge pipeline observar [--intervalo 60s] [--dry-run]` mantém a fila andando em segundo plano: sem worker vivo e com job elegível, sobe o worker do papel (`--once`). Só vê iniciativa ativa (aprovada na principal ou despachada pelo dono); não avança estado.
+- **Condutor:** `forge pipeline observar [--intervalo 60s] [--dry-run]` mantém a fila andando em segundo plano: sem worker vivo e com job elegível, sobe o worker do papel (`--once`). Só vê job de iniciativa aprovada na principal, com a única exceção de tipo do `spec_review` (Conferência 1: só confere a spec, só leitura); não avança estado.

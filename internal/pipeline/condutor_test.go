@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -502,7 +503,7 @@ func TestCondutorLimitaSubidasComRecuoEParaComMensagemClara(t *testing.T) {
 	assert.Equal(t, ResRecente, em(200 * time.Second).Acoes[0].Resultado, "recuo de 120 s")
 	rel := em(220 * time.Second)
 	assert.Equal(t, ResCaiu, rel.Acoes[0].Resultado, "três subidas em 10 min: para")
-	assert.Contains(t, rel.Acoes[0].Motivo, "caiu 3 vezes")
+	assert.Contains(t, rel.Acoes[0].Motivo, "subiu 3 vezes")
 	assert.Contains(t, rel.Acoes[0].Motivo, "log")
 	assert.Len(t, s.lista(), 3)
 	assert.Equal(t, ResCaiu, em(5 * time.Minute).Acoes[0].Resultado)
@@ -575,4 +576,79 @@ func TestCondutorDryRunNaoVaiARedeNemEscreveEmRefs(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotEqual(t, antes, ref(), "fora do dry-run o filtro busca a principal")
 	assert.Equal(t, []string{layout.RoleBuilder}, s.lista())
+}
+
+// simula10Minutos faz passadas a cada 31 s por 10 min e devolve o último resultado do builder.
+func simula10Minutos(t *testing.T, dir string, deps DepsCondutor, antesDePassada func(passo int)) string {
+	t.Helper()
+	ultimo := ""
+	for passo := 0; passo*31 < 600; passo++ {
+		if antesDePassada != nil {
+			antesDePassada(passo)
+		}
+		d := time.Duration(passo*31) * time.Second
+		deps.Now = func() time.Time { return now.Add(d) }
+		rel, err := Passada(context.Background(), dir, deps)
+		require.NoError(t, err)
+		ultimo = rel.Acoes[0].Resultado
+	}
+	return ultimo
+}
+
+func TestCondutorLimiteSobrevivePastaDeRuntimeSemEscritaOuEstadoApagado(t *testing.T) {
+	t.Run("estado apagado entre passadas", func(t *testing.T) {
+		dir := workerProject(t)
+		seedJob(t, dir, layout.RoleBuilder, "job-1", bus.TypeFeatureBuild, bus.PriorityNormal, now)
+		s := &subidas{}
+		deps := depsDeTeste(s)
+		deps.Memoria = &EstadoCondutor{}
+		ultimo := simula10Minutos(t, dir, deps, func(int) { _ = os.Remove(caminhoDoEstado(dir)) })
+		assert.Len(t, s.lista(), 3, "no máximo 3 subidas em 10 min, mesmo apagando o estado")
+		assert.Equal(t, ResCaiu, ultimo)
+	})
+	t.Run("pasta de runtime sem permissão de escrita", func(t *testing.T) {
+		if os.Getuid() == 0 || runtime.GOOS == "windows" {
+			t.Skip("permissão de pasta não vale para root nem no Windows")
+		}
+		dir := workerProject(t)
+		seedJob(t, dir, layout.RoleBuilder, "job-1", bus.TypeFeatureBuild, bus.PriorityNormal, now)
+		rt := layout.ForgeRuntime(dir)
+		require.NoError(t, os.MkdirAll(rt, 0o755))
+		require.NoError(t, os.Chmod(rt, 0o555))
+		t.Cleanup(func() { _ = os.Chmod(rt, 0o755) })
+		s := &subidas{}
+		deps := depsDeTeste(s)
+		deps.Memoria = &EstadoCondutor{}
+		ultimo := simula10Minutos(t, dir, deps, nil)
+		assert.Len(t, s.lista(), 3)
+		assert.Equal(t, ResCaiu, ultimo)
+	})
+	t.Run("a memória vale o mais restritivo", func(t *testing.T) {
+		a := novoEstadoCondutor()
+		a.registraSubida(layout.RoleBuilder, now)
+		b := novoEstadoCondutor()
+		b.registraSubida(layout.RoleBuilder, now.Add(10*time.Second))
+		b.registraSubida(layout.RoleBuilder, now.Add(40*time.Second))
+		f := fundirEstados(a, b)
+		assert.Len(t, f.subidasNaJanela(layout.RoleBuilder, now.Add(time.Minute)), 3)
+		assert.Equal(t, 2, f.Papeis[layout.RoleBuilder].Subidas)
+	})
+}
+
+func TestObservarRenovaALeaseDuranteAPassadaLonga(t *testing.T) {
+	dir := workerProject(t)
+	seedJob(t, dir, layout.RoleBuilder, "job-1", bus.TypeFeatureBuild, bus.PriorityNormal, now)
+	seedJob(t, dir, layout.RoleReviewer, "pr-1", bus.TypePRReview, bus.PriorityNormal, now)
+	relogio := now
+	agora := func() time.Time { return relogio }
+	s := &subidas{}
+	deps := depsDeTeste(s)
+	deps.Now = agora
+	// Cada consulta de iniciativa "demora" 4 min (rede travada): a passada dura 8 min, mais que a lease de 5.
+	deps.Ativa = func(string, bus.Job) bool { relogio = relogio.Add(4 * time.Minute); return true }
+	passadas := 0
+	err := Observar(context.Background(), dir, OpcoesObservar{Intervalo: time.Minute, Deps: deps,
+		Espera: func(context.Context, time.Duration) bool { passadas++; return passadas < 2 }})
+	require.NoError(t, err, "uma passada maior que a lease não mata o condutor")
+	assert.Equal(t, 2, passadas)
 }
