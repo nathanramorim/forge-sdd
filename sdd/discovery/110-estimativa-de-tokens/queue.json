@@ -1,0 +1,107 @@
+{
+  "feature_id": "",
+  "branch": "",
+  "escrito_por": "5.3.6-beta",
+  "spec_status": "reviewed",
+  "updated_at": "2026-12-02T08:47:58Z",
+  "items": [
+    {
+      "task_id": "feat-110-01-medicao-real-da-sessao-interativa",
+      "title": "feat-110-01: a sessão interativa grava tokens reais, lidos da transcrição do Claude Code",
+      "spec_path": "sdd/discovery/110-estimativa-de-tokens/features/feat-110-01-medicao-real-da-sessao-interativa.md",
+      "status": "queued",
+      "rules": [
+        "ARQ-01",
+        "ARQ-04",
+        "ARQ-05",
+        "ARQ-11",
+        "COD-03",
+        "DUP-01",
+        "DUP-02",
+        "SEG-01",
+        "SEG-02",
+        "SEG-05",
+        "SEG-07",
+        "TST-01",
+        "TST-03",
+        "TST-04"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-110-02-regua-por-papel",
+      "title": "feat-110-02: `forge estimar` mostra a faixa de tokens por papel",
+      "spec_path": "sdd/discovery/110-estimativa-de-tokens/features/feat-110-02-regua-por-papel.md",
+      "status": "queued",
+      "rules": [
+        "ARQ-01",
+        "ARQ-02",
+        "ARQ-04",
+        "ARQ-06",
+        "ARQ-11",
+        "COD-01",
+        "COD-05",
+        "DUP-01",
+        "DUP-02",
+        "SEG-05",
+        "SEG-07",
+        "TST-01",
+        "TST-03",
+        "TST-04"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-110-03",
+      "title": "feat-110-03: `forge estimar \u003ciniciativa\u003e` grava a estimativa por feature e a Discovery e o `/implementar` mostram",
+      "spec_path": "sdd/discovery/110-estimativa-de-tokens/features/feat-110-03-estimativa-da-iniciativa-e-das-features.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-110-02"
+      ],
+      "rules": [
+        "ARQ-01",
+        "ARQ-03",
+        "ARQ-05",
+        "ARQ-11",
+        "COD-01",
+        "COD-03",
+        "DUP-01",
+        "DUP-02",
+        "DUP-10",
+        "SEG-01",
+        "SEG-02",
+        "SEG-07",
+        "TST-01",
+        "TST-03",
+        "TST-04"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-110-04",
+      "title": "feat-110-04: `forge estimar --calibracao` mede o erro da régua",
+      "spec_path": "sdd/discovery/110-estimativa-de-tokens/features/feat-110-04-calibracao-estimado-versus-real.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-110-03"
+      ],
+      "rules": [
+        "ARQ-01",
+        "ARQ-11",
+        "COD-01",
+        "DUP-01",
+        "DUP-02",
+        "SEG-07",
+        "TST-01",
+        "TST-03",
+        "TST-04"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    }
+  ]
+}

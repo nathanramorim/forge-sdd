@@ -1,0 +1,35 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/110-estimativa-de-tokens/discovery.md",
+  "agent_path": [
+    "pm-architect"
+  ],
+  "tokens_input": 20997,
+  "tokens_output": 6328,
+  "turns": 0,
+  "duration_seconds": 0,
+  "criterio_atendido": true,
+  "model": "",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "sdd/discovery/110-estimativa-de-tokens/discovery.md",
+    "sdd/discovery/110-estimativa-de-tokens/plan.md",
+    "sdd/discovery/110-estimativa-de-tokens/status.md",
+    "sdd/discovery/110-estimativa-de-tokens/features"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.3.4-beta",
+  "medicao": "estimado",
+  "complexidade": null,
+  "spec": {
+    "tipo": "discovery",
+    "iniciativa": "110-estimativa-de-tokens",
+    "bytes": 20997,
+    "criteria_bytes": 5502,
+    "plan_bytes": 3357,
+    "status_bytes": 731,
+    "features_count": 5
+  }
+}

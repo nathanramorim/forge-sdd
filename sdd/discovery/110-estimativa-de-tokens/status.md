@@ -1,7 +1,10 @@
 # Status — 110-estimativa-de-tokens
 
-**Status:** Gate 1 aprovado em 2026-11-20 (completo, com as recomendações das 5 decisões). Nada implementado; repositório privado ainda não criado.
-**Dado hoje:** 97 sessões (88 sem tokens), 25 logs reais; só faixa por papel, com aviso.
-**Decididas pelo dono (chat, 20/11/2026):** ler `sdd/.metrics` e logs na v0 (só leitura, adaptador versionado); eventos aditivos `sessao.registrada` e `spec.criada` propostos à 109 depois; campo `tool` no core depois da 109 (sem flag nova); metas (a confirmar com dados): n<5 "sem estimativa", n<15 "amostra pequena", erro mediano <= 40% com >= 15 iniciativas; repositório privado; forma = módulo da 109 como motor e skill fina depois.
-**Próximo passo:** `/split-features`; o dono mescla o PR da spec. A 109 recebe depois as propostas de eventos.
-**K-01/K-02:** onda 5 da 109, decisão do dono em 2026-11-21.
+Aprovação da spec: aprovada em 02/12/2026, pelo dono ([Seguir] direto por AskUserQuestion no chat)
+
+**Status:** proposta aprovada em 02/12/2026 (PR #381); features 01 e 02 na fila; 03 e 04 aprovadas, ainda por enfileirar; nada implementado.
+**Decisões (02/12):** 1 v0 no core, não módulo; 2 comando `forge estimar`; 3 ler os contadores reais da transcrição do Claude Code (`--transcricao`); 4 conferir a fonte do limite semanal antes da feat-110-05, que fica fora da fila; 5 meta de acerto em 15 features.
+**Fila:** 01 e 02 livres. Ao enfileirar, 03 depende da 02 e 04 da 03 (vem do `Depende de`).
+**Dado hoje:** 244 sessões, 0 com medição real.
+**Próximo passo:** `/implementar` 01 e 02 (as duas mexem em `cmd/forge-sdd/session.go` e no golden do `--help`); conferir a fonte `rateLimits` para a 05.
+**K-01/K-02:** seguem na onda 5 da 109.
