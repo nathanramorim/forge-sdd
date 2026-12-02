@@ -136,3 +136,29 @@ func TestArchiveCmd_Concluidas(t *testing.T) {
 	assert.NotContains(t, out, "80-andando")
 	assert.DirExists(t, filepath.Join(dir, "sdd", "discovery", "79-pronta"), "dry-run não move")
 }
+
+func TestArchiveCmd_ConcluidasAvisaDivergenciaERascunho(t *testing.T) {
+	dir := t.TempDir()
+	divergente := filepath.Join(dir, "sdd", "discovery", "79-divergente")
+	require.NoError(t, os.MkdirAll(divergente, 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(divergente, "status.md"), []byte("# Status\n\nEstado: concluida\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(divergente, "queue.json"), []byte(`{"items":[{"task_id":"79-01","status":"building"}]}`), 0o644))
+	pronta := filepath.Join(dir, "sdd", "discovery", "80-pronta", "fixes")
+	require.NoError(t, os.MkdirAll(pronta, 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(pronta, "..", "queue.json"), []byte(`{"items":[{"task_id":"80-01","status":"merged"}]}`), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(pronta, "fix-80-01-renomear.md"), []byte("# fix\n\n**Status:** `spec`\n"), 0o644))
+	_ = archiveCmd.Flags().Set("concluidas", "false")
+	_ = archiveCmd.Flags().Set("dry-run", "false")
+	t.Cleanup(func() {
+		_ = archiveCmd.Flags().Set("concluidas", "false")
+		_ = archiveCmd.Flags().Set("dry-run", "false")
+	})
+
+	out, err := runRoot(t, "archive", "--dir", dir, "--concluidas", "--dry-run")
+
+	require.NoError(t, err)
+	assert.Contains(t, out, "aviso: 79-divergente não arquivada: divergência")
+	assert.NotContains(t, out, "candidata: 79-divergente")
+	assert.Contains(t, out, "candidata: 80-pronta")
+	assert.Contains(t, out, "levaria o fix fix-80-01 em rascunho")
+}

@@ -17,24 +17,35 @@ func Mesclada(status string) bool {
 	return status == StatusMerged
 }
 
-// Concluida é a única regra de "concluída" para exibir, arquivar e liberar worktree (DUP-01):
-// approved ou merged.
+// Concluida é a única regra de "concluída" para exibir, arquivar, reconciliar e liberar worktree
+// (DUP-01): approved, merged e os legados completed e done.
 func Concluida(status string) bool {
-	return status == StatusApproved || status == StatusMerged
+	switch status {
+	case StatusApproved, StatusMerged, statusLegadoCompleted, statusLegadoDone:
+		return true
+	}
+	return false
 }
 
+// Status legados de filas antigas que já contam como concluídos (feat-119-01a).
+const (
+	statusLegadoCompleted = "completed"
+	statusLegadoDone      = "done"
+)
+
 // defasadosAceitos são os status que a saída manual (queue merged) promove a merged com aviso:
-// o PR foi mesclado, mas a fila local não acompanhou (fix-119-01, item 16). "completed" é o
-// status legado de filas antigas.
+// o PR foi mesclado, mas a fila local não acompanhou (fix-119-01, item 16). "completed" e "done"
+// são os status legados de filas antigas, que já contam como concluídos (Concluida).
 var defasadosAceitos = map[string]bool{
-	StatusQueued:        true,
-	StatusReviewPending: true,
-	"completed":         true,
+	StatusQueued:          true,
+	StatusReviewPending:   true,
+	statusLegadoCompleted: true,
+	statusLegadoDone:      true,
 }
 
 // MarcarMesclada grava merged, PR e MergedAt nas tasks citadas, sob a trava da fila (ADR-0015:
 // quem grava é o Líder, na raiz). Idempotente: task já merged não muda (ADR-0012). approved vira
-// merged sem aviso; queued, review_pending e completed viram merged com um aviso por task (estado
+// merged sem aviso; queued, review_pending, completed e done viram merged com um aviso por task (estado
 // local defasado). Qualquer outro status (building, running, blocked, changes_requested) recusa o
 // lote inteiro sem gravar nada, com erro que cita a task, a iniciativa e o status atual (COD-03).
 // Task desconhecida também é erro. Devolve quantas mudaram e os avisos.
@@ -70,7 +81,7 @@ func MarcarMesclada(dir, iniciativa string, taskIDs []string, pr int, mergedAt t
 		case defasadosAceitos[it.Status]:
 			avisos = append(avisos, avisoDefasado(it.TaskID, it.Status, pr))
 		case recusa == nil:
-			recusa = fmt.Errorf("task %s da iniciativa %s está em %q: só approved, queued, review_pending ou completed viram merged; conclua ou desbloqueie a task antes", it.TaskID, iniciativa, it.Status)
+			recusa = fmt.Errorf("task %s da iniciativa %s está em %q: só approved, queued, review_pending, completed ou done viram merged; conclua ou desbloqueie a task antes", it.TaskID, iniciativa, it.Status)
 		}
 		return false
 	}); err != nil {

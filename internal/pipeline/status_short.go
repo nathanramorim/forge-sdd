@@ -36,9 +36,18 @@ func FormatShortStatusAll(dir string, all bool) (string, error) {
 		abs = dir
 	}
 	var active []layout.InitiativeInfo
+	var backlog, concluidas []string
+	classes := map[string]string{}
 	for _, it := range items {
-		if all || initiativeActive(it) {
+		classe, _ := ClassificarIniciativa(dir, it.ID)
+		classes[it.ID] = classe
+		switch {
+		case all || initiativeActive(it, classe):
 			active = append(active, it)
+		case classe == ClasseBacklog:
+			backlog = append(backlog, it.ID)
+		default:
+			concluidas = append(concluidas, it.ID)
 		}
 	}
 
@@ -62,14 +71,18 @@ func FormatShortStatusAll(dir string, all bool) (string, error) {
 				marker = "*"
 			}
 			tag := ""
-			if IsConcluded(it.Tasks) {
+			switch classes[it.ID] {
+			case ClasseConcluida:
 				tag = " [concluída]"
+			case ClasseBacklog:
+				tag = " [backlog]"
 			}
 			fmt.Fprintf(&b, "%s %s%s\n", marker, clip(it.ID, shortLineMax), tag)
 			fmt.Fprintf(&b, "    fila: %s\n", clip(shortQueue(it.Tasks), shortLineMax))
 			fmt.Fprintf(&b, "    próximo: %s\n", clip(shortNext(it.Next), shortLineMax))
 		}
 	}
+	b.WriteString(LinhasDeBacklogEEntregues(backlog, concluidas))
 	b.WriteString("Painel completo: forge status --full\n")
 	out := b.String()
 	if len(out) > ShortStatusMaxBytes {
@@ -78,23 +91,20 @@ func FormatShortStatusAll(dir string, all bool) (string, error) {
 	return out, nil
 }
 
-// initiativeActive: a iniciativa da branch atual sempre aparece; as demais somem quando a fila
-// está toda concluída. Fila ausente ou vazia não é "concluída" e continua visível.
-func initiativeActive(it layout.InitiativeInfo) bool {
-	if it.Current {
-		return true
-	}
-	return !IsConcluded(it.Tasks)
+// initiativeActive: a iniciativa da branch atual sempre aparece; as demais só quando a
+// classificação é ativa (ClassificarIniciativa). Backlog e concluída saem da lista (feat-119-01a).
+func initiativeActive(it layout.InitiativeInfo, classe string) bool {
+	return it.Current || classe == ClasseAtiva
 }
 
-// IsConcluded é a regra pura: há itens e todos estão concluídos (completed, approved, merged ou done).
+// IsConcluded é a regra pura: há itens e todos estão concluídos (queue.Concluida, DUP-01).
 func IsConcluded(tasks map[string]int) bool {
 	total := 0
 	for status, n := range tasks {
 		if n <= 0 {
 			continue
 		}
-		if status != "completed" && !queue.Concluida(status) && status != "done" {
+		if !queue.Concluida(status) {
 			return false
 		}
 		total += n

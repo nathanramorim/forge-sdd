@@ -376,7 +376,7 @@ var queueMergedCmd = &cobra.Command{
 	Long: `Grava o status merged, o número do PR e o instante do merge nas tasks informadas.
 Roda na raiz principal, logo depois do merge; várias tasks de um PR no mesmo comando.
 Não chama gh nem a rede: confia no número (a reconciliação confirma depois).
-approved vira merged; queued, review_pending e completed também, com um aviso de estado
+approved vira merged; queued, review_pending, completed e done também, com um aviso de estado
 local defasado por task. building, running e blocked recusam o lote inteiro sem gravar nada.
 merged é terminal. --pr é obrigatório com VCS github e proibido
 com VCS nenhum (merge local). Sem --iniciativa, a iniciativa vem do prefixo do task ID.`,

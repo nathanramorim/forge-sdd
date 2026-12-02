@@ -66,6 +66,7 @@ func DefaultDeps() Deps {
 
 // Diagnose roda todas as checagens sobre o projeto em dir, sem alterá-lo.
 func Diagnose(dir string, d Deps) Relatorio {
+	entregues := iniciativasEntregues(dir)
 	r := Relatorio{Versao: 1, Checagens: []Checagem{
 		checaVersao(dir, d.Versao),
 		checaConfig(dir),
@@ -77,6 +78,8 @@ func Diagnose(dir string, d Deps) Relatorio {
 		checaFilaSemWorker(dir, d),
 		checaArquivadaSemMover(dir),
 		checaArquivadaDuplicada(dir),
+		checaIniciativaEntregue(entregues),
+		checaFixRascunhoEmEntregue(dir, entregues),
 	}}
 	for _, c := range r.Checagens {
 		switch c.Status {
