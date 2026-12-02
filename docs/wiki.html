@@ -246,7 +246,7 @@ Mostre quais têm features abertas e quais estão sem atividade.</pre>
       <ol class="example-steps">
         <li>
           <strong>Liste o módulo na Constituição.</strong>
-          <p>No campo <code>Módulos permitidos</code> (padrão <code>nenhum</code>). Vale o que está na branch base; a branch da feature não libera módulo: o forge lê a Constituição da principal (<code>origin/main</code> ou a base declarada nela), nunca a da sua árvore de trabalho.</p>
+          <p>No campo <code>Módulos permitidos</code> (padrão <code>nenhum</code>). Vale o que está na branch base; a branch da feature não libera módulo: o forge lê a Constituição da principal: com o VCS <code>github</code>, só <code>origin/&lt;base&gt;</code> (a base é a declarada na própria principal); com o VCS <code>nenhum</code>, a <code>main</code> local. Nunca a da sua árvore de trabalho.</p>
         </li>
         <li>
           <strong>Instale e autorize, você mesmo.</strong>

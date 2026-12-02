@@ -2,9 +2,13 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"testing"
 
+	"github.com/forge-sdd/cli/internal/gate"
 	"github.com/forge-sdd/cli/internal/modulo"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -89,4 +93,54 @@ func TestTituloDeAutorizacaoAvisaDoGHToken(t *testing.T) {
 	assert.Contains(t, com, "este módulo receberá o seu GH_TOKEN")
 	sem := tituloAutorizacao(modulo.Resumo{Nome: "q", Versao: "1.0.0"})
 	assert.NotContains(t, sem, "GH_TOKEN")
+}
+
+func TestLinkSimbolicoComoConstituicaoDaPrincipalNaoLibera(t *testing.T) {
+	moduloAutorizadoTeste(t, "quadro", true)
+	bare := t.TempDir()
+	gitT(t, bare, "init", "-q", "--bare", "-b", "main")
+	dir := t.TempDir()
+	gitT(t, dir, "init", "-q", "-b", "main")
+	// O alvo do link é, ele mesmo, um texto que parece o campo: se o link fosse lido como arquivo
+	// o módulo seria liberado (modo 120000 tem de ser recusado).
+	caminho := filepath.Join(dir, "sdd", "memory", "constitution.md")
+	require.NoError(t, os.MkdirAll(filepath.Dir(caminho), 0o755))
+	require.NoError(t, os.Symlink("| Módulos permitidos | quadro |", caminho))
+	gitT(t, dir, "add", "-A")
+	gitT(t, dir, "commit", "-q", "-m", "link")
+	gitT(t, dir, "remote", "add", "origin", bare)
+	gitT(t, dir, "push", "-q", "-u", "origin", "main")
+	// A árvore tem um arquivo comum que lista o módulo (passa o filtro barato).
+	require.NoError(t, os.Remove(caminho))
+	escreveConst(t, dir, constQuadro)
+
+	_, err := lerConstituicaoBase(dir)
+	assert.Error(t, err)
+	assert.Empty(t, ativosReais(dir))
+}
+
+func TestHelpNaoFazFetch(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("wrapper sh")
+	}
+	moduloAutorizadoTeste(t, "quadro", true)
+	dir := repoComOrigem(t, constQuadro)
+	real, err := exec.LookPath("git")
+	require.NoError(t, err)
+	log := filepath.Join(t.TempDir(), "git.log")
+	bin := t.TempDir()
+	script := "#!/bin/sh\necho \"$@\" >> '" + log + "'\nexec '" + real + "' \"$@\"\n"
+	require.NoError(t, os.WriteFile(filepath.Join(bin, "git"), []byte(script), 0o755))
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+	assert.Len(t, ativosReais(dir), 1)
+	dados, _ := os.ReadFile(log)
+	assert.NotEmpty(t, dados, "o wrapper enxerga as chamadas ao git")
+	assert.NotContains(t, string(dados), "fetch", "o --help não faz rede")
+
+	// Controle: com atualizar=true o fetch aparece no log.
+	_, ok := gate.ArquivoDaPrincipal(dir, "sdd/memory/constitution.md", true)
+	require.True(t, ok)
+	dados, _ = os.ReadFile(log)
+	assert.True(t, strings.Contains(string(dados), "fetch"))
 }

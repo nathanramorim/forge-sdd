@@ -82,3 +82,12 @@ func TestHashPorStreamRecusaLinkEGrande(t *testing.T) {
 	_, err = hashRegular(d+"/l", 10)
 	require.ErrorIs(t, err, ErrArquivoInseguro)
 }
+
+func TestArquivoQueCresceDuranteOHashRecusado(t *testing.T) {
+	// O Lstat viu um arquivo pequeno, mas o leitor entrega mais bytes que o limite.
+	_, err := hashLeitor(strings.NewReader(strings.Repeat("x", 11)), 10)
+	require.Error(t, err)
+	h, err := hashLeitor(strings.NewReader(strings.Repeat("x", 10)), 10)
+	require.NoError(t, err)
+	assert.Equal(t, hashHex([]byte(strings.Repeat("x", 10))), h)
+}

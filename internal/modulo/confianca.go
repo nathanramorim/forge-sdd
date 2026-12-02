@@ -190,13 +190,23 @@ func hashRegular(caminho string, max int64) (string, error) {
 		return "", err
 	}
 	defer f.Close()
+	h, err := hashLeitor(f, max)
+	if err != nil {
+		return "", fmt.Errorf("%s: %w", caminho, err)
+	}
+	return h, nil
+}
+
+// hashLeitor calcula o sha256 de r e recusa o que passa de max: o arquivo pode crescer entre o
+// Lstat e a leitura.
+func hashLeitor(r io.Reader, max int64) (string, error) {
 	h := sha256.New()
-	n, err := io.Copy(h, io.LimitReader(f, max+1))
+	n, err := io.Copy(h, io.LimitReader(r, max+1))
 	if err != nil {
 		return "", err
 	}
 	if n > max {
-		return "", fmt.Errorf("%s maior que o limite de %d bytes", caminho, max)
+		return "", fmt.Errorf("maior que o limite de %d bytes", max)
 	}
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
