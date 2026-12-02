@@ -1,8 +1,8 @@
 # Discovery — 111 Painel de métricas e aprendizado (módulo da 109)
 
-Aprovação da spec: aprovada em 02/12/2026, pelo dono (mensagem no chat: "pode iniciar… conforme proposto")
+Aprovação da spec: pendente (virá quando o repositório do painel for criado)
 
-**Decisões de 02/12/2026 (PR #383):** (1) 109-01 a 03 em paralelo com 111-01 e 02; (2) repositório `forge-sdd-metricas` privado, "todos os direitos reservados", criado pelo dono quando o painel precisar; (3) o painel infere nova-feature e novo-fix pelos arquivos, rótulo "inferido"; (4) o painel só mostra as lições e mede o efeito; (5) v1 sem canal de volta. Divisão em `features/` e Reuse Check no fim de `plan.md`.
+**Decisões de 02/12/2026 (PR #383), recomendadas, a confirmar:** (1) 109-01 a 03 em paralelo com 111-01 e 02; (2) repositório `forge-sdd-metricas` privado, "todos os direitos reservados", criado pelo dono quando o painel precisar; (3) o painel infere nova-feature e novo-fix pelos arquivos, rótulo "inferido"; (4) o painel só mostra as lições e mede o efeito; (5) v1 sem canal de volta. Divisão em `features/` e Reuse Check no fim de `plan.md`.
 
 ## Pedido do dono (20/11/2026, chat)
 Módulo instalável, no mesmo modelo da 109 (repositório separado, privado por padrão, instalação por contrato), que acompanha o trabalho e as métricas. MVP: um **painel em HTML** (HTML semântico, CSS e JavaScript em `assets/`) que lê dados e relatórios e mostra indicadores em listas com paginação, no visual do design system do Forge SDD. Indicadores: (a) comandos **depreciados** ainda em uso; (b) **erros e retornos** (itens devolvidos ao Builder, voltas à Discovery, nova-feature, novo-fix, vereditos do Reviewer e da Governance); (c) **consumo de tokens** por papel, agente, modelo, ferramenta e iniciativa; (d) o **log de achados de conformidade** (105-08). Norte de longo prazo: entender o que os agentes erram e **ensiná-los a não repetir**, com o dono aprovando. Nada foi criado: nem repositório, nem código.
