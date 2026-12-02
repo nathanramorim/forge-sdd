@@ -72,3 +72,8 @@ Restricoes: zero deps runtime (ARQ-03/04), sem emojis, UI em pt-BR.
 - 2026-12-01: Iniciativa 90-esteira-economica-e-autonoma concluída e arquivada com sucesso.
 - 2026-12-01: Iniciativa 98-diagram-studio-c4 concluída e arquivada com sucesso.
 - 2026-12-01: Iniciativa 99-wiki-get-started concluída e arquivada com sucesso.
+- 2026-12-02: Iniciativa 101-tema-missoes-v5 concluída e arquivada com sucesso.
+- 2026-12-02: Iniciativa 115-obsolescencia-do-tmux concluída e arquivada com sucesso.
+- 2026-12-02: Iniciativa 119-encerramento-automatico concluída e arquivada com sucesso.
+- 2026-12-02: Iniciativa 80-status-executivo-triplice-baixo-token concluída e arquivada com sucesso.
+- 2026-12-02: Iniciativa 97-finalizar-implementacoes-pendentes concluída e arquivada com sucesso.
