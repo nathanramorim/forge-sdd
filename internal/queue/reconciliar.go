@@ -68,8 +68,10 @@ type candidata struct {
 // Task com PR registrado: o PR decide. Task sem PR (legado): um único PR mesclado cuja branch tem
 // o tipo e o número da task (fix/ só casa com fix-; exceção: fix/<n> serve a feat-<n> quando a spec
 // da feature cita um fix em **Origem:** e nenhum fix com esse número existe na fila, em fixes/ ou no
-// arquivo), fora da branch da spec e de PR já registrado em outra task; PR que serve a mais de uma
-// task, ou task com mais de um PR, é ambíguo. approved vira merged; outro status também, com o
+// arquivo) ou cujo prefixo de título traz o tipo e o número exatos (tituloServe, feat-119-01c),
+// fora da branch da spec e de PR já registrado em alguma task; PR que serve pela branch a mais de
+// uma task, PR cujo título cita tasks de mais de uma iniciativa, ou task com mais de um PR, é
+// ambíguo. approved vira merged; outro status também, com o
 // aviso de estado defasado (a barreira da feat-106-21 garante que o merge prova o parecer). Sem
 // gh, sem rede, com o prazo estourado ou com VCS nenhum, a fila não é tocada e o motivo vai em
 // Avisos, sem erro. Erro só para falha local (ler ou gravar a fila).
@@ -232,8 +234,44 @@ func fixesConhecidos(dir string) map[string]bool {
 	return out
 }
 
+// evidencia diz por que um PR casa com uma task sem PR registrado (feat-119-01c).
+type evidencia uint8
+
+const (
+	porBranch evidencia = 1 << iota // branch da task (branchServe): PR disputado não decide
+	porTitulo                       // prefixo do título com o tipo e o número da task: explícita
+)
+
+// descricao nomeia as evidências no aviso de ambiguidade ("pela branch e pelo título").
+func (e evidencia) descricao() string {
+	var partes []string
+	if e&porBranch != 0 {
+		partes = append(partes, "pela branch")
+	}
+	if e&porTitulo != 0 {
+		partes = append(partes, "pelo título")
+	}
+	return strings.Join(partes, " e ")
+}
+
+// achado é um PR candidato de uma task com as evidências que o ligam a ela. disputado: só a
+// branch da task o liga e, pela branch, ele casa também com outra task da iniciativa.
+// outraIniciativa: o título dele cita tasks de mais de uma iniciativa.
+type achado struct {
+	pr              vcs.PRMesclado
+	ev              evidencia
+	disputado       bool
+	outraIniciativa bool
+}
+
+// legado são os PRs candidatos de uma task sem PR registrado, um achado por PR.
+type legado struct {
+	achados []achado
+}
+
 // candidatosLegados devolve, por índice de cands, os PRs mesclados que casam com cada task sem PR
-// registrado, fora das branches de spec e dos PRs já registrados na iniciativa (branchServe).
+// registrado, pela branch da task (branchServe) ou pelo prefixo do título (tituloServe, só com o
+// número da própria iniciativa), fora das branches de spec e dos PRs já registrados em alguma task.
 func candidatosLegados(cands []candidata, mesclados []vcs.PRMesclado, con conhecidos) []legado {
 	out := make([]legado, len(cands))
 	for i, c := range cands {
@@ -245,38 +283,128 @@ func candidatosLegados(cands []candidata, mesclados []vcs.PRMesclado, con conhec
 			continue
 		}
 		for _, p := range mesclados {
-			if c.branchesSpec[p.Branch] || con.prs[c.ini][p.Numero] || !branchServe(p.Branch, tipo, num, c.origemFix, con.fixes) {
+			if c.branchesSpec[p.Branch] || con.registrado(p.Numero) {
 				continue
 			}
-			out[i].achados = append(out[i].achados, p)
+			var ev evidencia
+			if branchServe(p.Branch, tipo, num, c.origemFix, con.fixes) {
+				ev |= porBranch
+			}
+			if numeroDaIniciativa(c.ini, num) && tituloServe(p.Titulo, tipo, num) {
+				ev |= porTitulo
+			}
+			if ev != 0 {
+				out[i].achados = append(out[i].achados, achado{pr: p, ev: ev})
+			}
 		}
 	}
-	// Um PR que casa com mais de uma task da mesma iniciativa não decide nenhuma delas.
+	marcarDisputas(cands, out)
+	return out
+}
+
+// marcarDisputas aplica as regras do PR compartilhado. Só pela branch da task, um PR que casa com
+// mais de uma task da mesma iniciativa não decide nenhuma delas. Pelo título, um PR pode servir a
+// várias tasks da mesma iniciativa, mas não a tasks de iniciativas diferentes.
+func marcarDisputas(cands []candidata, out []legado) {
 	type chave struct {
 		ini string
 		pr  int
 	}
-	quantas := map[chave]int{}
+	pelaBranch := map[chave]int{}
+	iniciativas := map[int]map[string]bool{}
 	for i, c := range cands {
-		for _, p := range out[i].achados {
-			quantas[chave{c.ini, p.Numero}]++
-		}
-	}
-	for i, c := range cands {
-		for _, p := range out[i].achados {
-			if quantas[chave{c.ini, p.Numero}] > 1 {
-				out[i].disputado = true
+		for _, a := range out[i].achados {
+			if a.ev&porBranch != 0 {
+				pelaBranch[chave{c.ini, a.pr.Numero}]++
+			}
+			if a.ev&porTitulo != 0 {
+				if iniciativas[a.pr.Numero] == nil {
+					iniciativas[a.pr.Numero] = map[string]bool{}
+				}
+				iniciativas[a.pr.Numero][c.ini] = true
 			}
 		}
 	}
-	return out
+	for i, c := range cands {
+		for j := range out[i].achados {
+			a := &out[i].achados[j]
+			a.disputado = a.ev == porBranch && pelaBranch[chave{c.ini, a.pr.Numero}] > 1
+			a.outraIniciativa = a.ev&porTitulo != 0 && len(iniciativas[a.pr.Numero]) > 1
+		}
+	}
 }
 
-// legado são os PRs candidatos de uma task sem PR registrado; disputado diz que algum deles casa
-// também com outra task da iniciativa.
-type legado struct {
-	achados   []vcs.PRMesclado
-	disputado bool
+// registrado diz se o PR já está registrado em alguma task de qualquer iniciativa lida.
+func (c conhecidos) registrado(pr int) bool {
+	for _, prs := range c.prs {
+		if prs[pr] {
+			return true
+		}
+	}
+	return false
+}
+
+// tokenDoTituloRe separa o prefixo do título em palavras e números; o número leva junto tudo o
+// que vem colado ([0-9a-z-]), para a comparação exata servir de fronteira ("104-21b1" e
+// "104-21b-2" não são 104-21b).
+var tokenDoTituloRe = regexp.MustCompile(`[a-z][a-z0-9]*|[0-9][0-9a-z-]*`)
+
+// tiposConvencionais são as palavras de tipo do prefixo convencional: cada uma troca o tipo
+// corrente, e só feat e fix servem a uma task.
+var tiposConvencionais = map[string]bool{
+	"feat": true, "fix": true, "docs": true, "chore": true, "refactor": true, "test": true,
+	"tests": true, "style": true, "perf": true, "build": true, "ci": true, "release": true,
+	"hotfix": true, "revert": true, "wip": true,
+}
+
+// tituloServe diz se o prefixo convencional do título (do início até o primeiro ":") começa
+// por feat ou fix e traz o número exato da task sob o tipo dela: "feat(104-21b): …",
+// "fix-119-01: …", "feat/84-03: …" e "feat(84-01, 84-02): …" (serve às duas). Cada palavra de tipo
+// troca o tipo corrente: "feat(84-01) e docs(84-02): …" não serve a feat-84-02. Fronteira nos dois
+// lados: "feat(169-01)" não serve a 69-01; "feat(104-21)", "feat(104-21b1)" e "feat(104-21b-2)"
+// não servem a 104-21b. Título sem ":", citação depois do ":" e prefixo com revert ou reverte
+// nunca servem.
+func tituloServe(titulo, tipo, num string) bool {
+	t := strings.ToLower(strings.TrimSpace(titulo))
+	tipo, num = strings.ToLower(tipo), strings.ToLower(num)
+	fimDoPrefixo := strings.IndexByte(t, ':')
+	if tipo == "" || num == "" || fimDoPrefixo <= 0 {
+		return false
+	}
+	prefixo := t[:fimDoPrefixo]
+	if strings.Contains(prefixo, "revert") {
+		return false
+	}
+	tokens := tokenDoTituloRe.FindAllStringIndex(prefixo, -1)
+	if len(tokens) == 0 || tokens[0][0] != 0 {
+		return false
+	}
+	atual := ""
+	for i, tk := range tokens {
+		palavra := prefixo[tk[0]:tk[1]]
+		switch {
+		case tiposConvencionais[palavra]:
+			if i == 0 && palavra != "feat" && palavra != "fix" {
+				return false
+			}
+			atual = palavra
+		case i == 0:
+			return false // o prefixo não começa pelo tipo
+		case atual == tipo && palavra == num:
+			return true
+		}
+	}
+	return false
+}
+
+// numeroDaIniciativaRe lê o número no começo do ID da iniciativa ("119-encerramento" → "119").
+var numeroDaIniciativaRe = regexp.MustCompile(`^([0-9]+)-`)
+
+// numeroDaIniciativa diz se o número da task pertence à iniciativa: com ID numerado, o número da
+// task começa pelo da iniciativa (119-01c em 119-...); ID sem número não restringe.
+func numeroDaIniciativa(ini, num string) bool {
+	m := numeroDaIniciativaRe.FindStringSubmatch(ini)
+	return m == nil || strings.HasPrefix(num, m[1]+"-")
 }
 
 // avisoSemCandidato marca a task concluída sem PR candidato; vira uma linha de resumo sem Verbose.
@@ -353,17 +481,29 @@ func casar(c candidata, porNumero map[int]vcs.PRMesclado, estados map[int]vcs.Es
 			return 0, "", avisoSemCandidato
 		}
 		return 0, "", ""
-	case len(achados) == 1 && !l.disputado:
-		return achados[0].Numero, achados[0].MergedAt, ""
+	case len(achados) == 1 && achados[0].outraIniciativa:
+		return 0, "", fmt.Sprintf("%s: sem PR registrado e o PR #%d cita tasks de mais de uma iniciativa; nada muda, rode forge queue merged --pr <n>", c.item.TaskID, achados[0].pr.Numero)
+	case len(achados) == 1 && achados[0].disputado:
+		return 0, "", fmt.Sprintf("%s: sem PR registrado e o PR #%d casa com mais de uma task da iniciativa; nada muda, rode forge queue merged --pr <n>", c.item.TaskID, achados[0].pr.Numero)
+	case len(achados) == 1:
+		return achados[0].pr.Numero, achados[0].pr.MergedAt, ""
+	}
+	soBranch := true
+	for _, a := range achados {
+		soBranch = soBranch && a.ev == porBranch
 	}
 	nums := make([]string, 0, len(achados))
-	for _, p := range achados {
-		nums = append(nums, fmt.Sprintf("#%d", p.Numero))
+	for _, a := range achados {
+		if soBranch {
+			nums = append(nums, fmt.Sprintf("#%d", a.pr.Numero))
+		} else {
+			nums = append(nums, fmt.Sprintf("#%d %s", a.pr.Numero, a.ev.descricao()))
+		}
 	}
-	if len(achados) == 1 {
-		return 0, "", fmt.Sprintf("%s: sem PR registrado e o PR %s casa com mais de uma task da iniciativa; nada muda, rode forge queue merged --pr <n>", c.item.TaskID, nums[0])
+	if soBranch {
+		return 0, "", fmt.Sprintf("%s: sem PR registrado e mais de um PR mesclado casa com a branch (%s); nada muda, rode forge queue merged --pr <n>", c.item.TaskID, strings.Join(nums, ", "))
 	}
-	return 0, "", fmt.Sprintf("%s: sem PR registrado e mais de um PR mesclado casa com a branch (%s); nada muda, rode forge queue merged --pr <n>", c.item.TaskID, strings.Join(nums, ", "))
+	return 0, "", fmt.Sprintf("%s: sem PR registrado e mais de um PR mesclado casa com a task (%s); nada muda, rode forge queue merged --pr <n>", c.item.TaskID, strings.Join(nums, ", "))
 }
 
 // gravarPromocoes grava, sob uma só trava, as promoções agrupadas por iniciativa e PR.

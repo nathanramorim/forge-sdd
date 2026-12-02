@@ -22,6 +22,17 @@ O `progress-log.md` só diz "arquivada" quando a pasta saiu mesmo de `sdd/discov
 *   **Dois avisos no `forge doctor --harness`.** `arquivada-sem-mover` lista as iniciativas com a linha no progress-log e a pasta ainda em `sdd/discovery`; `arquivada-duplicada` lista os IDs com mais de uma linha. O doctor só avisa: não move pasta nem edita o progress-log.
 *   **`/archive` não escreve a linha à mão.** A referência do comando proíbe registrar "arquivada" no progress-log fora do `forge archive`.
 
+### Em preparação para a 5.3.6: a reconciliação acha o PR também pelo título
+
+O `forge queue reconcile` deixa de depender só de `<tipo>/<número da task>` na branch para achar o PR de uma task sem PR registrado (fix-119-01, feat-119-01c). Continua sendo o mesmo reconciliador, com os mesmos limites e as mesmas chamadas ao `gh`: o título já vinha na listagem. Na dúvida, não promove.
+
+*   **Pelo título.** O PR casa quando o prefixo convencional do título (do início até o `:`) começa por `feat` ou `fix` e traz o número exato da task sob o tipo dela. Exemplos: `feat(104-21b): …`, `fix-119-01: …`, `feat/84-03: …` e `feat(84-01, 84-02): …`, que serve às duas.
+*   **Fronteira e tipo exatos.** Nada pode vir colado depois do número: `feat(104-21)`, `feat(104-21b1)` e `feat(104-21b-2)` não casam `feat-104-21b`, e `feat(169-01)` não casa `feat-69-01`. Cada palavra de tipo troca o tipo corrente: `fix(69-01)` não casa `feat-69-01`, e `feat(84-01) e docs(84-02): a` não casa `feat-84-02`.
+*   **O que não conta.** Uma citação depois do `:` ("pré-requisito da feat-119-01c"), um título sem `:` e um prefixo com `revert` ou `reverte` não contam. O número precisa ser da própria iniciativa: o 77-01 só casa numa iniciativa `77-…`.
+*   **Qualquer status.** O título vale para qualquer status; fora de concluída, sai o aviso de estado defasado.
+*   **Ambiguidade.** Task com mais de um PR candidato, pela branch ou pelo título, não muda, e o aviso cita cada PR com a evidência ("#10 pelo título, #11 pela branch"). O título pode servir a várias tasks do mesmo PR, mas nunca a tasks de iniciativas diferentes; a branch da task segue a regra do PR disputado. Branch da spec e PR já registrado em qualquer task continuam fora.
+*   **Fora desta entrega.** Por decisão do dono, a branch da iniciativa e os arquivos da spec não servem de evidência: são fracas demais para a reconciliação automática. O PR de consolidação e o PR com a iniciativa inteira se resolvem com `forge queue merged --pr`.
+
 ### Versão 5.3.5 — Uma Versão do Forge em Todas as Janelas e o Guia de Atualização no Próprio Forge (Beta)
 
 Compatível com a 5.0.0 e inclui tudo da 5.3.4-beta. O `forge up` não reaproveita mais janelas de outra versão e ganha `--reiniciar`; a fila recusa ser regravada por um forge mais antigo; o `forge doctor --harness` mostra a versão de cada worker; o `forge update` mostra o que rodar na versão nova; e o release só sai com a seção dele no guia de atualização (fix-104-21 e fix-118-06).

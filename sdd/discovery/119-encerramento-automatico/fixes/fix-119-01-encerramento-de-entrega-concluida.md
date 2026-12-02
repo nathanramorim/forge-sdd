@@ -70,7 +70,7 @@ Nenhuma (`SEG-07`). O `gh` já é usado pelo adaptador `internal/vcs` (ADR-0036)
 | Critério de concluída | `queue.Concluida`, `pipeline.IsConcluded` | dois critérios divergentes | **unificar** em `queue.Concluida`; `IsConcluded` passa a delegar |
 | Esconder concluída | feat-105-05, `initiativeActive` | só olha a fila | **estender** com backlog e `Estado: concluida` |
 | Arquivar concluídas | `forge archive --concluidas`, `ListArchiveCandidates` | exige fila não vazia | **estender**: aceitar sem fila com `Estado: concluida` |
-| Lista de PRs mesclados | `vcs.Adaptador.ListarPRsMesclados` | já traz `title` | **reusar** o título; **estender** com `ListarArquivosDosPRs` só para o modo profundo |
+| Lista de PRs mesclados | `vcs.Adaptador.ListarPRsMesclados` | já traz `title` | **reusar** o título (a listagem de arquivos saiu com a redução da 01c) |
 | Pasta de runtime | `layout.ForgeRuntime` (`.forge/runtime`, no `.gitignore`) | existe | **reusar** para o cache |
 | Fix pendente no archive | `pendingReason`, `fixStatusRe`, `fixDoneStatuses` | lê só o 1º termo do `**Status:**`; casa ID curto com ID longo | **substituir** por `queue.EstadoDoFix` (uma regra, usada por archive, status e doctor) |
 | Linha do progress-log | `AutoArchiveInitiative`, `logHasArchive` | grava após o move; duplicata só por texto exato | **estender**: casar por ID com fronteira |
@@ -107,16 +107,19 @@ Nada novo duplica conceito.
 10. `--sem-reconciliar` desliga a consulta. O `/status` (`.claude/commands/status.md`) diz que a lista já vem reconciliada.
 
 ### C. Casamento além da branch (task 119-01c)
-11. **Título:** o PR mesclado casa com a task quando o título traz o tipo e o número exatos (`feat(104-21b)`, `fix-119-01`, `feat/84-03`), com fronteira nos dois lados: `169-01` não casa `69-01`, `104-21` não casa `104-21b`, `fix(69-01)` não casa `feat-69-01`. Vale para qualquer status (fora de concluída, com o aviso de estado defasado que já existe).
-12. **Branch da iniciativa:** PR cuja branch é igual ao campo `branch` do `queue.json` da iniciativa promove só as tasks da própria iniciativa já concluídas localmente (`approved`, `completed`, `done`) e sem PR registrado, e só quando houver exatamente um PR mesclado dessa branch.
-13. **Arquivos da spec (modo profundo, `forge queue reconcile --profundo`):** uma segunda listagem (`gh pr list --state merged --limit 100 --json number,files`) casa o PR que toca o arquivo da spec da task e ao menos um arquivo fora de `sdd/` (PR só de spec não conta), só para tasks já concluídas localmente. O `status` nunca usa o modo profundo; se sobram concluídas sem PR, mostra `rode forge queue reconcile --profundo`.
-14. **Ambiguidade:** task com mais de um PR candidato (por qualquer evidência) não é promovida e ganha o aviso que já existe. Evidência explícita (título ou arquivo da spec) pode servir a várias tasks do mesmo PR (#78, #307); evidência por branch segue a regra atual de PR disputado.
+11. **Título:** o PR mesclado casa com a task quando o prefixo convencional do título (do início até o `:`) começa por `feat` ou `fix` e traz o número exato da task sob o tipo dela (`feat(104-21b): …`, `fix-119-01: …`, `feat/84-03: …`, `feat(84-01, 84-02): …`). A fronteira vale nos dois lados: `169-01` não casa `69-01`; `104-21`, `104-21b1` e `104-21b-2` não casam `104-21b`; `fix(69-01)` não casa `feat-69-01`. Cada palavra de tipo troca o tipo corrente, então `feat(84-01) e docs(84-02): …` não casa `feat-84-02`. Citação depois do `:`, título sem `:` e prefixo com `revert` ou `reverte` não contam. Vale para qualquer status (fora de concluída, com o aviso de estado defasado que já existe).
+12. ~~**Branch da iniciativa**~~ **Retirado** pelo dono em 01/12/2026 (ver Decisões do gate): é evidência fraca e promoveria `approved` com PR aberto.
+13. ~~**Arquivos da spec (`--profundo`)**~~ **Retirado** pelo dono em 01/12/2026 (ver Decisões do gate): não prova que o merge veio depois da conclusão e falha com a janela cheia.
+14. **Ambiguidade:** task com mais de um PR candidato (pela branch ou pelo título) não é promovida e ganha o aviso que já existe. O título pode servir a várias tasks do mesmo PR, mas nunca a tasks de iniciativas diferentes; a evidência por branch segue a regra atual de PR disputado.
 15. Casamento sempre dentro da iniciativa da task; branches de spec e PRs já registrados em outra task continuam excluídos.
 
 ### D. Saída manual (task 119-01d)
 16. `forge queue merged <task>... --pr N` aceita também tasks em `queued`, `review_pending` e `completed`, com o aviso `<task>: estado local defasado (<status> → merged, PR #N informado à mão)` por task. `running` e `blocked` continuam recusados (lote inteiro, sem gravar). `--pr` segue obrigatório com VCS github.
 
 ## Decisões do gate
+
+### Nathan, 2026-12-01, redução da 01c (AskUserQuestion, após a segunda conferência do #377)
+5. **Casamento só pela branch da task e pelo título.** Saem a branch da iniciativa (item 12) e os arquivos da spec com `--profundo` (item 13): são evidências fracas, e a 01b roda a reconciliação em todo `forge status`, onde um casamento falso grava `merged` e solta a dependente antes da hora. Os casos #77, #78 e #307 ficam cobertos pela limpeza manual (#371) e pelo `forge queue merged --pr` (01d).
 
 ### Nathan, 2026-12-01, Aprovação da spec ([Seguir] e construir)
 3. **Fix em rascunho vai junto para o arquivo:** a pasta inteira vai para `sdd/archive`; o archive avisa que levou um fix em rascunho, que pode ser retomado com `/novo-fix`.
@@ -139,7 +142,7 @@ Nada novo duplica conceito.
 |---|---|---|---|
 | `feat-119-01a` critério único, regra do fix e classificação (A) | `feat/119-01a-criterio-unico` | M | nenhuma |
 | `feat-119-01b` status reconcilia, cache e degradação (B) | `feat/119-01b-status-reconcilia` | M | `feat-119-01a` |
-| `feat-119-01c` casamento por título, branch da iniciativa e arquivos (C) | `feat/119-01c-casamento-amplo` | M | nenhuma |
+| `feat-119-01c` casamento pelo título (C; escopo reduzido em 01/12) | `feat/119-01c-casamento-ampliado` | S | nenhuma |
 | `feat-119-01d` `queue merged` aceita estado defasado (D) | `feat/119-01d-merged-manual` | S | nenhuma |
 | `feat-119-01e` archive honesto no progress-log e doctor (A2) | `feat/119-01e-archive-progress-log` | S | nenhuma |
 
@@ -174,11 +177,9 @@ Cada feature traz os seus critérios; abaixo, o conjunto da fix. Testes nomeados
 - `TestStatusEmWorktreeNaoGrava` (negativo): fora da raiz principal, nada gravado, aviso presente.
 - `TestStatusNuncaArquiva` (negativo): iniciativa concluída continua em `sdd/discovery/`; a saída sugere `/archive`.
 - `TestCasamentoPorTitulo`: `feat(104-21b): …` promove `feat-104-21b-*`.
-- `TestCasamentoTituloNaoCasaTipoOuNumeroVizinho` (negativo, defeito da 20b): `fix(69-01)` não promove `feat-69-01`; `feat(169-01)` não promove `feat-69-01`; `feat(104-21)` não promove `feat-104-21b`.
-- `TestCasamentoOutraIniciativaNaoCasa` (negativo): PR que cita a spec ou o ID de uma task da iniciativa X não promove a task de mesmo sufixo na iniciativa Y.
+- `TestCasamentoTituloNaoCasaTipoOuNumeroVizinho` (negativo, defeito da 20b): `fix(69-01)` não promove `feat-69-01`; `feat(169-01)` não promove `feat-69-01`; `feat(104-21)`, `feat(104-21b1)` e `feat(104-21b-2)` não promovem `feat-104-21b`; `feat(84-01) e docs(84-02): a` não promove `feat-84-02`; prefixo com `revert` ou `reverte` não promove.
+- `TestCasamentoOutraIniciativaNaoCasa` (negativo): PR que cita o ID de uma task da iniciativa X não promove a task de mesmo sufixo na iniciativa Y.
 - `TestCasamentoAmbiguoNaoPromove` (negativo): título aponta #10 e branch aponta #11 para a mesma task; nada muda, aviso cita os dois.
-- `TestCasamentoBranchDaIniciativa`: um PR da branch da iniciativa promove só as tasks concluídas localmente; dois PRs da mesma branch não promovem nada.
-- `TestCasamentoArquivosSoComCodigo` (negativo): PR que toca só `sdd/` não casa pela spec.
 - `TestQueueMergedAceitaDefasadaComAviso`: `queued`, `review_pending` e `completed` viram `merged` com aviso; `running` e `blocked` recusam o lote sem gravar.
 
 ## Fora do escopo
