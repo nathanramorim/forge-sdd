@@ -1,8 +1,8 @@
 # feat-120-02: seção `Fatias e validação` no plano
 
 **Iniciativa:** 120-fatiamento-vertical-e-strangler
-**Origem:** RN-2 e RN-3 de `discovery.md`; DA-4 (sem template de `plan.md`) e DA-7 (proposta em 02/12/2026)
-**Status:** proposta revisada; aguarda a leitura do dono (revalida a Aprovação da spec de 23/11, `FLX-01`)
+**Origem:** RN-2 e RN-3 de `discovery.md`; DA-4 (sem template de `plan.md`) e DA-7 (aprovada em 02/12/2026)
+**Status:** aprovada em 02/12/2026 (revalida a Aprovação da spec de 23/11, `FLX-01`)
 **Tamanho:** P
 **Depende de:** nenhuma
 

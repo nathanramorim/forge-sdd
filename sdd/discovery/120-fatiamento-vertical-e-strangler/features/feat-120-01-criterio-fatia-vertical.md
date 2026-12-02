@@ -1,8 +1,8 @@
 # feat-120-01: critério de fatia vertical no split-features
 
 **Iniciativa:** 120-fatiamento-vertical-e-strangler
-**Origem:** RN-1 e RN-5 de `discovery.md`, revistas pela DA-5 e pela DA-8 (propostas em 02/12/2026)
-**Status:** proposta revisada; aguarda a leitura do dono (revalida a Aprovação da spec de 23/11, `FLX-01`)
+**Origem:** RN-1 e RN-5 de `discovery.md`, revistas pela DA-5 e pela DA-8 (aprovadas em 02/12/2026)
+**Status:** aprovada em 02/12/2026 (revalida a Aprovação da spec de 23/11, `FLX-01`)
 **Tamanho:** P
 **Depende de:** nenhuma (piloto da Onda 1)
 

@@ -1,6 +1,6 @@
 # Plano — 120
 
-Revisado em 02/12/2026 (DA-5 a DA-9 propostas, aguardam o dono).
+Revisado em 02/12/2026 (DA-5 a DA-9 aprovadas pelo dono).
 
 ## Fatias e validação
 Esta iniciativa se aplica a si: cada feature é uma fatia vertical (arquivo do repo + template + golden) que valida sozinha e entra sozinha na principal, num PR próprio (ADR-0022).

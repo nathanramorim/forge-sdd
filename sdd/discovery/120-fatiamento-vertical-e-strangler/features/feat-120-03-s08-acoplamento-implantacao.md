@@ -1,8 +1,8 @@
 # feat-120-03: verificação S-08 de acoplamento de implantação
 
 **Iniciativa:** 120-fatiamento-vertical-e-strangler
-**Origem:** RN-4 de `discovery.md`; DA-1, DA-2 e DA-6 (proposta em 02/12/2026, absorve o DA-3)
-**Status:** proposta revisada; aguarda a leitura do dono (revalida a Aprovação da spec de 23/11, `FLX-01`)
+**Origem:** RN-4 de `discovery.md`; DA-1, DA-2 e DA-6 (aprovada em 02/12/2026, absorve o DA-3)
+**Status:** aprovada em 02/12/2026 (revalida a Aprovação da spec de 23/11, `FLX-01`)
 **Tamanho:** P
 **Depende de:** nenhuma
 
