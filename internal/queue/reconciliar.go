@@ -17,7 +17,8 @@ import (
 )
 
 // Limites da reconciliação (feat-104-20b): uma listagem de até 300 PRs mesclados, no máximo 20
-// consultas avulsas e 30 s no total. O prazo de 10 s por chamada é do executor injetado.
+// consultas avulsas e 30 s no total. O prazo por chamada (10 s; 4 s no forge status) é do executor
+// injetado.
 const (
 	LimiteListaMesclados = 300
 	LimiteConsultasPR    = 20
@@ -565,8 +566,25 @@ func comPrazo[T any](fim time.Time, f func() (T, error)) (T, error) {
 func pular(rel Relatorio, err error, prazo time.Duration) Relatorio {
 	rel.Pulada = true
 	rel.Promovidas = []Promocao{}
-	rel.Avisos = append(rel.Avisos, "reconciliação pulada: "+motivoDoPulo(err, prazo))
+	rel.Avisos = append(rel.Avisos, prefixoDoPulo+motivoDoPulo(err, prazo))
 	return rel
+}
+
+// prefixoDoPulo abre o aviso de reconciliação pulada; MotivoDoPulo o tira.
+const prefixoDoPulo = "reconciliação pulada: "
+
+// MotivoDoPulo devolve o motivo curto de um relatório pulado ("gh ausente", "prazo total de 4s
+// estourado") e o índice do aviso que o traz; "" e -1 quando o relatório não foi pulado.
+func MotivoDoPulo(rel Relatorio) (string, int) {
+	if !rel.Pulada {
+		return "", -1
+	}
+	for i, a := range rel.Avisos {
+		if m, ok := strings.CutPrefix(a, prefixoDoPulo); ok {
+			return m, i
+		}
+	}
+	return "", -1
 }
 
 // motivoDoPulo traduz a falha do gh num motivo curto (COD-03).
@@ -579,7 +597,7 @@ func motivoDoPulo(err error, prazo time.Duration) string {
 	case errors.Is(err, errPrazoTotal):
 		return fmt.Sprintf("prazo total de %s estourado", prazo)
 	case errors.Is(err, ferramentas.ErrPrazo):
-		return "prazo de 10 s do gh estourado (sem rede?)"
+		return "prazo do gh estourado (sem rede?)"
 	}
 	return "gh falhou: " + primeiraLinha(err.Error())
 }

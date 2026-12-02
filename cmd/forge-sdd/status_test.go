@@ -26,6 +26,7 @@ func runRoot(t *testing.T, args ...string) (string, error) {
 	_ = statusCmd.Flags().Set("full", "false")
 	_ = statusCmd.Flags().Set("all", "false")
 	_ = statusCmd.Flags().Set("interactive", "false")
+	_ = statusCmd.Flags().Set("sem-reconciliar", "false")
 	_ = queueCmd.Flags().Set("interactive", "false")
 	_ = queuePanelCmd.Flags().Set("interactive", "false")
 	_ = nextIDCmd.Flags().Set("kind", "discovery")

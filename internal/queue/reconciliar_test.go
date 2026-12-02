@@ -327,7 +327,7 @@ func TestReconciliar_SemGhNaoAlteraFila(t *testing.T) {
 	}
 }
 
-// Negativo: o prazo de 10 s do executor ou o prazo total cortam a reconciliação inteira, mesmo
+// Negativo: o prazo do executor ou o prazo total cortam a reconciliação inteira, mesmo
 // depois de a lista já ter dito que um PR foi mesclado; a fila fica byte a byte igual.
 func TestReconciliar_PrazoEstouradoNaoAlteraFila(t *testing.T) {
 	t.Run("prazo do executor", func(t *testing.T) {
@@ -338,7 +338,7 @@ func TestReconciliar_PrazoEstouradoNaoAlteraFila(t *testing.T) {
 		rel, err := Reconciliar(dir, opcoesTeste(adaptadorGh(t, g)))
 		require.NoError(t, err)
 		assert.True(t, rel.Pulada)
-		assert.Contains(t, strings.Join(rel.Avisos, "\n"), "reconciliação pulada: prazo de 10 s do gh estourado")
+		assert.Contains(t, strings.Join(rel.Avisos, "\n"), "reconciliação pulada: prazo do gh estourado")
 		assert.Equal(t, antes, lerBytes(t, path))
 	})
 	t.Run("prazo total na consulta avulsa", func(t *testing.T) {

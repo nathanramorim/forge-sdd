@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -16,9 +17,14 @@ import (
 )
 
 // TestMain troca a checagem do gh por um sistema falso com o gh instalado e autenticado, para
-// nenhum teste do pacote olhar o PATH real, chamar o gh ou instalar algo (TST-04).
+// nenhum teste do pacote olhar o PATH real, chamar o gh ou instalar algo (TST-04). A
+// reconciliação do status e do queue reconcile começa com um gh ausente; o teste que precisa
+// de outro troca o executor.
 func TestMain(m *testing.M) {
 	ferramentasEnv = func() ferramentasDeps { return depsFalsas(nil, "gh") }
+	ghAusente := func(string, string, ...string) (string, error) { return "", exec.ErrNotFound }
+	statusReconcileRunner = ghAusente
+	queueReconcileRunner = ghAusente
 	os.Exit(m.Run())
 }
 

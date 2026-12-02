@@ -55,20 +55,30 @@ type Executor func(dir string, env []string, name string, args ...string) (strin
 // limiteComando corta um gh auth status, git ls-remote ou gh repo view preso na rede.
 const limiteComando = 10 * time.Second
 
-// ErrPrazo marca o comando cortado por limiteComando; ChecarGitHub o trata como sem rede.
-var ErrPrazo = errors.New("o comando passou do prazo de 10 s")
+// ErrPrazo marca o comando cortado pelo prazo (limiteComando ou o de RodarSemTerminalComPrazo);
+// ChecarGitHub o trata como sem rede.
+var ErrPrazo = errors.New("o comando passou do prazo")
 
 // RodarSemTerminal é o Executor real: argv explícito, sem shell, stdin vazio e prazo de 10 s.
 func RodarSemTerminal(dir string, env []string, name string, args ...string) (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), limiteComando)
+	return RodarSemTerminalComPrazo(dir, env, limiteComando, name, args...)
+}
+
+// RodarSemTerminalComPrazo é o RodarSemTerminal com o prazo por chamada informado (o forge
+// status usa 4 s, feat-119-01b); prazo <= 0 vale limiteComando.
+func RodarSemTerminalComPrazo(dir string, env []string, prazo time.Duration, name string, args ...string) (string, error) {
+	if prazo <= 0 {
+		prazo = limiteComando
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), prazo)
 	defer cancel()
-	// #nosec G204 -- name e args são constantes de ChecarGitHub (git e gh), nunca entrada da pessoa (SEG-03).
+	// #nosec G204 -- name e args são constantes de quem chama (git e gh), nunca entrada da pessoa (SEG-03).
 	cmd := exec.CommandContext(ctx, name, args...)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), env...)
 	out, err := cmd.CombinedOutput()
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-		return string(out), fmt.Errorf("%s %s: %w", name, strings.Join(args, " "), ErrPrazo)
+		return string(out), fmt.Errorf("%s %s: %w de %s", name, strings.Join(args, " "), ErrPrazo, prazo)
 	}
 	return string(out), err
 }
