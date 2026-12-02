@@ -21,8 +21,10 @@ import (
 	"github.com/forge-sdd/cli/internal/vcs"
 )
 
+// maxPacote é variável só para os testes baixarem o limite (TST-03).
+var maxPacote int64 = 256 << 20 // pacote .tar.gz baixado ou lido
+
 const (
-	maxPacote   = 256 << 20 // pacote .tar.gz baixado ou lido
 	maxExtraido = 512 << 20 // soma dos arquivos descompactados
 	maxArquivos = 256
 	prazoBaixar = 2 * time.Minute
@@ -119,11 +121,7 @@ func baixar(de string, op Opcoes) ([]byte, error) {
 	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
 		return nil, fmt.Errorf("--de aceita arquivo local ou https público sem credenciais (SEG-01)")
 	}
-	cli := op.Cliente
-	if cli == nil {
-		cli = &http.Client{Timeout: prazoBaixar}
-	}
-	c := *cli
+	c := clienteComPrazo(op.Cliente)
 	c.CheckRedirect = func(req *http.Request, via []*http.Request) error {
 		if req.URL.Scheme != "https" || len(via) > 5 {
 			return fmt.Errorf("redirecionamento recusado para %s", req.URL.Redacted())
@@ -139,6 +137,18 @@ func baixar(de string, op Opcoes) ([]byte, error) {
 		return nil, fmt.Errorf("baixar o pacote: resposta %d", resp.StatusCode)
 	}
 	return lerLimitado(resp.Body, maxPacote)
+}
+
+// clienteComPrazo copia o cliente injetado e garante prazo: sem Timeout, vale prazoBaixar.
+func clienteComPrazo(cli *http.Client) http.Client {
+	if cli == nil {
+		cli = &http.Client{}
+	}
+	c := *cli
+	if c.Timeout == 0 {
+		c.Timeout = prazoBaixar
+	}
+	return c
 }
 
 func lerLimitado(r io.Reader, max int64) ([]byte, error) {
@@ -179,6 +189,7 @@ func extrairEmMemoria(dados []byte) ([]arquivoPacote, error) {
 	var arqs []arquivoPacote
 	vistos := map[string]bool{}
 	var total int64
+	entradas := 0
 	for {
 		h, err := tr.Next()
 		if errors.Is(err, io.EOF) {
@@ -186,6 +197,10 @@ func extrairEmMemoria(dados []byte) ([]arquivoPacote, error) {
 		}
 		if err != nil {
 			return nil, fmt.Errorf("%w: %v", ErrPacoteInvalido, err)
+		}
+		entradas++
+		if entradas > maxArquivos {
+			return nil, fmt.Errorf("%w: mais de %d entradas", ErrPacoteInvalido, maxArquivos)
 		}
 		nome, err := nomeNoPacote(h.Name)
 		if err != nil {
@@ -202,9 +217,6 @@ func extrairEmMemoria(dados []byte) ([]arquivoPacote, error) {
 			return nil, fmt.Errorf("%w: %q repetido", ErrPacoteInvalido, nome)
 		}
 		vistos[nome] = true
-		if len(arqs) >= maxArquivos {
-			return nil, fmt.Errorf("%w: mais de %d arquivos", ErrPacoteInvalido, maxArquivos)
-		}
 		total += h.Size
 		if h.Size < 0 || total > maxExtraido {
 			return nil, fmt.Errorf("%w: conteúdo maior que %d bytes", ErrPacoteInvalido, int64(maxExtraido))
@@ -349,9 +361,19 @@ func Aprovar(r Raiz, nome, versao string, pd Pedido) error {
 	if !ok {
 		return ErrNegado
 	}
-	ent.Autorizado = true
-	ent.AutorizadoEm = agora()
-	reg.Modulos[nome][versao] = ent
+	// Relê o registro logo antes de gravar: uma instalação feita enquanto o menu estava aberto
+	// não pode ser sobrescrita, e a entrada tem de seguir igual à que o dono viu.
+	reg, err = r.ler()
+	if err != nil {
+		return err
+	}
+	atual, ok := reg.Modulos[nome][versao]
+	if !ok || atual.HashBinario != ent.HashBinario || atual.HashManifesto != ent.HashManifesto {
+		return fmt.Errorf("%s %s mudou durante a autorização: %w", nome, versao, ErrHashDivergente)
+	}
+	atual.Autorizado = true
+	atual.AutorizadoEm = agora()
+	reg.Modulos[nome][versao] = atual
 	return r.gravar(reg)
 }
 
