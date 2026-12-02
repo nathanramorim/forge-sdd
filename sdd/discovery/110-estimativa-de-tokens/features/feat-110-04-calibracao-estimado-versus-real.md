@@ -57,11 +57,11 @@ set -o pipefail
 go build ./...
 go test ./internal/estimativa -list 'TestCalibraErroMedianoPorFeature' | grep -F 'TestCalibraErroMedianoPorFeature'
 go test ./internal/estimativa -list 'TestRotuloCalibrandoAteQuinze' | grep -F 'TestRotuloCalibrandoAteQuinze'
-# negativos
-go test ./internal/estimativa -list 'TestEstimadoNaoContaComoReal' | grep -F 'TestEstimadoNaoContaComoReal'
-go test ./cmd/forge-sdd -list 'TestCalibracaoNaoGravaNada' | grep -F 'TestCalibracaoNaoGravaNada'
 go test ./internal/estimativa -run 'Calibr|Rotulo|Estimado' -count=1
 go test ./cmd/forge-sdd -run 'Estimar|Calibracao' -count=1
+# negativo: cada teste abaixo existe e falha no caso proibido
+go test ./internal/estimativa -list 'TestEstimadoNaoContaComoReal' | grep -F 'TestEstimadoNaoContaComoReal'
+go test ./cmd/forge-sdd -list 'TestCalibracaoNaoGravaNada' | grep -F 'TestCalibracaoNaoGravaNada'
 go vet ./... && go test ./... -count=1
 ```
 

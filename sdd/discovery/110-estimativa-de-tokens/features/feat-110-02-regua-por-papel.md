@@ -65,12 +65,12 @@ go build ./...
 go test ./internal/estimativa -list 'TestFaixaMedianaP25P75' | grep -F 'TestFaixaMedianaP25P75'
 go test ./internal/estimativa -list 'TestRotuloAmostraPequenaAteQuinze' | grep -F 'TestRotuloAmostraPequenaAteQuinze'
 go test ./cmd/forge-sdd -list 'TestEstimarMostraNDefinicaoEDatas' | grep -F 'TestEstimarMostraNDefinicaoEDatas'
-# negativos
+go test ./internal/estimativa ./internal/monitor -count=1
+go test ./cmd/forge-sdd -run 'Estimar|Report|SessionRecord' -count=1
+# negativo: cada teste abaixo existe e falha no caso proibido
 go test ./internal/estimativa -list 'TestSemAmostraNaoInventaNumero' | grep -F 'TestSemAmostraNaoInventaNumero'
 go test ./internal/estimativa -list 'TestRealEEstimadoNuncaSomados' | grep -F 'TestRealEEstimadoNuncaSomados'
 go test ./cmd/forge-sdd -list 'TestEstimarNaoGravaNada' | grep -F 'TestEstimarNaoGravaNada'
-go test ./internal/estimativa ./internal/monitor -count=1
-go test ./cmd/forge-sdd -run 'Estimar|Report|SessionRecord' -count=1
 go vet ./... && go test ./... -count=1
 ```
 

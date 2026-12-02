@@ -61,11 +61,11 @@ go build ./...
 go test ./internal/estimativa -list 'TestPontosPor100kPorModelo' | grep -F 'TestPontosPor100kPorModelo'
 go test ./cmd/forge-sdd -list 'TestEstimarMostraLimiteSemanal' | grep -F 'TestEstimarMostraLimiteSemanal'
 go test ./internal/monitor -list 'TestSessaoAntigaSemJanelaContinuaValida' | grep -F 'TestSessaoAntigaSemJanelaContinuaValida'
-# negativos
-go test ./internal/estimativa -list 'TestJanelaRenovadaNoMeioFicaFora' | grep -F 'TestJanelaRenovadaNoMeioFicaFora'
-go test ./internal/estimativa -list 'TestLimiteSemAmostraNaoInventaNumero' | grep -F 'TestLimiteSemAmostraNaoInventaNumero'
 go test ./internal/estimativa ./internal/monitor -count=1
 go test ./cmd/forge-sdd -run 'Estimar|SessionRecord' -count=1
+# negativo: cada teste abaixo existe e falha no caso proibido
+go test ./internal/estimativa -list 'TestJanelaRenovadaNoMeioFicaFora' | grep -F 'TestJanelaRenovadaNoMeioFicaFora'
+go test ./internal/estimativa -list 'TestLimiteSemAmostraNaoInventaNumero' | grep -F 'TestLimiteSemAmostraNaoInventaNumero'
 go vet ./... && go test ./... -count=1
 ```
 

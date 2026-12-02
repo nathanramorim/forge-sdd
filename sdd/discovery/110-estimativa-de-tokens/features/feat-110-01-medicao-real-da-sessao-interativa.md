@@ -64,11 +64,11 @@ go build ./...
 go test ./internal/monitor -run 'TestTranscricao' -count=1
 go test ./internal/monitor -list 'TestTranscricaoSomaUsageEModelo' | grep -F 'TestTranscricaoSomaUsageEModelo'
 go test ./internal/monitor -list 'TestTranscricaoCursorNaoContaDuasVezes' | grep -F 'TestTranscricaoCursorNaoContaDuasVezes'
-# negativos
+go test ./cmd/forge-sdd -run 'TestSessionRecord' -count=1
+# negativo: cada teste abaixo existe e falha no caso proibido
 go test ./internal/monitor -list 'TestTranscricaoNuncaGuardaTexto' | grep -F 'TestTranscricaoNuncaGuardaTexto'
 go test ./internal/monitor -list 'TestTranscricaoForaDeClaudeProjectsRecusa' | grep -F 'TestTranscricaoForaDeClaudeProjectsRecusa'
 go test ./cmd/forge-sdd -list 'TestSessionRecordTranscricaoInvalidaEstimaESaiZero' | grep -F 'TestSessionRecordTranscricaoInvalidaEstimaESaiZero'
-go test ./cmd/forge-sdd -run 'TestSessionRecord' -count=1
 go vet ./... && go test ./... -count=1
 ```
 

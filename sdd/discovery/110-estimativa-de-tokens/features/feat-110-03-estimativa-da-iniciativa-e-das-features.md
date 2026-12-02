@@ -67,13 +67,13 @@ go test ./internal/estimativa -list 'TestCaiParaFaixaDoPapelSemAmostraDoTamanho'
 go test ./cmd/forge-sdd -list 'TestEstimarIniciativaGravaEstimativaMd' | grep -F 'TestEstimarIniciativaGravaEstimativaMd'
 grep -F 'forge estimar' .agents/skills/sdd-concepcao/references/discovery.md
 grep -F 'estimativa.md' .agents/skills/sdd-build/references/implementar.md
-# negativos
+go test ./internal/estimativa -count=1
+go test ./cmd/forge-sdd -run 'Estimar' -count=1
+# negativo: cada teste abaixo existe e falha no caso proibido
 go test ./internal/estimativa -list 'TestFeatureSemEstimativaForaDaSoma' | grep -F 'TestFeatureSemEstimativaForaDaSoma'
 go test ./internal/estimativa -list 'TestCongeladaNaoRegravaSemForcar' | grep -F 'TestCongeladaNaoRegravaSemForcar'
 go test ./cmd/forge-sdd -list 'TestEstimarIdHostilNaoGrava' | grep -F 'TestEstimarIdHostilNaoGrava'
 go test ./cmd/forge-sdd -list 'TestEstimarDryRunNaoGrava' | grep -F 'TestEstimarDryRunNaoGrava'
-go test ./internal/estimativa -count=1
-go test ./cmd/forge-sdd -run 'Estimar' -count=1
 go vet ./... && go test ./... -count=1
 ```
 
