@@ -75,6 +75,8 @@ func Diagnose(dir string, d Deps) Relatorio {
 		checaWorktrees(dir),
 		checaWorkers(dir, d),
 		checaFilaSemWorker(dir, d),
+		checaArquivadaSemMover(dir),
+		checaArquivadaDuplicada(dir),
 	}}
 	for _, c := range r.Checagens {
 		switch c.Status {
