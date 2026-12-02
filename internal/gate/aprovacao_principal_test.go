@@ -3,6 +3,7 @@ package gate
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/forge-sdd/cli/internal/testutil"
@@ -99,4 +100,27 @@ func TestAprovacaoNaPrincipalRecusaLinkSimbolicoComitado(t *testing.T) {
 	testutil.Git(t, dir, "remote", "add", "origin", bare)
 	testutil.Git(t, dir, "push", "-q", "origin", "main")
 	assert.False(t, AprovacaoNaPrincipal(dir, "77-x"))
+}
+
+// O --dry-run do condutor é só leitura: a leitura sem rede não roda `git fetch` e não mexe em
+// refs/remotes, enquanto a leitura normal busca a aprovação que o dono mesclou na origem.
+func TestAprovacaoNaPrincipalSemRedeNaoFazFetch(t *testing.T) {
+	const rel = "sdd/discovery/77-x/status.md"
+	dir := t.TempDir()
+	testutil.ComitaNaPrincipal(t, dir, rel, "# Status\n\nAprovação da spec: pendente\n", true)
+	origem := strings.TrimSpace(testutil.Git(t, dir, "remote", "get-url", "origin"))
+	outro := filepath.Join(t.TempDir(), "outro")
+	testutil.Git(t, filepath.Dir(outro), "clone", "-q", origem, outro)
+	testutil.Git(t, outro, "config", "user.email", "t@t")
+	testutil.Git(t, outro, "config", "user.name", "t")
+	testutil.WriteFile(t, outro, rel, "# Status\n\nAprovação da spec: aprovada\n")
+	testutil.Git(t, outro, "add", "-f", "--", rel)
+	testutil.Git(t, outro, "commit", "-q", "-m", "o dono mescla")
+	testutil.Git(t, outro, "push", "-q", "origin", "main")
+
+	antes := strings.TrimSpace(testutil.Git(t, dir, "rev-parse", "refs/remotes/origin/main"))
+	assert.False(t, AprovacaoNaPrincipalSemRede(dir, "77-x"), "a ref local ainda é a velha")
+	assert.False(t, AprovacaoDoFixNaPrincipalSemRede(dir, rel))
+	assert.Equal(t, antes, strings.TrimSpace(testutil.Git(t, dir, "rev-parse", "refs/remotes/origin/main")), "nada escrito em refs/remotes")
+	assert.True(t, AprovacaoNaPrincipal(dir, "77-x"), "a leitura normal busca e enxerga a aprovação")
 }

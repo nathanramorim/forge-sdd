@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"syscall"
 	"testing"
 	"time"
@@ -173,8 +174,8 @@ func TestWorker_ChatFeed_Sequence(t *testing.T) {
 		ID: "job-chat-feed", Type: bus.TypeFeatureBuild, Priority: bus.PriorityNormal,
 		Feature: "84-chat-feed", Title: "Painel Conversacional", Initiative: "84-painel",
 		SpecPath: "sdd/discovery/84-painel/criteria.md",
-		PR: bus.PR{Branch: "feat/84-chat-feed", BaseBranch: "main"},
-		Attempt: 1, MaxReworkAttempts: 3,
+		PR:       bus.PR{Branch: "feat/84-chat-feed", BaseBranch: "main"},
+		Attempt:  1, MaxReworkAttempts: 3,
 	}
 	_, _, err := bus.Enqueue(dir, layout.RoleBuilder, j, time.Now())
 	require.NoError(t, err)
@@ -217,4 +218,58 @@ func TestWorker_NohupMantemSIGHUPIgnorado(t *testing.T) {
 	sinais := sinaisDeEncerramento(hupIgnorado)
 	assert.NotContains(t, sinais, syscall.SIGHUP)
 	assert.Contains(t, sinais, syscall.SIGTERM)
+}
+
+// A fiação do filtro de iniciativa no comando `forge worker` (RN-15): é a única via que impede o
+// worker de reivindicar job de iniciativa não aprovada na principal.
+func TestWorkerComandoSoReivindicaJobDeIniciativaAprovadaNaPrincipal(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("o agente falso usa o binário true")
+	}
+	preparar := func(t *testing.T, aprovada bool) string {
+		t.Setenv("HOME", t.TempDir())
+		dir := t.TempDir()
+		marca := "pendente"
+		if aprovada {
+			marca = "aprovada"
+		}
+		testutil.ComitaNaPrincipal(t, dir, "sdd/discovery/77-auth-oauth/status.md", "# Status\n\nAprovação da spec: "+marca+"\n", true)
+		cfg := config.DefaultForgeConfig()
+		cfg.CLIProfiles[config.CLIClaude] = config.CLIProfile{Command: "true", Args: []string{"{prompt}"}}
+		data, err := json.Marshal(cfg)
+		require.NoError(t, err)
+		testutil.WriteFile(t, dir, ".forge/config/forge.json", string(data))
+		j := bus.Job{
+			ID: "job-1", Type: bus.TypeFeatureBuild, Priority: bus.PriorityNormal, Feature: "auth-oauth", Title: "Auth", Initiative: "77-auth-oauth",
+			SpecPath: "sdd/discovery/77-auth-oauth/criteria.md", PR: bus.PR{Branch: "feat/77-auth-oauth", BaseBranch: "main"}, Attempt: 1, MaxReworkAttempts: 3,
+		}
+		_, _, err = bus.Enqueue(dir, layout.RoleBuilder, j, time.Now())
+		require.NoError(t, err)
+		return dir
+	}
+
+	t.Run("iniciativa não aprovada na principal: o job fica em pending", func(t *testing.T) {
+		dir := preparar(t, false)
+		resetWorkerFlags()
+		_, err := runRoot(t, "worker", "--role", "builder", "--once", "--dir", dir)
+		require.NoError(t, err)
+		pend, err := bus.List(dir, layout.RoleBuilder, layout.StatePending)
+		require.NoError(t, err)
+		require.Len(t, pend, 1, "sem claim")
+		assert.Len(t, pend[0].Job.Events, 1, "só o evento de enfileirar")
+		for _, st := range []string{layout.StateProcessing, layout.StateDone, layout.StateFailed} {
+			es, _ := bus.List(dir, layout.RoleBuilder, st)
+			assert.Empty(t, es, st)
+		}
+	})
+	t.Run("iniciativa aprovada na principal: o worker reivindica", func(t *testing.T) {
+		dir := preparar(t, true)
+		resetWorkerFlags()
+		_, err := runRoot(t, "worker", "--role", "builder", "--once", "--dir", dir)
+		require.NoError(t, err)
+		pend, _ := bus.List(dir, layout.RoleBuilder, layout.StatePending)
+		assert.Empty(t, pend, "o job saiu de pending")
+		falhou, _ := bus.List(dir, layout.RoleBuilder, layout.StateFailed)
+		assert.Len(t, falhou, 1, "o agente falso não registra PR, então o job falha")
+	})
 }

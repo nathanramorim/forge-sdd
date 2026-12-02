@@ -53,3 +53,6 @@ Antes de delegar trabalho novo (`implementar`, `corrigir`, `discovery`), rode `f
 
 ## Menu ao devolver
 Ao fim de cada delegação, mostre o resultado em poucas linhas e um menu com a opção **recomendada** primeiro (`AskUserQuestion`). Inclua "abrir pasta" com o caminho absoluto da worktree ou do arquivo. Só devolva ao dono o que exige o dono: decisão de produto, merge, `gh pr ready`, login interativo ou ação irreversível.
+
+## Fila sem worker vivo
+Com job pendente e nenhum worker vivo, suba o condutor em segundo plano: `forge pipeline observar [--intervalo 60s] [--dry-run]` (processo Go, sem modelo; intervalo mínimo 30 s; uma instância por projeto). Ele só sobe `forge worker --role <papel> --once` quando há job de iniciativa ativa e nenhum worker do papel; não avança estado, não aprova, não mescla e não marca PR pronto. Só sobe worker para job cuja iniciativa está aprovada na principal e cujo `spec_path` é dela (nunca por data). Para após 3 subidas do mesmo papel em 10 minutos, com recuo de 30 s, 60 s e 120 s (o limite conta subidas, não quedas: três jobs curtos também o atingem; olhe o log). `--dry-run` mostra o que subiria sem subir, gravar nem ir à rede. Com SIGKILL no condutor os workers `--once` ficam órfãos e terminam o job atual; no Windows o cancelamento cai no kill após 30 s.

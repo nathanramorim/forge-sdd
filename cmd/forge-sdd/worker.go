@@ -53,6 +53,8 @@ Reviewer: exige que o agente aplique o veredito (forge bus review).`,
 			Out:           cmd.OutOrStdout(),
 			OnJobDone:     recordJobTelemetry(dir, role),
 			FeedFormatter: WorkerFeedFormatter(),
+			// RN-15: o worker só reivindica job de iniciativa ativa.
+			IniciativaAtiva: pipeline.NovoFiltroDeIniciativa().Ativa,
 		})
 	},
 }
