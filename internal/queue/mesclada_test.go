@@ -44,9 +44,10 @@ func TestMarcarMesclada_ApprovedViraMerged(t *testing.T) {
 	)
 	quando := time.Date(2026, 12, 1, 10, 0, 0, 0, time.FixedZone("BRT", -3*3600))
 
-	n, err := MarcarMesclada(dir, testInitiative, []string{"77-01", "77-02"}, 42, quando)
+	n, avisos, err := MarcarMesclada(dir, testInitiative, []string{"77-01", "77-02"}, 42, quando)
 	require.NoError(t, err)
 	assert.Equal(t, 2, n)
+	assert.Empty(t, avisos, "approved vira merged sem aviso")
 	itens := lerItens(t, path)
 	for _, id := range []string{"77-01-login", "77-02"} {
 		assert.Equal(t, StatusMerged, itens[id].Status, id)
@@ -59,9 +60,10 @@ func TestMarcarMesclada_ApprovedViraMerged(t *testing.T) {
 	// Idempotente: de novo não muda nada, nem os bytes.
 	antes, err := os.ReadFile(path)
 	require.NoError(t, err)
-	n, err = MarcarMesclada(dir, testInitiative, []string{"77-01"}, 99, quando.Add(time.Hour))
+	n, avisos, err = MarcarMesclada(dir, testInitiative, []string{"77-01"}, 99, quando.Add(time.Hour))
 	require.NoError(t, err)
 	assert.Zero(t, n)
+	assert.Empty(t, avisos, "merged é terminal e não avisa")
 	depois, err := os.ReadFile(path)
 	require.NoError(t, err)
 	assert.Equal(t, antes, depois)
@@ -83,7 +85,7 @@ func TestMarcarMesclada_EstadoPorFeaturePreservaPR(t *testing.T) {
 	antes, err := os.ReadFile(path)
 	require.NoError(t, err)
 
-	_, err = MarcarMesclada(dir, testInitiative, []string{"77-01"}, 7, time.Now())
+	_, _, err = MarcarMesclada(dir, testInitiative, []string{"77-01"}, 7, time.Now())
 	require.NoError(t, err)
 	depois, err := os.ReadFile(path)
 	require.NoError(t, err)
@@ -96,21 +98,63 @@ func TestMarcarMesclada_EstadoPorFeaturePreservaPR(t *testing.T) {
 	assert.NotEmpty(t, st.MergedAt)
 }
 
-func TestMarcarMesclada_RecusaForaDeApproved(t *testing.T) {
-	for _, status := range []string{StatusQueued, StatusReviewPending} {
+func TestQueueMergedAceitaDefasadaComAviso(t *testing.T) {
+	dir := t.TempDir()
+	path := writeInitiativeQueue(t, dir,
+		QueueItem{TaskID: "77-01", Status: StatusApproved},
+		QueueItem{TaskID: "77-02", Status: StatusQueued},
+		QueueItem{TaskID: "77-03", Status: StatusReviewPending},
+		QueueItem{TaskID: "77-04", Status: "completed"},
+		QueueItem{TaskID: "77-05", Status: StatusMerged, PR: 3, MergedAt: "2026-11-30T10:00:00Z"},
+	)
+	quando := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+
+	n, avisos, err := MarcarMesclada(dir, testInitiative, []string{"77-01", "77-02", "77-03", "77-04", "77-05"}, 371, quando)
+	require.NoError(t, err)
+	assert.Equal(t, 4, n, "merged não conta: é terminal")
+	assert.Equal(t, []string{
+		"77-02: estado local defasado (queued → merged, PR #371 informado à mão)",
+		"77-03: estado local defasado (review_pending → merged, PR #371 informado à mão)",
+		"77-04: estado local defasado (completed → merged, PR #371 informado à mão)",
+	}, avisos, "um aviso por task defasada; approved e merged não avisam")
+	itens := lerItens(t, path)
+	for _, id := range []string{"77-01", "77-02", "77-03", "77-04"} {
+		assert.Equal(t, StatusMerged, itens[id].Status, id)
+		assert.Equal(t, 371, itens[id].PR, id)
+		assert.Equal(t, "2026-12-01T12:00:00Z", itens[id].MergedAt, id)
+	}
+	assert.Equal(t, 3, itens["77-05"].PR, "merged não é regravado (ADR-0012)")
+	assert.Equal(t, "2026-11-30T10:00:00Z", itens["77-05"].MergedAt)
+}
+
+func TestQueueMergedAceitaDefasadaSemPR(t *testing.T) {
+	dir := t.TempDir()
+	path := writeInitiativeQueue(t, dir, QueueItem{TaskID: "77-01", Status: StatusQueued})
+	n, avisos, err := MarcarMesclada(dir, testInitiative, []string{"77-01"}, 0, time.Now())
+	require.NoError(t, err)
+	assert.Equal(t, 1, n)
+	assert.Equal(t, []string{"77-01: estado local defasado (queued → merged, merge local informado à mão)"}, avisos)
+	it := lerItens(t, path)["77-01"]
+	assert.Equal(t, StatusMerged, it.Status)
+	assert.Zero(t, it.PR)
+}
+
+func TestQueueMergedRecusaRunningEBlocked(t *testing.T) {
+	for _, status := range []string{"running", StatusBuilding, StatusBlocked, StatusChangesRequested} {
 		t.Run(status, func(t *testing.T) {
 			dir := t.TempDir()
 			path := writeInitiativeQueue(t, dir,
-				QueueItem{TaskID: "77-01", Status: StatusApproved},
+				QueueItem{TaskID: "77-01", Status: StatusQueued},
 				QueueItem{TaskID: "77-02", Status: status},
 			)
 			antes, err := os.ReadFile(path)
 			require.NoError(t, err)
 
-			n, err := MarcarMesclada(dir, testInitiative, []string{"77-01", "77-02"}, 5, time.Now())
+			n, avisos, err := MarcarMesclada(dir, testInitiative, []string{"77-01", "77-02"}, 5, time.Now())
 			require.Error(t, err)
 			assert.Zero(t, n)
-			assert.Contains(t, err.Error(), status, "o erro cita o status atual")
+			assert.Empty(t, avisos)
+			assert.Contains(t, err.Error(), `"`+status+`"`, "o erro cita o status atual")
 			assert.Contains(t, err.Error(), "77-02")
 			assert.Contains(t, err.Error(), testInitiative)
 			depois, err := os.ReadFile(path)
@@ -123,14 +167,14 @@ func TestMarcarMesclada_RecusaForaDeApproved(t *testing.T) {
 func TestMarcarMesclada_RecusaTaskDesconhecidaEEntradaVazia(t *testing.T) {
 	dir := t.TempDir()
 	writeInitiativeQueue(t, dir, QueueItem{TaskID: "77-01", Status: StatusApproved})
-	_, err := MarcarMesclada(dir, testInitiative, []string{"77-09"}, 1, time.Now())
+	_, _, err := MarcarMesclada(dir, testInitiative, []string{"77-09"}, 1, time.Now())
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "77-09")
-	_, err = MarcarMesclada(dir, testInitiative, nil, 1, time.Now())
+	_, _, err = MarcarMesclada(dir, testInitiative, nil, 1, time.Now())
 	require.Error(t, err)
-	_, err = MarcarMesclada(dir, "", []string{"77-01"}, 1, time.Now())
+	_, _, err = MarcarMesclada(dir, "", []string{"77-01"}, 1, time.Now())
 	require.Error(t, err)
-	_, err = MarcarMesclada(dir, testInitiative, []string{"77-01"}, -1, time.Now())
+	_, _, err = MarcarMesclada(dir, testInitiative, []string{"77-01"}, -1, time.Now())
 	require.Error(t, err)
 }
 

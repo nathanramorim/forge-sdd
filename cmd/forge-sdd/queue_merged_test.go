@@ -66,3 +66,35 @@ func TestQueueMergedCmd_ProibePRSemVCS(t *testing.T) {
 	assert.Contains(t, lerArquivo(t, fila), `"merged"`)
 	resetMergedFlags(t)
 }
+
+func TestQueueMergedCmd_AvisaEstadoDefasado(t *testing.T) {
+	dir, fila := projetoMerged(t, "github")
+	testutil.WriteFile(t, dir, "sdd/discovery/104-pipeline/queue.json",
+		`{"spec_status":"reviewed","items":[{"task_id":"104-20a","title":"t","status":"queued","spec_path":"x.md"},`+
+			`{"task_id":"104-20b","title":"t","status":"review_pending","spec_path":"y.md"}]}`)
+
+	resetMergedFlags(t)
+	out, err := runRoot(t, "queue", "merged", "104-20a", "104-20b", "--pr", "371", "--dir", dir)
+	require.NoError(t, err)
+	assert.Contains(t, out, "aviso: 104-20a: estado local defasado (queued → merged, PR #371 informado à mão)")
+	assert.Contains(t, out, "aviso: 104-20b: estado local defasado (review_pending → merged, PR #371 informado à mão)")
+	assert.Contains(t, out, "2 task(s) marcada(s)")
+	assert.NotContains(t, lerArquivo(t, fila), `"queued"`)
+	resetMergedFlags(t)
+}
+
+func TestQueueMergedCmd_RecusaBlockedSemGravar(t *testing.T) {
+	dir, fila := projetoMerged(t, "github")
+	testutil.WriteFile(t, dir, "sdd/discovery/104-pipeline/queue.json",
+		`{"spec_status":"reviewed","items":[{"task_id":"104-20a","title":"t","status":"queued","spec_path":"x.md"},`+
+			`{"task_id":"104-20b","title":"t","status":"blocked","spec_path":"y.md"}]}`)
+	antes := lerArquivo(t, fila)
+
+	resetMergedFlags(t)
+	_, err := runRoot(t, "queue", "merged", "104-20a", "104-20b", "--pr", "371", "--dir", dir)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "104-20b")
+	assert.Contains(t, err.Error(), `"blocked"`)
+	assert.Equal(t, antes, lerArquivo(t, fila), "a recusa não grava nenhuma task do lote")
+	resetMergedFlags(t)
+}

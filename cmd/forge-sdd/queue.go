@@ -372,11 +372,13 @@ var queueReviewCmd = &cobra.Command{
 
 var queueMergedCmd = &cobra.Command{
 	Use:   "merged <task-id>...",
-	Short: "Marca como merged as tasks approved cujo PR foi mesclado (roda na raiz principal)",
+	Short: "Marca como merged as tasks cujo PR foi mesclado (roda na raiz principal)",
 	Long: `Grava o status merged, o número do PR e o instante do merge nas tasks informadas.
 Roda na raiz principal, logo depois do merge; várias tasks de um PR no mesmo comando.
 Não chama gh nem a rede: confia no número (a reconciliação confirma depois).
-Só approved vira merged; merged é terminal. --pr é obrigatório com VCS github e proibido
+approved vira merged; queued, review_pending e completed também, com um aviso de estado
+local defasado por task. building, running e blocked recusam o lote inteiro sem gravar nada.
+merged é terminal. --pr é obrigatório com VCS github e proibido
 com VCS nenhum (merge local). Sem --iniciativa, a iniciativa vem do prefixo do task ID.`,
 	Args: cobra.MinimumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -398,9 +400,12 @@ com VCS nenhum (merge local). Sem --iniciativa, a iniciativa vem do prefixo do t
 				return err
 			}
 		}
-		n, err := queue.MarcarMesclada(dir, ini, args, pr, time.Now())
+		n, avisos, err := queue.MarcarMesclada(dir, ini, args, pr, time.Now())
 		if err != nil {
 			return errors.New(saneado(err.Error()))
+		}
+		for _, a := range avisos {
+			fmt.Fprintf(cmd.ErrOrStderr(), "aviso: %s\n", saneado(a))
 		}
 		fmt.Fprintf(cmd.OutOrStdout(), "✓ %d task(s) marcada(s) como %s na iniciativa %s\n", n, queue.StatusMerged, ini)
 		return nil
