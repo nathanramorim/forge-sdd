@@ -1,14 +1,126 @@
 {
   "feature_id": "",
-  "branch": "fix/119-encerramento-automatico",
+  "branch": "",
   "base_branch": "main",
   "spec_status": "reviewed",
+  "updated_at": "2026-12-02T00:13:39Z",
   "items": [
     {
-      "task_id": "fix-119-01-encerramento-de-entrega-concluida",
-      "title": "fix-119-01 — Entrega concluída não encerra tarefas nem iniciativa",
-      "spec_path": "sdd/discovery/119-encerramento-automatico/fixes/fix-119-01-encerramento-de-entrega-concluida.md",
-      "status": "queued"
+      "task_id": "feat-119-01a",
+      "title": "feat-119-01a: critério único de concluída, regra do fix e classificação da iniciativa",
+      "spec_path": "sdd/discovery/119-encerramento-automatico/features/feat-119-01a-criterio-unico-e-classificacao.md",
+      "status": "queued",
+      "rules": [
+        "ARQ-01",
+        "ARQ-02",
+        "ARQ-11",
+        "COD-01",
+        "COD-03",
+        "COD-04",
+        "DUP-01",
+        "DUP-02",
+        "SEG-01",
+        "SEG-07",
+        "TST-01",
+        "TST-03",
+        "GOV-01"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-119-01c",
+      "title": "feat-119-01c: reconciliação casa o PR também pelo título, pela branch da iniciativa e pelos arquivos da spec",
+      "spec_path": "sdd/discovery/119-encerramento-automatico/features/feat-119-01c-casamento-por-titulo-iniciativa-e-arquivos.md",
+      "status": "queued",
+      "rules": [
+        "ARQ-01",
+        "ARQ-02",
+        "ARQ-11",
+        "COD-01",
+        "COD-03",
+        "DUP-01",
+        "DUP-02",
+        "SEG-01",
+        "SEG-03",
+        "SEG-07",
+        "TST-01",
+        "TST-03",
+        "TST-04",
+        "GOV-01"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-119-01d",
+      "title": "feat-119-01d: `forge queue merged` aceita task com estado defasado, com aviso",
+      "spec_path": "sdd/discovery/119-encerramento-automatico/features/feat-119-01d-queue-merged-aceita-estado-defasado.md",
+      "status": "queued",
+      "rules": [
+        "ARQ-01",
+        "ARQ-11",
+        "COD-01",
+        "COD-03",
+        "DUP-01",
+        "DUP-02",
+        "SEG-01",
+        "SEG-07",
+        "TST-01",
+        "TST-03",
+        "GOV-01"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-119-01e",
+      "title": "feat-119-01e: archive honesto no progress-log e avisos do doctor",
+      "spec_path": "sdd/discovery/119-encerramento-automatico/features/feat-119-01e-archive-honesto-no-progress-log.md",
+      "status": "queued",
+      "rules": [
+        "ARQ-01",
+        "ARQ-11",
+        "COD-01",
+        "COD-03",
+        "DUP-01",
+        "DUP-02",
+        "SEG-01",
+        "SEG-07",
+        "TST-01",
+        "TST-03",
+        "GOV-01"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-119-01b",
+      "title": "feat-119-01b: `forge status` reconcilia com o GitHub, com cache curto e degradação",
+      "spec_path": "sdd/discovery/119-encerramento-automatico/features/feat-119-01b-status-reconcilia-com-cache.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-119-01a"
+      ],
+      "rules": [
+        "ARQ-01",
+        "ARQ-02",
+        "ARQ-05",
+        "ARQ-11",
+        "COD-01",
+        "COD-03",
+        "DUP-01",
+        "DUP-02",
+        "SEG-01",
+        "SEG-03",
+        "SEG-07",
+        "TST-01",
+        "TST-03",
+        "TST-04",
+        "GOV-01"
+      ],
+      "skills_used": [],
+      "attempts": 0
     }
   ]
 }

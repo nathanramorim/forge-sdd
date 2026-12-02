@@ -3,7 +3,8 @@
 **Branch da spec:** `docs/119-01-status-reconcilia` (só a spec; a correção vai em uma branch por feature, ADR-0022)
 **Origem:** relato do `hub-busize` (iniciativas `3c23-onboarding-enxuto` e `f52d`) e conferência manual da fila em 01/12/2026 (PR #371: 103 tasks entregues estavam defasadas; PR #372: 20 iniciativas arquivadas à mão).
 **Tamanho:** `M+` (cinco tasks, ver "Divisão em tasks")
-**Status:** `spec` (revisão 2, 01/12/2026)
+**Status:** `split-feito` (features `feat-119-01a` a `feat-119-01e`)
+Aprovação da spec: aprovada em 01/12/2026, pelo dono ([Seguir] e construir, por AskUserQuestion)
 
 ## Sintoma
 
@@ -40,7 +41,7 @@ A linha duplicada da 94 não aparece em origin/main (uma só, linha 53 do `progr
 
 ## Modelo do módulo
 
-**Completo** (`ARQ-11`): regras puras em `internal/queue` (casamento, critério de concluída, impressão digital do cache) e `internal/layout` (classificação da iniciativa); orquestração em `internal/pipeline` (status com reconciliação); adaptadores finos em `cmd/forge-sdd` (`status`, `queue merged`, `queue reconcile`); texto em `.claude/commands/status.md` e no template do `status.md`.
+**Completo** (`ARQ-11`): regras puras em `internal/queue` (casamento, critério de concluída, impressão digital do cache); orquestração e classificação da iniciativa em `internal/pipeline` (`ClassificarIniciativa`, status com reconciliação; `layout` não importa `queue`, `ARQ-02`); adaptadores finos em `cmd/forge-sdd` (`status`, `queue merged`, `queue reconcile`); texto em `.claude/commands/status.md` e no template do `status.md`.
 
 ## Dependências novas
 
@@ -86,9 +87,9 @@ Nada novo duplica conceito.
    - **Dividido em features** (`split-feito` ou `split em feat-…` no `**Status:**`): entregue quando todas as features citadas estão concluídas na fila; feature citada e ausente da fila = pendente.
    - **Aprovado sem fila** (`Aprovação da spec: aprovada`, ADR-0033, ou `**Status:**` com `aprovada`, `ready` ou "Gate 1 aprovado"): pendente, com o motivo `fix <id> aprovado e não enfileirado; rode /split-features ou marque done`.
    - **Em andamento sem fila** (`implementado`, `review`): pendente.
-   - **Rascunho** (`spec` sem aprovação, `aguarda Gate 1`, sem `**Status:**`): **não segura** a iniciativa. O `archive` lista esses fixes no aviso e eles vão junto para o arquivo; o doctor os mostra como `fix-rascunho-em-iniciativa-entregue`.
+   - **Rascunho** (`spec` sem aprovação, `aguarda Gate 1`, sem `**Status:**`): **não segura** a iniciativa. A pasta inteira vai para `sdd/archive` e o `archive` avisa `levou o fix <id> em rascunho; retome com /novo-fix se ainda valer`; o doctor os mostra como `fix-rascunho-em-iniciativa-entregue`.
    - **Entregue** (`done`, `approved`, `merged`): não segura.
-2. Iniciativa classificada por uma função pura `layout.Classificar` em: **concluída** (fila com itens, todos concluídos; ou sem fila com `Estado: concluida` no `status.md`); **backlog** (sem fila ou fila vazia, sem `Estado: concluida` e sem fix com `**Status:**` pendente); **ativa** (o resto).
+2. Iniciativa classificada por uma função pura `pipeline.ClassificarIniciativa` em: **concluída** (fila com itens, todos concluídos; ou sem fila com `Estado: concluida` no `status.md`); **backlog** (sem fila ou fila vazia, sem `Estado: concluida` e sem fix com `**Status:**` pendente); **ativa** (o resto).
 3. `forge status` mostra as ativas como hoje, as de backlog numa linha separada (`Backlog (N): 107, 109, …`) e esconde as concluídas com a sugestão `N iniciativa(s) entregue(s), rode /archive` (nunca arquiva).
 4. `forge archive --concluidas` aceita iniciativa sem fila com `Estado: concluida`. Se o `status.md` diz `Estado: concluida` e a fila tem item aberto, avisa a divergência e não arquiva.
 5. `forge doctor` avisa (não falha) `iniciativa-entregue-nao-arquivada`.
@@ -117,6 +118,10 @@ Nada novo duplica conceito.
 
 ## Decisões do gate
 
+### Nathan, 2026-12-01, Aprovação da spec ([Seguir] e construir)
+3. **Fix em rascunho vai junto para o arquivo:** a pasta inteira vai para `sdd/archive`; o archive avisa que levou um fix em rascunho, que pode ser retomado com `/novo-fix`.
+4. **Fila gravada pelo `forge status` pode ficar sem commit na raiz:** entra no próximo PR da iniciativa ou do release, como o `queue reconcile` já faz.
+
 ### Nathan, 2026-12-01 (vigente)
 1. **Reconciliar ao consultar:** "quando eu perguntar o status, essa lista deve estar atualizada". O `forge status` e o `/status` reconciliam com o GitHub antes de mostrar, com prazo curto; sem rede ou sem `gh`, mostram o que há e avisam; gravam só o que tem PR mesclado; nunca arquivam sozinhos. **Substitui a decisão 3 de 23/11.**
 2. Reusar `forge queue reconcile` (fix-104-20); `forge archive --reconciliar` sai da spec.
@@ -130,15 +135,15 @@ Nada novo duplica conceito.
 
 ## Divisão em tasks (ADR-0022, uma branch por feature)
 
-| Task | Branch | Tamanho | Depende de |
+| Feature | Branch (aberta pelo Builder) | Tamanho | Depende de |
 |---|---|---|---|
-| `fix-119-01a` critério único, regra do fix e classificação (A) | `fix/119-01a-criterio-unico` | M | — |
-| `fix-119-01e` archive honesto no progress-log e doctor (A2) | `fix/119-01e-archive-progress-log` | S | — |
-| `fix-119-01b` status reconcilia, cache e degradação (B) | `fix/119-01b-status-reconcilia` | M | 01a |
-| `fix-119-01c` casamento por título, branch da iniciativa e arquivos (C) | `fix/119-01c-casamento-amplo` | M | — |
-| `fix-119-01d` `queue merged` aceita estado defasado (D) | `fix/119-01d-merged-manual` | S | — |
+| `feat-119-01a` critério único, regra do fix e classificação (A) | `feat/119-01a-criterio-unico` | M | nenhuma |
+| `feat-119-01b` status reconcilia, cache e degradação (B) | `feat/119-01b-status-reconcilia` | M | `feat-119-01a` |
+| `feat-119-01c` casamento por título, branch da iniciativa e arquivos (C) | `feat/119-01c-casamento-amplo` | M | nenhuma |
+| `feat-119-01d` `queue merged` aceita estado defasado (D) | `feat/119-01d-merged-manual` | S | nenhuma |
+| `feat-119-01e` archive honesto no progress-log e doctor (A2) | `feat/119-01e-archive-progress-log` | S | nenhuma |
 
-01a, 01c, 01d e 01e podem correr em paralelo; 01b entra depois de 01a. O tamanho total passa a `M+` (cinco tasks).
+01a, 01c, 01d e 01e podem correr em paralelo; 01b entra depois de 01a. Specs em `features/`.
 
 ## Critérios de Aceitação Executáveis
 
@@ -146,7 +151,7 @@ Nada novo duplica conceito.
 set -o pipefail
 go build ./... && go vet ./...
 go test ./internal/queue -run 'Concluida|EstadoDoFix|Reconcili|Casamento|Mesclada|Cache' -count=1
-go test ./internal/layout -run 'Classificar' -count=1
+go test ./internal/pipeline -run 'Classificar' -count=1
 go test ./internal/pipeline -run 'Concluded|Archive|StatusReconcilia' -count=1
 go test ./internal/doctor -run 'ArquivadaSemMover' -count=1
 go test ./internal/doctor -run 'Entregue' -count=1
@@ -154,7 +159,7 @@ go test ./cmd/forge-sdd -run 'Status|QueueMerged|QueueReconcile|Archive' -count=
 go test ./... -count=1
 ```
 
-Testes nomeados obrigatórios (todos com `vcs.Adaptador` falso, sem rede real):
+Cada feature traz os seus critérios; abaixo, o conjunto da fix. Testes nomeados obrigatórios (todos com `vcs.Adaptador` falso, sem rede real):
 
 - `TestConcluidaCriterioUnico`: `completed`, `done`, `approved`, `merged` concluem; `IsConcluded`, `pendingReason` e o doctor concordam na mesma tabela.
 - `TestEstadoDoFix`: tabela com os casos reais da conferência (80, 88, 97, 101, 104, 106, 115, 118, 124): rascunho não segura; aprovado sem fila e `implementado` seguram; split com features mescladas libera; `fix-101-01` casa com `fix-101-01-alinhar-…` na fila; `fix-10-01` não casa `fix-101-01` (negativo).
@@ -182,4 +187,4 @@ Testes nomeados obrigatórios (todos com `vcs.Adaptador` falso, sem rede real):
 - Publicação (Planning, wiki) como prova de entrega.
 - Arquivar automaticamente.
 - Corrigir os `status.md` do `hub-busize`.
-- Commitar a fila atualizada: o `status` grava na árvore da raiz como o `queue reconcile` já grava; o commit segue o fluxo de PR atual.
+- Commitar a fila atualizada: o `status` grava na árvore da raiz como o `queue reconcile` já grava; o commit entra no próximo PR da iniciativa ou do release (decisão 4 de 01/12).
