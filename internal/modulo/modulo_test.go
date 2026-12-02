@@ -370,12 +370,12 @@ func TestInstalarDeHTTPSPublico(t *testing.T) {
 	}))
 	defer srv.Close()
 	r := novaRaiz(t)
-	_, err := Instalar(r, srv.URL+"/m.tar.gz", hashHex(dados), false, Opcoes{Cliente: srv.Client()})
+	_, err := Instalar(r, srv.URL+"/m.tar.gz", hashHex(dados), false, Opcoes{Cliente: srv.Client(), PermitirLoopback: true})
 	require.NoError(t, err)
 
 	// hash errado pela rede: nada gravado
 	r2 := novaRaiz(t)
-	_, err = Instalar(r2, srv.URL+"/m.tar.gz", strings.Repeat("1", 64), false, Opcoes{Cliente: srv.Client()})
+	_, err = Instalar(r2, srv.URL+"/m.tar.gz", strings.Repeat("1", 64), false, Opcoes{Cliente: srv.Client(), PermitirLoopback: true})
 	require.ErrorIs(t, err, ErrHashPacote)
 	assert.Empty(t, fotografia(t, r2))
 }

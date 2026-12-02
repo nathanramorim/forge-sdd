@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"sort"
@@ -171,6 +172,45 @@ func (r Raiz) semLink(nome, versao string) error {
 	return nil
 }
 
+// hashRegular calcula o sha256 do arquivo por stream, sem carregá-lo na memória (até 512 MiB por
+// --help seria caro). Recusa o que não é arquivo regular ou passa de max.
+func hashRegular(caminho string, max int64) (string, error) {
+	info, err := os.Lstat(caminho)
+	if err != nil {
+		return "", err
+	}
+	if !info.Mode().IsRegular() {
+		return "", fmt.Errorf("%s: %w", caminho, ErrArquivoInseguro)
+	}
+	if info.Size() > max {
+		return "", fmt.Errorf("%s maior que o limite de %d bytes", caminho, max)
+	}
+	f, err := os.Open(caminho)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	h, err := hashLeitor(f, max)
+	if err != nil {
+		return "", fmt.Errorf("%s: %w", caminho, err)
+	}
+	return h, nil
+}
+
+// hashLeitor calcula o sha256 de r e recusa o que passa de max: o arquivo pode crescer entre o
+// Lstat e a leitura.
+func hashLeitor(r io.Reader, max int64) (string, error) {
+	h := sha256.New()
+	n, err := io.Copy(h, io.LimitReader(r, max+1))
+	if err != nil {
+		return "", err
+	}
+	if n > max {
+		return "", fmt.Errorf("maior que o limite de %d bytes", max)
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
 func lerRegular(caminho string, max int64) ([]byte, error) {
 	info, err := os.Lstat(caminho)
 	if err != nil {
@@ -218,11 +258,11 @@ func (r Raiz) conferir(nome, versao string) (Instalado, Entrada, registro, error
 		return zero, ent, reg, fmt.Errorf("%w: manifesto declara %s %s, não %s %s", ErrManifesto, m.Nome, m.Versao, nome, versao)
 	}
 	bin := filepath.Join(dir, m.Binario)
-	dadosB, err := lerRegular(bin, maxBinario)
+	hashB, err := hashRegular(bin, maxBinario)
 	if err != nil {
 		return zero, ent, reg, err
 	}
-	if hashHex(dadosB) != ent.HashBinario {
+	if hashB != ent.HashBinario {
 		return zero, ent, reg, fmt.Errorf("binário de %s %s: %w", nome, versao, ErrHashDivergente)
 	}
 	return Instalado{Manifesto: m, Dir: dir, Binario: bin}, ent, reg, nil

@@ -240,6 +240,28 @@ Mostre quais têm features abertas e quais estão sem atividade.</pre>
       </div>
     </section>
 
+    <section id="modulos-externos">
+      <h2 class="section-title" data-pt="Módulos externos (opcionais)" data-en="External modules (optional)">Módulos externos (opcionais)</h2>
+      <p class="section-lead">Um módulo é um programa de terceiros que o forge pode chamar, como <code>forge nome-do-modulo ...</code>. É opcional: se você não lista nenhum módulo, o forge não lê nada da sua pasta de usuário, não cria nenhum processo e o <code>--help</code> fica igual.</p>
+      <ol class="example-steps">
+        <li>
+          <strong>Liste o módulo na Constituição.</strong>
+          <p>No campo <code>Módulos permitidos</code> (padrão <code>nenhum</code>). Vale o que está na branch base; a branch da feature não libera módulo: o forge lê a Constituição da principal: com o VCS <code>github</code>, só <code>origin/&lt;base&gt;</code> (a base é a declarada na própria principal); com o VCS <code>nenhum</code>, a <code>main</code> local. Nunca a da sua árvore de trabalho.</p>
+        </li>
+        <li>
+          <strong>Instale e autorize, você mesmo.</strong>
+          <pre class="code-block">forge modulo instalar --de &lt;arquivo|https&gt; --sha256 &lt;hash&gt;
+forge modulo aprovar &lt;nome&gt; &lt;versão&gt;</pre>
+          <p>A autorização é por versão, num menu no terminal, e mostra os hashes e as permissões que o módulo declara. Agente e modo sem-humano não autorizam.</p>
+        </li>
+        <li>
+          <strong>Use.</strong>
+          <p>O módulo só roda com as quatro coisas juntas: nome na Constituição da base, binário na sua pasta de usuário, hash igual ao autorizado e contrato compatível. Ele recebe só <code>PATH</code>, <code>HOME</code>, <code>LANG</code>, <code>TERM</code> e as variáveis <code>FORGE_*</code>; <code>GH_TOKEN</code> só se ele o declara; nesse caso o menu de autorização avisa que o módulo receberá o seu <code>GH_TOKEN</code>. O <code>--help</code> ganha a seção "Módulos" só com módulo pronto.</p>
+        </li>
+      </ol>
+      <p>Limite honesto: o forge confere de quem é o binário, mas não confina o que um módulo autorizado faz (arquivos e rede).</p>
+    </section>
+
     <section id="atualizar">
       <h2 class="section-title" data-pt="Atualizar o Forge-SDD" data-en="Updating Forge-SDD">Atualizar o Forge-SDD</h2>
       <p class="section-lead">Vale para qualquer versão nova, estável ou beta. Seus arquivos não são sobrescritos: quando algo seu conflita com o que mudou, a versão nova fica ao lado, num arquivo <code>.novo.md</code>, para você comparar.</p>
