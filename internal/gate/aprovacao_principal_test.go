@@ -51,3 +51,52 @@ func TestAprovacaoNaPrincipalRecusaOQueNaoEMarcadorRegular(t *testing.T) {
 	assert.False(t, AprovacaoDoFixNaPrincipal(dir, "/etc/passwd"))
 	assert.False(t, AprovacaoDoFixNaPrincipal(dir, "sdd/discovery/77-x/status.txt"))
 }
+
+// A base vem do forge.json da principal, não da árvore de trabalho: editar o arquivo na árvore não
+// escolhe uma branch com a linha aprovada como "principal" (A1).
+func TestAprovacaoNaPrincipalNaoObedeceBaseDaArvoreDeTrabalho(t *testing.T) {
+	const rel = "sdd/discovery/77-x/status.md"
+	dir := t.TempDir()
+	testutil.ComitaNaPrincipal(t, dir, rel, "# Status\n\nAprovação da spec: pendente\n", true)
+	testutil.Git(t, dir, "checkout", "-q", "-b", "feat/x")
+	testutil.WriteFile(t, dir, rel, "# Status\n\nAprovação da spec: aprovada\n")
+	testutil.Git(t, dir, "add", "-f", "--", rel)
+	testutil.Git(t, dir, "commit", "-q", "-m", "aprovada na branch")
+	testutil.Git(t, dir, "push", "-q", "origin", "feat/x")
+	testutil.WriteFile(t, dir, ".forge/config/forge.json", `{"base_branch":"feat/x"}`)
+	assert.False(t, AprovacaoNaPrincipal(dir, "77-x"))
+
+	// Base legítima, declarada no forge.json da própria principal, vale.
+	outro := t.TempDir()
+	testutil.ComitaNaPrincipal(t, outro, ".forge/config/forge.json", `{"base_branch":"develop"}`, true)
+	testutil.Git(t, outro, "checkout", "-q", "-b", "develop")
+	testutil.WriteFile(t, outro, rel, "# Status\n\nAprovação da spec: aprovada\n")
+	testutil.Git(t, outro, "add", "-f", "--", rel)
+	testutil.Git(t, outro, "commit", "-q", "-m", "merge na develop")
+	testutil.Git(t, outro, "push", "-q", "origin", "develop")
+	assert.True(t, AprovacaoNaPrincipal(outro, "77-x"))
+
+	// Base inválida na principal: recusa.
+	ruim := t.TempDir()
+	testutil.ComitaNaPrincipal(t, ruim, ".forge/config/forge.json", `{"base_branch":"-x/../y"}`, true)
+	testutil.ComitaNaPrincipal(t, ruim, rel, "Aprovação da spec: aprovada\n", true)
+	assert.False(t, AprovacaoNaPrincipal(ruim, "77-x"))
+}
+
+// status.md que é link simbólico na principal não vale: o texto do alvo do link, que o blob guarda,
+// é a própria linha aprovada (A2).
+func TestAprovacaoNaPrincipalRecusaLinkSimbolicoComitado(t *testing.T) {
+	const rel = "sdd/discovery/77-x/status.md"
+	dir := t.TempDir()
+	testutil.WriteFile(t, dir, "alvo.md", "Aprovação da spec: aprovada\n")
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "sdd/discovery/77-x"), 0o755))
+	testutil.Git(t, dir, "init", "-q", "-b", "main")
+	require.NoError(t, os.Symlink("Aprovação da spec: aprovada", filepath.Join(dir, rel)))
+	testutil.Git(t, dir, "add", "-f", "--", rel, "alvo.md")
+	testutil.Git(t, dir, "commit", "-q", "-m", "link")
+	bare := t.TempDir()
+	testutil.Git(t, bare, "init", "-q", "--bare", "-b", "main")
+	testutil.Git(t, dir, "remote", "add", "origin", bare)
+	testutil.Git(t, dir, "push", "-q", "origin", "main")
+	assert.False(t, AprovacaoNaPrincipal(dir, "77-x"))
+}

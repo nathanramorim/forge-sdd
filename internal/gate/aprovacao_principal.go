@@ -2,6 +2,7 @@ package gate
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -25,20 +26,44 @@ const prazoDaAtualizacao = 20 * time.Second
 // refPrincipal devolve a ref de onde a aprovação é lida: `origin/<base>` (atualizada) ou, com o VCS
 // `nenhum` (merge local, sem PR), a `<base>` local. ok é falso quando a ref não existe.
 func refPrincipal(dir string) (ref string, ok bool) {
-	base := "main"
-	if cfg, found, err := config.LoadForgeConfig(dir); err == nil && found && cfg.BaseBranch != "" {
-		base = cfg.BaseBranch
-	}
+	prefixo, remoto := "refs/remotes/origin/", true
 	if nome, err := vcs.LeVCS(dir); err == nil && nome == "nenhum" {
-		ref = "refs/heads/" + base
-	} else {
-		if _, err := gitLeitura(dir, "remote", "get-url", "origin"); err == nil {
-			atualizaOrigem(dir, base)
-		}
-		ref = "refs/remotes/origin/" + base
+		prefixo, remoto = "refs/heads/", false
 	}
-	_, err := gitLeitura(dir, "rev-parse", "--verify", "--quiet", ref+"^{commit}")
-	return ref, err == nil
+	if remoto {
+		if _, err := gitLeitura(dir, "remote", "get-url", "origin"); err != nil {
+			remoto = false // sem origin não há o que atualizar
+		}
+	}
+	existe := func(r string) bool {
+		_, err := gitLeitura(dir, "rev-parse", "--verify", "--quiet", r+"^{commit}")
+		return err == nil
+	}
+	ref = prefixo + "main"
+	if remoto {
+		atualizaOrigem(dir, "main")
+	}
+	if !existe(ref) {
+		return ref, false
+	}
+	// A base vem do forge.json da própria principal, nunca da árvore de trabalho: quem edita a
+	// árvore não escolhe qual ref vale como principal.
+	if dados, err := gitLeitura(dir, "show", ref+":.forge/config/forge.json"); err == nil {
+		var cfg struct {
+			BaseBranch string `json:"base_branch"`
+		}
+		if json.Unmarshal([]byte(dados), &cfg) == nil && cfg.BaseBranch != "" && cfg.BaseBranch != "main" {
+			if !config.ValidBaseBranch(cfg.BaseBranch) {
+				return ref, false
+			}
+			if remoto {
+				atualizaOrigem(dir, cfg.BaseBranch)
+			}
+			ref = prefixo + cfg.BaseBranch
+			return ref, existe(ref)
+		}
+	}
+	return ref, true
 }
 
 // atualizaOrigem traz origin/<base>. Sem rede vale a ref que já existe: a leitura só pode negar
