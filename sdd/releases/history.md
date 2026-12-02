@@ -14,6 +14,17 @@ Antes de aprovar a spec e antes de começar cada feature, dá para ver quanto el
 *   **Total honesto.** A soma é `soma simples das faixas, não é intervalo de confiança`; medição real e estimada ficam em totais separados e nunca se somam. A saída mostra a definição de token, o método do percentil e o que foi descartado.
 *   **`estimativa.md`.** O comando grava `sdd/discovery/<id>-<nome>/estimativa.md` de forma atômica, só dentro da iniciativa; `--dry-run` só imprime, `--congelar` carimba a do Gate 1 e uma congelada só é regravada com `--forcar`. Nada do texto da spec entra no arquivo, só nomes saneados e números.
 *   **Onde aparece.** A Discovery roda o comando antes do menu final e o `/implementar` mostra a faixa de cada feature na pergunta.
+
+### Em preparação para a 5.3.7: As Delegações do Orquestrador Sobrevivem ao /compact (feat-126-02)
+
+O orquestrador do chat passa a gravar o que delegou, fora do git, e a listar de volta quando o chat é compactado ou reaberto. O comando é novo e não muda nada para quem não o usa.
+
+*   **Gravar e listar.** `forge pipeline delegacao abrir|tentativa|fechar|listar --iniciativa <id>` guarda em `.forge/runtime/orquestrador/<iniciativa>.json` o papel, a rota, a worktree, as tentativas, o último portão e resultado e um resumo de até 300 caracteres. Nunca o relatório bruto do subagente.
+*   **Teto de tentativas.** A tentativa além de `reviewer.max_rework_attempts` (padrão 3), ou a reentrega sem fato novo (mesmo achado e mesmo diff), sai com código 3 e a mensagem "escale ao dono em menu", sem gravar.
+*   **Texto como dado.** O resumo é saneado (sem controles, sem bidi, com até 300 caracteres) antes de gravar e antes de imprimir, e sai entre aspas. A remoção de credenciais conhecidas é best-effort: não promete pegar toda credencial. Reformular o achado a cada volta não reseta o teto de tentativas. O comando não tem verbo que mescle, aprove ou marque pronto.
+*   **Estado seguro.** Gravação atômica e sob trava por iniciativa, recusa de link simbólico e de caminho fora de `.forge/runtime/`, e erro claro, sem sobrescrever, quando o arquivo está corrompido.
+*   **Reference do orquestrador.** Ganhou os passos "antes de pausar, grave" e "ao retomar, liste".
+
 ### Em preparação para a 5.3.7: A Spec só Libera o Builder Quando o Dono Mescla (feat-126-05)
 
 Aprovar uma spec ou um fix passa a ser o dono mesclar o PR na principal. Nenhuma linha numa branch, na `queue.json` ou num parecer libera o Builder.
