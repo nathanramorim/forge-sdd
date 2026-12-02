@@ -140,16 +140,28 @@ func AutoArchiveInitiative(dir, initiativeID string, now time.Time, git queue.Gi
 	}
 	// Os totais saem antes do move: a telemetria da iniciativa continua em sdd/.metrics.
 	totals := initiativeTotals(dir, name)
-	if err := moveDir(initDir, archiveTarget); err != nil {
+	if err := moveDirFn(initDir, archiveTarget); err != nil {
 		return nil, fmt.Errorf("falha ao mover %s para %s: %w", initDir, archiveTarget, err)
+	}
+	// A linha "arquivada" só nasce com o move confirmado: origem ausente e destino presente (ADR-0018).
+	if _, err := os.Stat(initDir); !os.IsNotExist(err) || archivedDir(dir, name) == "" {
+		return nil, fmt.Errorf("move de %s não confirmado: a origem ainda existe ou o destino %s está ausente", initDir, archiveTarget)
 	}
 
 	memDir := layout.Memory(dir)
-	_ = os.MkdirAll(memDir, 0o755)
-	progressLog := filepath.Join(memDir, "progress-log.md")
+	if err := os.MkdirAll(memDir, 0o755); err != nil {
+		return nil, fmt.Errorf("falha ao criar %s: %w", memDir, err)
+	}
+	progressLog := filepath.Join(memDir, ProgressLogName)
 	entryLine := fmt.Sprintf("- %s: Iniciativa %s concluída e arquivada com sucesso.\n", now.Format("2006-01-02"), name)
-	if !logHasArchive(progressLog, name) {
-		_ = appendToFile(progressLog, entryLine)
+	has, err := logHasArchive(progressLog, name)
+	if err != nil {
+		return nil, err
+	}
+	if !has {
+		if err := appendToFile(progressLog, entryLine); err != nil {
+			return nil, fmt.Errorf("falha ao registrar o arquivamento em %s: %w", progressLog, err)
+		}
 	}
 
 	metric := monitor.SessionMetrics{
@@ -218,10 +230,39 @@ func initiativeTotals(dir, name string) monitor.UsageTotals {
 	return monitor.SumUsage(monitor.ReadSessions(dir, name))
 }
 
-func logHasArchive(path, name string) bool {
-	data, err := os.ReadFile(path)
-	return err == nil && strings.Contains(string(data), "Iniciativa "+name+" concluída e arquivada")
+// ProgressLogName é o arquivo de sdd/memory onde o archive registra as iniciativas arquivadas.
+const ProgressLogName = "progress-log.md"
+
+// archiveLineRe casa a linha de arquivamento de um item do progress-log: "Iniciativa <id> concluída e
+// arquivada" com qualquer texto depois. O ID vai de "Iniciativa " até o espaço, então 118-x nunca
+// conta como 18-x.
+var archiveLineRe = regexp.MustCompile("^\\s*[-*]\\s.*?\\bIniciativa `?([^\\s`]+)`? concluída e arquivada")
+
+// LinhasDeArquivo conta, por ID de iniciativa, as linhas "concluída e arquivada" do conteúdo do
+// progress-log. É a única regra de duplicata, usada pelo archive e pelo doctor (DUP-01).
+func LinhasDeArquivo(progressLog string) map[string]int {
+	out := map[string]int{}
+	for _, line := range strings.Split(progressLog, "\n") {
+		if m := archiveLineRe.FindStringSubmatch(line); m != nil {
+			out[m[1]]++
+		}
+	}
+	return out
 }
+
+func logHasArchive(path, name string) (bool, error) {
+	data, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("falha ao ler %s: %w", path, err)
+	}
+	return LinhasDeArquivo(string(data))[name] > 0, nil
+}
+
+// moveDirFn é o move do archive; os testes trocam para simular um move que não se confirma.
+var moveDirFn = moveDir
 
 // moveDir move src para dst. Se dst já existe (cópia antiga), sobrepõe e remove src.
 func moveDir(src, dst string) error {

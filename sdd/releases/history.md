@@ -13,6 +13,15 @@ O `forge queue merged <task> --pr N` deixa de recusar o lote inteiro quando a fi
 *   **Estado defasado vira merged, com aviso.** Além de `approved`, as tasks em `queued`, `review_pending` ou `completed` passam a `merged` com o PR e o instante do merge, e o comando imprime um aviso por task, no mesmo texto da reconciliação: "104-20a: estado local defasado (queued → merged, PR #371 informado à mão)". Com VCS nenhum, o aviso diz "merge local informado à mão". `approved` segue sem aviso.
 *   **O que continua recusado.** Task em execução (`building`, `running`), `blocked` ou `changes_requested` recusa o lote inteiro sem gravar nenhuma task, com erro que cita a task, a iniciativa e o status. Task desconhecida segue como erro, `merged` segue terminal e idempotente, e `--pr` segue obrigatório com VCS github e proibido com VCS nenhum.
 
+### Em preparação para a 5.3.6: Archive Honesto no Progress-Log
+
+O `progress-log.md` só diz "arquivada" quando a pasta saiu mesmo de `sdd/discovery`, e o `forge doctor --harness` mostra quando isso não bate (feat-119-01e).
+
+*   **Linha só depois do move.** O `forge archive` confere que a pasta saiu de `sdd/discovery` e chegou a `sdd/archive/discovery` antes de gravar `Iniciativa <id> concluída e arquivada`. Move que falha não grava nada, e a falha ao gravar a linha agora vira erro em vez de ser engolida.
+*   **Sem linha repetida.** A linha já presente, em qualquer formato (`com sucesso.`, `: 7 features…`), não é repetida, e o move acontece mesmo assim. O ID é casado inteiro: a linha de `118-x` não conta para `18-x`. A regra fica em `pipeline.LinhasDeArquivo`, usada pelo archive e pelo doctor.
+*   **Dois avisos no `forge doctor --harness`.** `arquivada-sem-mover` lista as iniciativas com a linha no progress-log e a pasta ainda em `sdd/discovery`; `arquivada-duplicada` lista os IDs com mais de uma linha. O doctor só avisa: não move pasta nem edita o progress-log.
+*   **`/archive` não escreve a linha à mão.** A referência do comando proíbe registrar "arquivada" no progress-log fora do `forge archive`.
+
 ### Versão 5.3.5 — Uma Versão do Forge em Todas as Janelas e o Guia de Atualização no Próprio Forge (Beta)
 
 Compatível com a 5.0.0 e inclui tudo da 5.3.4-beta. O `forge up` não reaproveita mais janelas de outra versão e ganha `--reiniciar`; a fila recusa ser regravada por um forge mais antigo; o `forge doctor --harness` mostra a versão de cada worker; o `forge update` mostra o que rodar na versão nova; e o release só sai com a seção dele no guia de atualização (fix-104-21 e fix-118-06).
