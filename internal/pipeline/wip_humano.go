@@ -2,6 +2,7 @@ package pipeline
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -247,6 +248,9 @@ func (f FonteArquivo) Pendentes(ctx context.Context) (int, []PendenciaHumana, er
 			}
 			itens = append(itens, rev...)
 		}
+		if err := estadoDelegacoesLegivel(f.Dir, id); err != nil {
+			return 0, nil, err
+		}
 		abertas, err := DelegacoesAbertas(f.Dir, id)
 		if err != nil {
 			return 0, nil, fmt.Errorf("%w: delegações de %s: %v", ErrFonteWIP, id, err)
@@ -255,6 +259,9 @@ func (f FonteArquivo) Pendentes(ctx context.Context) (int, []PendenciaHumana, er
 			continue
 		}
 		if teto == 0 {
+			if err := forgeJSONLegivel(f.Dir); err != nil {
+				return 0, nil, err
+			}
 			if teto, err = LimiteDeVoltas(f.Dir); err != nil || teto <= 0 {
 				return 0, nil, fmt.Errorf("%w: teto de tentativas ilegível", ErrFonteWIP)
 			}
@@ -286,6 +293,9 @@ func (f FonteArquivo) emRevisao(id string) ([]PendenciaHumana, error) {
 	}
 	if !fi.Mode().IsRegular() || fi.Size() > maxBytesFilaWIP {
 		return nil, fmt.Errorf("%w: a fila de %s não é arquivo regular ou passa de %d bytes", ErrFonteWIP, id, maxBytesFilaWIP)
+	}
+	if err := exigirCampoWIP(caminho, "items", "a fila de "+id); err != nil {
+		return nil, err
 	}
 	q, err := queue.LoadForInitiative(f.Dir, id)
 	if err != nil {
@@ -660,4 +670,54 @@ func RegistrarWIP(dir string, p PedidoRegistroWIP) error {
 	}
 	corpo += fmt.Sprintf("WIP humano efetivo: %s (riscos aceitos pelo dono em %s)\n", p.Limite, agora.UTC().Format("2006-01-02"))
 	return atomico.GravarArquivo(caminho, []byte(corpo), 0o644)
+}
+
+// exigirCampoWIP confere que o JSON em caminho é um objeto com o campo `campo` presente e não nulo.
+// `null`, `{}` e campo nulo seriam lidos como "nada pendente" pelos decodificadores e liberariam
+// trabalho novo: aqui viram erro de leitura.
+func exigirCampoWIP(caminho, campo, nome string) error {
+	b, err := os.ReadFile(caminho)
+	if err != nil {
+		return fmt.Errorf("%w: %s: %v", ErrFonteWIP, nome, err)
+	}
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(b, &m); err != nil || m == nil {
+		return fmt.Errorf("%w: %s não é um objeto JSON", ErrFonteWIP, nome)
+	}
+	raw, ok := m[campo]
+	if !ok || strings.TrimSpace(string(raw)) == "null" {
+		return fmt.Errorf("%w: %s sem o campo %q", ErrFonteWIP, nome, campo)
+	}
+	return nil
+}
+
+// estadoDelegacoesLegivel confere, se o estado de delegações da iniciativa existe, que ele traz a
+// lista `delegacoes` (a leitura estrita do estado já recusa `null` e `{}` pelo schema).
+func estadoDelegacoesLegivel(dir, id string) error {
+	caminho, err := arquivoDelegacoes(dir, id)
+	if err != nil {
+		return fmt.Errorf("%w: %v", ErrFonteWIP, err)
+	}
+	if _, err := os.Lstat(caminho); errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	return exigirCampoWIP(caminho, "delegacoes", "o estado de delegações de "+id)
+}
+
+// forgeJSONLegivel recusa um forge.json existente que seja `null` ou vazio: o teto de tentativas
+// viria do padrão em silêncio.
+func forgeJSONLegivel(dir string) error {
+	caminho := layout.ForgeConfigFile(dir)
+	b, err := os.ReadFile(caminho)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("%w: forge.json: %v", ErrFonteWIP, err)
+	}
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(b, &m); err != nil || m == nil {
+		return fmt.Errorf("%w: forge.json não é um objeto JSON", ErrFonteWIP)
+	}
+	return nil
 }

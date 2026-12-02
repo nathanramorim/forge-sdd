@@ -288,7 +288,11 @@ func TestWIPHumanoRegistroNaoSegueLinkNemGravaArquivoGrande(t *testing.T) {
 	// status.md é diretório: recusa.
 	dir4 := t.TempDir()
 	require.NoError(t, os.MkdirAll(filepath.Join(dir4, "sdd", "discovery", iniWIP, "status.md"), 0o755))
-	require.ErrorIs(t, RegistrarWIP(dir4, pedidoOk()), ErrRegistroWIPInvalido)
+	menus := 0
+	p4 := pedidoOk()
+	p4.Confirmar = func(string) (bool, error) { menus++; return true, nil }
+	require.ErrorIs(t, RegistrarWIP(dir4, p4), ErrRegistroWIPInvalido)
+	assert.Equal(t, 0, menus, "o menu não abre para um alvo inválido")
 }
 
 func TestWIPHumanoDistintoDoTetoTecnico(t *testing.T) {
@@ -495,6 +499,26 @@ func TestWIPHumanoContaSoEsperaDoDono(t *testing.T) {
 func TestFonteDePendenciasArquivoFalhaEmVezDeContarZero(t *testing.T) {
 	ctx := context.Background()
 	casos := map[string]func(dir string){
+		"fila null": func(dir string) {
+			escreverWIP(t, filepath.Join(dir, "sdd", "discovery", "100-a", "queue.json"), "null")
+		},
+		"fila vazia {}": func(dir string) { escreverWIP(t, filepath.Join(dir, "sdd", "discovery", "100-a", "queue.json"), "{}") },
+		"fila com items null": func(dir string) {
+			escreverWIP(t, filepath.Join(dir, "sdd", "discovery", "100-a", "queue.json"), `{"items":null}`)
+		},
+		"fila de 0 bytes": func(dir string) { escreverWIP(t, filepath.Join(dir, "sdd", "discovery", "100-a", "queue.json"), "") },
+		"delegações null": func(dir string) {
+			filaWIP(t, dir, "100-a")
+			escreverWIP(t, filepath.Join(dir, ".forge", "runtime", "orquestrador", "100-a.json"), "null")
+		},
+		"delegações {}": func(dir string) {
+			filaWIP(t, dir, "100-a")
+			escreverWIP(t, filepath.Join(dir, ".forge", "runtime", "orquestrador", "100-a.json"), "{}")
+		},
+		"delegações lista null": func(dir string) {
+			filaWIP(t, dir, "100-a")
+			escreverWIP(t, filepath.Join(dir, ".forge", "runtime", "orquestrador", "100-a.json"), `{"schema":1,"iniciativa":"100-a","delegacoes":null}`)
+		},
 		"JSON inválido": func(dir string) {
 			escreverWIP(t, filepath.Join(dir, "sdd", "discovery", "100-a", "queue.json"), "{não é json")
 		},
@@ -677,4 +701,19 @@ func TestFonteVCSSaneiaTitulosDoGitHub(t *testing.T) {
 	for _, proibido := range []string{"\u202e", "\u2066", "\x1b", "\u2028", "ghp" + "_abcdefghijklmnopqrstuvwxyz0123"} {
 		assert.NotContains(t, t1, proibido)
 	}
+}
+
+func TestFonteDePendenciasForgeJSONNuloNaoViraPadrao(t *testing.T) {
+	dir := t.TempDir()
+	filaWIP(t, dir, "100-a")
+	_, err := AbrirDelegacao(dir, ParamsAbrirDelegacao{Iniciativa: "100-a", ID: "d1", Rota: "implementar", Worktree: "/tmp/wt"})
+	require.NoError(t, err)
+	for _, ruim := range []string{"null", "", "[]"} {
+		escreverWIP(t, filepath.Join(dir, ".forge", "config", "forge.json"), ruim)
+		_, _, err = FonteArquivo{Dir: dir}.Pendentes(context.Background())
+		require.ErrorIs(t, err, ErrFonteWIP, "forge.json=%q", ruim)
+	}
+	escreverWIP(t, filepath.Join(dir, ".forge", "config", "forge.json"), "{}")
+	_, _, err = FonteArquivo{Dir: dir}.Pendentes(context.Background())
+	require.NoError(t, err)
 }
