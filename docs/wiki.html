@@ -260,6 +260,9 @@ forge modulo aprovar &lt;nome&gt; &lt;versão&gt;</pre>
         </li>
       </ol>
       <p>Limite honesto: o forge confere de quem é o binário, mas não confina o que um módulo autorizado faz (arquivos e rede).</p>
+      <h3>Eventos e instantâneo</h3>
+      <p>Com módulo autorizado, o forge o avisa depois de gravar (<code>queue next</code>, <code>complete</code>, <code>review</code>, <code>merged</code>, <code>reconcile</code> e <code>pipeline pr-opened</code>). Hoje saem <code>feature.estado_mudou</code>, <code>veredito.gravado</code>, <code>pr.aberto</code> e <code>pr.mesclado</code>; <code>spec.aprovada</code> e <code>iniciativa.arquivada</code> existem na lista fechada, mas ainda não têm ponto de emissão ligado. O envelope v1 (JSON no stdin de <code>&lt;binário&gt; evento</code>) leva só campos de formato fechado, sem caminho nem texto livre; <code>conforme</code> é booleano e a dúvida sai como <code>false</code>.</p>
+      <p>Cada evento espera o módulo até 2 s e cada comando gasta no máximo 3 s no total; depois do primeiro erro ou estouro, o resto do comando não emite mais. A falha é silenciosa e não muda a saída nem o código do comando. <code>forge modulo contexto --json</code> entrega uma foto só de leitura (iniciativas, estado e PR por feature, <code>wip_humano</code>, <code>modo</code>, <code>max_parallel_tasks</code>).</p>
     </section>
 
     <section id="atualizar">

@@ -121,6 +121,12 @@ Executados diretamente no terminal do desenvolvedor, normalmente utilizando o wr
 - **O que faz:** roda um módulo externo que você listou em `Módulos permitidos` na Constituição, instalou (`forge modulo instalar`) e autorizou (`forge modulo aprovar`). A lista vale na Constituição da branch principal, não na da árvore de trabalho. Os argumentos vão ao módulo sem o forge interpretá-los, com o seu terminal e sem prazo. Sem módulo permitido o forge não lê a pasta de usuário, não cria processo e o `--help` fica igual; com módulo pronto, o `--help` ganha a seção "Módulos".
 - **Segurança:** o módulo só roda com nome na Constituição da branch base, binário na pasta de usuário, `sha256` igual ao autorizado e contrato compatível. Recebe só `PATH`, `HOME`, `LANG`, `TERM` e `FORGE_*` (`GH_TOKEN` só se declarado; o menu de autorização avisa quando o módulo o receberá). Detalhes na ADR-0038.
 
+### Eventos e `forge modulo contexto --json` (módulos externos)
+- **Eventos (contrato v1, só aditivo):** com módulo autorizado, o forge o avisa depois de gravar, em `queue next`, `complete`, `review`, `merged`, `reconcile` (nunca em `--dry-run` nem pulado) e `pipeline pr-opened`. Os eventos ligados hoje são `feature.estado_mudou` (`de`, `para`), `veredito.gravado` (`ponto`, `conforme`, `head_sha`), `pr.aberto` e `pr.mesclado`. `spec.aprovada` e `iniciativa.arquivada` existem na lista fechada, mas ainda não têm ponto de emissão ligado. O módulo só recebe o evento que declara no manifesto (`eventos`).
+- **Envelope:** JSON no stdin de `<binário> evento`, com `contrato`, `evento`, `id`, `em` e `dados`. Só campos de formato fechado: nunca caminho, texto livre, spec, parecer, credencial nem ambiente. `conforme` é booleano: `conforme` vira `true`; violação e dúvida saem como `false`.
+- **Prazo e disjuntor:** cada evento espera o módulo até 2 s e cada comando do forge gasta no máximo 3 s no total. Depois do primeiro erro, prazo estourado ou orçamento gasto, o resto daquele comando não emite mais. A falha é silenciosa e não muda a saída nem o código do comando; a resposta do módulo é descartada (não há canal de volta).
+- **`forge modulo contexto --json`:** foto só de leitura com iniciativas (ativa, backlog ou entregue), estado e PR por feature, `wip_humano`, `modo` e `max_parallel_tasks`. Não grava nada, não segue link simbólico e tem limite de tamanho.
+
 ---
 
 ## 🤖 2. Comandos de Chat (Agentes de IA / Chatmode)

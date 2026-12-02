@@ -1,10 +1,14 @@
 package main
 
 import (
+	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 
+	"github.com/forge-sdd/cli/internal/config"
 	"github.com/forge-sdd/cli/internal/modulo"
+	"github.com/forge-sdd/cli/internal/pipeline"
 	"github.com/forge-sdd/cli/internal/vcs"
 	"github.com/spf13/cobra"
 )
@@ -163,13 +167,59 @@ var moduloRemoverCmd = &cobra.Command{
 	},
 }
 
+// fontesDoContexto liga o instantâneo às leituras únicas do core (DUP-01).
+func fontesDoContexto() modulo.Fontes {
+	return modulo.Fontes{
+		Classificar: pipeline.ClassificarIniciativa,
+		Modo:        config.ModoDaSessao,
+		WIPHumano: func(dir string) int {
+			m, err := vcs.LeModos(dir)
+			if err != nil {
+				return 0
+			}
+			return m.WIPHumano
+		},
+		MaxParalelas: func(dir string) int {
+			cfg, _, err := config.LoadForgeConfig(dir)
+			if err != nil {
+				return 0
+			}
+			return cfg.Builder.MaxParallelTasks
+		},
+	}
+}
+
+var moduloContextoCmd = &cobra.Command{
+	Use:   "contexto --json",
+	Short: "Foto de leitura do estado da esteira para um módulo; não grava nada",
+	Args:  cobra.NoArgs,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		dir, _ := cmd.Flags().GetString("dir")
+		if asJSON, _ := cmd.Flags().GetBool("json"); !asJSON {
+			return errors.New("use --json: o instantâneo só existe em JSON")
+		}
+		foto, err := modulo.Contexto(dir, fontesDoContexto())
+		if err != nil {
+			return err
+		}
+		data, err := json.Marshal(foto)
+		if err != nil {
+			return err
+		}
+		_, err = fmt.Fprintln(cmd.OutOrStdout(), string(data))
+		return err
+	},
+}
+
 func init() {
+	moduloContextoCmd.Flags().String("dir", ".", "projeto de onde lê o estado")
+	moduloContextoCmd.Flags().Bool("json", false, "entrega o instantâneo em JSON (obrigatório)")
 	moduloInstalarCmd.Flags().String("de", "", "pacote .tar.gz: arquivo local ou https público")
 	moduloInstalarCmd.Flags().String("sha256", "", "sha256 esperado do pacote (64 hexadecimais)")
 	moduloInstalarCmd.Flags().Bool("dry-run", false, "valida tudo e não grava nada")
 	moduloAprovarCmd.Flags().String("dir", ".", "projeto de onde lê o Modo de revisão humana")
 	moduloAprovarCmd.Flags().Bool("yes", false, "não autoriza: autorizar é sempre por menu, pelo dono")
 	moduloRemoverCmd.Flags().Bool("dry-run", false, "mostra o que seria removido e não apaga nada")
-	moduloCmd.AddCommand(moduloListarCmd, moduloInstalarCmd, moduloAprovarCmd, moduloRemoverCmd)
+	moduloCmd.AddCommand(moduloListarCmd, moduloInstalarCmd, moduloAprovarCmd, moduloRemoverCmd, moduloContextoCmd)
 	rootCmd.AddCommand(moduloCmd)
 }

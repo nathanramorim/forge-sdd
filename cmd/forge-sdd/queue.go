@@ -12,6 +12,7 @@ import (
 	"github.com/forge-sdd/cli/internal/config"
 	"github.com/forge-sdd/cli/internal/ferramentas"
 	"github.com/forge-sdd/cli/internal/gate"
+	"github.com/forge-sdd/cli/internal/modulo"
 	"github.com/forge-sdd/cli/internal/notify"
 	"github.com/forge-sdd/cli/internal/pipeline"
 	"github.com/forge-sdd/cli/internal/queue"
@@ -125,10 +126,14 @@ var queueNextCmd = &cobra.Command{
 			return nil
 		}
 
+		em := emissorDoProjeto(dir)
+		antes, ini := fotografarFila(em, dir, "")
 		item, err := queue.Next(dir)
 		if err != nil {
 			return err
 		}
+		// Depois da saída e da gravação; o evento é melhor esforço e não muda o resultado.
+		defer emitirMudancas(em, dir, ini, antes)
 
 		if asJSON {
 			data, err := json.MarshalIndent(item, "", "  ")
@@ -230,6 +235,11 @@ Sempre consulta (ignora o cache do forge status) e, sem --iniciativa nem --dry-r
 			return errors.New(saneado(err.Error()))
 		}
 		imprimirReconciliacao(out, rel)
+		defer func() {
+			if !rel.DryRun && !rel.Pulada && len(rel.Promovidas) > 0 {
+				emitirPromovidas(emissorDoProjeto(dir), rel)
+			}
+		}()
 		if !dry && strings.TrimSpace(ini) == "" {
 			// Ignora o cache do status e o renova (feat-119-01b); falha só avisa.
 			if err := pipeline.RenovarCacheReconciliacao(dir, rel, time.Now()); err != nil {
@@ -300,10 +310,13 @@ var queueCompleteCmd = &cobra.Command{
 			return err
 		}
 
+		em := emissorDoProjeto(dir)
+		antes, ini := fotografarFila(em, dir, "")
 		if err := queue.Complete(dir, taskID); err != nil {
 			return err
 		}
 		fmt.Printf("✓ Task %s movida para %s\n", taskID, queue.StatusReviewPending)
+		defer emitirMudancas(em, dir, ini, antes)
 		return nil
 	},
 }
@@ -354,7 +367,10 @@ var queueReviewCmd = &cobra.Command{
 		if fora {
 			registrar = queue.RegistrarForaDaFila
 		}
+		em := emissorDoProjeto(dir)
+		antes, ini := fotografarFila(em, dir, "")
 		res, err := registrar(dir, taskID, raw, op)
+		defer func() { emitirVereditoSeGravou(em, dir, ini, antes, taskID, res, err) }()
 		if res != nil {
 			printRegistro(cmd.OutOrStdout(), taskID, res)
 		}
@@ -412,10 +428,19 @@ com VCS nenhum (merge local). Sem --iniciativa, a iniciativa vem do prefixo do t
 				return err
 			}
 		}
+		em := emissorDoProjeto(dir)
+		antes, _ := fotografarFila(em, dir, ini)
 		n, avisos, err := queue.MarcarMesclada(dir, ini, args, pr, time.Now())
 		if err != nil {
 			return errors.New(saneado(err.Error()))
 		}
+		defer func() {
+			for _, id := range emitirMudancas(em, dir, ini, antes) {
+				if pr > 0 {
+					em.Emitir(modulo.EventoPRMesclado, modulo.Dados{Iniciativa: ini, Feature: id, PR: pr})
+				}
+			}
+		}()
 		for _, a := range avisos {
 			fmt.Fprintf(cmd.ErrOrStderr(), "aviso: %s\n", saneado(a))
 		}
