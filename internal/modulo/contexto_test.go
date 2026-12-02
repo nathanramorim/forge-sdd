@@ -151,6 +151,33 @@ func TestInstantaneoNaoSegueLinkSimbolico(t *testing.T) {
 	assert.NotContains(t, string(data), "feat-fora")
 }
 
+func TestInstantaneoNaoSegueLinkEmComponenteIntermediario(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("link simbólico exige privilégio no Windows")
+	}
+	// Árvore de fora com uma iniciativa que o instantâneo nunca deve mostrar.
+	fora := t.TempDir()
+	iniciativaFalsa(t, fora, "109-fora", `{"items":[{"task_id":"feat-fora","status":"merged"}]}`)
+
+	// sdd é link para fora.
+	dir := t.TempDir()
+	require.NoError(t, os.Symlink(filepath.Join(fora, "sdd"), filepath.Join(dir, "sdd")))
+	var chamadas []string
+	foto, err := Contexto(dir, fontesFalsas(&chamadas))
+	require.NoError(t, err)
+	assert.Empty(t, foto.Iniciativas)
+	assert.Empty(t, chamadas)
+
+	// sdd/discovery é link para fora.
+	dir = t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "sdd"), 0o755))
+	require.NoError(t, os.Symlink(filepath.Join(fora, "sdd", "discovery"), filepath.Join(dir, "sdd", "discovery")))
+	foto, err = Contexto(dir, fontesFalsas(&chamadas))
+	require.NoError(t, err)
+	assert.Empty(t, foto.Iniciativas)
+	assert.Empty(t, chamadas)
+}
+
 func TestInstantaneoConfigComLinkNaoEConsultada(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("link simbólico exige privilégio no Windows")

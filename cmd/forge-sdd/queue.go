@@ -370,11 +370,7 @@ var queueReviewCmd = &cobra.Command{
 		em := emissorDoProjeto(dir)
 		antes, ini := fotografarFila(em, dir, "")
 		res, err := registrar(dir, taskID, raw, op)
-		defer func() {
-			if err == nil && res != nil {
-				emitirVeredito(em, dir, ini, antes, taskID, res)
-			}
-		}()
+		defer func() { emitirVereditoSeGravou(em, dir, ini, antes, taskID, res, err) }()
 		if res != nil {
 			printRegistro(cmd.OutOrStdout(), taskID, res)
 		}

@@ -317,6 +317,66 @@ func TestPrincipalDecideOsModulosDoEmissor(t *testing.T) {
 	assert.True(t, em.Ligado())
 }
 
+func emitirDezEventos(e *Emissor) {
+	for i := 1; i <= 10; i++ {
+		e.Emitir(EventoPRAberto, Dados{Feature: "feat-1", PR: i})
+	}
+}
+
+func contador(e *Emissor, n *atomic.Int32) {
+	e.Rodar = func(c *exec.Cmd, p time.Duration) error { n.Add(1); return rodarComPrazo(c, p) }
+}
+
+func TestDisjuntorDesligaOModuloPenduradoNoRestoDoComando(t *testing.T) {
+	e, _ := emissorFalso(t, "dorme", EventoPRAberto)
+	e.Prazo = 1 * time.Second
+	e.Orcamento = 3 * time.Second
+	var chamadas atomic.Int32
+	contador(e, &chamadas)
+	ini := time.Now()
+	emitirDezEventos(e)
+	assert.Less(t, time.Since(ini), 5*time.Second, "dez eventos não somam dez prazos")
+	assert.EqualValues(t, 1, chamadas.Load(), "depois do primeiro estouro nada mais chega ao módulo")
+}
+
+func TestDisjuntorDesligaNoPrimeiroErro(t *testing.T) {
+	e, _ := emissorFalso(t, "erro", EventoPRAberto)
+	var chamadas atomic.Int32
+	contador(e, &chamadas)
+	emitirDezEventos(e)
+	assert.EqualValues(t, 1, chamadas.Load())
+}
+
+func TestOrcamentoTotalLimitaAsEsperasSomadas(t *testing.T) {
+	e, _ := emissorFalso(t, "", EventoPRAberto)
+	e.Orcamento = time.Second
+	var chamadas atomic.Int32
+	e.Rodar = func(*exec.Cmd, time.Duration) error { chamadas.Add(1); time.Sleep(400 * time.Millisecond); return nil }
+	ini := time.Now()
+	emitirDezEventos(e)
+	assert.Less(t, time.Since(ini), 3*time.Second)
+	assert.LessOrEqual(t, chamadas.Load(), int32(3), "o orçamento de 1 s acaba depois de poucos eventos")
+}
+
+func TestPrazoDoEventoNuncaPassaDoQueSobraDoOrcamento(t *testing.T) {
+	e, _ := emissorFalso(t, "", EventoPRAberto)
+	e.Prazo, e.Orcamento = 10*time.Second, time.Second
+	var visto time.Duration
+	e.Rodar = func(_ *exec.Cmd, p time.Duration) error { visto = p; return nil }
+	e.Emitir(EventoPRAberto, Dados{Feature: "feat-1", PR: 1})
+	assert.LessOrEqual(t, visto, time.Second)
+	assert.Positive(t, visto)
+}
+
+func TestModuloSaudavelRecebeTodosOsEventos(t *testing.T) {
+	e, _ := emissorFalso(t, "", EventoPRAberto)
+	e.Orcamento = time.Minute
+	var chamadas atomic.Int32
+	contador(e, &chamadas)
+	emitirDezEventos(e)
+	assert.EqualValues(t, 10, chamadas.Load())
+}
+
 func TestSHAValido(t *testing.T) {
 	assert.True(t, SHAValido("abc1234"))
 	assert.False(t, SHAValido("ABC1234"))

@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -194,6 +195,51 @@ func TestEventoPRMescladoNaReconciliacaoSoSemSimulacao(t *testing.T) {
 	assert.Equal(t, modulo.EventoEstadoMudou, evs[0].Evento)
 	assert.Equal(t, modulo.EventoPRMesclado, evs[1].Evento)
 	assert.Equal(t, 356, evs[1].Dados.PR)
+}
+
+func TestQueueReconcileRealEmiteSoQuandoPromove(t *testing.T) {
+	moduloDeEventos(t, "")
+	dir := projetoDeEventos(t, "quadro", "approved")
+	testutil.WriteFile(t, dir, "sdd/discovery/104-pipeline/queue.json",
+		`{"spec_status":"reviewed","items":[{"task_id":"104-20a","title":"t","status":"approved","spec_path":"features/feat-104-20a-x.md"}]}`)
+	trocarRunnerDoReconcile(t, func(_, _ string, _ ...string) (string, error) { return listaMescladaDoReconcile, nil })
+
+	resetReconcileFlags(t)
+	_, err := runRoot(t, "queue", "reconcile", "--dry-run", "--dir", dir)
+	require.NoError(t, err)
+	assert.Empty(t, eventosRecebidos(t, dir), "simulação não emite")
+
+	// gh que estoura o prazo: a reconciliação é pulada e nada é emitido.
+	trocarRunnerDoReconcile(t, func(_, _ string, _ ...string) (string, error) { return "", errors.New("prazo estourado") })
+	resetReconcileFlags(t)
+	_, err = runRoot(t, "queue", "reconcile", "--dir", dir)
+	require.NoError(t, err)
+	assert.Empty(t, eventosRecebidos(t, dir), "reconciliação pulada não emite")
+
+	trocarRunnerDoReconcile(t, func(_, _ string, _ ...string) (string, error) { return listaMescladaDoReconcile, nil })
+	resetReconcileFlags(t)
+	_, err = runRoot(t, "queue", "reconcile", "--dir", dir)
+	require.NoError(t, err)
+	resetReconcileFlags(t)
+	evs := eventosRecebidos(t, dir)
+	require.Len(t, evs, 2)
+	assert.Equal(t, modulo.EventoEstadoMudou, evs[0].Evento)
+	assert.Equal(t, "merged", evs[0].Dados.Para)
+	assert.Equal(t, modulo.EventoPRMesclado, evs[1].Evento)
+	assert.Equal(t, 352, evs[1].Dados.PR)
+}
+
+func TestVereditoComErroNaoEmite(t *testing.T) {
+	moduloDeEventos(t, "")
+	dir := projetoDeEventos(t, "quadro", "review_pending")
+	em := emissorDoProjeto(dir)
+	res := &queue.Registro{Parecer: queue.Verdict{Veredito: queue.VerdictConforme}}
+	// Revisar pode devolver o registro junto com o erro: nada é avisado.
+	emitirVereditoSeGravou(em, dir, "104-pipeline", fotoEstados{}, "104-20a", res, errors.New("falha ao retirar conformes"))
+	emitirVereditoSeGravou(em, dir, "104-pipeline", fotoEstados{}, "104-20a", nil, nil)
+	assert.Empty(t, eventosRecebidos(t, dir))
+	emitirVereditoSeGravou(em, dir, "104-pipeline", fotoEstados{}, "104-20a", res, nil)
+	assert.Len(t, eventosRecebidos(t, dir), 1)
 }
 
 func TestEventoPRAbertoDoWorker(t *testing.T) {

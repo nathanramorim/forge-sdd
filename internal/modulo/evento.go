@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"regexp"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/forge-sdd/cli/internal/layout"
@@ -30,6 +31,10 @@ const (
 // PrazoEmissao é o tempo máximo que o comando do forge espera um módulo receber um evento. É curto
 // de propósito: o evento é melhor esforço e nunca pode atrasar a fila (RN-3, RN-8).
 const PrazoEmissao = 2 * time.Second
+
+// OrcamentoEmissao é o tempo total que um comando do forge gasta esperando módulos, somados todos
+// os eventos dele. Estourado, o emissor se desliga até o fim do processo (disjuntor).
+const OrcamentoEmissao = 3 * time.Second
 
 // ErrEvento é o erro-base de um evento recusado antes de qualquer processo.
 var ErrEvento = errors.New("evento recusado")
@@ -180,10 +185,46 @@ type Emissor struct {
 	Ambiente []string
 	// Prazo vale PrazoEmissao quando zero.
 	Prazo time.Duration
+	// Orcamento vale OrcamentoEmissao quando zero: teto da soma das esperas de todos os eventos.
+	Orcamento time.Duration
 	// Agora, Verificar e Rodar são os pontos de injeção dos testes (TST-04).
 	Agora     func() time.Time
 	Verificar func(Raiz, string, string) (Instalado, error)
 	Rodar     func(*exec.Cmd, time.Duration) error
+
+	mu       sync.Mutex
+	gasto    time.Duration
+	desligou bool // disjuntor: erro, prazo ou orçamento estourado desliga o resto do comando
+}
+
+func (e *Emissor) desligado() bool {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.desligou
+}
+
+// restante devolve quanto do orçamento ainda há; sem nada, desliga o emissor.
+func (e *Emissor) restante() time.Duration {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	total := e.Orcamento
+	if total <= 0 {
+		total = OrcamentoEmissao
+	}
+	if e.desligou || e.gasto >= total {
+		e.desligou = true
+		return 0
+	}
+	return total - e.gasto
+}
+
+func (e *Emissor) registrar(gasto time.Duration, falhou bool) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.gasto += gasto
+	if falhou {
+		e.desligou = true
+	}
 }
 
 // NovoEmissor resolve os módulos ativos de dir (Ativos: a principal decide, nunca a árvore de
@@ -209,9 +250,10 @@ func (e *Emissor) Ligado() bool { return e != nil && len(e.Ativos) > 0 }
 
 // Emitir avisa os módulos que declaram o evento. Melhor esforço, no máximo uma vez, com prazo
 // curto: erro, recusa, lentidão ou pânico são ignorados em silêncio e nunca mudam o comando do
-// forge. Cada módulo é conferido de novo e executado por Executar (ADR-0038 D-6).
+// forge. Há um orçamento total por comando e um disjuntor: depois do primeiro erro, prazo estourado
+// ou orçamento gasto, nada mais é emitido por este emissor. Cada módulo é conferido de novo e executado por Executar (ADR-0038 D-6).
 func (e *Emissor) Emitir(nome string, d Dados) {
-	if !e.Ligado() {
+	if !e.Ligado() || e.desligado() {
 		return
 	}
 	defer func() { _ = recover() }()
@@ -231,6 +273,14 @@ func (e *Emissor) Emitir(nome string, d Dados) {
 	if prazo <= 0 {
 		prazo = PrazoEmissao
 	}
+	resto := e.restante()
+	if resto <= 0 {
+		return
+	}
+	prazo = min(prazo, resto)
+	inicio := time.Now()
+	var falhou atomic.Bool
+	defer func() { e.registrar(time.Since(inicio), falhou.Load()) }()
 	rodar := e.Rodar
 	if rodar == nil {
 		rodar = rodarComPrazo
@@ -244,7 +294,7 @@ func (e *Emissor) Emitir(nome string, d Dados) {
 		go func(a Ativo) {
 			defer wg.Done()
 			defer func() { _ = recover() }()
-			_, _ = Executar(e.Raiz, a, Exec{
+			codigo, err := Executar(e.Raiz, a, Exec{
 				Dir:       e.Dir,
 				Args:      []string{"evento"},
 				Ambiente:  e.Ambiente,
@@ -252,6 +302,9 @@ func (e *Emissor) Emitir(nome string, d Dados) {
 				Verificar: e.Verificar,
 				Rodar:     func(c *exec.Cmd) error { return rodar(c, prazo) },
 			})
+			if err != nil || codigo != SaidaOK {
+				falhou.Store(true)
+			}
 		}(a)
 	}
 	wg.Wait()

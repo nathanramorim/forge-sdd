@@ -123,3 +123,12 @@ func emitirPRAberto(em *modulo.Emissor, dir, ini string, tasks []string, pr int,
 	}
 	emitirMudancas(em, dir, ini, antes)
 }
+
+// emitirVereditoSeGravou só emite quando o registro terminou sem erro: Revisar pode devolver o
+// registro junto com um erro (por exemplo, falha ao retirar conformes), e então nada é avisado.
+func emitirVereditoSeGravou(em *modulo.Emissor, dir, ini string, antes fotoEstados, taskID string, res *queue.Registro, err error) {
+	if err != nil || res == nil {
+		return
+	}
+	emitirVeredito(em, dir, ini, antes, taskID, res)
+}

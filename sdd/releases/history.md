@@ -12,7 +12,7 @@ Com um módulo autorizado, o forge o avisa do que a esteira fez e oferece uma fo
 
 *   **Eventos v1, só os da lista.** `feature.estado_mudou`, `veredito.gravado`, `pr.aberto` e `pr.mesclado` saem em `queue next`, `complete`, `review`, `merged`, `reconcile` e `pipeline pr-opened`, depois da gravação. O módulo só recebe o que declara no manifesto; a simulação do `reconcile` nunca emite.
 *   **Só dado de formato fechado.** O envelope leva versão, id, instante e campos de uma lista fechada, sem caminho, texto livre, spec, parecer, credencial nem ambiente; valor fora do formato derruba o evento.
-*   **Nunca atrasa a fila.** O módulo é conferido de novo antes de rodar, com ambiente só por lista, e tem prazo curto de 2 s; lento, com erro ou recusado, é ignorado em silêncio e o comando do forge sai igual.
+*   **Nunca atrasa a fila.** O módulo é conferido de novo antes de rodar, com ambiente só por lista, e tem prazo curto de 2 s por evento e 3 s por comando; depois do primeiro erro ou estouro o resto do comando não emite mais. Lento, com erro ou recusado, é ignorado em silêncio e o comando do forge sai igual.
 *   **`forge modulo contexto --json`.** Foto de leitura com iniciativas (ativa, backlog ou entregue), estado e PR por feature, `wip_humano`, `modo` e `max_parallel_tasks`. Não grava nada, não segue link simbólico, tem limite de tamanho e trata o que lê como dado não confiável.
 
 ### Em preparação para a 5.3.7: `forge estimar --calibracao` mede o erro da régua (feat-110-04)
