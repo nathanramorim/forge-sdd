@@ -8,7 +8,7 @@
 4. **ADRs e rules:** antes de propor qualquer coisa, leia as ADRs e as rules aplicáveis ao tema; cite as decisões aplicadas na spec; ADR depreciada ou substituída não vale como base.
 5. **Produto (`discovery.md`):** problema, para quem, jornada, regras de negócio, escopo (dentro e fora) e riscos.
 6. **Arquitetura (`criteria.md`):** restrições citando IDs da Constitution; seções `Modelo do módulo`, `Decisões do projeto aplicadas`, `O que já existe` (tabela `Procurei | Onde | Achei | Decisão | Justificativa`) e `Dependências novas`; diagramas C4 em Mermaid (contexto, contêineres e sequência) e critérios de aceitação executáveis.
-7. **Plano (`plan.md`):** quebra ordenada de baixo para cima (limite de 7 tasks por onda), dependências, paralelismo e rules/IDs por task.
+7. **Plano (`plan.md`):** fatias verticais (limite de 7 tasks por onda), dependências, paralelismo, rules/IDs por task e a seção `Fatias e validação`.
 8. **Estado:** crie `status.md` (até 1 KB) com `Status`, `Próximo passo` e `A confirmar`.
 9. Se `Nível de Linguagem` na Constitution for `iniciante`, explique C4 e critério de aceitação com exemplos simples, sem alterar os critérios.
 10. **Telemetria:** `forge session record --sessao spec --feature "sdd/discovery/<id>-<nome>/discovery.md" --tokens-input <N> --tokens-output <N> --outcome approved --criterio-atendido=true --files-touched <lista>`. Nunca passe zeros: se não souber os tokens, omita as flags (o CLI vai estimar).

@@ -20,6 +20,10 @@ Decide, antes de qualquer código, como o forge vai executar módulos opcionais 
 *   **Spec termina no merge do dono.** A rota de spec acaba no PR em draft e na Conferência 1; não há [Seguir] nem mescla pelo agente ou pelo Forge.
 *   **Reference do orquestrador.** `sdd-operacao/references/orquestrador.md` traz o briefing, novo ou retomar, o portão da rota e o menu com a opção recomendada e "abrir pasta"; a rule `sdd-fluxo-e-portao` aponta para ela.
 
+### Em preparação para a 5.3.7: o plano ganha as fatias e a validação
+
+Ao planejar, o plano passa a ter a seção `Fatias e validação`: a fatia piloto, de baixo risco, vem primeiro, e cada fatia diz como é validada e como é revertida. Em migração de legado, o Strangler desvia por roteador, gateway ou feature flag uma fatia pequena (um fluxo ou endpoint), valida em produção e repete até aposentar o legado; construir o novo inteiro e virar a chave fica proibido. O plano aponta o critério de fatia do `/split-features` sem copiá-lo e troca a "única branch" por uma branch e um PR por feature, como manda a ADR-0022 (feat-120-02).
+
 ### Versão 5.3.6 — O Status Já Vem Atualizado (Beta)
 
 Compatível com a 5.0.0 e inclui tudo da 5.3.5-beta. Ao perguntar o status, a lista já vem reconciliada com o GitHub: o `forge status` marca como entregue o que tem PR mesclado, separa as discoveries de backlog e sugere o `/archive` das iniciativas entregues. Um critério só de "concluída" vale para status, archive e doctor; a reconciliação acha o PR também pelo título; o `forge queue merged` aceita task com estado defasado; e o archive só registra "arquivada" depois de mover a pasta (fix-119-01).
