@@ -6,6 +6,14 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
+### Em preparação para a 5.3.7: Instalar, Autorizar e Remover um Módulo com Segurança (feat-109-02)
+
+Prepara a porta de entrada dos módulos opcionais, sem executar nenhum deles. Quem não instala módulo não vê diferença: o comando é oculto e o `--help` segue igual.
+
+*   **Instalar conferido.** `forge modulo instalar --de <arquivo|https> --sha256 <hash> [--dry-run]` só aceita o pacote cujo `sha256` bate, recusa caminho fora da pasta do módulo, `..`, link simbólico e módulo já instalado, e valida tudo antes de gravar. Nada é executado.
+*   **Autorização do dono.** `forge modulo aprovar <nome> <versão>` autoriza por menu, uma vez por versão, mostrando hashes e permissões declaradas. Sem terminal, com `--yes` ou no modo sem humano, não autoriza. Binário ou manifesto com hash diferente do registrado é recusado.
+*   **Listar e remover.** `forge modulo listar` mostra o que está instalado; `forge modulo remover <nome> [versão]` apaga só o que está registrado como módulo. A confiança fica em `confianca.json` na pasta do usuário, fora do projeto.
+
 ### Em preparação para a 5.3.7: o split-features fatia por comportamento, não por camada
 
 O passo 4 do `/split-features` passa a exigir que cada feature seja uma fatia vertical: entrega um comportamento observável, valida sozinha e entra sozinha na branch base. A ordem de baixo para cima vale só dentro da feature, e as duas guias de `docs/` mudam junto (feat-120-01).
