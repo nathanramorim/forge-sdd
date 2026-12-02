@@ -72,7 +72,7 @@ const (
 func limpoVerificar(s string) string {
 	var b strings.Builder
 	for _, r := range s {
-		if r < 0x20 || r == 0x7f || (r >= 0x80 && r <= 0x9f) || (r >= 0x202a && r <= 0x202e) || (r >= 0x2066 && r <= 0x2069) {
+		if r < 0x20 || r == 0x7f || (r >= 0x80 && r <= 0x9f) || r == 0x200e || r == 0x200f || r == 0x061c || r == 0x2028 || r == 0x2029 || (r >= 0x202a && r <= 0x202e) || (r >= 0x2066 && r <= 0x2069) {
 			continue
 		}
 		b.WriteRune(r)
@@ -339,8 +339,24 @@ func (c *conferidor) checarImagens(spec, texto, iniciativaDir string) {
 				faltam = append(faltam, limpoVerificar(alvo)+" (fora do projeto)")
 				continue
 			}
-			if info, err := os.Stat(abs); err != nil || !info.Mode().IsRegular() {
+			info, err := os.Lstat(abs)
+			if err != nil || !info.Mode().IsRegular() {
+				motivo := ""
+				if err == nil && info.Mode()&os.ModeSymlink != 0 {
+					motivo = " (fora do projeto ou link)"
+				}
+				faltam = append(faltam, limpoVerificar(alvo)+motivo)
+				continue
+			}
+			// Diretório intermediário que é link e escapa da raiz também reprova.
+			real, err1 := filepath.EvalSymlinks(abs)
+			raizReal, err2 := filepath.EvalSymlinks(raiz)
+			if err1 != nil || err2 != nil {
 				faltam = append(faltam, limpoVerificar(alvo))
+				continue
+			}
+			if r, err := filepath.Rel(raizReal, real); err != nil || r == ".." || strings.HasPrefix(r, ".."+string(filepath.Separator)) {
+				faltam = append(faltam, limpoVerificar(alvo)+" (fora do projeto ou link)")
 			}
 		}
 	}
@@ -474,15 +490,15 @@ func (c *conferidor) checarPR(ramo string) {
 	}
 	ad, err := vcs.Novo(nome, c.p.Run)
 	if err != nil {
-		c.add("PR da feature", true, "n/a, "+err.Error())
+		c.add("PR da feature", true, "PR aberto não lido: "+err.Error())
 		return
 	}
 	pr, err := ad.ProcurarPRAberto(c.dir, ramo)
 	switch {
 	case err != nil:
-		c.add("PR da feature", true, "estado não lido: "+err.Error())
+		c.add("PR da feature", true, "PR aberto não lido: "+err.Error())
 	case pr == nil:
-		c.add("PR da feature", true, "sem PR aberto para "+ramo)
+		c.add("PR da feature", true, "sem PR aberto para "+ramo+" (o adaptador só enxerga PR aberto)")
 	default:
 		c.add("PR da feature", true, fmt.Sprintf("PR #%d aberto contra %s", pr.Numero, pr.Base))
 	}

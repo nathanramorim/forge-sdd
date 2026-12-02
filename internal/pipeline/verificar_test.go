@@ -279,6 +279,23 @@ func TestVerificarSpecReprovaPendencias(t *testing.T) {
 		assert.Contains(t, c.Evidencia, "diagrama.png")
 		assert.Contains(t, c.Evidencia, "fora do projeto")
 	})
+	t.Run("link simbólico para dentro e para fora do projeto", func(t *testing.T) {
+		dir := projetoVerificar(t)
+		escreverV(t, dir, "sdd/discovery/90-x/real.png", "png")
+		fora := filepath.Join(t.TempDir(), "segredo.txt")
+		require.NoError(t, os.WriteFile(fora, []byte("x"), 0o644))
+		require.NoError(t, os.Symlink(fora, filepath.Join(dir, "sdd/discovery/90-x/fora.png")))
+		require.NoError(t, os.Symlink("real.png", filepath.Join(dir, "sdd/discovery/90-x/dentro.png")))
+		require.NoError(t, os.Symlink(filepath.Dir(fora), filepath.Join(dir, "sdd/discovery/90-x/dirlink")))
+		for _, alvo := range []string{"../fora.png", "../dentro.png", "../dirlink/segredo.txt"} {
+			escreverV(t, dir, "sdd/discovery/90-x/features/feat-90-01-exemplo.md", specVerificar+"\n![d]("+alvo+")\n")
+			rel, err := Verificar(dir, paramsV(g, PontoSpec, "feat-90-01"))
+			require.NoError(t, err)
+			c := pendencia(rel, "imagens dos diagramas")
+			require.NotNil(t, c, alvo)
+			assert.Contains(t, c.Evidencia, "fora do projeto ou link", alvo)
+		}
+	})
 	t.Run("imagem existente passa", func(t *testing.T) {
 		dir := projetoVerificar(t)
 		escreverV(t, dir, "sdd/discovery/90-x/diagrama.png", "png")
@@ -305,6 +322,12 @@ func TestVerificarTratamentoDeTextoNaoConfiavel(t *testing.T) {
 		}
 	}
 	assert.False(t, g.chamouCLI())
+}
+
+func TestVerificarLimpaMarcasDirecionaisESeparadores(t *testing.T) {
+	for _, r := range []rune{0x200e, 0x200f, 0x061c, 0x2028, 0x2029, 0x202e, 0x2066} {
+		assert.Equal(t, "ab", limpoVerificar("a"+string(r)+"b"), "U+%04X", r)
+	}
 }
 
 func TestVerificarSemVCSNaoChamaCLI(t *testing.T) {
@@ -345,4 +368,38 @@ func TestVerificarComGitHubLePRPeloAdaptador(t *testing.T) {
 	assert.Contains(t, chamadas, "gh")
 	assert.NotContains(t, chamadas, "az")
 	assert.True(t, rel.Ok, "%+v", rel.Checagens)
+	for _, c := range rel.Checagens {
+		if c.Nome == "PR da feature" {
+			assert.Contains(t, c.Evidencia, "PR #7")
+			assert.NotContains(t, c.Evidencia, "n/a")
+		}
+	}
+}
+
+func TestVerificarComGitHubSemPRDizSemPRAberto(t *testing.T) {
+	dir := projetoVerificar(t)
+	escreverV(t, dir, "sdd/memory/constitution.md", "| VCS / Work Item System | github |\n\n- ARQ-01 a\n- SEG-01 b\n")
+	real := (&gravacao{}).run
+	for nome, resp := range map[string]struct {
+		out string
+		err error
+	}{"vazio": {"[]", nil}, "erro": {"", assert.AnError}} {
+		p := ParamsVerificar{Ponto: PontoEntrega, Feature: "feat-90-01", Gate: gateOk}
+		p.Run = func(d, name string, args ...string) (string, error) {
+			if name == "gh" {
+				return resp.out, resp.err
+			}
+			return real(d, name, args...)
+		}
+		rel, err := Verificar(dir, p)
+		require.NoError(t, err, nome)
+		var ev string
+		for _, c := range rel.Checagens {
+			if c.Nome == "PR da feature" {
+				ev = c.Evidencia
+			}
+		}
+		assert.Contains(t, ev, "PR aberto", nome)
+		assert.NotContains(t, ev, "n/a", nome)
+	}
 }
