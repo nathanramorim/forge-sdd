@@ -2,7 +2,7 @@
 
 **Iniciativa:** 126-sessoes-sob-demanda-e-orquestrador
 **Origem:** 126 RN-8, RN-20, decisões 1A, 2A, F e G; antiga feat-126-19 (parte do `pr_guard` e da exceção)
-**Status:** proposta (aguarda leitura do dono; não enfileirada)
+**Status:** aprovada em 02/12/2026
 **Tamanho:** L
 **Depende de:** feat-126-05
 

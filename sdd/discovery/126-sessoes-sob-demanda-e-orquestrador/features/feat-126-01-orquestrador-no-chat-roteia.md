@@ -2,7 +2,7 @@
 
 **Iniciativa:** 126-sessoes-sob-demanda-e-orquestrador (absorve a 107, se o dono aprovar a decisão 1)
 **Origem:** 107-01 e 107-04; 126 (antiga feat-126-02, parte do roteamento)
-**Status:** proposta (aguarda leitura do dono; não enfileirada)
+**Status:** aprovada em 02/12/2026
 **Tamanho:** M
 **Depende de:** nenhuma
 

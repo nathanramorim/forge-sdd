@@ -2,7 +2,7 @@
 
 **Iniciativa:** 126-sessoes-sob-demanda-e-orquestrador
 **Origem:** 107-12 (WIP humano e `FonteDePendencias`, Gate 1 da 107 decisão 6 e complemento de 21/11); 126 RN-16 e antiga feat-126-21
-**Status:** proposta (aguarda leitura do dono; não enfileirada)
+**Status:** aprovada em 02/12/2026
 **Tamanho:** M
 **Depende de:** feat-126-02
 

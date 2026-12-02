@@ -2,7 +2,7 @@
 
 **Iniciativa:** 126-sessoes-sob-demanda-e-orquestrador
 **Origem:** 126 ADR-0035 D-4; antiga feat-126-16
-**Status:** proposta (aguarda leitura do dono; não enfileirada)
+**Status:** aprovada em 02/12/2026
 **Tamanho:** M
 **Depende de:** feat-126-09
 

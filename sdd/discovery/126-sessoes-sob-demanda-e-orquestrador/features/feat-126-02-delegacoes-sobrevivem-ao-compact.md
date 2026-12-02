@@ -2,7 +2,7 @@
 
 **Iniciativa:** 126-sessoes-sob-demanda-e-orquestrador
 **Origem:** 107-02, 107-03, 107-07 e 107-09 (teto por delegação); 126 RN-13 e RN-14
-**Status:** proposta (aguarda leitura do dono; não enfileirada)
+**Status:** aprovada em 02/12/2026
 **Tamanho:** M
 **Depende de:** feat-126-01
 

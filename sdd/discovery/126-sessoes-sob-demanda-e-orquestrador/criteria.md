@@ -1,6 +1,6 @@
 # Critérios: 126 sessões sob demanda e orquestrador (absorve a 107)
 
-Reescrito em 02/12/2026 com a proposta do PR #384 (aguarda o dono). Base: `discovery.md` (seções "Sobreposição com a 107" e "Reuse Check"), `plan.md` (fatiamento vertical) e `features/feat-126-01` a `feat-126-15`. A 126 absorve a 107 (decisão 1 do dono, pendente): o roteamento, as delegações, o verificador, a entrada não confiável, o WIP humano e a avaliação vêm de lá. Ordem: chat (01 a 04), portão (05 e 06), esteira (07 a 10), janelas (11 a 14) e fecho (15).
+Reescrito em 02/12/2026 com a proposta do PR #384 (aprovada em 02/12/2026). Base: `discovery.md` (seções "Sobreposição com a 107" e "Reuse Check"), `plan.md` (fatiamento vertical) e `features/feat-126-01` a `feat-126-15`. A 126 absorve a 107 (decisão 1, aprovada em 02/12/2026): o roteamento, as delegações, o verificador, a entrada não confiável, o WIP humano e a avaliação vêm de lá. Ordem: chat (01 a 04), portão (05 e 06), esteira (07 a 10), janelas (11 a 14) e fecho (15).
 
 ## Restrições (Constitution)
 - A spec e todo fix continuam aprovados pelo humano antes do código. A forma é o dono mesclar o PR na principal; a única exceção é o `sem-humano`, só para a spec inicial e ADR nova. Isso muda o texto de `FLX-01` (ADR-0035), aplicado na feat-126-05.

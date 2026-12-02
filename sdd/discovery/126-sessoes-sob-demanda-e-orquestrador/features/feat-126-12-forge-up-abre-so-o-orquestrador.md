@@ -2,7 +2,7 @@
 
 **Iniciativa:** 126-sessoes-sob-demanda-e-orquestrador
 **Origem:** 126 pedidos 1 e 3, RN-1, RN-2, RN-3, ADR-0034 D-1 e D-2; antigas feat-126-03, feat-126-04 e feat-126-09
-**Status:** proposta (aguarda leitura do dono; não enfileirada). Etapa das janelas: ver decisão 5 do PR.
+**Status:** aprovada em 02/12/2026; fora da fila até reavaliar depois da feat-126-10 (decisão 5)
 **Tamanho:** M
 **Depende de:** feat-126-07, feat-126-11
 

@@ -2,7 +2,7 @@
 
 **Iniciativa:** 126-sessoes-sob-demanda-e-orquestrador
 **Origem:** 126 (antiga feat-126-10); ADR-0026
-**Status:** proposta (aguarda leitura do dono; não enfileirada). Etapa das janelas: ver decisão 5 do PR.
+**Status:** aprovada em 02/12/2026; fora da fila até reavaliar depois da feat-126-10 (decisão 5)
 **Tamanho:** S
 **Depende de:** feat-126-12
 

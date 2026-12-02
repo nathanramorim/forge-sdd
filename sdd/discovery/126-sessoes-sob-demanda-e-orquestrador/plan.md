@@ -1,7 +1,7 @@
 # Plano: 126 sessões sob demanda e orquestrador
 
-## Proposta de fatiamento vertical (02/12/2026, aguarda o dono; não enfileirada)
-Se o dono aprovar as decisões 1 e 2 do PR da proposta, esta seção substitui as tabelas de onda abaixo. Os arquivos estão em `features/`. Cada fatia entrega um comportamento que o dono vê, de ponta a ponta.
+## Proposta de fatiamento vertical (aprovada em 02/12/2026; 01 a 10 a enfileirar, 11 a 15 fora até reavaliar)
+Aprovada em 02/12/2026: esta seção substitui as tabelas de onda abaixo. Os arquivos estão em `features/`. Cada fatia entrega um comportamento que o dono vê, de ponta a ponta.
 
 | Etapa | Feature | O que o dono ganha | Depende de | Antigas |
 |---|---|---|---|---|

@@ -2,7 +2,7 @@
 
 **Iniciativa:** 126-sessoes-sob-demanda-e-orquestrador
 **Origem:** 126 RN-17 e RN-18, decisões A, B e E; antigas feat-126-19 (parte do marcador) e feat-126-20
-**Status:** proposta (aguarda leitura do dono; não enfileirada)
+**Status:** aprovada em 02/12/2026
 **Tamanho:** L
 **Depende de:** nenhuma
 

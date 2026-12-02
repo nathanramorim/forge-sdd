@@ -2,7 +2,7 @@
 
 **Iniciativa:** 126-sessoes-sob-demanda-e-orquestrador
 **Origem:** 107-05 e 107-06 (verificador único, Gate 1 da 107 decisão 3); 126 (antiga feat-126-07, mensagem do `queue review`)
-**Status:** proposta (aguarda leitura do dono; não enfileirada)
+**Status:** aprovada em 02/12/2026
 **Tamanho:** M
 **Depende de:** nenhuma
 

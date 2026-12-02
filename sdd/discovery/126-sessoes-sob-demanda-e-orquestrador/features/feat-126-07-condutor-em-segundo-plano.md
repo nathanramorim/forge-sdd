@@ -2,7 +2,7 @@
 
 **Iniciativa:** 126-sessoes-sob-demanda-e-orquestrador
 **Origem:** 107-13 (parte do observador); 126 RN-2, RN-12, RN-15, ADR-0034 D-1 e D-2; antigas feat-126-07 (verificação de branch e remoto) e feat-126-09 (observador que só abre sessões)
-**Status:** proposta (aguarda leitura do dono; não enfileirada)
+**Status:** aprovada em 02/12/2026
 **Tamanho:** M
 **Depende de:** feat-126-05
 

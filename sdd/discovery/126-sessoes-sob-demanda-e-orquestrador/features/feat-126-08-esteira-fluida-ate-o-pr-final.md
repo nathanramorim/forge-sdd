@@ -2,7 +2,7 @@
 
 **Iniciativa:** 126-sessoes-sob-demanda-e-orquestrador
 **Origem:** 107-13 (início automático); 126 RN-7, RN-8, ADR-0035 D-1 a D-4; antigas feat-126-12, feat-126-13 e feat-126-14
-**Status:** proposta (aguarda leitura do dono; não enfileirada)
+**Status:** aprovada em 02/12/2026
 **Tamanho:** L
 **Depende de:** feat-126-04, feat-126-06, feat-126-07
 

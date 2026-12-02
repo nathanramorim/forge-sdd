@@ -2,7 +2,7 @@
 
 **Iniciativa:** 126-sessoes-sob-demanda-e-orquestrador
 **Origem:** 107-10 e 107-11; 126 (antigas feat-126-17 e feat-126-18)
-**Status:** proposta (aguarda leitura do dono; não enfileirada)
+**Status:** aprovada em 02/12/2026; fora da fila até reavaliar depois da feat-126-10 (decisão 5)
 **Tamanho:** M
 **Depende de:** feat-126-10 (e feat-126-13, se a etapa das janelas for feita)
 

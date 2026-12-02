@@ -1,5 +1,9 @@
 # Discovery 126: sessões sob demanda e orquestrador
 
+Aprovação da spec: aprovada em 02/12/2026, pelo dono (mensagem no chat: "pode iniciar… conforme proposto")
+
+Decisões do dono em 02/12/2026 (PR #384): (1) a 126 absorve a 107; (2) ordem chat, portão, esteira, janelas por último; (3) um verificador só, em Go, removendo `scripts/validar_entrega.py`; (4) MCP por papel vai para o backlog; (5) janelas (feat-126-11 a 14) e prova em projeto real (feat-126-15) ficam fora da fila e são reavaliadas depois da feat-126-10.
+
 ## Pedido do dono
 1. As sessões sobem conforme o uso (precisou do Builder, sobe o Builder; idem Reviewer), em vez de o `forge up` abrir as três de uma vez.
 2. A Discovery roda numa sessão própria.
@@ -143,7 +147,7 @@ Chegou como dado; a coluna "Conferido" diz o que foi verificado aqui.
 | fix-115-01 workers por iniciativa | **Não está na `main`**: o PR #216 foi mesclado na base `feat/115-obsolescencia-do-tmux`; o `status.md` da 115 diz o contrário | A intenção (não executar job alheio) vira RN-15. O escopo "um worker por iniciativa" não é adotado (D5): a ADR-0034 substitui o item 1 da ADR-0024 |
 | 119 encerramento automático | Spec aprovada; implementação a verificar | Reusa `archive --reconciliar` depois do merge final |
 
-## Sobreposição com a 107 e proposta de junção (02/12/2026, aguarda o dono)
+## Sobreposição com a 107 e proposta de junção (aprovada em 02/12/2026)
 As duas tratam do mesmo pedido: uma entrada só, que delega ao papel certo. A 107 delega a **subagentes no chat**; a 126, a **sessões abertas por um condutor**. O resto é igual ou foi refeito pela 126.
 
 | Tema | 107 | 126 | Relação |
@@ -157,7 +161,7 @@ As duas tratam do mesmo pedido: uma entrada só, que delega ao papel certo. A 10
 | Dependente espera | predecessora na principal | na integração, em `no-fim` | **complementa** |
 | Verificador, entrada não confiável, retomada, avaliação | 107-03, 05, 06, 07, 10 | não tratou | **só na 107**: passam para a 126 |
 
-**Proposta (`DUP-01`):** a 126 absorve a 107. A 107 vai para o arquivo como "absorvida pela 126", com o Gate 1 preservado no histórico. As decisões da 107 que a ADR-0035 não mudou continuam valendo (entrada é dado, 3 tentativas por delegação, WIP humano 3, sem depender da 104-08/09). **Decisão do dono** (decisão 1 do PR da proposta).
+**Proposta (`DUP-01`):** a 126 absorve a 107. A 107 vai para o arquivo como "absorvida pela 126", com o Gate 1 preservado no histórico. As decisões da 107 que a ADR-0035 não mudou continuam valendo (entrada é dado, 3 tentativas por delegação, WIP humano 3, sem depender da 104-08/09). Aprovado pelo dono em 02/12/2026 (decisão 1).
 
 **Por que a ordem muda.** Desde a 5.3.3 o chat já orquestra subagentes em worktree isolado (regra "Quem executa", PR #344; `/implementar` com seleção única e paralelo, PR #347; worker em segundo plano, PR #346). O valor mais rápido é dar contrato a isso (features 01 a 04), depois fechar o portão (05 e 06), depois a esteira fluida (07 a 10). As janelas sob demanda (11 a 14) ficam por último (decisões 2 e 5).
 
