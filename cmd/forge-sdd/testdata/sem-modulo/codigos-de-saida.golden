@@ -1,0 +1,7 @@
+help: 0
+version: 0
+status-compact: 0
+doctor-harness-saudavel: 0
+doctor-harness-falha: 3
+comando-desconhecido: 1
+flag-desconhecida: 1

@@ -6,6 +6,14 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
+### Em preparação para a 5.3.7: ADR da execução de módulos externos e linha de base byte a byte
+
+Decide, antes de qualquer código, como o forge vai executar módulos opcionais de terceiros, e trava com goldens o que ele imprime hoje sem nenhum módulo. Nada muda para quem usa o forge (feat-109-01).
+
+*   **ADR-0038.** Registra o contrato v1 (manifesto, eventos em JSON, só aditivo), a confiança por `sha256` com módulo só na pasta do usuário, a autorização do dono uma vez por versão (o modo sem humano não autoriza), o ambiente por lista e a quebra deliberada da lista fixa `git`/`gh`.
+*   **Constituição.** `modulo` entra na lista de comandos da `ARQ-06` (comando oculto, mas exposto).
+*   **Goldens sem módulo.** `forge --help`, `doctor --harness --json`, `status --compact`, o comando desconhecido e os códigos de saída ficam travados em `cmd/forge-sdd/testdata/sem-modulo`; só mudam com `-update`, depois de revisar a diferença.
+
 ### Versão 5.3.6 — O Status Já Vem Atualizado (Beta)
 
 Compatível com a 5.0.0 e inclui tudo da 5.3.5-beta. Ao perguntar o status, a lista já vem reconciliada com o GitHub: o `forge status` marca como entregue o que tem PR mesclado, separa as discoveries de backlog e sugere o `/archive` das iniciativas entregues. Um critério só de "concluída" vale para status, archive e doctor; a reconciliação acha o PR também pelo título; o `forge queue merged` aceita task com estado defasado; e o archive só registra "arquivada" depois de mover a pasta (fix-119-01).

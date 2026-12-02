@@ -1,0 +1,7 @@
+== stdout ==
+Error: unknown command "project" for "forge"
+Run 'forge --help' for usage.
+== stderr ==
+unknown command "project" for "forge"
+== codigo ==
+1

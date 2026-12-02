@@ -1,0 +1,17 @@
+== stdout ==
+### Status da Esteira — 001 (main)
+
+1. Ao Vivo no Painel (Ocioso):
+   • Nenhum evento recente no painel ou log de runtime.
+   • Esteira aguardando novos jobs.
+
+2. Commits Recentes no Git:
+   • <COMMIT> base
+
+3. Fila de Tarefas:
+   • (nenhuma tarefa na fila)
+
+Próximo passo: /discovery
+== stderr ==
+== codigo ==
+0
