@@ -55,22 +55,6 @@ type PRMesclado struct {
 	Titulo   string
 }
 
-// PRArquivos são os caminhos (relativos à raiz do repositório) que um PR mesclado tocou, lidos
-// no modo profundo da reconciliação (feat-119-01c).
-type PRArquivos struct {
-	Numero   int
-	Arquivos []string
-}
-
-// ListadorDeArquivos é a leitura opcional dos arquivos dos PRs mesclados, só leitura. Fica fora
-// de Adaptador para não obrigar todo adaptador a tê-la; quem não a tem não oferece o modo
-// profundo nem o casamento pela branch da iniciativa. O `nenhum` devolve ErrSemPR.
-type ListadorDeArquivos interface {
-	ListarArquivosDosPRs(dir string, limite int) ([]PRArquivos, error)
-	// ArquivosDoPR lê os arquivos de um PR pelo número (consulta pontual).
-	ArquivosDoPR(dir string, numero int) ([]string, error)
-}
-
 // Estados do PR como o gh devolve em `state`.
 const (
 	EstadoAberto   = "OPEN"
