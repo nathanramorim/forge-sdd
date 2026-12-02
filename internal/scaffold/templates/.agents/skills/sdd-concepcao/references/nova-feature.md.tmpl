@@ -35,7 +35,7 @@ gh pr create --draft --base main --head feat/<id>-<nome> --fill
 ```
 
 - Grave o sinal `spec-para-revisao` no `status.md`; a **Conferência 1** confere só o julgamento.
-- Com o **[Seguir]** do humano, grave `Aprovação da spec: aprovada`, marque o PR pronto e **mescle a spec na principal**.
+- O PR nasce em draft com a linha `Aprovação da spec: aprovada (vale com o merge deste PR pelo dono)`; o **dono** marca pronto e mescla na principal (você não mescla). A linha só vale lida da principal.
 - Depois da mescla, o código começa a partir da principal, em **uma branch por feature** (`feat/<id>-<nome>-<sid>`) com o seu PR em draft.
 
 **Nunca** reutilize a branch da spec para implementar: ela volta à principal e some.

@@ -223,6 +223,21 @@ func Dispatch(dir, feature string, opts DispatchOptions) (*DispatchResult, error
 		}
 	}
 
+	// 3b. Aprovação da spec lida só da principal (ADR-0035 D-8 e D-11), em qualquer autonomy. Sem ela,
+	// o modo avançado só abre a Conferência 1 (spec_review); o build nunca é liberado pelo parecer.
+	var aprovada bool
+	if opts.Fix != "" {
+		aprovada = len(tasks) > 0 && gate.AprovacaoDoFixNaPrincipal(dir, rel(tasks[0]))
+		if !aprovada {
+			res.Pending = append(res.Pending, fmt.Sprintf("o fix %s não tem a Aprovação da spec na branch principal: o dono mescla o PR do fix antes do build (FLX-01)", opts.Fix))
+		}
+	} else {
+		aprovada = gate.AprovacaoNaPrincipal(dir, initiative)
+		if !aprovada && !cfg.IsAdvanced() {
+			res.Pending = append(res.Pending, fmt.Sprintf("a iniciativa %s não tem a Aprovação da spec na branch principal: o dono mescla o PR da spec antes do build (FLX-01)", initiative))
+		}
+	}
+
 	sort.Strings(res.Pending)
 	if res.Blocked() {
 		return res, nil
@@ -261,8 +276,8 @@ func Dispatch(dir, feature string, opts DispatchOptions) (*DispatchResult, error
 		job.Title = fixName
 		job.SpecPath = rel(tasks[0])
 	}
-	if cfg.IsAdvanced() && opts.Fix == "" {
-		// Modo avançado (ADR-0013): a spec passou na Camada A; o Reviewer a revisa antes da fila.
+	if cfg.IsAdvanced() && opts.Fix == "" && !aprovada {
+		// Modo avançado (ADR-0035 D-11): sem a spec na principal o Reviewer só faz a Conferência 1; a fila espera o merge do dono.
 		role = layout.RoleReviewer
 		job.Type = bus.TypeSpecReview
 		job.ID = specJobID(job.ID)

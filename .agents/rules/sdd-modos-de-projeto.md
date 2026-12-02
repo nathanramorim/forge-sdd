@@ -22,6 +22,7 @@ Os campos ficam na tabela `Ferramentas e Integrações` de `sdd/memory/constitut
 - Cadeia de fallback **planejada** (task 0.6, `feat-106-06`, ainda `queued`): `local`, com tempo limite; sem resposta, pergunta ao humano (no modo sem humano, avisa e grava). Nunca aprova em silêncio.
 
 ## 3. Modo de revisão humana (`FLX-01`)
+- A Aprovação da spec e a de cada fix só valem lidas da branch principal (`origin/<base>`; com VCS `nenhum`, a principal local): aprovar é o dono mesclar o PR, em qualquer `autonomy`. O parecer do Reviewer no modo avançado é a Conferência 1 e não libera a fila.
 - `com-humano` (padrão) ou `sem-humano`. O segundo só vale se escolhido no início da sessão, depois do aviso dos riscos: nenhuma pessoa vê o código antes de o PR sair do draft; erro do revisor passa; o custo fica sem teto humano.
 
 ## 4. WIP humano (`FLX-01`)

@@ -65,6 +65,26 @@ func evidence(feature string, at time.Time) string {
 }
 
 // project monta um projeto válido no modo pipeline; mut permite quebrar uma peça por vez.
+// aprovadaNaPrincipal é o status.md que o merge do dono deixa na principal.
+const aprovadaNaPrincipal = "# Status\n\nAprovação da spec: aprovada (vale com o merge deste PR pelo dono)\n"
+
+// pendenteNaPrincipal é o status.md enquanto o PR da spec espera o dono.
+const pendenteNaPrincipal = "# Status\n\nAprovação da spec: pendente\n"
+
+const statusDoProjeto = "sdd/discovery/77-auth-oauth/status.md"
+
+// aprovaNaPrincipal simula o dono mesclando o PR da spec.
+func aprovaNaPrincipal(t *testing.T, dir string) {
+	t.Helper()
+	testutil.ComitaNaPrincipal(t, dir, statusDoProjeto, aprovadaNaPrincipal, true)
+}
+
+// semAprovacaoNaPrincipal volta a principal ao estado em que o PR da spec ainda não foi mesclado.
+func semAprovacaoNaPrincipal(t *testing.T, dir string) {
+	t.Helper()
+	testutil.ComitaNaPrincipal(t, dir, statusDoProjeto, pendenteNaPrincipal, true)
+}
+
 func project(t *testing.T, mut func(dir string)) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -82,6 +102,8 @@ func project(t *testing.T, mut func(dir string)) string {
 	testutil.WriteFile(t, dir, base+"/plan.md", "# Plano\n")
 	testutil.WriteFile(t, dir, base+"/features/feat-77-01-autenticacao.md", taskSpec)
 	testutil.WriteFile(t, dir, base+"/card-evidence.json", evidence("auth-oauth", now.Add(-5*time.Minute)))
+	// O dono já mesclou a Aprovação da spec na principal (ADR-0035 D-8): é a única leitura do portão.
+	aprovaNaPrincipal(t, dir)
 	if mut != nil {
 		mut(dir)
 	}
@@ -334,6 +356,9 @@ func TestBaseDaIniciativa_DispatchUsaAFilaEDizAFonte(t *testing.T) {
 	assert.Equal(t, "feat/88-modo", builderPending(t, dir)[0].Job.PR.BaseBranch)
 }
 
+// fixAprovado é o fix como fica na principal depois do merge do dono.
+const fixAprovado = "Aprovação da spec: aprovada (vale com o merge deste PR pelo dono)\n\n" + fixSpec
+
 const fixSpec = `# fix-77-01 — Corrige o login
 
 **Branch:** fix/77-01-corrige-login
@@ -363,6 +388,8 @@ func TestDispatchFix_EnfileiraComBaseDaIniciativaEItemNaFila(t *testing.T) {
 	dir := project(t, func(dir string) {
 		testutil.WriteFile(t, dir, "sdd/discovery/77-auth-oauth/fixes/fix-77-01-corrige-login.md", fixSpec)
 	})
+	// O fix só vale com a linha dele na principal: o dono mescla o PR do fix.
+	testutil.ComitaNaPrincipal(t, dir, "sdd/discovery/77-auth-oauth/fixes/fix-77-01-corrige-login.md", fixAprovado, true)
 
 	res, err := Dispatch(dir, "auth-oauth", DispatchOptions{Now: now, Fix: "fix-77-01"})
 

@@ -1,0 +1,161 @@
+package gate
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/forge-sdd/cli/internal/config"
+	"github.com/forge-sdd/cli/internal/layout"
+	"github.com/forge-sdd/cli/internal/vcs"
+)
+
+// Leitura da Aprovação da spec só da branch principal (feat-126-05, ADR-0035 D-8 e D-11): aprovar é
+// o dono mesclar o PR, então a linha só vale lida da principal. Uma linha na árvore de trabalho, em
+// outra branch, na queue.json ou num parecer do Reviewer não libera nada, em qualquer `autonomy`.
+
+// prazoDaAtualizacao limita o `git fetch` que atualiza origin/<base> antes da leitura.
+const prazoDaAtualizacao = 20 * time.Second
+
+// refPrincipal devolve a ref de onde a aprovação é lida: `origin/<base>` (atualizada) ou, com o VCS
+// `nenhum` (merge local, sem PR), a `<base>` local. ok é falso quando a ref não existe.
+func refPrincipal(dir string) (ref string, ok bool) {
+	prefixo, remoto := "refs/remotes/origin/", true
+	if nome, err := vcs.LeVCS(dir); err == nil && nome == "nenhum" {
+		prefixo, remoto = "refs/heads/", false
+	}
+	if remoto {
+		if _, err := gitLeitura(dir, "remote", "get-url", "origin"); err != nil {
+			remoto = false // sem origin não há o que atualizar
+		}
+	}
+	existe := func(r string) bool {
+		_, err := gitLeitura(dir, "rev-parse", "--verify", "--quiet", r+"^{commit}")
+		return err == nil
+	}
+	ref = prefixo + "main"
+	if remoto {
+		atualizaOrigem(dir, "main")
+	}
+	if !existe(ref) {
+		return ref, false
+	}
+	// A base vem do forge.json da própria principal, nunca da árvore de trabalho: quem edita a
+	// árvore não escolhe qual ref vale como principal.
+	if dados, err := gitLeitura(dir, "show", ref+":.forge/config/forge.json"); err == nil {
+		var cfg struct {
+			BaseBranch string `json:"base_branch"`
+		}
+		if json.Unmarshal([]byte(dados), &cfg) == nil && cfg.BaseBranch != "" && cfg.BaseBranch != "main" {
+			if !config.ValidBaseBranch(cfg.BaseBranch) {
+				return ref, false
+			}
+			if remoto {
+				atualizaOrigem(dir, cfg.BaseBranch)
+			}
+			ref = prefixo + cfg.BaseBranch
+			return ref, existe(ref)
+		}
+	}
+	return ref, true
+}
+
+// atualizaOrigem traz origin/<base>. Sem rede vale a ref que já existe: a leitura só pode negar
+// uma aprovação que ainda não chegou, nunca liberar uma que não existe.
+func atualizaOrigem(dir, base string) {
+	ctx, cancel := context.WithTimeout(context.Background(), prazoDaAtualizacao)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "git", "fetch", "--quiet", "--no-write-fetch-head", "origin", "+refs/heads/"+base+":refs/remotes/origin/"+base)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	_ = cmd.Run()
+}
+
+// gitLeitura roda um comando git de leitura, com argv explícito e sem shell (SEG-03).
+func gitLeitura(dir string, args ...string) (string, error) {
+	cmd := exec.Command("git", args...)
+	cmd.Dir = dir
+	out, err := cmd.Output()
+	return string(out), err
+}
+
+// arquivoNaPrincipal lê o arquivo (caminho relativo ao projeto, com `/`) da ref da principal.
+// Recusa link simbólico e o que não é arquivo regular: o texto do alvo não pode virar marcador.
+func arquivoNaPrincipal(dir, relativo string) (string, bool) {
+	ref, ok := refPrincipal(dir)
+	if !ok || strings.HasPrefix(relativo, "-") {
+		return "", false
+	}
+	entrada, err := gitLeitura(dir, "ls-tree", ref, "--", relativo)
+	campos := strings.Fields(entrada)
+	if err != nil || len(campos) < 3 || (campos[0] != "100644" && campos[0] != "100755") || campos[1] != "blob" {
+		return "", false
+	}
+	conteudo, err := gitLeitura(dir, "cat-file", "blob", campos[2])
+	if err != nil {
+		return "", false
+	}
+	if len(conteudo) > maxStatusBytes {
+		conteudo = conteudo[:maxStatusBytes]
+	}
+	return conteudo, true
+}
+
+// AprovacaoNaPrincipal diz se o status.md da iniciativa, lido da principal, traz a Aprovação da
+// spec. É a leitura única de `Dispatch`, `ApplySpecVerdict`, `EnqueueGoalSteps` e `queue enqueue`.
+// Sem a ref, sem o arquivo ou com id inválido, vale "não aprovado".
+func AprovacaoNaPrincipal(dir, iniciativa string) bool {
+	if !layout.ValidInitiative(iniciativa) {
+		return false
+	}
+	conteudo, ok := arquivoNaPrincipal(dir, "sdd/discovery/"+iniciativa+"/"+layout.StatusFileName)
+	return ok && LeGate1DoStatus(conteudo).Aprovado()
+}
+
+// AprovacaoDoFixNaPrincipal diz se o arquivo do fix (caminho relativo ao projeto), lido da
+// principal, traz a própria Aprovação da spec.
+func AprovacaoDoFixNaPrincipal(dir, fixRel string) bool {
+	fixRel = filepath.ToSlash(filepath.Clean(fixRel))
+	if filepath.IsAbs(fixRel) || fixRel == ".." || strings.HasPrefix(fixRel, "../") || !strings.HasSuffix(fixRel, ".md") {
+		return false
+	}
+	conteudo, ok := arquivoNaPrincipal(dir, fixRel)
+	return ok && LeGate1DoStatus(conteudo).Aprovado()
+}
+
+var specDaIniciativaRe = regexp.MustCompile(`^sdd/discovery/([^/]+)/(features|fixes)/[^/]+\.md$`)
+
+// AprovacaoDaSpecNaPrincipal decide se a spec em specPath (relativa ao projeto, ou absoluta dentro
+// dele) pode ir para a fila: a feature do split vale pela aprovação da iniciativa; o fix, pela
+// linha do próprio arquivo. Spec fora de sdd/discovery/<id>/{features,fixes} não tem iniciativa
+// para consultar e fica fora desta regra. motivo diz o que falta quando recusa.
+func AprovacaoDaSpecNaPrincipal(dir, specPath string) (ok bool, motivo string) {
+	rel := filepath.ToSlash(filepath.Clean(specPath))
+	if filepath.IsAbs(specPath) {
+		r, err := filepath.Rel(dir, specPath)
+		if err != nil {
+			return true, ""
+		}
+		rel = filepath.ToSlash(r)
+	}
+	m := specDaIniciativaRe.FindStringSubmatch(rel)
+	if m == nil {
+		return true, ""
+	}
+	if m[2] == "fixes" {
+		if AprovacaoDoFixNaPrincipal(dir, rel) {
+			return true, ""
+		}
+		return false, fmt.Sprintf("o fix %s não tem a Aprovação da spec na branch principal: o dono mescla o PR do fix e a fila só aceita depois (FLX-01)", rel)
+	}
+	if AprovacaoNaPrincipal(dir, m[1]) {
+		return true, ""
+	}
+	return false, fmt.Sprintf("a iniciativa %s não tem a Aprovação da spec na branch principal: o dono mescla o PR da spec e a fila só aceita depois (FLX-01)", m[1])
+}

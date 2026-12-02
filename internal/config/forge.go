@@ -364,7 +364,7 @@ func (c ForgeConfig) Validate() error {
 			return fmt.Errorf("adr_dirs: %q deve ser um caminho relativo ao projeto", d)
 		}
 	}
-	if !branchRe.MatchString(c.BaseBranch) || containsDotDot(c.BaseBranch) || strings.HasPrefix(c.BaseBranch, "-") {
+	if !ValidBaseBranch(c.BaseBranch) {
 		return fmt.Errorf("base_branch %q inválida", c.BaseBranch)
 	}
 	return nil
@@ -568,4 +568,9 @@ func AdvancedWarning(dir string) string {
 		return "autonomy: advanced exige permissions: full."
 	}
 	return ""
+}
+
+// ValidBaseBranch diz se o nome serve de base_branch: mesma regra do Validate (sem `..`, sem `-` inicial).
+func ValidBaseBranch(nome string) bool {
+	return branchRe.MatchString(nome) && !containsDotDot(nome) && !strings.HasPrefix(nome, "-")
 }

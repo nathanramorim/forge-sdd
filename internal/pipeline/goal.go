@@ -215,8 +215,6 @@ type GoalOptions struct {
 	Now    time.Time
 	Env    PreflightEnv
 	Git    queue.GitFunc // injetável nos testes; padrão: git real
-	// SkipSpecGate é usado pelo próprio Go depois do parecer aprovado da spec.
-	SkipSpecGate bool
 }
 
 // GoalResult descreve o que o motor fez.
@@ -274,33 +272,11 @@ func goalSteps(dir, initiative string) ([]Task, error) {
 	return steps, nil
 }
 
-// goalSpecApproved diz se a spec da iniciativa já passou no portão. No modo avançado, vale o parecer
-// aprovado do Reviewer; no normal, a Aprovação da spec humana: o marcador no status.md (que vem
-// da principal) ou, em iniciativa antiga, a queue.json que o antigo Gate 1 criava.
-func goalSpecApproved(dir, initiative string, cfg config.ForgeConfig) bool {
-	if !cfg.IsAdvanced() {
-		base, err := layout.Initiative(dir, initiative)
-		if err != nil {
-			return false
-		}
-		if gate.AprovacaoMarcada(dir, initiative) {
-			return true
-		}
-		_, err = os.Stat(filepath.Join(base, layout.QueueFileName)) // iniciativa antiga: criada pela aprovação humana
-		return err == nil
-	}
-	entries, err := bus.List(dir, layout.RoleReviewer, layout.StateDone)
-	if err != nil {
-		return false
-	}
-	for _, e := range entries {
-		j := e.Job
-		if j.Type == bus.TypeSpecReview && isGoalJob(j) && j.Initiative == initiative && len(j.Events) > 0 &&
-			strings.HasPrefix(j.Events[len(j.Events)-1].Note, "spec: aprovada") {
-			return true
-		}
-	}
-	return false
+// goalSpecApproved diz se a spec da iniciativa já tem a Aprovação da spec na principal: a única
+// leitura, em qualquer autonomy (ADR-0035 D-8 e D-11). O parecer do Reviewer e a queue.json não
+// liberam nada.
+func goalSpecApproved(dir, initiative string) bool {
+	return gate.AprovacaoNaPrincipal(dir, initiative)
 }
 
 // EnqueueGoalSteps é o motor do /toca-ai: confere o pré-voo e o portão da spec e enfileira um job
@@ -345,9 +321,9 @@ func EnqueueGoalSteps(dir, initiative string, opts GoalOptions) (*GoalResult, er
 		return res, nil
 	}
 
-	if !opts.SkipSpecGate && !goalSpecApproved(dir, initiative, cfg) {
+	if !goalSpecApproved(dir, initiative) {
 		if !cfg.IsAdvanced() {
-			res.Awaiting = "a spec ainda não passou pela Aprovação da spec: aprove e rode de novo; nenhuma etapa foi enfileirada"
+			res.Awaiting = "a spec ainda não tem a Aprovação da spec na branch principal: o dono mescla o PR e você roda de novo; nenhuma etapa foi enfileirada"
 			return res, nil
 		}
 		job := goalJob(cfg, base, initiative, "sdd/discovery/"+initiative+"/plan.md", res.Steps, goalSpecJobID(initiative, 1), now)
@@ -355,7 +331,7 @@ func EnqueueGoalSteps(dir, initiative string, opts GoalOptions) (*GoalResult, er
 		job.Attempt = nextSpecAttempt(dir, initiative, job.MaxReworkAttempts)
 		job.ID = goalSpecJobID(initiative, job.Attempt)
 		res.SpecJobID = job.ID
-		res.Awaiting = "aguardando o parecer da spec pelo Reviewer; as etapas entram na fila quando for aprovada"
+		res.Awaiting = "aguardando o parecer da spec pelo Reviewer (Conferência 1) e o merge do dono; as etapas só entram na fila com a Aprovação da spec na principal"
 		if !opts.DryRun {
 			if _, _, err := bus.Enqueue(dir, layout.RoleReviewer, job, now); err != nil {
 				return nil, err

@@ -233,7 +233,7 @@ func actionFromNote(j bus.Job) string {
 	}
 	note := j.Events[len(j.Events)-1].Note
 	switch {
-	case strings.HasPrefix(note, "aprovado"), strings.HasPrefix(note, "spec: aprovada"):
+	case strings.HasPrefix(note, "aprovado"), strings.HasPrefix(note, "spec: aprovada"), strings.HasPrefix(note, "spec: conforme"):
 		return ActionApproved
 	case strings.HasPrefix(note, "não conforme"), strings.HasPrefix(note, "spec: ajustar"):
 		return ActionRework

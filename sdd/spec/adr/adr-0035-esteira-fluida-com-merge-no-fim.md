@@ -31,6 +31,7 @@ Opção 1, ligada só quando a Constituição da branch base tem `Modo de revis�
 
 ## Texto proposto para a Constituição (`GOV-01`)
 A feat-126-19 aplica o `FLX-01` e a feat-126-12 o restante; cada uma registra a aplicação nesta ADR no mesmo PR.
+**Aplicado na feat-126-05:** o `FLX-01` da Constituição do forge-sdd e do template, com o texto proposto abaixo (Constituição de 9245 para 9332 bytes, abaixo do teto de 10240; a Constituição gerada pelo template, de 9933 para 10018 bytes, também abaixo do teto), e a leitura única da Aprovação da spec na principal (`gate.AprovacaoNaPrincipal`) em `Dispatch`, `ApplySpecVerdict`, `EnqueueGoalSteps` e `queue enqueue`, sem o atalho da `queue.json` nem `SkipSpecGate` (D-8 e D-11). A parte do `FLX-02`, da Regra 15 e do `sem-humano` fica para a feat-126-12 e a 126-06.
 - **`FLX-01`** (confirmar no merge): trocar "(Aprovação da spec: [Seguir]/[Ajustar])" por "(Aprovação da spec e de cada fix: o dono mescla o PR na principal; exceção em `sem-humano`: spec inicial e ADR nova)" e "mudança de escopo revalida a Spec." por "ampliação de escopo volta à aprovação."
 - **`FLX-01` no template:** trocar "nenhuma implementação inicia sem Spec revisada;" por "nenhuma implementação inicia sem Spec ou fix aprovado pelo dono no merge do PR (exceção em `sem-humano`: spec inicial e ADR nova);"
 - **`FLX-02`:** trocar "e a construção em uma branch por feature a partir da principal (Regra 15)." por "e a construção em uma branch por feature a partir da principal ou, em `no-fim`, da integração (Regra 15)."
