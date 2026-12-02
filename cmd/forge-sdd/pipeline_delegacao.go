@@ -132,7 +132,7 @@ func init() {
 		delegacaoComum(c)
 		pipelineDelegacaoCmd.AddCommand(c)
 	}
-	pipelineDelegacaoListarCmd.Flags().MarkHidden("dry-run")
+	_ = pipelineDelegacaoListarCmd.Flags().MarkHidden("dry-run")
 	for _, c := range []*cobra.Command{pipelineDelegacaoAbrirCmd, pipelineDelegacaoTentativaCmd, pipelineDelegacaoFecharCmd} {
 		c.Flags().String("id", "", "Id da delegação (minúsculas, dígitos e hífen)")
 	}
