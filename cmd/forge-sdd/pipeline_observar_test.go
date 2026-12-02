@@ -135,7 +135,7 @@ func TestObservarRecusaIntervaloAbaixoDoMinimoENuncaAprova(t *testing.T) {
 	_, err := runRoot(t, "pipeline", "observar", "--dir", dir, "--intervalo", "30s")
 	require.NoError(t, err)
 	assert.Equal(t, []string{layout.RoleBuilder}, f.subidas)
-	depois := fotografiaDoProjeto(t, dir, ".forge/runtime/condutor.json")
+	depois := fotografiaDoProjeto(t, dir, ".forge/runtime/condutor.json", ".forge/runtime/condutor/condutor-observar.lock.guarda")
 	assert.Equal(t, antes, depois, "status.md, queue.json e jobs ficam como estavam: o condutor nunca aprova")
 	assert.Contains(t, depois["sdd/discovery/77-auth-oauth/status.md"], "pendente")
 }
