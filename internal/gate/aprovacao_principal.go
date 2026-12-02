@@ -69,6 +69,17 @@ func refPrincipal(dir string, atualizar bool) (ref string, ok bool) {
 	return ref, true
 }
 
+// NomeDaPrincipal devolve o nome da branch principal (sem prefixo de ref), pela mesma resolução que
+// lê a aprovação: a base vem do forge.json da principal, nunca da árvore de trabalho. ok é falso
+// quando a ref não existe. Não busca na rede.
+func NomeDaPrincipal(dir string) (nome string, ok bool) {
+	ref, ok := refPrincipal(dir, false)
+	if !ok {
+		return "", false
+	}
+	return strings.TrimPrefix(strings.TrimPrefix(ref, "refs/remotes/origin/"), "refs/heads/"), true
+}
+
 // atualizaOrigem traz origin/<base>. Sem rede vale a ref que já existe: a leitura só pode negar
 // uma aprovação que ainda não chegou, nunca liberar uma que não existe.
 func atualizaOrigem(dir, base string) {

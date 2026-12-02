@@ -27,6 +27,7 @@ Os campos ficam na tabela `Ferramentas e Integrações` de `sdd/memory/constitut
 
 ## 4. WIP humano (`FLX-01`)
 - Inteiro positivo (padrão 3) ou `desligado`: limite de itens aguardando o humano. No limite o orquestrador para e pergunta em menu. Reduzir ou desligar exige o aviso dos riscos e o registro no `status.md`. Distinto de `builder.max_parallel_tasks`.
+- **Aviso de riscos e registro:** o aviso (a IA abre trabalho novo antes de as entregas serem lidas; os erros chegam juntos ao dono; o custo fica sem esse freio) é dito pelo `forge pipeline wip --registrar --aceitar-riscos --iniciativa <id>`, só em menu, em terminal, fora do `sem-humano` e sem `--yes`; agente nunca liga isso. O aceite vira a linha `WIP humano efetivo: <valor> (riscos aceitos pelo dono em AAAA-MM-DD)` no `status.md` e só vale lido da branch principal, depois do merge. Valor inválido (`0`, negativo, texto) é recusado, não vira o padrão. O `forge pipeline wip` lê o limite e o VCS da Constituição da principal, sai 3 no limite e 1 quando não consegue ler (nunca "zero pendências").
 
 ## 5. Módulos permitidos e Início automático do Builder (`ARQ-06`, `SEG-03`)
 - `Módulos permitidos`: `nenhum` (padrão; campo ausente vale o mesmo) ou lista de nomes. Só roda módulo listado aqui, instalado na pasta do usuário, com hash conferido e autorizado pelo dono para aquela versão. `nenhum` não lê disco do usuário nem chama processo.
