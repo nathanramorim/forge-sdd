@@ -169,3 +169,20 @@ func TestLerSanitizaNomesDoArquivo(t *testing.T) {
 	assert.Regexp(t, `^[A-Za-z0-9._-]+$`, e.Features[0].Nome)
 	assert.Equal(t, "oi", e.Features[0].Nota)
 }
+
+func TestGravarAcimaDoLimiteDeUmMiBRecusaEMantemArquivo(t *testing.T) {
+	dir := novaIniciativa(t, map[string]string{"features/feat-a.md": spec("M")})
+	require.NoError(t, Gravar(dir, estimativaSimples(t, dir, false), false))
+	antes, _ := os.ReadFile(arquivoDe(dir))
+
+	grande := estimativaSimples(t, dir, false)
+	for i := 0; i < 3000; i++ {
+		grande.Features = append(grande.Features, FeatureEstimada{Nome: strings.Repeat("n", 300), Tipo: TipoFeature, Origem: OrigemNenhuma, Rotulo: RotuloSemEstimativa})
+	}
+	err := Gravar(dir, grande, true)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "passaria de 1048576 bytes")
+
+	depois, _ := os.ReadFile(arquivoDe(dir))
+	assert.Equal(t, antes, depois)
+}

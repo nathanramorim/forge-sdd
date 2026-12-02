@@ -261,3 +261,57 @@ func TestTamanhosDoProjetoIgnoraAmbiguos(t *testing.T) {
 	assert.Equal(t, "S", m["feat-1-a.md"])
 	assert.Equal(t, "M", m["feat-2-b.md"])
 }
+
+func historicoManual(real, estimado []int64, tamanhoReal, tamanhoEstimado string) Historico {
+	h := Historico{PorTamanho: map[CelulaTamanho][]Ponto{}, Conjunto: Conjunto{Celulas: map[Celula][]Ponto{}}}
+	h.PorTamanho[CelulaTamanho{tamanhoReal, MedicaoReal}] = pontos(real...)
+	h.PorTamanho[CelulaTamanho{tamanhoEstimado, MedicaoEstimado}] = pontos(estimado...)
+	return h
+}
+
+func TestTotaisRealEEstimadoSeparadosPorValor(t *testing.T) {
+	h := historicoManual([]int64{100, 200, 300, 400, 500}, []int64{1000, 2000, 3000, 4000, 5000}, "M", "S")
+	specs := []Spec{
+		{Nome: "feat-r.md", Tipo: TipoFeature, Tamanho: "M"},
+		{Nome: "feat-e.md", Tipo: TipoFeature, Tamanho: "S"},
+	}
+	e := EstimarIniciativa(iniTeste, specs, h, hojeTeste)
+	require.Len(t, e.Totais, 2)
+	assert.Equal(t, Total{Medicao: MedicaoReal, Features: 1, Mediana: 300, Baixo: 100, Alto: 500}, e.Totais[0])
+	assert.Equal(t, Total{Medicao: MedicaoEstimado, Features: 1, Mediana: 3000, Baixo: 1000, Alto: 5000}, e.Totais[1])
+}
+
+func TestTotalSomaBaixoEAltoPorValor(t *testing.T) {
+	h := historicoManual([]int64{100, 200, 300, 400, 500}, []int64{1, 2, 3, 4, 5}, "M", "S")
+	specs := []Spec{
+		{Nome: "feat-a.md", Tipo: TipoFeature, Tamanho: "M"},
+		{Nome: "feat-b.md", Tipo: TipoFeature, Tamanho: "M"},
+	}
+	e := EstimarIniciativa(iniTeste, specs, h, hojeTeste)
+	require.Len(t, e.Totais, 1)
+	assert.Equal(t, Total{Medicao: MedicaoReal, Features: 2, Mediana: 600, Baixo: 200, Alto: 1000}, e.Totais[0])
+}
+
+func TestTotalSatura(t *testing.T) {
+	const max = int64(1<<63 - 1)
+	h := historicoManual([]int64{max, max, max, max, max}, []int64{1, 2, 3, 4, 5}, "M", "S")
+	specs := []Spec{
+		{Nome: "feat-a.md", Tipo: TipoFeature, Tamanho: "M"},
+		{Nome: "feat-b.md", Tipo: TipoFeature, Tamanho: "M"},
+	}
+	e := EstimarIniciativa(iniTeste, specs, h, hojeTeste)
+	require.Len(t, e.Totais, 1)
+	assert.Equal(t, max, e.Totais[0].Mediana)
+	assert.Equal(t, max, e.Totais[0].Baixo)
+	assert.Equal(t, max, e.Totais[0].Alto)
+}
+
+func TestTamanhoDepoisDoLimiteDeLeituraNaoEnxerga(t *testing.T) {
+	conteudo := strings.Repeat("x", MaxBytesLeituraSpec+10) + "\n**Tamanho:** L\n"
+	dir := novaIniciativa(t, map[string]string{"features/feat-t.md": conteudo})
+	specs, err := LerSpecs(dir, iniTeste)
+	require.NoError(t, err)
+	require.Len(t, specs, 1)
+	assert.Empty(t, specs[0].Tamanho)
+	assert.Equal(t, "sem tamanho", specs[0].TamanhoNota)
+}

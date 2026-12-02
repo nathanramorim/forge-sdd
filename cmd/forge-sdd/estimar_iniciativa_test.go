@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/forge-sdd/cli/internal/estimativa"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -170,4 +171,25 @@ func resetarFlagsEstimar() {
 		_ = estimarCmd.Flags().Set(f, "false")
 		estimarCmd.Flags().Lookup(f).Changed = false
 	}
+}
+
+func TestSaidaDeTextoAvisaTotaisSeparadosDeRealEEstimado(t *testing.T) {
+	e := estimativa.Estimativa{
+		Iniciativa: iniEstimar, Data: "2026-12-02", FraseSoma: estimativa.FraseSoma,
+		Totais: []estimativa.Total{
+			{Medicao: "real", Features: 1, Mediana: 300, Baixo: 100, Alto: 500},
+			{Medicao: "estimado", Features: 1, Mediana: 3000, Baixo: 1000, Alto: 5000},
+		},
+	}
+	var b strings.Builder
+	require.NoError(t, escreverEstimarIniciativa(&b, e))
+	out := b.String()
+	assert.Contains(t, out, "Real e estimado ficam em totais separados")
+	assert.Contains(t, out, "Total (real): mediana 300, faixa 100–500")
+	assert.Contains(t, out, "Total (estimado): mediana 3000, faixa 1000–5000")
+
+	e.Totais = e.Totais[:1]
+	b.Reset()
+	require.NoError(t, escreverEstimarIniciativa(&b, e))
+	assert.NotContains(t, b.String(), "Real e estimado ficam")
 }
