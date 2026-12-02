@@ -142,7 +142,7 @@ Nada novo duplica conceito.
 |---|---|---|---|
 | `feat-119-01a` critério único, regra do fix e classificação (A) | `feat/119-01a-criterio-unico` | M | nenhuma |
 | `feat-119-01b` status reconcilia, cache e degradação (B) | `feat/119-01b-status-reconcilia` | M | `feat-119-01a` |
-| `feat-119-01c` casamento pelo título (C; escopo reduzido em 01/12) | `feat/119-01c-casamento-amplo` | M | nenhuma |
+| `feat-119-01c` casamento pelo título (C; escopo reduzido em 01/12) | `feat/119-01c-casamento-ampliado` | S | nenhuma |
 | `feat-119-01d` `queue merged` aceita estado defasado (D) | `feat/119-01d-merged-manual` | S | nenhuma |
 | `feat-119-01e` archive honesto no progress-log e doctor (A2) | `feat/119-01e-archive-progress-log` | S | nenhuma |
 

@@ -6,7 +6,6 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
-<<<<<<< HEAD
 ### Em preparação para a 5.3.6: `forge queue merged` aceita task com estado defasado, com aviso
 
 O `forge queue merged <task> --pr N` deixa de recusar o lote inteiro quando a fila local não acompanhou o merge (fix-119-01, feat-119-01d).
