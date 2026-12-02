@@ -25,6 +25,8 @@ func (n *nenhum) ListarPRsMesclados(string, int) ([]PRMesclado, error) { return 
 
 func (n *nenhum) EstadoDoPR(string, int) (EstadoPR, error) { return EstadoPR{}, ErrSemPR }
 
+func (n *nenhum) ListarArquivosDosPRs(string, int) ([]PRArquivos, error) { return nil, ErrSemPR }
+
 // Mesclar faz o merge local de Branch na base, só se a base já é a branch atual (não troca de
 // branch nem mexe na árvore de trabalho de outra).
 func (n *nenhum) Mesclar(dir string, m Mescla) error {

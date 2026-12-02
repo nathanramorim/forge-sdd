@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -22,6 +23,8 @@ const (
 	LimiteListaMesclados = 300
 	LimiteConsultasPR    = 20
 	PrazoReconciliacao   = 30 * time.Second
+	// LimiteListaArquivos é o teto da listagem de arquivos dos PRs, só no modo profundo (feat-119-01c).
+	LimiteListaArquivos = 100
 )
 
 // OpcoesReconciliar configura Reconciliar. Adaptador é obrigatório (ARQ-02: a fila recebe o VCS
@@ -33,6 +36,8 @@ type OpcoesReconciliar struct {
 	Adaptador  vcs.Adaptador
 	PrazoTotal time.Duration
 	Agora      func() time.Time
+	// Profundo lista também os arquivos dos PRs e casa pelo arquivo da spec (feat-119-01c).
+	Profundo bool
 }
 
 // Promocao é uma task que vai (ou iria, no dry-run) para merged.
@@ -61,15 +66,16 @@ type candidata struct {
 	ini          string
 	item         QueueItem
 	branchesSpec map[string]bool
-	origemFix    bool // a spec da task cita um fix em **Origem:** (feature nascida de um fix)
+	origemFix    bool   // a spec da task cita um fix em **Origem:** (feature nascida de um fix)
+	branchDaFila string // campo branch do queue.json da iniciativa
+	spec         string // caminho da spec relativo à raiz, com "/"
 }
 
 // Reconciliar promove a merged as tasks cujo PR foi mesclado: a fila é cache, o PR é a verdade.
-// Task com PR registrado: o PR decide. Task sem PR (legado): um único PR mesclado cuja branch tem
-// o tipo e o número da task (fix/ só casa com fix-; exceção: fix/<n> serve a feat-<n> quando a spec
-// da feature cita um fix em **Origem:** e nenhum fix com esse número existe na fila, em fixes/ ou no
-// arquivo), fora da branch da spec e de PR já registrado em outra task; PR que serve a mais de uma
-// task, ou task com mais de um PR, é ambíguo. approved vira merged; outro status também, com o
+// Task com PR registrado: o PR decide. Task sem PR (legado): um único PR mesclado que casa por uma
+// das evidências de candidatosLegados (branch da task, título, branch da iniciativa ou, com
+// Profundo, arquivo da spec), fora da branch da spec e de PR já registrado em outra task; task com
+// mais de um PR candidato, ou PR disputado, é ambígua. approved vira merged; outro status também, com o
 // aviso de estado defasado (a barreira da feat-106-21 garante que o merge prova o parecer). Sem
 // gh, sem rede, com o prazo estourado ou com VCS nenhum, a fila não é tocada e o motivo vai em
 // Avisos, sem erro. Erro só para falha local (ler ou gravar a fila).
@@ -106,13 +112,25 @@ func Reconciliar(dir string, opts OpcoesReconciliar) (Relatorio, error) {
 		porNumero[p.Numero] = p
 	}
 
+	var arquivos map[int][]string
+	if opts.Profundo {
+		var aviso string
+		arquivos, aviso, err = listarArquivos(dir, opts.Adaptador, fim)
+		if err != nil {
+			return pular(rel, err, prazo), nil
+		}
+		if aviso != "" {
+			rel.Avisos = append(rel.Avisos, aviso)
+		}
+	}
+
 	estados, avisos, err := consultarRegistrados(dir, opts.Adaptador, cands, porNumero, fim)
 	if err != nil {
 		return pular(rel, err, prazo), nil
 	}
 	rel.Avisos = append(rel.Avisos, avisos...)
 
-	legados := candidatosLegados(cands, mesclados, con)
+	legados := candidatosLegados(cands, mesclados, con, arquivos)
 	semCandidato := []string{}
 	for i, c := range cands {
 		pr, quando, aviso := casar(c, porNumero, estados, legados[i])
@@ -176,6 +194,7 @@ func candidatas(dir, iniciativa string) ([]candidata, conhecidos, error) {
 		}
 		con.prs[ini] = map[int]bool{}
 		var spec map[string]bool
+		branchDaFila := strings.TrimSpace(q.Branch)
 		for _, it := range q.Items {
 			if it.PR > 0 {
 				con.prs[ini][it.PR] = true
@@ -197,7 +216,8 @@ func candidatas(dir, iniciativa string) ([]candidata, conhecidos, error) {
 			if b := branchDaSpec(conteudo); b != "" {
 				doItem[b] = true
 			}
-			out = append(out, candidata{ini: ini, item: it, branchesSpec: doItem, origemFix: origemFixRe.MatchString(conteudo)})
+			out = append(out, candidata{ini: ini, item: it, branchesSpec: doItem, origemFix: origemFixRe.MatchString(conteudo),
+				branchDaFila: branchDaFila, spec: specDaRaiz(ini, it.SpecPath)})
 		}
 	}
 	return out, con, nil
@@ -232,51 +252,253 @@ func fixesConhecidos(dir string) map[string]bool {
 	return out
 }
 
+// evidencia diz por que um PR casa com uma task sem PR registrado (feat-119-01c).
+type evidencia uint8
+
+const (
+	porBranch     evidencia = 1 << iota // branch da task (branchServe): PR disputado não decide
+	porTitulo                           // título com o tipo e o número da task: explícita
+	porIniciativa                       // único PR da branch da iniciativa: serve às concluídas
+	porArquivos                         // toca a spec e código (modo profundo): explícita
+)
+
+// nomesDaEvidencia dá a ordem e o nome de cada evidência no aviso de ambiguidade.
+var nomesDaEvidencia = []struct {
+	ev   evidencia
+	nome string
+}{{porBranch, "pela branch"}, {porTitulo, "pelo título"}, {porIniciativa, "pela branch da iniciativa"}, {porArquivos, "pelos arquivos da spec"}}
+
+// descricao nomeia as evidências no aviso de ambiguidade ("pela branch e pelo título").
+func (e evidencia) descricao() string {
+	var partes []string
+	for _, x := range nomesDaEvidencia {
+		if e&x.ev != 0 {
+			partes = append(partes, x.nome)
+		}
+	}
+	return strings.Join(partes, " e ")
+}
+
+// achado é um PR candidato de uma task com as evidências que o ligam a ela. disputado: só a
+// branch da task o liga e, pela branch, ele casa também com outra task da iniciativa.
+// outraIniciativa: o título ou os arquivos dele citam tasks de mais de uma iniciativa.
+type achado struct {
+	pr              vcs.PRMesclado
+	ev              evidencia
+	disputado       bool
+	outraIniciativa bool
+}
+
+// legado são os PRs candidatos de uma task sem PR registrado, um achado por PR.
+type legado struct {
+	achados []achado
+}
+
 // candidatosLegados devolve, por índice de cands, os PRs mesclados que casam com cada task sem PR
-// registrado, fora das branches de spec e dos PRs já registrados na iniciativa (branchServe).
-func candidatosLegados(cands []candidata, mesclados []vcs.PRMesclado, con conhecidos) []legado {
+// registrado, por qualquer evidência: branch da task (branchServe), título (tituloServe), branch
+// da iniciativa (branchDaIniciativaServe, só concluídas e só com um PR mesclado dessa branch) e,
+// com arquivos (modo profundo), o arquivo da spec (arquivosServem, só concluídas). Branches de
+// spec e PRs já registrados em alguma task ficam de fora de todas.
+func candidatosLegados(cands []candidata, mesclados []vcs.PRMesclado, con conhecidos, arquivos map[int][]string) []legado {
 	out := make([]legado, len(cands))
 	for i, c := range cands {
 		if c.item.PR > 0 {
 			continue
 		}
 		tipo, num := tipoENumeroDaTask(c.item)
-		if tipo == "" {
-			continue
-		}
+		concluida := Concluida(c.item.Status)
+		unicoDaIniciativa := prUnicoDaBranch(mesclados, c.branchDaFila)
 		for _, p := range mesclados {
-			if c.branchesSpec[p.Branch] || con.prs[c.ini][p.Numero] || !branchServe(p.Branch, tipo, num, c.origemFix, con.fixes) {
+			if c.branchesSpec[p.Branch] || con.registrado(p.Numero) {
 				continue
 			}
-			out[i].achados = append(out[i].achados, p)
+			var ev evidencia
+			if tipo != "" && branchServe(p.Branch, tipo, num, c.origemFix, con.fixes) {
+				ev |= porBranch
+			}
+			if tipo != "" && numeroDaIniciativa(c.ini, num) && tituloServe(p.Titulo, tipo, num) {
+				ev |= porTitulo
+			}
+			if concluida && p.Numero == unicoDaIniciativa && branchDaIniciativaServe(p.Branch, c.branchDaFila) {
+				ev |= porIniciativa
+			}
+			if concluida && arquivosServem(arquivos[p.Numero], c.spec) {
+				ev |= porArquivos
+			}
+			if ev != 0 {
+				out[i].achados = append(out[i].achados, achado{pr: p, ev: ev})
+			}
 		}
 	}
-	// Um PR que casa com mais de uma task da mesma iniciativa não decide nenhuma delas.
+	marcarDisputas(cands, out)
+	return out
+}
+
+// marcarDisputas aplica as regras do PR compartilhado. Pela branch da task (evidência única do
+// achado), um PR que casa com mais de uma task da mesma iniciativa não decide nenhuma delas. Pelo
+// título ou pelos arquivos, um PR pode servir a várias tasks da mesma iniciativa, mas não a
+// tasks de iniciativas diferentes: o casamento fica sempre dentro da iniciativa.
+func marcarDisputas(cands []candidata, out []legado) {
 	type chave struct {
 		ini string
 		pr  int
 	}
-	quantas := map[chave]int{}
+	pelaBranch := map[chave]int{}
+	iniciativas := map[int]map[string]bool{}
 	for i, c := range cands {
-		for _, p := range out[i].achados {
-			quantas[chave{c.ini, p.Numero}]++
-		}
-	}
-	for i, c := range cands {
-		for _, p := range out[i].achados {
-			if quantas[chave{c.ini, p.Numero}] > 1 {
-				out[i].disputado = true
+		for _, a := range out[i].achados {
+			if a.ev&porBranch != 0 {
+				pelaBranch[chave{c.ini, a.pr.Numero}]++
+			}
+			if a.ev&(porTitulo|porArquivos) != 0 {
+				if iniciativas[a.pr.Numero] == nil {
+					iniciativas[a.pr.Numero] = map[string]bool{}
+				}
+				iniciativas[a.pr.Numero][c.ini] = true
 			}
 		}
 	}
-	return out
+	for i, c := range cands {
+		for j := range out[i].achados {
+			a := &out[i].achados[j]
+			a.disputado = a.ev == porBranch && pelaBranch[chave{c.ini, a.pr.Numero}] > 1
+			a.outraIniciativa = a.ev&(porTitulo|porArquivos) != 0 && len(iniciativas[a.pr.Numero]) > 1
+		}
+	}
 }
 
-// legado são os PRs candidatos de uma task sem PR registrado; disputado diz que algum deles casa
-// também com outra task da iniciativa.
-type legado struct {
-	achados   []vcs.PRMesclado
-	disputado bool
+// registrado diz se o PR já está registrado em alguma task de qualquer iniciativa lida.
+func (c conhecidos) registrado(pr int) bool {
+	for _, prs := range c.prs {
+		if prs[pr] {
+			return true
+		}
+	}
+	return false
+}
+
+// prUnicoDaBranch devolve o número do único PR mesclado da branch; 0 quando a branch é vazia,
+// quando não há PR dela ou quando há mais de um.
+func prUnicoDaBranch(mesclados []vcs.PRMesclado, branch string) int {
+	if branch == "" {
+		return 0
+	}
+	unico := 0
+	for _, p := range mesclados {
+		if !branchDaIniciativaServe(p.Branch, branch) {
+			continue
+		}
+		if unico != 0 {
+			return 0
+		}
+		unico = p.Numero
+	}
+	return unico
+}
+
+// listarArquivos lê os arquivos dos últimos PRs mesclados (modo profundo), por número. VCS sem a
+// listagem ou erro do PR só geram aviso e o modo profundo fica de fora; falha de execução (gh
+// ausente, prazo) devolve erro e a reconciliação inteira é pulada.
+func listarArquivos(dir string, ad vcs.Adaptador, fim time.Time) (map[int][]string, string, error) {
+	lister, ok := ad.(vcs.ListadorDeArquivos)
+	if !ok {
+		return nil, fmt.Sprintf("modo profundo indisponível no VCS %s; casamento só por branch e título", ad.Nome()), nil
+	}
+	prs, err := comPrazo(fim, func() ([]vcs.PRArquivos, error) { return lister.ListarArquivosDosPRs(dir, LimiteListaArquivos) })
+	if err != nil {
+		if falhaDeExecucao(err) {
+			return nil, "", err
+		}
+		return nil, "modo profundo pulado: " + primeiraLinha(err.Error()), nil
+	}
+	out := make(map[int][]string, len(prs))
+	for _, p := range prs {
+		out[p.Numero] = p.Arquivos
+	}
+	return out, "", nil
+}
+
+// tituloServe diz se o título do PR traz o tipo e o número exatos da task, separados por "(",
+// "-" ou "/" ("feat(104-21b): …", "fix-119-01", "feat/84-03"), com fronteira nos dois lados:
+// "feat(169-01)" não serve a 69-01, "feat(104-21)" não serve a 104-21b e "fix(69-01)" não serve a
+// feat-69-01. O PR que reverte ("Revert …") nunca serve.
+func tituloServe(titulo, tipo, num string) bool {
+	t := strings.ToLower(strings.TrimSpace(titulo))
+	tipo, num = strings.ToLower(tipo), strings.ToLower(num)
+	if tipo == "" || num == "" || strings.HasPrefix(t, "revert") {
+		return false
+	}
+	for i := 0; i < len(t); {
+		j := strings.Index(t[i:], tipo)
+		if j < 0 {
+			return false
+		}
+		ini := i + j
+		i = ini + 1
+		if ini > 0 && alfanumerico(t[ini-1]) {
+			continue
+		}
+		resto := t[ini+len(tipo):]
+		if resto == "" || !strings.ContainsRune("(-/", rune(resto[0])) {
+			continue
+		}
+		resto = resto[1:]
+		if strings.HasPrefix(resto, num) && (len(resto) == len(num) || !alfanumerico(resto[len(num)])) {
+			return true
+		}
+	}
+	return false
+}
+
+func alfanumerico(b byte) bool {
+	return (b >= 'a' && b <= 'z') || (b >= '0' && b <= '9')
+}
+
+// branchDaIniciativaServe diz se a branch do PR é a branch da iniciativa (campo branch do
+// queue.json); branch vazia nunca serve.
+func branchDaIniciativaServe(branchPR, branchDaFila string) bool {
+	b := strings.TrimSpace(branchDaFila)
+	return b != "" && strings.TrimSpace(branchPR) == b
+}
+
+// arquivosServem diz se o PR toca o arquivo da spec e ao menos um arquivo fora de sdd/: PR só
+// de spec não prova entrega.
+func arquivosServem(arquivos []string, spec string) bool {
+	if spec == "" {
+		return false
+	}
+	tocaSpec, tocaCodigo := false, false
+	for _, a := range arquivos {
+		a = path.Clean(filepath.ToSlash(strings.TrimSpace(a)))
+		tocaSpec = tocaSpec || a == spec
+		tocaCodigo = tocaCodigo || (a != "." && !strings.HasPrefix(a, "sdd/"))
+	}
+	return tocaSpec && tocaCodigo
+}
+
+// numeroDaIniciativaRe lê o número no começo do ID da iniciativa ("119-encerramento" → "119").
+var numeroDaIniciativaRe = regexp.MustCompile(`^([0-9]+)-`)
+
+// numeroDaIniciativa diz se o número da task pertence à iniciativa: com ID numerado, o número da
+// task começa pelo da iniciativa (119-01c em 119-...); ID sem número não restringe.
+func numeroDaIniciativa(ini, num string) bool {
+	m := numeroDaIniciativaRe.FindStringSubmatch(ini)
+	return m == nil || strings.HasPrefix(num, m[1]+"-")
+}
+
+// specDaRaiz devolve o caminho da spec relativo à raiz do projeto, com "/": o spec_path já vem
+// assim ("sdd/discovery/<ini>/features/..."); caminho curto ("features/...") é da pasta da
+// iniciativa. Vazio ou absoluto vale "".
+func specDaRaiz(ini, specPath string) string {
+	p := strings.TrimSpace(filepath.ToSlash(specPath))
+	if p == "" || path.IsAbs(p) {
+		return ""
+	}
+	p = path.Clean(p)
+	if !strings.HasPrefix(p, "sdd/") {
+		p = path.Join("sdd/discovery", ini, p)
+	}
+	return p
 }
 
 // avisoSemCandidato marca a task concluída sem PR candidato; vira uma linha de resumo sem Verbose.
@@ -353,17 +575,29 @@ func casar(c candidata, porNumero map[int]vcs.PRMesclado, estados map[int]vcs.Es
 			return 0, "", avisoSemCandidato
 		}
 		return 0, "", ""
-	case len(achados) == 1 && !l.disputado:
-		return achados[0].Numero, achados[0].MergedAt, ""
+	case len(achados) == 1 && achados[0].outraIniciativa:
+		return 0, "", fmt.Sprintf("%s: sem PR registrado e o PR #%d cita tasks de mais de uma iniciativa; nada muda, rode forge queue merged --pr <n>", c.item.TaskID, achados[0].pr.Numero)
+	case len(achados) == 1 && achados[0].disputado:
+		return 0, "", fmt.Sprintf("%s: sem PR registrado e o PR #%d casa com mais de uma task da iniciativa; nada muda, rode forge queue merged --pr <n>", c.item.TaskID, achados[0].pr.Numero)
+	case len(achados) == 1:
+		return achados[0].pr.Numero, achados[0].pr.MergedAt, ""
+	}
+	soBranch := true
+	for _, a := range achados {
+		soBranch = soBranch && a.ev == porBranch
 	}
 	nums := make([]string, 0, len(achados))
-	for _, p := range achados {
-		nums = append(nums, fmt.Sprintf("#%d", p.Numero))
+	for _, a := range achados {
+		if soBranch {
+			nums = append(nums, fmt.Sprintf("#%d", a.pr.Numero))
+		} else {
+			nums = append(nums, fmt.Sprintf("#%d %s", a.pr.Numero, a.ev.descricao()))
+		}
 	}
-	if len(achados) == 1 {
-		return 0, "", fmt.Sprintf("%s: sem PR registrado e o PR %s casa com mais de uma task da iniciativa; nada muda, rode forge queue merged --pr <n>", c.item.TaskID, nums[0])
+	if soBranch {
+		return 0, "", fmt.Sprintf("%s: sem PR registrado e mais de um PR mesclado casa com a branch (%s); nada muda, rode forge queue merged --pr <n>", c.item.TaskID, strings.Join(nums, ", "))
 	}
-	return 0, "", fmt.Sprintf("%s: sem PR registrado e mais de um PR mesclado casa com a branch (%s); nada muda, rode forge queue merged --pr <n>", c.item.TaskID, strings.Join(nums, ", "))
+	return 0, "", fmt.Sprintf("%s: sem PR registrado e mais de um PR mesclado casa com a task (%s); nada muda, rode forge queue merged --pr <n>", c.item.TaskID, strings.Join(nums, ", "))
 }
 
 // gravarPromocoes grava, sob uma só trava, as promoções agrupadas por iniciativa e PR.

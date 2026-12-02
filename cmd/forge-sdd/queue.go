@@ -204,8 +204,10 @@ var queueReconcileCmd = &cobra.Command{
 	Long: `A fila é cache; o estado do PR é a verdade. Lista os PRs mesclados pelo gh (uma chamada e no
 máximo 20 consultas avulsas, 10 s por chamada e 30 s no total) e promove a merged as tasks
 das iniciativas ativas (ou só de --iniciativa) com PR mesclado. Task sem PR registrado casa
-pela branch do mesmo tipo (fix/ só com fix-), fora da branch da spec; casos ambíguos não
-mudam. As tasks concluídas sem PR candidato saem numa linha só; --verbose lista uma a uma. Status defasado (queued,
+pela branch do mesmo tipo (fix/ só com fix-), pelo título com o tipo e o número exatos
+(feat(104-21b)) ou, se já concluída, pelo único PR da branch da iniciativa; com --profundo,
+uma segunda listagem (100 PRs) casa também o PR que toca a spec e código. Fora da branch da
+spec; casos ambíguos não mudam. As tasks concluídas sem PR candidato saem numa linha só; --verbose lista uma a uma. Status defasado (queued,
 review_pending...) com PR mesclado também é promovido, com aviso. Sem gh, sem rede ou com o
 prazo estourado, a fila fica intacta e só sai um aviso. --dry-run lista e não grava.`,
 	Args: cobra.NoArgs,
@@ -213,13 +215,14 @@ prazo estourado, a fila fica intacta e só sai um aviso. --dry-run lista e não 
 		dir, _ := cmd.Flags().GetString("dir")
 		dry, _ := cmd.Flags().GetBool("dry-run")
 		verbose, _ := cmd.Flags().GetBool("verbose")
+		profundo, _ := cmd.Flags().GetBool("profundo")
 		ini, _ := cmd.Flags().GetString("iniciativa")
 		out := cmd.OutOrStdout()
 		ad, err := vcs.DaConstituicao(dir, queueReconcileRunner)
 		if err != nil {
 			return err
 		}
-		rel, err := queue.Reconciliar(dir, queue.OpcoesReconciliar{Iniciativa: ini, DryRun: dry, Verbose: verbose, Adaptador: ad})
+		rel, err := queue.Reconciliar(dir, queue.OpcoesReconciliar{Iniciativa: ini, DryRun: dry, Verbose: verbose, Profundo: profundo, Adaptador: ad})
 		if err != nil {
 			return errors.New(saneado(err.Error()))
 		}
@@ -720,6 +723,7 @@ func init() {
 	queueReconcileCmd.Flags().String("dir", ".", "Diretório alvo do projeto Forge-SDD (a raiz principal)")
 	queueReconcileCmd.Flags().Bool("dry-run", false, "Lista o que seria promovido a merged sem gravar a fila")
 	queueReconcileCmd.Flags().Bool("verbose", false, "Lista uma a uma as tasks concluídas sem PR candidato")
+	queueReconcileCmd.Flags().Bool("profundo", false, "Lista também os arquivos dos últimos 100 PRs e casa pelo arquivo da spec (só tasks concluídas)")
 
 	queueMergedCmd.Flags().String("dir", ".", "Diretório alvo do projeto Forge-SDD (a raiz principal)")
 	queueMergedCmd.Flags().Int("pr", 0, "Número do PR mesclado (obrigatório com VCS github; proibido com nenhum)")

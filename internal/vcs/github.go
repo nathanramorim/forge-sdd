@@ -98,6 +98,42 @@ func (g *github) ListarPRsMesclados(dir string, limite int) ([]PRMesclado, error
 	return prs, nil
 }
 
+// ListarArquivosDosPRs roda `gh pr list --state merged --json number,files` uma vez, por argv
+// (SEG-03). Caminho vazio é descartado.
+func (g *github) ListarArquivosDosPRs(dir string, limite int) ([]PRArquivos, error) {
+	if limite <= 0 {
+		return nil, fmt.Errorf("limite de PRs inválido: %d", limite)
+	}
+	out, err := g.run(dir, "gh", "pr", "list", "--state", "merged", "--limit", strconv.Itoa(limite),
+		"--json", "number,files")
+	if err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(out) == "" {
+		return nil, nil
+	}
+	var list []struct {
+		Number int `json:"number"`
+		Files  []struct {
+			Path string `json:"path"`
+		} `json:"files"`
+	}
+	if err := json.Unmarshal([]byte(jsonDaSaida(out)), &list); err != nil {
+		return nil, fmt.Errorf("saída do gh pr list --json number,files inválida: %w", err)
+	}
+	prs := make([]PRArquivos, 0, len(list))
+	for _, p := range list {
+		arquivos := make([]string, 0, len(p.Files))
+		for _, f := range p.Files {
+			if c := strings.TrimSpace(f.Path); c != "" {
+				arquivos = append(arquivos, c)
+			}
+		}
+		prs = append(prs, PRArquivos{Numero: p.Number, Arquivos: arquivos})
+	}
+	return prs, nil
+}
+
 // EstadoDoPR roda `gh pr view <n> --json state,mergedAt`, por argv (SEG-03).
 func (g *github) EstadoDoPR(dir string, numero int) (EstadoPR, error) {
 	if numero <= 0 {

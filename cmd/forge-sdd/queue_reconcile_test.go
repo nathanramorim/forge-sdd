@@ -21,7 +21,7 @@ func trocarRunnerDoReconcile(t *testing.T, r vcs.Runner) {
 
 func resetReconcileFlags(t *testing.T) {
 	t.Helper()
-	for _, nome := range []string{"dry-run", "verbose", "dir"} {
+	for _, nome := range []string{"dry-run", "verbose", "profundo", "dir"} {
 		f := queueReconcileCmd.Flags().Lookup(nome)
 		require.NotNil(t, f)
 		require.NoError(t, f.Value.Set(f.DefValue))

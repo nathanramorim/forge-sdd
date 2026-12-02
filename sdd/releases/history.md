@@ -6,6 +6,7 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
+<<<<<<< HEAD
 ### Em preparação para a 5.3.6: `forge queue merged` aceita task com estado defasado, com aviso
 
 O `forge queue merged <task> --pr N` deixa de recusar o lote inteiro quando a fila local não acompanhou o merge (fix-119-01, feat-119-01d).
@@ -21,6 +22,16 @@ O `progress-log.md` só diz "arquivada" quando a pasta saiu mesmo de `sdd/discov
 *   **Sem linha repetida.** A linha já presente, em qualquer formato (`com sucesso.`, `: 7 features…`), não é repetida, e o move acontece mesmo assim. O ID é casado inteiro: a linha de `118-x` não conta para `18-x`. A regra fica em `pipeline.LinhasDeArquivo`, usada pelo archive e pelo doctor.
 *   **Dois avisos no `forge doctor --harness`.** `arquivada-sem-mover` lista as iniciativas com a linha no progress-log e a pasta ainda em `sdd/discovery`; `arquivada-duplicada` lista os IDs com mais de uma linha. O doctor só avisa: não move pasta nem edita o progress-log.
 *   **`/archive` não escreve a linha à mão.** A referência do comando proíbe registrar "arquivada" no progress-log fora do `forge archive`.
+
+### Em preparação para a 5.3.6: a reconciliação acha o PR também pelo título, pela branch da iniciativa e pelos arquivos da spec
+
+O `forge queue reconcile` deixa de depender só de `<tipo>/<número da task>` na branch para achar o PR de uma task sem PR registrado (fix-119-01, feat-119-01c). Continua sendo o mesmo reconciliador, com os mesmos limites. Na dúvida, não promove: as evidências mais fracas valem só para quem já é legado.
+
+*   **Pelo título.** O PR casa quando o prefixo convencional do título (do início até o `:`) começa pelo tipo e traz o número exato da task: `feat(104-21b): …`, `fix-119-01: …`, `feat/84-03: …` e `feat(84-01, 84-02): …`, que serve às duas. A fronteira vale nos dois lados: `feat(169-01)` não casa `feat-69-01`, `feat(104-21)` não casa `feat-104-21b` e `fix(69-01)` não casa `feat-69-01`. Uma citação depois do `:` ("pré-requisito da feat-119-01c") não conta, e PR de revert também não. O número precisa ser da própria iniciativa: o 77-01 só casa numa iniciativa `77-…`. Vale para qualquer status; fora de concluída, sai o aviso de estado defasado.
+*   **Pela branch da iniciativa.** O único PR mesclado da branch do `queue.json` (caso do #77, consolidação da v4.6.1) promove as tasks sem PR, mas só se esse PR tocar código fora de `sdd/` (os arquivos dele são consultados uma vez, dentro do prazo) e só nos status legados `completed` e `done`. A fila não guarda quando a task foi concluída, então uma `approved`, cujo PR costuma estar aberto, nunca é promovida assim. PR só de discovery não conta, e com dois PRs mesclados dessa branch nada muda.
+*   **Pelos arquivos da spec, com `--profundo`.** Uma segunda listagem (`gh pr list --state merged --limit 100 --json number,files`) casa o PR que toca o arquivo da spec e ao menos um arquivo fora de `sdd/` (casos do #78 e do #307, com a iniciativa inteira num PR). Também vale só para `completed` e `done`, e PR só de spec não conta. Sem `--profundo`, as chamadas ao `gh` não mudam.
+*   **Janela cheia.** Se a listagem de 300 PRs, ou a de 100 com arquivos, volta cheia, não há prova de que pegou todos os candidatos: a branch da iniciativa (ou os arquivos) não promove, e sai um aviso. Branch da task e título continuam valendo.
+*   **Ambiguidade.** Task com mais de um PR candidato, por qualquer evidência, não muda, e o aviso cita cada PR com a evidência ("#10 pelo título, #11 pela branch"). Título e arquivos podem servir a várias tasks do mesmo PR, mas nunca a tasks de iniciativas diferentes; a branch da task segue a regra do PR disputado. Branch da spec e PR já registrado em qualquer task continuam fora.
 
 ### Versão 5.3.5 — Uma Versão do Forge em Todas as Janelas e o Guia de Atualização no Próprio Forge (Beta)
 
