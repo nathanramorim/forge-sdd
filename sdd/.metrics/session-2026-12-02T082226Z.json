@@ -1,0 +1,25 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/features/",
+  "phase": "proposta-107-126",
+  "agent_path": [
+    "pm-architect"
+  ],
+  "tokens_input": 4000,
+  "tokens_output": 112,
+  "turns": 0,
+  "duration_seconds": 0,
+  "criterio_atendido": true,
+  "model": "claude-opus-5-5",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "sdd/discovery/126-sessoes-sob-demanda-e-orquestrador",
+    "sdd/discovery/107-orquestrador-de-sessoes"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.3.6-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}

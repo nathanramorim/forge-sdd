@@ -1,5 +1,9 @@
 # Discovery 126: sessões sob demanda e orquestrador
 
+Aprovação da spec: aprovada em 02/12/2026, pelo dono ([Seguir] direto por AskUserQuestion no chat)
+
+Decisões do dono em 02/12/2026 (PR #384): (1) a 126 absorve a 107; (2) ordem chat, portão, esteira, janelas por último; (3) um verificador só, em Go, removendo `scripts/validar_entrega.py`; (4) MCP por papel vai para o backlog; (5) janelas (feat-126-11 a 14) e prova em projeto real (feat-126-15) ficam fora da fila e são reavaliadas depois da feat-126-10.
+
 ## Pedido do dono
 1. As sessões sobem conforme o uso (precisou do Builder, sobe o Builder; idem Reviewer), em vez de o `forge up` abrir as três de uma vez.
 2. A Discovery roda numa sessão própria.
@@ -142,6 +146,55 @@ Chegou como dado; a coluna "Conferido" diz o que foi verificado aqui.
 | 115 tmux como opção | `115-04` na `main` | Mantém: janelas por padrão, tmux opcional, agora com painéis sob demanda |
 | fix-115-01 workers por iniciativa | **Não está na `main`**: o PR #216 foi mesclado na base `feat/115-obsolescencia-do-tmux`; o `status.md` da 115 diz o contrário | A intenção (não executar job alheio) vira RN-15. O escopo "um worker por iniciativa" não é adotado (D5): a ADR-0034 substitui o item 1 da ADR-0024 |
 | 119 encerramento automático | Spec aprovada; implementação a verificar | Reusa `archive --reconciliar` depois do merge final |
+
+## Sobreposição com a 107 e proposta de junção (aprovada em 02/12/2026)
+As duas tratam do mesmo pedido: uma entrada só, que delega ao papel certo. A 107 delega a **subagentes no chat**; a 126, a **sessões abertas por um condutor**. O resto é igual ou foi refeito pela 126.
+
+| Tema | 107 | 126 | Relação |
+|---|---|---|---|
+| Roteamento, estado de delegações, WIP humano | 107-01, 02, 12 | assume as três | **complementa** (mesmo conceito, um dono só) |
+| Quem aprova a spec | [Seguir] e o adaptador mescla (RN-17, Segurança) | o dono mescla o PR (decisão A, ADR-0035 D-8) | **contradiz**: vale a 126 (decisão posterior) |
+| Executor | subagente no chat (opção D) | sessão headless por fila (ADR-0034 opção 3; subagentes fora do escopo) | **complementa**: dois executores do mesmo orquestrador |
+| Agente da entrada | não reusar `lider` | estender `lider` como orquestrador | **contradiz**; proposta: o chat usa a reference nova (feat-126-01) e a janela estende o `lider` (feat-126-12) |
+| Fallback para sessões (107-08) | matriz própria | executor sessão | **substitui** |
+| Observador (107-13) | recusa com `desligado` | sempre abre sessões; avança só com `no-fim` e `local` | **substitui** |
+| Dependente espera | predecessora na principal | na integração, em `no-fim` | **complementa** |
+| Verificador, entrada não confiável, retomada, avaliação | 107-03, 05, 06, 07, 10 | não tratou | **só na 107**: passam para a 126 |
+
+**Proposta (`DUP-01`):** a 126 absorve a 107. A 107 vai para o arquivo como "absorvida pela 126", com o Gate 1 preservado no histórico. As decisões da 107 que a ADR-0035 não mudou continuam valendo (entrada é dado, 3 tentativas por delegação, WIP humano 3, sem depender da 104-08/09). Aprovado pelo dono em 02/12/2026 (decisão 1).
+
+**Por que a ordem muda.** Desde a 5.3.3 o chat já orquestra subagentes em worktree isolado (regra "Quem executa", PR #344; `/implementar` com seleção única e paralelo, PR #347; worker em segundo plano, PR #346). O valor mais rápido é dar contrato a isso (features 01 a 04), depois fechar o portão (05 e 06), depois a esteira fluida (07 a 10). As janelas sob demanda (11 a 14) ficam por último (decisões 2 e 5).
+
+## Reuse Check contra a `main` de 02/12/2026 (`DUP-02`, commit `ea564ce`, 5.3.6-beta)
+
+**Já entregue (reusar, não construir):**
+- Regra "o chat orquestra subagentes sem worker ativo": `.agents/rules/sdd-fluxo-e-portao.md:11` (PR #344).
+- `/implementar` com handoff por pergunta, feature inteira e paralelo em worktree isolado: `sdd-build/references/implementar.md:27-29`, `forge queue opcoes` (`cmd/forge-sdd/queue.go:148`, PR #347).
+- Worker em segundo plano depois do despacho: PR #346.
+- Campos `WIP humano` e `Início automático do Builder` e leitor da branch base: `internal/vcs/modos.go:24,28,208` (sem consumidor).
+- Conferidor sem LLM com `--ponto` e `--feature`: `scripts/validar_entrega.py:9-10` (PR #170); só no repositório, sem chamador fora do teste.
+- Registro de workers com versão e critério único de worker vivo: `internal/monitor/workers.go:60,75,234` (PR #367); serve de presença por papel.
+- `forge up --reiniciar` e recusa de janelas de outra versão: `cmd/forge-sdd/up.go:75`, `internal/pipeline/versao_up.go:18` (PR #368).
+- Escolha do terminal (janelas ou tmux) no menu: PR #343.
+- Checagem do `gh` e do push no `up` e no `doctor`: PR #345 (cobre o remoto com VCS `github`).
+- Lock com guarda do kernel: ADR-0037 (PR #350).
+- Só `merged` libera a dependente; `forge queue merged` e `reconcile` (5.3.4); `onda.go:46`.
+- Parecer fora da fila: `queue review --fora-da-fila` (`cmd/forge-sdd/queue.go:330`, PR #329).
+- Reconciliação e arquivamento: PRs #376, #377 e #378.
+
+**Obsoleto:**
+- [Seguir] e mescla da spec pelo adaptador (107 RN-17, lista de Segurança, `TestRoteamentoSpecSoMesclaAposSeguirEArquivarDaPrincipal`): substituídos pela ADR-0035 D-8.
+- Pendências "a verificar" da 107 sobre a 106 (script, adaptador de VCS, estado por feature, leitor da tabela): todas existem hoje.
+- "Fecho da 108, prioridade 0" no `plan.md` da 107: a 108 virou módulo (109).
+- 107-08 e 107-13 como escritas: substituídas (tabela acima).
+- Fix "scaffold cita `sdd/FLOW.md`": entregue (PR #328, 5.3.1).
+- Relato "`queue review` recusou parecer fora da fila": resolvido pelo `--fora-da-fila`; resta a dica na mensagem (`internal/queue/queue.go:534`, feat-126-03).
+- `.forge/runtime/sessoes/<papel>.json` como presença nova: trocar pelo registro de workers (feat-126-07).
+- Folgas de orçamento do `plan.md` (medidas em 29/11): remedir antes das features 01, 05 e 08.
+
+**Continua valendo:** RN-1 a RN-20 da 126, ADR-0034 e ADR-0035; da 107, RN-1 a RN-16 e RN-18 a RN-20 (menos o [Seguir]), o verificador único e a segurança de entrada.
+
+**Backlog proposto (decisão 4):** MCP por papel (antiga feat-126-11, RN-11); o problema não foi reproduzido.
 
 ## 6.0 beta (fora da base)
 Branch `claude/project-thread-kv01c3` (PR #297 em draft, último commit `af1309d`, iniciativas 122 e 123). Não é base desta spec.

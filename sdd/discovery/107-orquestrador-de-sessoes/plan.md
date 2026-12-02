@@ -1,5 +1,7 @@
 # Plano — Iniciativa 107
 
+> **Aprovado em 02/12/2026:** a 126 absorve a 107. As tasks abaixo viram as features `feat-126-01` a `feat-126-04`, `feat-126-07`, `feat-126-08` e `feat-126-15` (mapa em `sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/plan.md`). O [Seguir] e a mescla da spec pelo adaptador estão obsoletos (ADR-0035 D-8); as pendências "a verificar" da 106 já existem na `main`.
+
 Ordem: de baixo para cima (dado e contrato, depois comportamento, depois instrução e documentação). Até 7 tasks por onda. Alinhado à 106 redesenhada: o split é do Builder, uma branch e um PR em draft por feature, estado por feature (o que a 106 ainda não implementou está marcado "a verificar"). Os arquivos de feature nascem no `/split-features` da onda 1. Sem dependência de 104-08/09 (decisão do dono).
 
 ## Onda 1 — Tabela, estado, WIP humano e instrução (01 a 04 independem da 106; a 12 depende da 106/0.5 e do PR único de Constituição)

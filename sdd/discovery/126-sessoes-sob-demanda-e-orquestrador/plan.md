@@ -1,5 +1,30 @@
 # Plano: 126 sessões sob demanda e orquestrador
 
+## Proposta de fatiamento vertical (aprovada em 02/12/2026; 01 a 10 a enfileirar, 11 a 15 fora até reavaliar)
+Aprovada em 02/12/2026: esta seção substitui as tabelas de onda abaixo. Os arquivos estão em `features/`. Cada fatia entrega um comportamento que o dono vê, de ponta a ponta.
+
+| Etapa | Feature | O que o dono ganha | Depende de | Antigas |
+|---|---|---|---|---|
+| A. Chat | feat-126-01 | o chat roteia pela tabela | — | 107-01, 107-04, 126-02 |
+| A. Chat | feat-126-02 | delegações sobrevivem ao `/compact` | 01 | 107-02, 03, 07, 09 |
+| A. Chat | feat-126-03 | entrega verificada antes do menu | — | 107-05, 06; parte da 126-07 |
+| A. Chat | feat-126-04 | WIP humano segura trabalho novo | 02 | 107-12, 126-21 |
+| B. Portão | feat-126-05 | spec só libera com o merge do dono | — | 126-19 (marcador), 126-20 |
+| B. Portão | feat-126-06 | nenhum agente mescla na principal | 05 | 126-19 (`pr_guard`, `sem-humano`) |
+| C. Esteira | feat-126-07 | condutor em segundo plano | 05 | 107-13 (parte), 126-07, 126-09 (parte) |
+| C. Esteira | feat-126-08 | esteira fluida até o PR final em draft | 04, 06, 07 | 126-12, 13, 14 |
+| C. Esteira | feat-126-09 | paradas só quando precisa | 08 | 126-15 |
+| C. Esteira | feat-126-10 | PR final revisado | 09 | 126-16 |
+| D. Janelas | feat-126-11 | nomes por projeto | — | 126-01 |
+| D. Janelas | feat-126-12 | `forge up` abre só o orquestrador | 07, 11 | 126-03, 04, 09 |
+| D. Janelas | feat-126-13 | Discovery em sessão própria | 01, 12 | 126-05, 06, 08 |
+| D. Janelas | feat-126-14 | tmux sob demanda | 12 | 126-10 |
+| Fecho | feat-126-15 | prova em projeto real e documentação | 10 (e 13) | 107-10, 107-11, 126-17, 18 |
+
+Paralelo: 01, 03, 05 e 11 juntas; depois 02, 06 e 07; depois 04 e 12; depois 08, 13 e 14; 09, 10 e 15 em cadeia. Backlog proposto: antiga 126-11 (MCP por papel). Os testes nomeados no `criteria.md` foram mantidos; `TestRelatorioDeSessaoEDadoSaneado` passa a ser coberto por `TestEntradaNaoConfiavelNaoViraAcao` (feat-126-02), e `TestMCPPorPapel` vai com o backlog.
+
+As tabelas abaixo usam a numeração antiga.
+
 Ordem de baixo para cima (dado e contrato, comportamento, instrução e documentação). Até 7 tasks por onda. A ordem das linhas é a ordem de fila. Os arquivos de feature nascem no split, depois da Aprovação da spec. Cada onda deixa a `main` utilizável.
 
 **Regra de templates (`TST-02`):** a task que muda um contrato leva, no mesmo PR, o template, o golden, a reference e os testes dele. Ver `## Folgas de orçamento`.

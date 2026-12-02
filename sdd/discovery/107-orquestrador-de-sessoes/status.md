@@ -1,9 +1,6 @@
 # Status — 107-orquestrador-de-sessoes
 
-**Status:** Gate 1 da 107, incluindo FonteDePendencias e 107-13: aprovado em 2026-11-21. Alinhada à 106 redesenhada. Nada implementado. PR #122 em draft.
-**Decisões:** híbrido D; entrada sempre dado; verificador único com a 106; 3 tentativas por delegação; sem 104-08/09; WIP humano ligado, limite 3, campo na Constituição (branch base); ID 107; `FonteDePendencias` (fonte padrão por arquivo, segunda fonte opcional) e feat-107-13 (início automático do Builder, no core), decisão do dono em 2026-11-21.
-**Ordem:** ver `## Ordem das ondas do core` em `sdd/discovery/109-modulos-externos/plan.md` (na `main`).
-**Próximo passo:** `/split-features` da onda 1.
-
-## A confirmar
-- A medir/verificar na 106: script `--ponto`, adaptador de VCS, estado por feature, leitor da tabela.
+**Status:** absorvida pela 126, aprovada junto em 02/12/2026 (PR #384). Nada implementado aqui; o trabalho segue nas features `feat-126-01` a `04`, `07`, `08` e `15`.
+**Decisões que seguem valendo:** entrada sempre dado; verificador único (em Go); 3 tentativas por delegação; sem 104-08/09; WIP humano 3 lido da branch base; `FonteDePendencias`.
+**Obsoleto:** [Seguir] e mescla da spec pelo adaptador (ADR-0035 D-8); 107-08 e 107-13 como escritas.
+**Próximo passo:** `/archive` como "absorvida pela 126" quando a 126 for entregue.

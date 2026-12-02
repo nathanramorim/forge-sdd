@@ -1,0 +1,246 @@
+{
+  "feature_id": "",
+  "branch": "",
+  "escrito_por": "5.3.6-beta",
+  "spec_status": "reviewed",
+  "updated_at": "2026-12-02T08:47:42Z",
+  "items": [
+    {
+      "task_id": "feat-126-01",
+      "title": "feat-126-01: o orquestrador do chat roteia pela tabela",
+      "spec_path": "sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/features/feat-126-01-orquestrador-no-chat-roteia.md",
+      "status": "queued",
+      "rules": [
+        "ARQ-01",
+        "ARQ-02",
+        "ARQ-06",
+        "ARQ-11",
+        "COD-01",
+        "COD-04",
+        "DUP-01",
+        "DUP-03",
+        "DUP-10",
+        "FLX-01",
+        "SEG-01",
+        "TST-02",
+        "TST-03",
+        "GOV-01"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-126-03",
+      "title": "feat-126-03: a entrega só chega ao dono verificada",
+      "spec_path": "sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/features/feat-126-03-entrega-verificada-antes-do-menu.md",
+      "status": "queued",
+      "rules": [
+        "ARQ-01",
+        "ARQ-04",
+        "ARQ-05",
+        "ARQ-06",
+        "ARQ-11",
+        "SEG-01",
+        "SEG-03",
+        "FLX-06",
+        "FLX-08",
+        "DUP-01",
+        "COD-04",
+        "TST-03"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-126-05",
+      "title": "feat-126-05: a spec só libera o Builder quando o dono mescla",
+      "spec_path": "sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/features/feat-126-05-spec-so-libera-com-merge-do-dono.md",
+      "status": "queued",
+      "rules": [
+        "FLX-01",
+        "FLX-06",
+        "SEG-01",
+        "SEG-03",
+        "DUP-01",
+        "DUP-06",
+        "COD-04",
+        "GOV-01",
+        "TST-02",
+        "TST-03"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-126-02",
+      "title": "feat-126-02: as delegações sobrevivem ao /compact",
+      "spec_path": "sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/features/feat-126-02-delegacoes-sobrevivem-ao-compact.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-126-01"
+      ],
+      "rules": [
+        "ARQ-01",
+        "ARQ-05",
+        "ARQ-11",
+        "SEG-01",
+        "SEG-02",
+        "SEG-04",
+        "SEG-05",
+        "SEG-08",
+        "FLX-08",
+        "COD-03",
+        "DUP-01",
+        "DUP-06",
+        "TST-03"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-126-06",
+      "title": "feat-126-06: nenhum agente mescla na principal, salvo a exceção `sem-humano`",
+      "spec_path": "sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/features/feat-126-06-nenhum-agente-mescla-na-principal.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-126-05"
+      ],
+      "rules": [
+        "FLX-01",
+        "FLX-06",
+        "FLX-07",
+        "ARQ-06",
+        "SEG-03",
+        "SEG-06",
+        "COD-04",
+        "DUP-01",
+        "GOV-01",
+        "TST-02",
+        "TST-03"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-126-07",
+      "title": "feat-126-07: o condutor em segundo plano faz a fila andar",
+      "spec_path": "sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/features/feat-126-07-condutor-em-segundo-plano.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-126-05"
+      ],
+      "rules": [
+        "ARQ-01",
+        "ARQ-05",
+        "ARQ-06",
+        "ARQ-11",
+        "SEG-01",
+        "SEG-02",
+        "SEG-03",
+        "FLX-01",
+        "FLX-02",
+        "DUP-01",
+        "DUP-06",
+        "COD-04",
+        "TST-03",
+        "TST-04"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-126-04",
+      "title": "feat-126-04: o WIP humano segura o trabalho novo",
+      "spec_path": "sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/features/feat-126-04-wip-humano.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-126-02"
+      ],
+      "rules": [
+        "ARQ-01",
+        "ARQ-11",
+        "SEG-01",
+        "SEG-02",
+        "SEG-03",
+        "FLX-01",
+        "FLX-05",
+        "DUP-06",
+        "TST-02",
+        "TST-03"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-126-08",
+      "title": "feat-126-08: esteira fluida, as tasks entram na integração sem pergunta",
+      "spec_path": "sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/features/feat-126-08-esteira-fluida-ate-o-pr-final.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-126-04",
+        "feat-126-06",
+        "feat-126-07"
+      ],
+      "rules": [
+        "FLX-01",
+        "FLX-02",
+        "FLX-05",
+        "FLX-06",
+        "ARQ-05",
+        "ARQ-11",
+        "SEG-01",
+        "SEG-02",
+        "SEG-03",
+        "DUP-06",
+        "GOV-01",
+        "TST-02",
+        "TST-03",
+        "TST-04"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-126-09",
+      "title": "feat-126-09: a esteira para e chama o dono só quando precisa",
+      "spec_path": "sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/features/feat-126-09-paradas-da-esteira.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-126-08"
+      ],
+      "rules": [
+        "FLX-01",
+        "FLX-08",
+        "SEG-01",
+        "SEG-06",
+        "SEG-08",
+        "DUP-01",
+        "DUP-06",
+        "TST-02",
+        "TST-03"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-126-10",
+      "title": "feat-126-10: o PR final chega revisado e pronto para o dono",
+      "spec_path": "sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/features/feat-126-10-pr-final-revisado.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-126-09"
+      ],
+      "rules": [
+        "FLX-03",
+        "FLX-06",
+        "SEG-05",
+        "SEG-08",
+        "DUP-01",
+        "TST-02",
+        "TST-03"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    }
+  ]
+}
