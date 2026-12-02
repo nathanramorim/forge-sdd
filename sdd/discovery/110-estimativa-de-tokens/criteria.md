@@ -1,6 +1,6 @@
 # Critérios — Iniciativa 110 (régua de estimativa de tokens)
 
-**Versão:** proposta de 02/12/2026 (aguarda a leitura do dono; substitui os critérios de 20/11, que eram do repositório do módulo). Coerente com a seção "Atualização de 02/12/2026" da `discovery.md`, com a nota do `plan.md` e com `features/feat-110-01` a `feat-110-05`.
+**Versão:** aprovada em 02/12/2026 (Aprovação da spec; substitui os critérios de 20/11, que eram do repositório do módulo). Coerente com a seção "Atualização de 02/12/2026" da `discovery.md`, com a nota do `plan.md` e com `features/feat-110-01` a `feat-110-05`.
 
 Legenda dos diagramas: **HUMANO** (dono), **IA** (agentes) e **AUTOMÁTICO** (código, sem LLM). Os diagramas de 20/11 em `diagramas/` mostram a forma "módulo" e serão refeitos se a decisão 1 for "core".
 
@@ -11,7 +11,7 @@ Legenda dos diagramas: **HUMANO** (dono), **IA** (agentes) e **AUTOMÁTICO** (c�
 - `COD-01`, `COD-03`, `COD-05`; `TST-01`, `TST-03`, `TST-04` (sem rede, fixtures em `t.TempDir`); `FLX-01`, `GOV-01`.
 
 ## Modelo do módulo
-**Enxuto** (`ARQ-11`), **no core** (decisão 1, pendente):
+**Enxuto** (`ARQ-11`), **no core** (decisão 1, aprovada em 02/12/2026):
 - `internal/monitor`: dono da leitura de uso. Ganha o adaptador da transcrição do Claude Code e o cursor (feat-110-01) e a classificação de sessão movida de `cmd/` (feat-110-02).
 - `internal/estimativa` (novo): regra pura. Faz amostra, faixa e rótulos por n (02), estimativa por feature e `estimativa.md` (03), calibração (04) e conversão para o limite semanal (05).
 - `cmd/forge-sdd/estimar.go` (novo) e `session.go`: só flags e impressão.
@@ -23,7 +23,7 @@ Sem estado novo além do cursor da transcrição (`.forge/runtime/`, fora do git
 - **ADR-0014 / feat-90-02:** `real` e `estimado` nunca se misturam sem rótulo.
 - **ADR-0002:** o estado da iniciativa fica na pasta dela (`estimativa.md`).
 - **K-01/K-02 (#165):** o evento `sessao.registrada` e o campo `tool` continuam na onda 5 da 109, fora destas features.
-- **Pendentes da leitura de 02/12:** 1 core; 2 `forge estimar`; 3 flag `--transcricao`; 4 verificar a fonte do limite semanal; 5 meta contada em 15 features.
+- **Aprovadas em 02/12/2026:** 1 core; 2 `forge estimar`; 3 flag `--transcricao`; 4 verificar a fonte do limite semanal; 5 meta contada em 15 features.
 
 ## O que já existe
 Reuse Check completo na `discovery.md` ("Atualização de 02/12/2026"). Resumo:

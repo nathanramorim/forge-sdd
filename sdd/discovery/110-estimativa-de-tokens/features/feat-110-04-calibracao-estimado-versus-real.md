@@ -2,7 +2,7 @@
 
 **Iniciativa:** 110-estimativa-de-tokens
 **Origem:** onda 3 do `plan.md` (E-11, E-12), sem depender de evento da 109
-**Status:** proposta (aguarda a leitura do dono; não enfileirada)
+**Status:** spec aprovada (Aprovação da spec em 02/12/2026)
 **Tamanho:** S
 **Depende de:** feat-110-03
 
@@ -31,7 +31,7 @@ Uma régua que não mede o próprio erro vira palpite. O Gate 1 de 20/11 pediu o
 ## Decisões do projeto aplicadas
 
 - **Gate 1 de 20/11:** histórico estimado x real; meta de erro (RN-2, RN-3).
-- **Decisão 5 da leitura de 02/12 (pendente):** a unidade da meta é a feature.
+- **Decisão 5 da leitura de 02/12 (aprovada em 02/12/2026):** a unidade da meta é a feature.
 - `DUP-01`: sem arquivo de histórico novo; a fonte é `estimativa.md` mais `sdd/.metrics`.
 
 ## O que já existe

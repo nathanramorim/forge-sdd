@@ -1,5 +1,9 @@
 # Discovery — 110 Régua de estimativa de tokens (previsibilidade de consumo por iniciativa e por feature)
 
+Aprovação da spec: aprovada em 02/12/2026, pelo dono (mensagem no chat: "pode iniciar… conforme proposto")
+
+**Decisões aprovadas em 02/12/2026** (seção "Atualização de 02/12/2026", abaixo): 1 v0 no core, não módulo; 2 comando próprio `forge estimar`; 3 ler os contadores reais da transcrição do Claude Code; 4 conferir a fonte do limite semanal antes da feat-110-05, que fica fora da fila por enquanto; 5 meta de acerto contada em 15 features. Elas substituem as decisões 1 e 5 de 20/11 e o "sem flag nova" da decisão 3.
+
 ## Pedido do dono (20/11/2026, chat)
 Um plugin/módulo que, **já na Discovery**, estime quantos tokens custa executar a iniciativa e cada feature que sai do `/split-features`, com base na **média** das iniciativas já feitas, dizendo **qual agente, qual modelo e qual ferramenta**. Nasce como **módulo separado da 109** (repositório novo, privado por padrão, decisão aberta), com README (readme-studio, plano mostrado antes de gravar), diagramas (diagram-studio) e o forge-sdd estável mais recente instalado e configurado (`forge-sdd init`). **Nada foi criado**: nem repositório, nem código.
 
@@ -126,7 +130,7 @@ A cada iniciativa concluída o módulo grava estimativa versus real e o erro em 
 5. **Visibilidade e licença do repositório** (herda a decisão 3 da 109). Recomendo privado ao começar.
 
 ## Atualização de 02/12/2026: Reuse Check contra a main e proposta de features
-Conferido em `origin/main` ea564ce (release 5.3.6-beta, #380). **Proposta, não aprovada:** reabre a forma (decisão 1 abaixo) e aguarda a leitura do dono. Nada implementado.
+Conferido em `origin/main` ea564ce (release 5.3.6-beta, #380). **Aprovada em 02/12/2026** (Aprovação da spec no topo). Nada implementado.
 
 ### O dado hoje (mesmo método de 20/11)
 244 sessões em `sdd/.metrics` (eram 97). **0 com `medicao: real`**; 122 `estimado`, 97 sem o campo (contam como estimado) e 25 `resumo` (archive). 131 têm tokens diferentes de zero e 154 têm `model` vazio. 32 sessões de concepção já trazem o bloco `spec` (mediana 24.706 tokens, CV 0,48). Features: 47 com tokens, mediana 11.542, máx. 202.000, CV 1,46. Os logs de job (`.forge/runtime/logs`) não existem mais no checkout principal. **Conclusão:** hoje a régua só roda com o rótulo "estimado pelo forge (bytes)", e sem medição real a calibração não tem base. Por isso a primeira feature mede.

@@ -2,7 +2,7 @@
 
 **Iniciativa:** 110-estimativa-de-tokens
 **Origem:** onda 2 do `plan.md` (E-07 a E-09), refeita no core pela decisão 1 da leitura de 02/12/2026
-**Status:** proposta (aguarda a leitura do dono; não enfileirada)
+**Status:** spec aprovada (Aprovação da spec em 02/12/2026)
 **Tamanho:** M
 **Depende de:** feat-110-02
 
@@ -34,7 +34,7 @@ O pedido de 20/11 é saber, antes do Gate 1 e antes de cada feature começar, qu
 
 ## Decisões do projeto aplicadas
 
-- **Decisão 1 da leitura de 02/12 (pendente):** no core.
+- **Decisão 1 da leitura de 02/12 (aprovada em 02/12/2026):** no core.
 - **Gate 1 de 20/11:** saída em `estimativa.md`; handoff ao dono é menu (RN-7).
 - **ADR-0002:** estado por iniciativa dentro da pasta dela.
 - `DUP-01`: a faixa vem de `internal/estimativa` (feat-110-02), sem segunda estatística.

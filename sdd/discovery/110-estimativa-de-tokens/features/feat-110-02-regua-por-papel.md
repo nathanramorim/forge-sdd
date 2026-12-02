@@ -2,7 +2,7 @@
 
 **Iniciativa:** 110-estimativa-de-tokens
 **Origem:** onda 1 do `plan.md` (E-01 a E-03), refeita no core pela decisão 1 da leitura de 02/12/2026
-**Status:** proposta (aguarda a leitura do dono; não enfileirada)
+**Status:** spec aprovada (Aprovação da spec em 02/12/2026)
 **Tamanho:** M
 **Depende de:** nenhuma
 
@@ -34,7 +34,7 @@ O `forge report` soma o que já foi gasto (`cmd/forge-sdd/report.go`), mas ningu
 
 ## Decisões do projeto aplicadas
 
-- **Decisões 1 e 2 da leitura de 02/12 (pendentes):** core e comando `forge estimar`.
+- **Decisões 1 e 2 da leitura de 02/12 (aprovadas em 02/12/2026):** core e comando `forge estimar`.
 - **Gate 1 de 20/11:** limiares n 5/15 e "nunca número inventado" (RN-2, RN-3).
 - **ADR-0014 / feat-90-02:** real e estimado com rótulo, sem mistura.
 - `DUP-01`: leitura das sessões só por `monitor.ReadSessions`.

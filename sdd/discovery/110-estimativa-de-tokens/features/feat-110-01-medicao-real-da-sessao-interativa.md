@@ -1,8 +1,8 @@
 # feat-110-01: a sessão interativa grava tokens reais, lidos da transcrição do Claude Code
 
 **Iniciativa:** 110-estimativa-de-tokens
-**Origem:** atualização de 02/12/2026 da `discovery.md` (decisão 3 da leitura do dono)
-**Status:** proposta (aguarda a leitura do dono; não enfileirada)
+**Origem:** atualização de 02/12/2026 da `discovery.md` (decisão 3, aprovada em 02/12/2026)
+**Status:** spec aprovada (Aprovação da spec em 02/12/2026)
 **Tamanho:** M
 **Depende de:** nenhuma
 
@@ -36,7 +36,7 @@ Das 244 sessões em `sdd/.metrics`, nenhuma tem `medicao: real`. O worker do pip
 ## Decisões do projeto aplicadas
 
 - **ADR-0014 / feat-90-02:** `real` e `estimado` nunca se misturam sem rótulo.
-- **Decisão 3 da leitura de 02/12 (pendente):** flag nova e leitura fora do projeto, só contadores.
+- **Decisão 3 da leitura de 02/12 (aprovada em 02/12/2026):** flag nova e leitura fora do projeto, só contadores.
 - `DUP-01`: o uso de tokens continua com dono único em `internal/monitor` (mesmo `JobUsage` de `ParseJobUsage`).
 
 ## O que já existe

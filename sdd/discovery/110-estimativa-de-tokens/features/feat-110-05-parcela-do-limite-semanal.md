@@ -2,7 +2,7 @@
 
 **Iniciativa:** 110-estimativa-de-tokens
 **Origem:** pedido do dono (previsibilidade contra o limite semanal de uso); referência na 6.0 parada (PR #297, `janelas.ts`)
-**Status:** proposta **condicional à decisão 4** (aguarda a leitura do dono; não enfileirada)
+**Status:** spec aprovada em 02/12/2026, **fora da fila** até a conferência da fonte do limite semanal (decisão 4)
 **Tamanho:** M
 **Depende de:** feat-110-01, feat-110-03
 
@@ -33,7 +33,7 @@ O dono bate no limite semanal. Tokens não dizem quanto do limite uma feature le
 
 ## Decisões do projeto aplicadas
 
-- **Decisão 4 da leitura de 02/12 (pendente):** só entra se R0 confirmar a fonte.
+- **Decisão 4 da leitura de 02/12 (aprovada em 02/12/2026):** só entra se R0 confirmar a fonte.
 - **ADR-0009 (tokens por janela):** a janela de contexto do painel é outra coisa; aqui é a janela de uso da assinatura. Não muda o ADR.
 - **Gate 1 de 20/11:** RN-2 (sem número inventado), RN-6 (dado local).
 
