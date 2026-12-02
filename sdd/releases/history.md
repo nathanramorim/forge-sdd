@@ -21,7 +21,7 @@ O orquestrador do chat passa a gravar o que delegou, fora do git, e a listar de 
 
 *   **Gravar e listar.** `forge pipeline delegacao abrir|tentativa|fechar|listar --iniciativa <id>` guarda em `.forge/runtime/orquestrador/<iniciativa>.json` o papel, a rota, a worktree, as tentativas, o último portão e resultado e um resumo de até 300 caracteres. Nunca o relatório bruto do subagente.
 *   **Teto de tentativas.** A tentativa além de `reviewer.max_rework_attempts` (padrão 3), ou a reentrega sem fato novo (mesmo achado e mesmo diff), sai com código 3 e a mensagem "escale ao dono em menu", sem gravar.
-*   **Texto como dado.** O resumo é saneado (sem controles, sem bidi, sem credencial reconhecível) antes de gravar e antes de imprimir, e sai entre aspas. O comando não tem verbo que mescle, aprove ou marque pronto.
+*   **Texto como dado.** O resumo é saneado (sem controles, sem bidi, com até 300 caracteres) antes de gravar e antes de imprimir, e sai entre aspas. A remoção de credenciais conhecidas é best-effort: não promete pegar toda credencial. Reformular o achado a cada volta não reseta o teto de tentativas. O comando não tem verbo que mescle, aprove ou marque pronto.
 *   **Estado seguro.** Gravação atômica e sob trava por iniciativa, recusa de link simbólico e de caminho fora de `.forge/runtime/`, e erro claro, sem sobrescrever, quando o arquivo está corrompido.
 *   **Reference do orquestrador.** Ganhou os passos "antes de pausar, grave" e "ao retomar, liste".
 

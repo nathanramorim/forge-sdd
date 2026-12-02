@@ -17,6 +17,7 @@ var pipelineDelegacaoCmd = &cobra.Command{
 em .forge/runtime/orquestrador/<iniciativa>.json e guarda só dados: papel, rota, worktree, tentativas,
 último portão e resultado e um resumo saneado de até 300 caracteres. Nunca o relatório bruto.
 O comando não tem verbo que mescle, aprove ou marque pronto. Com --dry-run nada é gravado.
+A remoção de credenciais do resumo é best-effort. Reformular o achado a cada volta não reseta o teto de tentativas.
 Saída 3 em tentativa: teto de tentativas ou reentrega sem fato novo; escale ao dono em menu.`,
 }
 

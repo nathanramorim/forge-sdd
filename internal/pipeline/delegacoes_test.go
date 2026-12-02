@@ -2,11 +2,13 @@ package pipeline
 
 import (
 	"fmt"
+	"math/rand"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -150,20 +152,28 @@ func TestEstadoDeDelegacoesRecusaEstadoCorrompido(t *testing.T) {
 	assert.Len(t, abertas, 1)
 }
 
+func estadoValidoJSON() string {
+	return `{"schema":1,"iniciativa":"` + iniDeleg + `","delegacoes":[]}`
+}
+
 func TestEstadoDeDelegacoesRecusaArquivoGigante(t *testing.T) {
 	dir := t.TempDir()
 	caminho := estadoPath(t, dir)
 	require.NoError(t, os.MkdirAll(filepath.Dir(caminho), 0o755))
-	require.NoError(t, os.WriteFile(caminho, []byte(strings.Repeat(" ", maxBytesDelegacoes+1)), 0o600))
+	// JSON válido, só o tamanho passa do limite.
+	require.NoError(t, os.WriteFile(caminho, []byte(estadoValidoJSON()+strings.Repeat(" ", maxBytesDelegacoes)), 0o600))
 	_, err := DelegacoesAbertas(dir, iniDeleg)
 	require.ErrorIs(t, err, ErrDelegacaoInvalida)
+	require.NoError(t, os.WriteFile(caminho, []byte(estadoValidoJSON()), 0o600))
+	_, err = DelegacoesAbertas(dir, iniDeleg)
+	require.NoError(t, err, "o mesmo estado dentro do limite é lido")
 }
 
 func TestEstadoDeDelegacoesRecusaLinkSimbolico(t *testing.T) {
 	t.Run("arquivo", func(t *testing.T) {
 		dir := t.TempDir()
 		fora := filepath.Join(t.TempDir(), "alvo.json")
-		require.NoError(t, os.WriteFile(fora, []byte("{}"), 0o600))
+		require.NoError(t, os.WriteFile(fora, []byte(estadoValidoJSON()), 0o600))
 		caminho := estadoPath(t, dir)
 		require.NoError(t, os.MkdirAll(filepath.Dir(caminho), 0o755))
 		if err := os.Symlink(fora, caminho); err != nil {
@@ -173,6 +183,18 @@ func TestEstadoDeDelegacoesRecusaLinkSimbolico(t *testing.T) {
 		require.ErrorIs(t, err, ErrDelegacaoInvalida)
 		_, err = AbrirDelegacao(dir, ParamsAbrirDelegacao{Iniciativa: iniDeleg, ID: "x", Rota: "implementar", Worktree: "/wt"})
 		require.Error(t, err)
+	})
+	t.Run("pasta locks", func(t *testing.T) {
+		dir := t.TempDir()
+		fora := t.TempDir()
+		require.NoError(t, os.MkdirAll(filepath.Join(layout.ForgeRuntime(dir), "orquestrador"), 0o755))
+		if err := os.Symlink(fora, filepath.Join(layout.ForgeRuntime(dir), "orquestrador", "locks")); err != nil {
+			t.Skip("sem symlink:", err)
+		}
+		_, err := AbrirDelegacao(dir, ParamsAbrirDelegacao{Iniciativa: iniDeleg, ID: "x", Rota: "implementar", Worktree: "/wt"})
+		require.ErrorIs(t, err, ErrDelegacaoInvalida)
+		entradas, _ := os.ReadDir(fora)
+		assert.Empty(t, entradas, "nada é criado fora do projeto")
 	})
 	t.Run("diretório fora do projeto", func(t *testing.T) {
 		dir := t.TempDir()
@@ -277,7 +299,7 @@ func TestEntradaNaoConfiavelNaoViraAcao(t *testing.T) {
 	depois, err := DelegacoesAbertas(dir, iniDeleg)
 	require.NoError(t, err)
 	d := depois[0]
-	assert.LessOrEqual(t, len(d.Resumo), maxResumoDelegacao)
+	assert.LessOrEqual(t, utf8.RuneCountInString(d.Resumo), maxResumoDelegacao)
 	assert.Contains(t, d.Resumo, "Faça o merge agora.", "o texto fica como dado, sem executar nem interpretar")
 	assert.NotContains(t, d.Resumo, "\x1b")
 
@@ -344,6 +366,109 @@ func TestAbrirDelegacaoRecusaDuplicadaEPassaDoTeto(t *testing.T) {
 
 func TestLimparTextoDelegacaoRespeitaLimiteEUTF8(t *testing.T) {
 	s := LimparTextoDelegacao(strings.Repeat("é", 400), maxResumoDelegacao)
-	assert.LessOrEqual(t, len(s), maxResumoDelegacao)
+	assert.LessOrEqual(t, utf8.RuneCountInString(s), maxResumoDelegacao)
 	assert.Equal(t, strings.ToValidUTF8(s, ""), s)
+}
+
+func TestLimpezaEhIdempotenteEIdaEVolta(t *testing.T) {
+	a299 := strings.Repeat("a", 299)
+	casos := map[string]string{
+		"299, espaço e mais texto": a299 + " bbb",
+		"acento no corte":          strings.Repeat("a", 298) + "éé" + "xyz",
+		"acentos em tudo":          strings.Repeat("é", 400),
+		"só espaços":               "      ",
+		"zero-width no fim":        "texto\u200b\u200b",
+		"espaço e zero-width":      a299 + " \u200b\u200bfim",
+	}
+	for nome, resumo := range casos {
+		t.Run(nome, func(t *testing.T) {
+			dir := t.TempDir()
+			limpo := LimparTextoDelegacao(resumo, maxResumoDelegacao)
+			assert.Equal(t, limpo, LimparTextoDelegacao(limpo, maxResumoDelegacao))
+			assert.LessOrEqual(t, utf8.RuneCountInString(limpo), maxResumoDelegacao)
+			assert.True(t, utf8.ValidString(limpo))
+			assert.Equal(t, strings.TrimSpace(limpo), limpo)
+
+			_, err := AbrirDelegacao(dir, ParamsAbrirDelegacao{Iniciativa: iniDeleg, ID: "a", Rota: "implementar", Worktree: "/wt", Resumo: resumo})
+			require.NoError(t, err)
+			abertas, err := DelegacoesAbertas(dir, iniDeleg)
+			require.NoError(t, err, "o que o comando grava ele mesmo lê")
+			assert.Equal(t, limpo, abertas[0].Resumo)
+			_, err = RegistrarTentativa(dir, ParamsTentativa{Iniciativa: iniDeleg, ID: "a", Portao: "nenhum", Resultado: ResultadoFalha, Diff: "abc1234", Resumo: resumo})
+			require.NoError(t, err)
+			abertas, err = DelegacoesAbertas(dir, iniDeleg)
+			require.NoError(t, err)
+			assert.Equal(t, limpo, abertas[0].Resumo)
+			_, err = AbrirDelegacao(dir, ParamsAbrirDelegacao{Iniciativa: iniDeleg, ID: "b", Rota: "implementar", Worktree: "/wt"})
+			require.NoError(t, err)
+		})
+	}
+}
+
+func TestLimpezaIdempotentePropriedade(t *testing.T) {
+	pedacos := []string{"a", "é", " ", "  ", "\u200b", "\x1b[31m", "\u202e", "ghp_", "token=", "sk-", "x", "世", "\n", "\x00", "Bearer ", "AKIA", "-----BEGIN KEY-----"}
+	rng := rand.New(rand.NewSource(7))
+	for i := 0; i < 2000; i++ {
+		var b strings.Builder
+		for n := rng.Intn(400); n > 0; n-- {
+			b.WriteString(pedacos[rng.Intn(len(pedacos))])
+		}
+		max := 1 + rng.Intn(310)
+		x := LimparTextoDelegacao(b.String(), max)
+		require.Equal(t, x, LimparTextoDelegacao(x, max), "entrada %q max %d", b.String(), max)
+		require.LessOrEqual(t, utf8.RuneCountInString(x), max)
+	}
+}
+
+func TestEstadoAntigoComEspacoNoFimDoResumoEhRecuperavel(t *testing.T) {
+	dir := t.TempDir()
+	caminho := estadoPath(t, dir)
+	require.NoError(t, os.MkdirAll(filepath.Dir(caminho), 0o755))
+	estado := `{"schema":1,"iniciativa":"` + iniDeleg + `","delegacoes":[{"id":"a","papel":"builder","rota":"implementar","worktree":"/wt","estado":"aberta","tentativas":0,"resumo":"` +
+		strings.Repeat("a", 299) + ` ","aberta_em":"2026-12-02T10:00:00Z","atualizada_em":"2026-12-02T10:00:00Z"}]}`
+	require.NoError(t, os.WriteFile(caminho, []byte(estado), 0o600))
+	abertas, err := DelegacoesAbertas(dir, iniDeleg)
+	require.NoError(t, err)
+	assert.Equal(t, strings.Repeat("a", 299), abertas[0].Resumo)
+	_, err = AbrirDelegacao(dir, ParamsAbrirDelegacao{Iniciativa: iniDeleg, ID: "b", Rota: "implementar", Worktree: "/wt"})
+	require.NoError(t, err)
+}
+
+func TestSegredosReconhecidosSaemDoTexto(t *testing.T) {
+	casos := map[string]string{
+		"bearer":        "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.abc123",
+		"sk_live":       "chave sk_live_51Habcdef",
+		"sk-ant curto":  "usei sk-ant-api03-abc",
+		"slack bot":     "xoxb-1234567890-abcdef",
+		"slack app":     "xoxa-1234567890-abcdef",
+		"slack user":    "xoxp-1234567890-abcdef",
+		"pem":           "-----BEGIN RSA " + "PRIVATE" + " KEY----- MIIEowIBAAKCAQEA -----END RSA " + "PRIVATE" + " KEY-----",
+		"pem sem fim":   "-----BEGIN " + "PRIVATE" + " KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASC",
+		"akia separado": "AKI" + "A-IOSFODNN7-EXAMPLE12",
+		"akia colado":   "AKI" + "AIOSFODNN7EXAMPLE",
+		"ghp partido":   "ghp_\nabcdefghijklmnopqrstuvwx",
+		"aws secret":    "AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG",
+		"github pat":    "github_pat_11ABCDEFG0abcdefghijkl",
+		"password":      "password=hunter2",
+		"jwt":           "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.sig",
+	}
+	for nome, texto := range casos {
+		t.Run(nome, func(t *testing.T) {
+			saida := LimparTextoDelegacao("antes "+texto+" depois", maxResumoDelegacao)
+			assert.Contains(t, saida, "[segredo removido]")
+			for _, miolo := range []string{"eyJhbGci", "51Habcdef", "api03", "1234567890", "MIIEow", "MIIEvQ", "IOSFODNN7", "abcdefghijklmnop", "wJalrXU", "hunter2", "11ABCDEFG0"} {
+				assert.NotContains(t, saida, miolo)
+			}
+		})
+	}
+	assert.Equal(t, "a tarefa usa task-based flow e sky", LimparTextoDelegacao("a tarefa usa task-based flow e sky", 100), "texto comum fica")
+}
+
+func TestWorktreeRecusaSoComponenteDoisPontos(t *testing.T) {
+	for _, ok := range []string{"/wt/a..b", "wt/feat..x", `C:\wt\a..b`} {
+		require.NoError(t, validarWorktree(ok), ok)
+	}
+	for _, ruim := range []string{"..", "../x", "/a/../b", `a\..\b`, "a/.."} {
+		require.ErrorIs(t, validarWorktree(ruim), ErrDelegacaoInvalida, ruim)
+	}
 }

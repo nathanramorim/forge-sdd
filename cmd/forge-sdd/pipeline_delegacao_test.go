@@ -96,3 +96,16 @@ func TestPipelineDelegacaoDryRunNaoGrava(t *testing.T) {
 	_, err = os.Stat(filepath.Join(dir, ".forge"))
 	assert.True(t, os.IsNotExist(err))
 }
+
+func TestPipelineDelegacaoResumoNoCorteLeEGravaDeNovo(t *testing.T) {
+	dir := t.TempDir()
+	resumo := strings.Repeat("a", 299) + " bbb"
+	_, err := delegacaoCLI(t, dir, "abrir", "--id", "b1", "--rota", "implementar", "--worktree", "w", "--resumo", resumo)
+	require.NoError(t, err)
+	_, err = delegacaoCLI(t, dir, "listar")
+	require.NoError(t, err)
+	_, err = delegacaoCLI(t, dir, "abrir", "--id", "b2", "--rota", "implementar", "--worktree", "w")
+	require.NoError(t, err)
+	_, err = delegacaoCLI(t, dir, "tentativa", "--id", "b1", "--portao", "nenhum", "--resultado", "falha", "--diff", "abc1234", "--resumo", resumo)
+	require.NoError(t, err)
+}

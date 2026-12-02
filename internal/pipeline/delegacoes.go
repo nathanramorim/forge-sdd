@@ -58,7 +58,14 @@ var ErrDelegacaoInvalida = errors.New("delegação inválida")
 var (
 	idDelegacaoRe   = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
 	hashDelegacaoRe = regexp.MustCompile(`^[0-9a-f]{7,64}$`)
-	segredoRe       = regexp.MustCompile(`(?i)(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|(token|secret|password|senha|api[_-]?key)\s*[=:]\s*\S+)`)
+	segredoRe       = regexp.MustCompile(`(?is)(-----BEGIN [A-Z ]*KEY-----.*?(?:-----END [A-Z ]*KEY-----|$)` +
+		`|gh[pousr]_\s*[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}` +
+		`|\bsk[-_][A-Za-z0-9_-]{6,}` +
+		`|xox[abprs]-[A-Za-z0-9-]{8,}` +
+		`|A[KS]IA[\s_-]*(?:[0-9A-Z][\s_-]*){16}` +
+		`|bearer\s+[A-Za-z0-9._~+/=-]{8,}` +
+		`|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+` +
+		`|[a-z0-9_-]*(?:token|secret|password|senha|api[_-]?key|access[_-]?key|private[_-]?key)[a-z0-9_-]*\s*[=:]\s*\S+)`)
 
 	portoesDelegacao    = map[string]bool{"verificar-spec": true, "verificar-entrega": true, "dry-run": true, "nenhum": true}
 	resultadosDelegacao = map[string]bool{ResultadoConforme: true, ResultadoPendente: true, ResultadoFalha: true}
@@ -116,9 +123,22 @@ type ParamsTentativa struct {
 }
 
 // LimparTextoDelegacao saneia texto de usuário ou de agente antes de gravar ou imprimir: sem ANSI,
-// controles C0/C1, bidi, U+061C, U+2028/2029, sem credencial reconhecível, e com limite de tamanho.
+// controles C0/C1, bidi, U+061C, U+2028/2029 e zero-width, sem credencial reconhecível (remoção
+// best-effort: não promete pegar toda credencial) e com no máximo max caracteres (runas), sem espaço
+// nas pontas. É idempotente: Limpar(Limpar(x)) == Limpar(x).
 func LimparTextoDelegacao(s string, max int) string {
-	s = notify.Sanitize(s, max*2, false)
+	for i := 0; i < 4; i++ {
+		t := limparUmaVez(s, max)
+		if t == s {
+			return t
+		}
+		s = t
+	}
+	return s
+}
+
+func limparUmaVez(s string, max int) string {
+	s = notify.Sanitize(s, len(s), false)
 	s = segredoRe.ReplaceAllString(s, "[segredo removido]")
 	s = strings.Map(func(r rune) rune {
 		switch r {
@@ -127,13 +147,16 @@ func LimparTextoDelegacao(s string, max int) string {
 		}
 		return r
 	}, s)
-	return notify.Sanitize(s, max, false)
+	if r := []rune(s); len(r) > max {
+		s = string(r[:max])
+	}
+	return strings.TrimSpace(strings.ToValidUTF8(s, ""))
 }
 
 // dirOrquestrador devolve a pasta do estado; nenhum componente existente do caminho pode ser link (SEG-02).
 func dirOrquestrador(dir string) (string, error) {
 	caminho := dir
-	for _, parte := range []string{".forge", "runtime", "orquestrador"} {
+	for _, parte := range []string{".forge", "runtime", "orquestrador", "locks"} {
 		caminho = filepath.Join(caminho, parte)
 		fi, err := os.Lstat(caminho)
 		if errors.Is(err, os.ErrNotExist) {
@@ -168,8 +191,14 @@ func validarIDDelegacao(id string) error {
 }
 
 func validarWorktree(w string) error {
-	if w == "" || len(w) > maxWorktreeDeleg || strings.Contains(w, "..") || LimparTextoDelegacao(w, maxWorktreeDeleg+1) != w {
-		return fmt.Errorf("%w: worktree vazia, grande demais, com \"..\" ou com caractere de controle", ErrDelegacaoInvalida)
+	// Recusa só o componente "..": nomes como "a..b" são legítimos.
+	for _, c := range strings.FieldsFunc(w, func(r rune) bool { return r == '/' || r == '\\' }) {
+		if c == ".." {
+			return fmt.Errorf("%w: worktree com componente \"..\"", ErrDelegacaoInvalida)
+		}
+	}
+	if w == "" || len(w) > maxWorktreeDeleg || LimparTextoDelegacao(w, maxWorktreeDeleg+1) != w {
+		return fmt.Errorf("%w: worktree vazia, grande demais ou com caractere de controle", ErrDelegacaoInvalida)
 	}
 	return nil
 }
@@ -194,8 +223,11 @@ func lerDelegacoes(caminho, iniciativa string) (*EstadoDelegacoes, error) {
 	var st EstadoDelegacoes
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(&st); err != nil || dec.More() {
-		return nil, fmt.Errorf("%w: estado %s ilegível (JSON inválido, campo desconhecido ou conteúdo extra): %v", ErrDelegacaoInvalida, caminho, err)
+	if err := dec.Decode(&st); err != nil {
+		return nil, fmt.Errorf("%w: estado %s ilegível (JSON inválido ou campo desconhecido): %v", ErrDelegacaoInvalida, caminho, err)
+	}
+	if dec.More() {
+		return nil, fmt.Errorf("%w: estado %s ilegível (conteúdo depois do primeiro JSON)", ErrDelegacaoInvalida, caminho)
 	}
 	if st.Schema != delegacoesSchema || st.Iniciativa != iniciativa {
 		return nil, fmt.Errorf("%w: estado %s incompatível (schema %d, iniciativa %q)", ErrDelegacaoInvalida, caminho, st.Schema, st.Iniciativa)
@@ -245,9 +277,12 @@ func validarDelegacaoGravada(d *Delegacao) error {
 	if (d.Estado == DelegacaoFechada) != (d.Fecho != "") {
 		return fmt.Errorf("estado e fecho incoerentes")
 	}
-	if LimparTextoDelegacao(d.Resumo, maxResumoDelegacao) != d.Resumo {
+	// Estado gravado por versão anterior pode ter espaço na ponta do resumo: limpa e segue.
+	t := strings.TrimSpace(d.Resumo)
+	if LimparTextoDelegacao(t, maxResumoDelegacao) != t {
 		return fmt.Errorf("resumo sem saneamento ou acima de %d caracteres", maxResumoDelegacao)
 	}
+	d.Resumo = t
 	for _, h := range []string{d.HashAchado, d.HashDiff} {
 		if h != "" && !hashDelegacaoRe.MatchString(h) {
 			return fmt.Errorf("hash %q inválido", h)
