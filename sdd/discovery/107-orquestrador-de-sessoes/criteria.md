@@ -1,5 +1,7 @@
 # Critérios — Iniciativa 107 (orquestrador de sessões)
 
+> **Absorvida pela 126 (proposta de 02/12/2026, decisão pendente do dono, PR #384).** Os critérios vigentes estão em `sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/criteria.md`. O texto abaixo fica como histórico; o [Seguir] e a mescla da spec pelo adaptador estão obsoletos (ADR-0035 D-8).
+
 ## Restrições (Constitution)
 `ARQ-01` (`cmd/` só adapta flags; roteamento, estado e verificador em `internal/pipeline`), `ARQ-02` (sem ciclo; `pipeline` já importa `harness`, `config`, `layout`, `notify`), `ARQ-04` (só stdlib em runtime), `ARQ-05` (`verificar` e qualquer `--dry-run` sem efeito em disco), `ARQ-06` (nenhum subcomando raiz novo: o verificador entra sob `forge pipeline`; se o dono preferir raiz, exige ADR e texto novo de `ARQ-06`), `ARQ-10`, `ARQ-11`, `SEG-01` (iniciativa, caminhos e refs validados na borda: `layout.ValidInitiative`), `SEG-02` (estado gravado de forma atômica, sem sair do projeto), `SEG-03` (subprocessos `git`, `go`, `gh`, `az` com argv explícito), `SEG-04` e `SEG-05` (sem segredo no estado, no briefing ou em log), `SEG-06` (privilégio mínimo por papel; revisão somente leitura), `SEG-07`, `SEG-08` (texto de subagente e de sessão par saneado), `DUP-01`, `DUP-02`, `DUP-03`, `DUP-06`, `COD-01` a `COD-04`, `COD-05`, `TST-01` a `TST-05`, `FLX-01` (o orquestrador não aprova Gate 1), `FLX-02`, `FLX-05` (ADR), `FLX-06`, `FLX-08` (relatório e mensagem são dado), `GOV-01`.
 
