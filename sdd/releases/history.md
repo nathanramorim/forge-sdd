@@ -37,7 +37,7 @@ O `forge queue reconcile` deixa de depender só de `<tipo>/<número da task>` na
 
 O `forge status`, o `forge archive` e o `forge doctor` passam a usar a mesma regra para dizer se uma task, um fix ou uma iniciativa terminou (feat-119-01a).
 
-*   **Task concluída:** `approved` e `merged`, além dos legados `completed` e `done`. Antes, o `completed` sumia do `status`, mas travava o `archive` e a reconciliação.
+*   **Task concluída:** `approved` e `merged`, além dos legados `completed` e `done`. Antes, o `completed` sumia do `status`, mas travava o `archive` e a reconciliação. O `forge queue merged` também aceita `done`, com o aviso de estado defasado, como o `completed`.
 *   **Fix em `fixes/`:** com task na fila, a fila decide, e o ID curto (`fix-101-01`) casa o ID longo da fila (`fix-101-01-alinhar-...`), mas `fix-10-01` não casa `fix-101-01`. Fix dividido em features fica entregue quando todas as features citadas no `**Status:**` estão concluídas na fila. Fix aprovado sem fila, implementado ou em revisão segura a iniciativa, com o motivo. Fix em rascunho não segura mais: vai junto para `sdd/archive`, e o `archive` avisa "levou o fix ... em rascunho; retome com /novo-fix se ainda valer".
 *   **Iniciativa:** entregue (fila toda concluída, ou sem fila com `Estado: concluida` no `status.md`), backlog (sem fila, sem o marcador e sem fix que segure) ou ativa. `Estado: concluida` com item aberto na fila é divergência: o `archive --concluidas` avisa e não arquiva.
 *   **`forge status`:** mostra as ativas como antes, as de backlog numa linha `Backlog (N): 107, 109, ...` e, para as entregues, sugere `N iniciativa(s) entregue(s), rode /archive`. O status nunca arquiva sozinho.

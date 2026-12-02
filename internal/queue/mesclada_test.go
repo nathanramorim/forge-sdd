@@ -107,19 +107,21 @@ func TestQueueMergedAceitaDefasadaComAviso(t *testing.T) {
 		QueueItem{TaskID: "77-03", Status: StatusReviewPending},
 		QueueItem{TaskID: "77-04", Status: "completed"},
 		QueueItem{TaskID: "77-05", Status: StatusMerged, PR: 3, MergedAt: "2026-11-30T10:00:00Z"},
+		QueueItem{TaskID: "77-06", Status: "done"},
 	)
 	quando := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
 
-	n, avisos, err := MarcarMesclada(dir, testInitiative, []string{"77-01", "77-02", "77-03", "77-04", "77-05"}, 371, quando)
+	n, avisos, err := MarcarMesclada(dir, testInitiative, []string{"77-01", "77-02", "77-03", "77-04", "77-05", "77-06"}, 371, quando)
 	require.NoError(t, err)
-	assert.Equal(t, 4, n, "merged não conta: é terminal")
+	assert.Equal(t, 5, n, "merged não conta: é terminal")
 	assert.Equal(t, []string{
 		"77-02: estado local defasado (queued → merged, PR #371 informado à mão)",
 		"77-03: estado local defasado (review_pending → merged, PR #371 informado à mão)",
 		"77-04: estado local defasado (completed → merged, PR #371 informado à mão)",
+		"77-06: estado local defasado (done → merged, PR #371 informado à mão)",
 	}, avisos, "um aviso por task defasada; approved e merged não avisam")
 	itens := lerItens(t, path)
-	for _, id := range []string{"77-01", "77-02", "77-03", "77-04"} {
+	for _, id := range []string{"77-01", "77-02", "77-03", "77-04", "77-06"} {
 		assert.Equal(t, StatusMerged, itens[id].Status, id)
 		assert.Equal(t, 371, itens[id].PR, id)
 		assert.Equal(t, "2026-12-01T12:00:00Z", itens[id].MergedAt, id)
