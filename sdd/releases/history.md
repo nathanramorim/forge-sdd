@@ -6,6 +6,13 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
+### Em preparação para a 5.3.6: `forge queue merged` aceita task com estado defasado, com aviso
+
+O `forge queue merged <task> --pr N` deixa de recusar o lote inteiro quando a fila local não acompanhou o merge (fix-119-01, feat-119-01d).
+
+*   **Estado defasado vira merged, com aviso.** Além de `approved`, as tasks em `queued`, `review_pending` ou `completed` passam a `merged` com o PR e o instante do merge, e o comando imprime um aviso por task, no mesmo texto da reconciliação: "104-20a: estado local defasado (queued → merged, PR #371 informado à mão)". Com VCS nenhum, o aviso diz "merge local informado à mão". `approved` segue sem aviso.
+*   **O que continua recusado.** Task em execução (`building`, `running`), `blocked` ou `changes_requested` recusa o lote inteiro sem gravar nenhuma task, com erro que cita a task, a iniciativa e o status. Task desconhecida segue como erro, `merged` segue terminal e idempotente, e `--pr` segue obrigatório com VCS github e proibido com VCS nenhum.
+
 ### Versão 5.3.5 — Uma Versão do Forge em Todas as Janelas e o Guia de Atualização no Próprio Forge (Beta)
 
 Compatível com a 5.0.0 e inclui tudo da 5.3.4-beta. O `forge up` não reaproveita mais janelas de outra versão e ganha `--reiniciar`; a fila recusa ser regravada por um forge mais antigo; o `forge doctor --harness` mostra a versão de cada worker; o `forge update` mostra o que rodar na versão nova; e o release só sai com a seção dele no guia de atualização (fix-104-21 e fix-118-06).

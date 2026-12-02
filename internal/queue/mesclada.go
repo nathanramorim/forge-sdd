@@ -23,29 +23,41 @@ func Concluida(status string) bool {
 	return status == StatusApproved || status == StatusMerged
 }
 
+// defasadosAceitos são os status que a saída manual (queue merged) promove a merged com aviso:
+// o PR foi mesclado, mas a fila local não acompanhou (fix-119-01, item 16). "completed" é o
+// status legado de filas antigas.
+var defasadosAceitos = map[string]bool{
+	StatusQueued:        true,
+	StatusReviewPending: true,
+	"completed":         true,
+}
+
 // MarcarMesclada grava merged, PR e MergedAt nas tasks citadas, sob a trava da fila (ADR-0015:
-// quem grava é o Líder, na raiz). Idempotente: task já merged não muda. Só approved vira merged;
-// qualquer outro status recusa o lote inteiro sem gravar nada, com erro que cita a task, a
-// iniciativa e o status atual (COD-03). Task desconhecida também é erro. Devolve quantas mudaram.
-func MarcarMesclada(dir, iniciativa string, taskIDs []string, pr int, mergedAt time.Time) (int, error) {
+// quem grava é o Líder, na raiz). Idempotente: task já merged não muda (ADR-0012). approved vira
+// merged sem aviso; queued, review_pending e completed viram merged com um aviso por task (estado
+// local defasado). Qualquer outro status (building, running, blocked, changes_requested) recusa o
+// lote inteiro sem gravar nada, com erro que cita a task, a iniciativa e o status atual (COD-03).
+// Task desconhecida também é erro. Devolve quantas mudaram e os avisos.
+func MarcarMesclada(dir, iniciativa string, taskIDs []string, pr int, mergedAt time.Time) (int, []string, error) {
 	if strings.TrimSpace(iniciativa) == "" {
-		return 0, errors.New("iniciativa vazia: informe a iniciativa das tasks mescladas")
+		return 0, nil, errors.New("iniciativa vazia: informe a iniciativa das tasks mescladas")
 	}
 	if len(taskIDs) == 0 {
-		return 0, errors.New("nenhuma task informada para marcar como merged")
+		return 0, nil, errors.New("nenhuma task informada para marcar como merged")
 	}
 	if pr < 0 {
-		return 0, fmt.Errorf("número de PR inválido: %d", pr)
+		return 0, nil, fmt.Errorf("número de PR inválido: %d", pr)
 	}
 	quando := mergedAt.UTC().Format(time.RFC3339)
 	liberar, err := travarFila(dir)
 	if err != nil {
-		return 0, err
+		return 0, nil, err
 	}
 	defer liberar()
 
 	// Primeira passada só lê (fn devolve false): valida o lote antes de gravar qualquer task.
 	vistas := map[string]bool{}
+	var avisos []string
 	var recusa error
 	if _, err := aplicarEmTasks(dir, iniciativa, taskIDs, func(it *QueueItem) bool {
 		for _, id := range taskIDs {
@@ -53,22 +65,38 @@ func MarcarMesclada(dir, iniciativa string, taskIDs []string, pr int, mergedAt t
 				vistas[id] = true
 			}
 		}
-		if recusa == nil && !Concluida(it.Status) {
-			recusa = fmt.Errorf("task %s da iniciativa %s está em %q: só approved vira merged", it.TaskID, iniciativa, it.Status)
+		switch {
+		case it.Status == StatusApproved || Mesclada(it.Status):
+		case defasadosAceitos[it.Status]:
+			avisos = append(avisos, avisoDefasado(it.TaskID, it.Status, pr))
+		case recusa == nil:
+			recusa = fmt.Errorf("task %s da iniciativa %s está em %q: só approved, queued, review_pending ou completed viram merged; conclua ou desbloqueie a task antes", it.TaskID, iniciativa, it.Status)
 		}
 		return false
 	}); err != nil {
-		return 0, err
+		return 0, nil, err
 	}
 	if recusa != nil {
-		return 0, recusa
+		return 0, nil, recusa
 	}
 	for _, id := range taskIDs {
 		if !vistas[id] {
-			return 0, fmt.Errorf("task %s não encontrada na fila da iniciativa %s", id, iniciativa)
+			return 0, nil, fmt.Errorf("task %s não encontrada na fila da iniciativa %s", id, iniciativa)
 		}
 	}
-	return gravarMesclada(dir, iniciativa, taskIDs, pr, quando)
+	n, err := gravarMesclada(dir, iniciativa, taskIDs, pr, quando)
+	if err != nil {
+		return 0, nil, err
+	}
+	return n, avisos, nil
+}
+
+// avisoDefasado segue o texto do aviso do Reconciliar, marcando que o PR veio à mão.
+func avisoDefasado(taskID, status string, pr int) string {
+	if pr == 0 {
+		return fmt.Sprintf("%s: estado local defasado (%s → merged, merge local informado à mão)", taskID, status)
+	}
+	return fmt.Sprintf("%s: estado local defasado (%s → merged, PR #%d informado à mão)", taskID, status, pr)
 }
 
 // gravarMesclada é a única escrita de merged (MarcarMesclada e Reconciliar), sem trava: o chamador
