@@ -207,7 +207,8 @@ das iniciativas ativas (ou só de --iniciativa) com PR mesclado. Task sem PR reg
 pela branch do mesmo tipo (fix/ só com fix-) ou pelo prefixo do título com o tipo e o número
 exatos (feat(104-21b): ...), fora da branch da spec; casos ambíguos não mudam. As tasks concluídas sem PR candidato saem numa linha só; --verbose lista uma a uma. Status defasado (queued,
 review_pending...) com PR mesclado também é promovido, com aviso. Sem gh, sem rede ou com o
-prazo estourado, a fila fica intacta e só sai um aviso. --dry-run lista e não grava.`,
+prazo estourado, a fila fica intacta e só sai um aviso. --dry-run lista e não grava.
+Sempre consulta (ignora o cache do forge status) e, sem --iniciativa nem --dry-run, renova o cache.`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		dir, _ := cmd.Flags().GetString("dir")
@@ -224,6 +225,12 @@ prazo estourado, a fila fica intacta e só sai um aviso. --dry-run lista e não 
 			return errors.New(saneado(err.Error()))
 		}
 		imprimirReconciliacao(out, rel)
+		if !dry && strings.TrimSpace(ini) == "" {
+			// Ignora o cache do status e o renova (feat-119-01b); falha só avisa.
+			if err := pipeline.RenovarCacheReconciliacao(dir, rel, time.Now()); err != nil {
+				fmt.Fprintln(out, "aviso: cache da reconciliação não gravado: "+saneado(err.Error()))
+			}
+		}
 		return nil
 	},
 }

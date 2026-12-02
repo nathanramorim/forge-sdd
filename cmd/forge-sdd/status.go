@@ -9,8 +9,10 @@ import (
 	"strings"
 
 	"github.com/forge-sdd/cli/internal/config"
+	"github.com/forge-sdd/cli/internal/ferramentas"
 	"github.com/forge-sdd/cli/internal/layout"
 	"github.com/forge-sdd/cli/internal/pipeline"
+	"github.com/forge-sdd/cli/internal/vcs"
 	"github.com/mattn/go-isatty"
 	"github.com/spf13/cobra"
 )
@@ -30,7 +32,13 @@ Com --all-branches, inclui iniciativas de todas as branches locais e remotas.
 Sem terminal (saída lida por agente), imprime só o status curto (até 1,5 KB); --full mostra tudo.
 Com --all, o status curto inclui as iniciativas concluídas e de backlog (o padrão as esconde,
 com a linha "Backlog (N): ..." e a sugestão de /archive para as entregues).
-Com --compact, imprime a versão tríplice enxuta (< 200 tokens) para agentes.`,
+Com --compact, imprime a versão tríplice enxuta (< 200 tokens) para agentes.
+
+Antes de mostrar (snapshot, curto, --full, --compact e a abertura do --live), reconcilia a fila
+com os PRs mesclados no GitHub (prazo de 4 s, cache de 10 min em .forge/runtime): na raiz
+principal grava só as promoções a merged; num worktree só simula e avisa. Sem gh, sem rede ou
+com o prazo estourado, mostra a fila como está e avisa numa linha. Nunca arquiva.
+--sem-reconciliar desliga a consulta.`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		dir, _ := cmd.Flags().GetString("dir")
@@ -42,6 +50,17 @@ Com --compact, imprime a versão tríplice enxuta (< 200 tokens) para agentes.`,
 			return RunInteractiveQueue(dir, cmd.OutOrStdout())
 		}
 		compact, _ := cmd.Flags().GetBool("compact")
+		live, _ := cmd.Flags().GetBool("live")
+		tmuxFlag, _ := cmd.Flags().GetBool("tmux")
+		todas, _ := cmd.Flags().GetBool("all-branches")
+		initiatives, _ := cmd.Flags().GetBool("initiatives")
+		if semReconciliar, _ := cmd.Flags().GetBool("sem-reconciliar"); !semReconciliar && !tmuxFlag && !todas && !initiatives {
+			avisosOut := cmd.OutOrStdout()
+			if live {
+				avisosOut = cmd.ErrOrStderr() // o painel vivo limpa a tela
+			}
+			reconciliarAntesDoStatus(avisosOut, dir)
+		}
 		if compact {
 			out, err := pipeline.FormatLiveStatus(dir)
 			if err != nil {
@@ -51,12 +70,10 @@ Com --compact, imprime a versão tríplice enxuta (< 200 tokens) para agentes.`,
 			return err
 		}
 
-		tmuxFlag, _ := cmd.Flags().GetBool("tmux")
 		if tmuxFlag {
 			return pipeline.OpenLiveStatusInTmux(dir)
 		}
 
-		live, _ := cmd.Flags().GetBool("live")
 		if live {
 			once, _ := cmd.Flags().GetBool("once")
 			if !isatty.IsTerminal(os.Stdout.Fd()) && !cmd.Flags().Changed("once") {
@@ -64,10 +81,8 @@ Com --compact, imprime a versão tríplice enxuta (< 200 tokens) para agentes.`,
 			}
 			return pipeline.RunLiveDashboard(cmd.Context(), dir, cmd.OutOrStdout(), once)
 		}
-		all, _ := cmd.Flags().GetBool("all-branches")
-		initiatives, _ := cmd.Flags().GetBool("initiatives")
-		if all || initiatives {
-			items, err := layout.ListInitiatives(dir, all)
+		if todas || initiatives {
+			items, err := layout.ListInitiatives(dir, todas)
 			if err != nil {
 				return err
 			}
@@ -109,6 +124,34 @@ Com --compact, imprime a versão tríplice enxuta (< 200 tokens) para agentes.`,
 		}
 		return nil
 	},
+}
+
+// statusReconcileRunner é o executor do gh no status: sem TTY, sem prompt e com o prazo de 4 s
+// por chamada (feat-119-01b). Injetável nos testes (TST-04).
+var statusReconcileRunner vcs.Runner = func(dir, name string, args ...string) (string, error) {
+	out, err := ferramentas.RodarSemTerminalComPrazo(dir, ferramentas.AmbienteNaoInterativo, pipeline.PrazoStatusReconcilia, name, args...)
+	if err != nil {
+		return "", fmt.Errorf("%s %s: %w: %s", name, strings.Join(args[:min(2, len(args))], " "), err, strings.TrimSpace(out))
+	}
+	return out, nil
+}
+
+// reconciliarAntesDoStatus reconcilia a fila com o GitHub (pipeline.ReconciliarParaStatus) e
+// imprime os avisos saneados. Nunca falha o status: erro local também vira aviso.
+func reconciliarAntesDoStatus(out io.Writer, dir string) {
+	ad, err := vcs.DaConstituicao(dir, statusReconcileRunner)
+	if err != nil {
+		ad = nil
+	}
+	avisos, err := pipeline.ReconciliarParaStatus(dir, pipeline.OpcoesStatusReconcilia{
+		Adaptador: ad, NaRaiz: pipeline.EhRaizPrincipal(dir),
+	})
+	if err != nil {
+		avisos = append(avisos, "GitHub não consultado (falha ao ler a fila: "+err.Error()+"); lista pode estar defasada")
+	}
+	for _, a := range avisos {
+		fmt.Fprintln(out, "aviso: "+saneado(a))
+	}
 }
 
 func renderStatus(w io.Writer, items []layout.InitiativeInfo) error {
@@ -214,6 +257,7 @@ func init() {
 	statusCmd.Flags().Bool("compact", false, "Exibe o status tríplice compacto (< 200 tokens) para prompts de IA")
 	statusCmd.Flags().Bool("all", false, "Inclui as iniciativas com fila concluída, marcadas (o padrão as esconde)")
 	statusCmd.Flags().Bool("full", false, "Mostra o painel completo mesmo sem terminal (sem terminal o padrão é o status curto)")
+	statusCmd.Flags().Bool("sem-reconciliar", false, "Não consulta o GitHub antes de mostrar (a fila aparece como está gravada)")
 	statusCmd.Flags().BoolP("interactive", "i", false, "Exibe a fila de tarefas interativa com drill-down de detalhes")
 	nextIDCmd.Flags().String("dir", ".", "Diretório alvo do projeto Forge-SDD")
 	nextIDCmd.Flags().String("kind", "discovery", "Tipo de item: discovery ou fix (a numeração é única)")

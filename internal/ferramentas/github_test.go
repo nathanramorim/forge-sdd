@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -417,4 +418,16 @@ func TestChecarGitHubHelperGlobalReconhecido(t *testing.T) {
 			}
 		})
 	}
+}
+
+// Negativo: o prazo por chamada informado corta o comando e devolve ErrPrazo (o forge status usa
+// 4 s, feat-119-01b). Roda o sleep do sistema, nunca o gh.
+func TestRodarSemTerminalComPrazo_CortaNoPrazo(t *testing.T) {
+	if _, err := exec.LookPath("sleep"); err != nil {
+		t.Skip("sem sleep no PATH")
+	}
+	_, err := RodarSemTerminalComPrazo(t.TempDir(), nil, 100*time.Millisecond, "sleep", "5")
+	require.Error(t, err)
+	assert.ErrorIs(t, err, ErrPrazo)
+	assert.Contains(t, err.Error(), "100ms")
 }

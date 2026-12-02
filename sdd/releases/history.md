@@ -6,6 +6,16 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
+### Em preparação para a 5.3.6: o `forge status` reconcilia com o GitHub antes de mostrar
+
+Ao perguntar o status, a lista já vem atualizada: o `forge status` chama o mesmo reconciliador do `forge queue reconcile` antes de ler a fila, com prazo curto, cache e degradação (fix-119-01, feat-119-01b).
+
+*   **Em todos os modos.** Snapshot, status curto, `--full`, `--compact` e a abertura do `--live` consultam os PRs mesclados antes de mostrar. Na raiz principal, grava só as tasks com PR mesclado; a fila alterada pode ficar sem commit e entra no próximo PR da iniciativa ou do release. O status nunca arquiva: a iniciativa entregue continua em `sdd/discovery` com a sugestão `rode /archive`.
+*   **Prazo de 4 s.** A consulta tem 4 s no total e 4 s por chamada do `gh`. Sem `gh`, sem rede, com o prazo estourado ou com VCS nenhum, o status mostra a fila como está, avisa `GitHub não consultado (<motivo>); lista pode estar defasada`, sai com código 0 e não grava nada.
+*   **Cache curto.** Em `.forge/runtime/reconciliacao.json`, com a impressão digital das tasks pendentes. O status não chama o `gh` quando nada está pendente, ou quando as pendentes não mudaram e a última consulta tem menos de 10 min (2 min se ela falhou). O `forge queue reconcile` sempre consulta e renova o cache.
+*   **Worktree só simula.** Fora da raiz principal o status roda em simulação e avisa `N task(s) entregue(s) não gravadas; rode forge status na raiz principal`.
+*   **`--sem-reconciliar`** desliga a consulta. Os avisos do `gh` passam por saneamento antes de ir para o terminal.
+
 ### Em preparação para a 5.3.6: `forge queue merged` aceita task com estado defasado, com aviso
 
 O `forge queue merged <task> --pr N` deixa de recusar o lote inteiro quando a fila local não acompanhou o merge (fix-119-01, feat-119-01d).
