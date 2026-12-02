@@ -10,6 +10,14 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 O passo 4 do `/split-features` passa a exigir que cada feature seja uma fatia vertical: entrega um comportamento observável, valida sozinha e entra sozinha na branch base. A ordem de baixo para cima vale só dentro da feature, e as duas guias de `docs/` mudam junto (feat-120-01).
 
+### Em preparação para a 5.3.7: o Reviewer confere o acoplamento de implantação (S-08)
+
+O Reviewer passa a verificar se uma feature só funciona quando outra, ainda não mesclada, sobe junto (feat-120-03).
+
+*   **S-08 nas cinco listas.** A verificação entra no `sdd-governanca/SKILL.md`, no `pr-review.md`, no `revisar.md`, no agente `governance` do Claude e no chatmode do Copilot, citando `FLX-03`. Sem evidência literal no diff, o achado vira `duvida`.
+*   **Contrato do parecer igual.** `verificacao` segue texto livre; `veredito.md` e o parser não mudam.
+*   **SKILL.md alinhado ao modelo.** O arquivo do repositório fica idêntico ao `.tmpl` e dentro dos 2048 bytes do `P-24`.
+
 ### Em preparação para a 5.3.7: ADR da execução de módulos externos e linha de base byte a byte
 
 Decide, antes de qualquer código, como o forge vai executar módulos opcionais de terceiros, e trava com goldens o que ele imprime hoje sem nenhum módulo. Nada muda para quem usa o forge (feat-109-01).

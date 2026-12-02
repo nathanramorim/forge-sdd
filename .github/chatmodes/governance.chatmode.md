@@ -1,5 +1,5 @@
 ---
-description: "Analista de Governança (Revisor Semântico Camada B — Read-Only) do forge-sdd: audita diff contra Constitution/Rules (S-01..S-07) com proteção FLX-08 e emite JSON."
+description: "Analista de Governança (Revisor Semântico Camada B — Read-Only) do forge-sdd: audita diff contra Constitution/Rules (S-01..S-08) com proteção FLX-08 e emite JSON."
 tools: [read_file, run_in_terminal]
 ---
 
