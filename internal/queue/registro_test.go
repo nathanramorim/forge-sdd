@@ -1096,3 +1096,20 @@ func TestRegistrarParecer_NaoRegrideMerged(t *testing.T) {
 		}
 	}
 }
+
+// A task fora da fila nunca deixa o dono sem saída: Revisar e Complete apontam para
+// `forge queue review --fora-da-fila --ponto spec|entrega` (feat-126-03).
+func TestReviewForaDaFilaOrienta(t *testing.T) {
+	dir, head := repoRegistro(t)
+	testutil.WriteFile(t, dir, baseTeste+"/queue.json", filaJSON())
+
+	_, errRevisar := Revisar(dir, "feat-90-spec", parecer("conforme", "ok"), opcoes(head, ""))
+	require.Error(t, errRevisar)
+	errComplete := Complete(dir, "feat-90-spec")
+	require.Error(t, errComplete)
+	for nome, err := range map[string]error{"Revisar": errRevisar, "Complete": errComplete} {
+		for _, trecho := range []string{"não encontrada na fila", "--fora-da-fila", "--ponto spec|entrega"} {
+			assert.Contains(t, err.Error(), trecho, nome)
+		}
+	}
+}

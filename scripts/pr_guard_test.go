@@ -14,6 +14,21 @@ import (
 	"github.com/forge-sdd/cli/internal/testutil"
 )
 
+const headFalso = "abcdef1234567890abcdef1234567890abcdef12"
+
+func veredito(t *testing.T, conteudo string) string {
+	t.Helper()
+	p := filepath.Join(t.TempDir(), "veredito.json")
+	if err := os.WriteFile(p, []byte(conteudo), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func vJSON(sha, ponto, ver string) string {
+	return `{"veredito":"` + ver + `","achados":[],"resumo":"ok","head_sha":"` + sha + `","ponto":"` + ponto + `","modo":"local","feature":"feat-900-01"}`
+}
+
 // rodarPRGuard executa scripts/pr_guard.py com python3 -I, com stdin opcional.
 func rodarPRGuard(t *testing.T, stdin string, args ...string) (string, int) {
 	t.Helper()

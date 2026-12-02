@@ -531,7 +531,7 @@ func Complete(dir, taskID string) error {
 			return saveItem(dir, q, i)
 		}
 	}
-	return fmt.Errorf("task %q não encontrada na fila", taskID)
+	return fmt.Errorf("task %q não encontrada na fila; spec ou entrega avulsa não passa por aqui: registre com forge queue review %s --fora-da-fila --ponto spec|entrega", taskID, taskID)
 }
 
 // ValidateVerdict valida o schema estrito da Camada B pelo contrato harness.Parecer.

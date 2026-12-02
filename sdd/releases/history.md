@@ -24,6 +24,14 @@ O comando novo `forge estimar`, só de leitura, diz quanto uma sessão de cada p
 *   **Entrada não confiável.** JSON malformado ou com campo faltando em `sdd/.metrics` é ignorado sem derrubar o comando.
 *   **Golden do `--help`.** `forge --help` passa a listar o `estimar`; a classificação de sessão (`ClassificarSessao`) saiu de `cmd/` para `internal/monitor`.
 
+### Em preparação para a 5.3.7: A Entrega Só Chega ao Dono Verificada (feat-126-03)
+
+*   **Conferidor único.** `forge pipeline verificar --ponto spec|entrega [--feature <sid>] [--veredito <arquivo>] [--json]` confere sem LLM seções, IDs de rule, ADRs vigentes, `status.md` até 1 KB e imagens dos diagramas. No ponto `entrega` confere também o `forge gate` com os critérios executados, o commit, a branch fora da principal e a fila da feature. Sai com 0 (conforme), 1 (pendência) ou 2 (uso inválido).
+*   **Sem VCS, sem chamada externa.** Com VCS `nenhum` o PR aparece como "n/a, sem VCS" e nem `gh` nem `az` são chamados. O veredito é lido como dado e precisa bater com o `head_sha` do HEAD.
+*   **Orquestrador.** A reference ganha o passo "verificar antes do menu": entrega reprovada volta ao subagente.
+*   **Mensagem da fila.** `forge queue complete` de uma task fora da fila aponta para `forge queue review --fora-da-fila --ponto spec|entrega`.
+*   **Sai o script.** `scripts/validar_entrega.py`, que só existia neste repositório e não tinha chamador, foi removido com o teste e as fixtures.
+
 ### Em preparação para a 5.3.7: o split-features fatia por comportamento, não por camada
 
 O passo 4 do `/split-features` passa a exigir que cada feature seja uma fatia vertical: entrega um comportamento observável, valida sozinha e entra sozinha na branch base. A ordem de baixo para cima vale só dentro da feature, e as duas guias de `docs/` mudam junto (feat-120-01).
