@@ -9,6 +9,7 @@ import (
 
 	"github.com/forge-sdd/cli/internal/bus"
 	"github.com/forge-sdd/cli/internal/config"
+	"github.com/forge-sdd/cli/internal/gate"
 	"github.com/forge-sdd/cli/internal/harness"
 	"github.com/forge-sdd/cli/internal/layout"
 	"github.com/forge-sdd/cli/internal/notify"
@@ -119,6 +120,15 @@ func ApplySpecVerdict(dir, jobID, worker string, v queue.Verdict, deps notify.De
 	switch {
 	case v.Veredito == queue.VerdictConforme:
 		res.Action = ActionApproved
+		// O parecer é a Conferência 1, não a aprovação: só o merge do dono na principal libera a
+		// fila (ADR-0035 D-11). Sem ele o job termina e a fila espera.
+		if !gate.AprovacaoNaPrincipal(dir, job.Initiative) {
+			if _, err := bus.Complete(dir, layout.RoleReviewer, jobID, worker, "spec: conforme; fila aguarda o merge do dono", now); err != nil {
+				return nil, err
+			}
+			res.Warning = "spec conforme, mas sem a Aprovação da spec na branch principal: a fila só é liberada depois que o dono mescla o PR da spec"
+			break
+		}
 		if isGoalJob(job) {
 			// /toca-ai: a aprovação libera as etapas (um job por etapa), não um build único.
 			if _, err := bus.Complete(dir, layout.RoleReviewer, jobID, worker, "spec: aprovada; etapas liberadas ao Builder", now); err != nil {

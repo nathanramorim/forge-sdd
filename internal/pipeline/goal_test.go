@@ -26,7 +26,8 @@ func goalStep(dir, n, deps string) {
 	_ = os.WriteFile(filepath.Join(dir, goalBase, "features", "feat-77-"+n+"-etapa.md"), []byte(body), 0o644)
 }
 
-// goalProject: 3 etapas (02 e 03 dependem da 01), Gate 1 humano feito (queue.json).
+// goalProject: 3 etapas (02 e 03 dependem da 01). No normal o dono já mesclou a Aprovação da spec; no
+// avançado o PR da spec ainda espera o merge.
 func goalProject(t *testing.T, advanced bool) string {
 	t.Helper()
 	dir := advancedProject(t, advanced)
@@ -34,9 +35,6 @@ func goalProject(t *testing.T, advanced bool) string {
 	goalStep(dir, "02", "feat-77-01")
 	goalStep(dir, "03", "feat-77-02")
 	_ = os.Remove(filepath.Join(dir, goalBase, "features", "feat-77-01-autenticacao.md"))
-	if !advanced {
-		writeQueue(t, dir)
-	}
 	return dir
 }
 
@@ -93,7 +91,8 @@ func TestGoal_SemPipelineOrientaInit(t *testing.T) {
 
 func TestGoal_NormalSemAprovacaoHumanaNaoEnfileira(t *testing.T) {
 	dir := goalProject(t, false)
-	require.NoError(t, os.Remove(filepath.Join(dir, goalBase, "queue.json")))
+	semAprovacaoNaPrincipal(t, dir)
+	writeQueue(t, dir) // a queue.json antiga não aprova mais
 	res, err := EnqueueGoalSteps(dir, goalInit, GoalOptions{Now: now})
 	require.NoError(t, err)
 	assert.Contains(t, res.Awaiting, "Aprovação da spec")
@@ -119,6 +118,11 @@ func TestGoal_AvancadoSoEnfileiraAposParecerAprovado(t *testing.T) {
 	ar, err := ApplySpecVerdict(dir, e.Job.ID, "forge-reviewer", conforme(), deps, now)
 	require.NoError(t, err)
 	assert.Equal(t, ActionApproved, ar.Action)
+	assert.Empty(t, builderPending(t, dir), "o parecer conforme não libera etapa sem o merge do dono")
+
+	aprovaNaPrincipal(t, dir)
+	_, err = EnqueueGoalSteps(dir, goalInit, GoalOptions{Now: now})
+	require.NoError(t, err)
 	assert.Equal(t, 3, len(builderPending(t, dir)), "um job por etapa, sem build único da iniciativa")
 	for _, id := range builderIDs(t, dir) {
 		assert.True(t, strings.HasPrefix(id, goalJobPrefix), id)

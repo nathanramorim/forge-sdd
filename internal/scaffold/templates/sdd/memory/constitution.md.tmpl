@@ -99,7 +99,7 @@ Vale quando o projeto tem interface (web, desktop ou mobile).
 - **UXI-04:** Acessibilidade básica: elementos interativos nativos (botão, link, campo com rótulo), contraste de texto de pelo menos 4,5:1 (3:1 em texto grande) e área de toque de pelo menos 44 px em telas de toque (24 px no desktop).
 
 ### Fluxo SDD e Portões (`FLX`)
-- **FLX-01:** Spec antes do código — nenhuma implementação inicia sem Spec revisada; mudanças de escopo revalidam a Spec primeiro.
+- **FLX-01:** Spec antes do código — nenhuma implementação inicia sem Spec ou fix aprovado pelo dono no merge do PR (exceção em `sem-humano`: spec inicial e ADR nova); mudanças de escopo revalidam a Spec primeiro.
 - **FLX-02:** Sem commits diretos em `main` (Regra 1); branch por feature (Regra 2), agrupamento de tasks em subpasta (Regra 13) e branch única por subpasta de feature quebrada (Regra 15).
 - **FLX-03:** Todo Pull Request preenche `.github/pull_request_template.md` (`Spec`, `O que muda`, `Impacto`, `Como testar`, `Rollback`, `Checklist da constitution`) mantendo aderência estrita à Spec.
 - **FLX-04:** Telemetria incondicional gravada no fechamento da sessão em `sdd/.metrics/session-<ISO8601>.json` (Regra 14).

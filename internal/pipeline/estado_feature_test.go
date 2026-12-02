@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/forge-sdd/cli/internal/config"
 	"github.com/forge-sdd/cli/internal/queue"
 	"github.com/forge-sdd/cli/internal/testutil"
 	"github.com/stretchr/testify/assert"
@@ -25,38 +24,44 @@ func iniciativaComStatus(t *testing.T, status string) string {
 	return dir
 }
 
-// O marcador do Gate 1 passa a ser a linha `Gate 1: aprovado` do status.md; queue.json segue valendo
-// para iniciativa antiga (sem regressão).
+// A Aprovação da spec só vale lida da principal (ADR-0035 D-8): a árvore de trabalho e a
+// queue.json antiga não liberam mais nada.
 func TestGoalSpecApprovedPeloStatusDaPrincipal(t *testing.T) {
-	cfg := config.DefaultForgeConfig()
+	status := "sdd/discovery/" + initEstado + "/status.md"
+	naPrincipal := func(conteudo string) string {
+		dir := iniciativaComStatus(t, "")
+		testutil.ComitaNaPrincipal(t, dir, status, conteudo, true)
+		return dir
+	}
 
-	com := iniciativaComStatus(t, "# Status\n\nGate 1: aprovado em 2026-11-20\n")
-	assert.True(t, goalSpecApproved(com, initEstado, cfg), "marcador no status.md, sem queue.json")
+	assert.True(t, goalSpecApproved(naPrincipal("# Status\n\nGate 1: aprovado em 2026-11-20\n"), initEstado), "marcador na principal")
+	assert.True(t, goalSpecApproved(naPrincipal("# Status\n\n**Gate 1:** aprovado\n"), initEstado))
+	assert.True(t, goalSpecApproved(naPrincipal("# Status\n\nAprovação da spec: aprovada (vale com o merge deste PR pelo dono)\n"), initEstado), "texto novo")
+	assert.False(t, goalSpecApproved(naPrincipal("# Status\n\nGate 1 pendente\n"), initEstado), "sem marcador")
+	assert.False(t, goalSpecApproved(naPrincipal("# Status\n\nainda falta o Gate 1: aprovado pelo dono\n"), initEstado), "o marcador vale só como linha própria")
+	assert.False(t, goalSpecApproved(naPrincipal("# Status\n"), "../fora"), "id inválido")
 
-	negrito := iniciativaComStatus(t, "# Status\n\n**Gate 1:** aprovado\n")
-	assert.True(t, goalSpecApproved(negrito, initEstado, cfg))
-
-	sem := iniciativaComStatus(t, "# Status\n\nGate 1 pendente\n")
-	assert.False(t, goalSpecApproved(sem, initEstado, cfg), "sem marcador e sem queue.json")
-
-	prosa := iniciativaComStatus(t, "# Status\n\nainda falta o Gate 1: aprovado pelo dono\n")
-	assert.False(t, goalSpecApproved(prosa, initEstado, cfg), "o marcador vale só como linha própria")
-
-	semStatus := iniciativaComStatus(t, "")
-	assert.False(t, goalSpecApproved(semStatus, initEstado, cfg))
-
-	legada := iniciativaComStatus(t, "# Status\n")
+	// queue.json antiga não aprova.
+	legada := naPrincipal("# Status\n")
 	testutil.WriteFile(t, legada, "sdd/discovery/"+initEstado+"/queue.json", `{"items":[]}`)
-	assert.True(t, goalSpecApproved(legada, initEstado, cfg), "iniciativa antiga: queue.json aprova como hoje")
+	assert.False(t, goalSpecApproved(legada, initEstado), "a queue.json deixou de aprovar")
 
-	assert.False(t, goalSpecApproved(com, "../fora", cfg), "id inválido")
+	// Sem repositório não há principal para ler.
+	assert.False(t, goalSpecApproved(iniciativaComStatus(t, "Aprovação da spec: aprovada\n"), initEstado), "só na árvore de trabalho")
 
-	// status.md que é link simbólico não é lido (SEG-02).
+	// status.md que é link simbólico na principal não é lido (SEG-02).
 	lnk := iniciativaComStatus(t, "")
-	alvo := filepath.Join(t.TempDir(), "x.md")
-	require.NoError(t, os.WriteFile(alvo, []byte("Gate 1: aprovado\n"), 0o644))
+	alvo := filepath.Join(lnk, "alvo.md")
+	require.NoError(t, os.WriteFile(alvo, []byte("Aprovação da spec: aprovada\n"), 0o644))
 	require.NoError(t, os.Symlink(alvo, filepath.Join(lnk, "sdd", "discovery", initEstado, "status.md")))
-	assert.False(t, goalSpecApproved(lnk, initEstado, cfg))
+	testutil.Git(t, lnk, "init", "-q", "-b", "main")
+	testutil.Git(t, lnk, "add", "-f", "--", status)
+	testutil.Git(t, lnk, "commit", "-q", "-m", "link")
+	bare := t.TempDir()
+	testutil.Git(t, bare, "init", "-q", "--bare", "-b", "main")
+	testutil.Git(t, lnk, "remote", "add", "origin", bare)
+	testutil.Git(t, lnk, "push", "-q", "origin", "main")
+	assert.False(t, goalSpecApproved(lnk, initEstado))
 }
 
 func iniciativaComEstado(t *testing.T, status string) string {

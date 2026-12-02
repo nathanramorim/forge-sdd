@@ -11,6 +11,7 @@ import (
 
 	"github.com/forge-sdd/cli/internal/config"
 	"github.com/forge-sdd/cli/internal/ferramentas"
+	"github.com/forge-sdd/cli/internal/gate"
 	"github.com/forge-sdd/cli/internal/notify"
 	"github.com/forge-sdd/cli/internal/pipeline"
 	"github.com/forge-sdd/cli/internal/queue"
@@ -68,6 +69,10 @@ var queueEnqueueCmd = &cobra.Command{
 			if err := queue.ValidBranchName(base); err != nil {
 				return err
 			}
+		}
+		// Aprovar é o dono mesclar o PR (ADR-0035 D-8): spec ou fix sem a Aprovação da spec na principal não entra na fila.
+		if ok, motivo := gate.AprovacaoDaSpecNaPrincipal(dir, specPath); !ok {
+			return errors.New(motivo)
 		}
 		if err := queue.Enqueue(dir, featureID, branch, taskID, title, specPath, rules); err != nil {
 			return err

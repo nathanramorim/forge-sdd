@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -36,5 +37,34 @@ func WriteFile(t testing.TB, root, rel, content string) {
 	}
 	if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
 		t.Fatalf("write %s: %v", p, err)
+	}
+}
+
+// ComitaNaPrincipal grava content em dir/rel e o comita na `main`, como o merge do dono faria. Cria
+// o repositório se faltar. Com comOrigem, publica numa origin bare (a ref `origin/main` que o portão
+// lê); sem ela, fica só a `main` local (VCS `nenhum`). Volta para a branch em que estava, com a
+// árvore de trabalho intacta.
+func ComitaNaPrincipal(t testing.TB, dir, rel, content string, comOrigem bool) {
+	t.Helper()
+	if _, err := os.Stat(filepath.Join(dir, ".git")); err != nil {
+		InitRepo(t, dir, "main")
+	}
+	atual := strings.TrimSpace(Git(t, dir, "rev-parse", "--abbrev-ref", "HEAD"))
+	if atual != "main" {
+		Git(t, dir, "checkout", "-q", "main")
+	}
+	WriteFile(t, dir, rel, content)
+	Git(t, dir, "add", "-f", "--", rel)
+	Git(t, dir, "commit", "-q", "-m", "merge do dono: "+rel)
+	if comOrigem {
+		if _, err := exec.Command("git", "-C", dir, "remote", "get-url", "origin").Output(); err != nil {
+			bare := t.TempDir()
+			Git(t, bare, "init", "-q", "--bare", "-b", "main")
+			Git(t, dir, "remote", "add", "origin", bare)
+		}
+		Git(t, dir, "push", "-q", "origin", "main")
+	}
+	if atual != "main" {
+		Git(t, dir, "checkout", "-q", atual)
 	}
 }

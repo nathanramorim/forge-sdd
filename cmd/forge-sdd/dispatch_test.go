@@ -32,6 +32,8 @@ func dispatchProject(t *testing.T) string {
 	testutil.WriteFile(t, dir, base+"/criteria.md", "# C\n\n## O que já existe\n\n| Procurei | Onde | Achei | Decisão | Justificativa |\n|---|---|---|---|---|\n| a | b | c | criar | d |\n")
 	testutil.WriteFile(t, dir, base+"/plan.md", "# P\n")
 	testutil.WriteFile(t, dir, base+"/features/feat-77-01-auth.md", dispatchTask)
+	// O dono já mesclou a Aprovação da spec na principal (ADR-0035 D-8).
+	testutil.ComitaNaPrincipal(t, dir, base+"/status.md", "# Status\n\nAprovação da spec: aprovada (vale com o merge deste PR pelo dono)\n", true)
 	return dir
 }
 
@@ -147,6 +149,8 @@ func dispatchSpecReview(t *testing.T, builderVivo bool) string {
 	config.ApplyAdvanced(&def)
 	cfg, _ := json.Marshal(def)
 	testutil.WriteFile(t, dir, ".forge/config/forge.json", string(cfg))
+	// A Conferência 1 corre enquanto o PR da spec ainda espera o merge do dono.
+	testutil.ComitaNaPrincipal(t, dir, "sdd/discovery/77-auth-oauth/status.md", "# Status\n\nAprovação da spec: pendente\n", true)
 	workerRunner = runnerWorkers(dir, builderVivo)
 	t.Cleanup(func() { workerRunner = nil })
 	resetDispatchFlags()

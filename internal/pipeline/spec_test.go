@@ -27,6 +27,8 @@ func advancedProject(t *testing.T, advanced bool) string {
 		data, err := json.Marshal(cfg)
 		require.NoError(t, err)
 		testutil.WriteFile(t, dir, ".forge/config/forge.json", string(data))
+		// No avançado a Conferência 1 corre enquanto o PR da spec ainda espera o dono.
+		semAprovacaoNaPrincipal(t, dir)
 	}
 	return dir
 }
@@ -89,6 +91,14 @@ func TestApplySpecVerdict_Aprovado(t *testing.T) {
 	res, err := ApplySpecVerdict(dir, job.ID, "forge-reviewer", conforme(), deps, now)
 	require.NoError(t, err)
 	assert.Equal(t, ActionApproved, res.Action)
+	assert.Empty(t, builderPending(t, dir), "o parecer não libera a fila sem o merge do dono")
+	assert.Contains(t, res.Warning, "branch principal")
+
+	// O dono mescla o PR da spec; o parecer conforme já dado não é refeito: a fila é aberta pelo
+	// despacho, que agora lê a aprovação na principal.
+	aprovaNaPrincipal(t, dir)
+	_, err = Dispatch(dir, "auth-oauth", DispatchOptions{Now: now})
+	require.NoError(t, err)
 
 	pend := builderPending(t, dir)
 	require.Len(t, pend, 1)

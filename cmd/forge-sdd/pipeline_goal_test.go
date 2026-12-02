@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/forge-sdd/cli/internal/config"
+	"github.com/forge-sdd/cli/internal/testutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -25,6 +26,8 @@ func tocaAiProject(t *testing.T) string {
 	} {
 		require.NoError(t, os.WriteFile(filepath.Join(base, f), []byte(body), 0o644))
 	}
+	// O dono já mesclou a Aprovação da spec na principal (ADR-0035 D-8).
+	testutil.ComitaNaPrincipal(t, dir, "sdd/discovery/90-meta-longa/status.md", "# Status\n\nAprovação da spec: aprovada (vale com o merge deste PR pelo dono)\n", true)
 	return dir
 }
 

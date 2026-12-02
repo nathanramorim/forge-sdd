@@ -24,7 +24,7 @@ Use AskUserQuestion com as opções:
 - "Pular"
 
 Execute a ação escolhida. Consulte `sdd/memory/clarify.md` → seção "Visualização pós-spec" para comportamento detalhado (macOS-only, fallbacks).
-11. **Aprovação da spec (`FLX-01`):** submeta ao humano; após aprovar, sugira `/split-features`. Em modo pipeline (existe `.forge/config/forge.json`) esta sessão nunca constrói: o `/split-features` termina entregando ao Builder. Rode `forge gate --spec <criteria.md>` antes de submeter e após o marcador.
+11. **Aprovação da spec (`FLX-01`):** abra o PR da spec em draft; aprovar é o dono marcar pronto e mesclar na principal (o agente não mescla), e só então sugira `/split-features`. Em modo pipeline (existe `.forge/config/forge.json`) esta sessão nunca constrói: o `/split-features` termina entregando ao Builder. Rode `forge gate --spec <criteria.md>` antes de submeter e após o marcador.
 
 ## PR da spec em draft e a volta à principal (ADR-0022, RN-1)
 
@@ -39,9 +39,8 @@ A spec **não fica amarrada numa branch de iniciativa** até a implementação a
    O PR nasce **sempre em draft** (`RN-7`); em draft o CI não roda.
 2. **Grave o sinal** `spec-para-revisao` no `status.md` (o Reviewer só é acionado por ele) — `RN-4`.
 3. **Conferência 1** (`RN-3`): o Reviewer confere **só o julgamento** — spec contra ADRs, rules, Constituição e padrão. O determinístico (`forge gate`) já rodou local.
-4. **`[Seguir]` ou `[Ajustar]`** (`FLX-01`): o humano responde na Aprovação da spec.
-   - `[Seguir]`: grave `Aprovação da spec: aprovada` no `status.md`, marque o PR como pronto (`gh pr ready`) e **mescle a spec na principal**. A branch da spec some.
-   - `[Ajustar]`: volte ao passo 5 com o parecer; o sinal `spec-para-revisao` se repete quando a spec voltar a estar pronta.
+4. **O dono mescla o PR** (`FLX-01`): a Aprovação da spec é o merge dele. O PR nasce em draft com a linha `Aprovação da spec: aprovada (vale com o merge deste PR pelo dono)` no `status.md`; ela só vale lida da principal. O dono lê, marca pronto e mescla, inclusive em lote; você não marca pronto nem mescla. Com VCS `nenhum`, o merge é local, dele.
+   - Pedido de ajuste: o dono comenta no PR; corrija no mesmo PR e repita o sinal `spec-para-revisao`.
 5. **Depois do merge**, a construção começa da principal: o `/split-features` (do Builder) fatia o `plan.md` aprovado.
 
 > **Por que dois PRs e não um:** o PR da spec é documentação e volta cedo; o PR de cada feature carrega código e só sai do draft depois da Conferência 2. Nenhum PR vive em draft "até o fim" — `RN-1`.

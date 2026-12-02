@@ -6,6 +6,15 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
+### Em preparação para a 5.3.7: A Spec só Libera o Builder Quando o Dono Mescla (feat-126-05)
+
+Aprovar uma spec ou um fix passa a ser o dono mesclar o PR na principal. Nenhuma linha numa branch, na `queue.json` ou num parecer libera o Builder.
+
+*   **Uma leitura só.** `forge dispatch`, o parecer da spec, o `/toca-ai` e `forge queue enqueue` leem a Aprovação da spec da branch principal (`origin/<base>`, ou a principal local com VCS `nenhum`), em qualquer `autonomy`. Sem a linha lá, o build não entra na fila e a mensagem diz que falta o merge do dono.
+*   **Modo avançado.** O parecer `conforme` do Reviewer é a Conferência 1 e não libera mais a fila; a `queue.json` antiga também deixou de aprovar.
+*   **Fix.** O fix só entra na fila com a linha dele no próprio arquivo, na principal; a feature do split dentro da iniciativa aprovada entra direto.
+*   **Textos.** `FLX-01` da Constituição e do template, as references de `/discovery`, `/novo-fix` e `/nova-feature`, o `/inbox` (que deixa de oferecer merge), o `.forge/LEIA-ME.md` e as rules de fluxo e de modos seguem o novo texto; as marcas `Aprovação da spec` e `Gate 1` já gravadas continuam valendo.
+
 ### Em preparação para a 5.3.7: Instalar, Autorizar e Remover um Módulo com Segurança (feat-109-02)
 
 Prepara a porta de entrada dos módulos opcionais, sem executar nenhum deles. Quem não instala módulo não vê diferença: o comando é oculto e o `--help` segue igual.

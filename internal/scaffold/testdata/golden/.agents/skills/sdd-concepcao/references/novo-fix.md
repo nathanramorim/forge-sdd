@@ -30,6 +30,6 @@ git push -u origin fix/<id>-<nome>
 gh pr create --draft --base main --head fix/<id>-<nome> --fill
 ```
 
-Grave o sinal `spec-para-revisao` no `status.md` e deixe a **Conferência 1** conferir o julgamento do fix (causa-raiz e escopo contra as rules). Com o **[Seguir]** do humano, grave `Aprovação da spec: aprovada`, marque o PR pronto e **mescle a spec na principal**. A correção começa depois, a partir da principal, em **uma branch por feature** do split.
+Grave o sinal `spec-para-revisao` no `status.md` e deixe a **Conferência 1** conferir o julgamento do fix (causa-raiz e escopo contra as rules). O PR do fix nasce em draft com a linha `Aprovação da spec: aprovada (vale com o merge deste PR pelo dono)` no próprio arquivo do fix; o **dono** marca pronto e mescla na principal (você não mescla), e a linha só vale lida da principal. A correção começa depois, a partir da principal, em **uma branch por feature** do split.
 
 Handoff: `/implementar`.
