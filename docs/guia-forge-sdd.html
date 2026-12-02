@@ -1082,7 +1082,7 @@ const ETAPAS=[
   o:'Você lê a spec e responde no chat. Seguir: o Claude tira o PR da spec do draft, junta na branch principal e a branch dela some. Ajustar: volta ao Discovery com seus comentários.',
   le:['discovery.md, criteria.md e plan.md','O PR da spec em draft'],gera:['status.md com "Aprovação da spec: aprovada"','PR da spec fora do draft e mesclado na principal']},
  {n:'04',t:'Split',c:'/split-features',quem:'Claude como Planejador',
-  o:'O plano aprovado vira tarefas pequenas, cada uma testável sozinha, de baixo para cima: infraestrutura, domínio, aplicação e interface.',
+  o:'O plano aprovado vira tarefas pequenas, e cada parte entrega algo que funciona sozinho, do começo ao fim, e entra sozinha na branch principal. A ordem de baixo para cima (infraestrutura, domínio, aplicação e interface) fica só dentro de cada parte.',
   le:['plan.md e criteria.md aprovados','ADRs e rules aplicáveis'],
   gera:['features/feat-<id>-<nn>-<nome>.md, uma por tarefa','queue.json: a fila, via forge queue enqueue','status.md atualizado']},
  {n:'05',t:'Implementar',c:'/implementar',quem:'Claude como Builder',

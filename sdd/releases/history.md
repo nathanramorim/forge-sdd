@@ -6,6 +6,10 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
+### Em preparação para a 5.3.7: o split-features fatia por comportamento, não por camada
+
+O passo 4 do `/split-features` passa a exigir que cada feature seja uma fatia vertical: entrega um comportamento observável, valida sozinha e entra sozinha na branch base. A ordem de baixo para cima vale só dentro da feature, e as duas guias de `docs/` mudam junto (feat-120-01).
+
 ### Em preparação para a 5.3.7: ADR da execução de módulos externos e linha de base byte a byte
 
 Decide, antes de qualquer código, como o forge vai executar módulos opcionais de terceiros, e trava com goldens o que ele imprime hoje sem nenhum módulo. Nada muda para quem usa o forge (feat-109-01).
