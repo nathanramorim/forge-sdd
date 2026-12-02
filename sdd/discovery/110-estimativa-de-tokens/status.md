@@ -1,6 +1,6 @@
 # Status — 110-estimativa-de-tokens
 
-Aprovação da spec: aprovada em 02/12/2026, pelo dono (mensagem no chat: "pode iniciar… conforme proposto")
+Aprovação da spec: aprovada em 02/12/2026, pelo dono ([Seguir] direto por AskUserQuestion no chat)
 
 **Status:** proposta aprovada em 02/12/2026 (PR #381); features 01 e 02 na fila; 03 e 04 aprovadas, ainda por enfileirar; nada implementado.
 **Decisões (02/12):** 1 v0 no core, não módulo; 2 comando `forge estimar`; 3 ler os contadores reais da transcrição do Claude Code (`--transcricao`); 4 conferir a fonte do limite semanal antes da feat-110-05, que fica fora da fila; 5 meta de acerto em 15 features.

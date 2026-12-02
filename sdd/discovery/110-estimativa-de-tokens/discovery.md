@@ -1,6 +1,6 @@
 # Discovery — 110 Régua de estimativa de tokens (previsibilidade de consumo por iniciativa e por feature)
 
-Aprovação da spec: aprovada em 02/12/2026, pelo dono (mensagem no chat: "pode iniciar… conforme proposto")
+Aprovação da spec: aprovada em 02/12/2026, pelo dono ([Seguir] direto por AskUserQuestion no chat)
 
 **Decisões aprovadas em 02/12/2026** (seção "Atualização de 02/12/2026", abaixo): 1 v0 no core, não módulo; 2 comando próprio `forge estimar`; 3 ler os contadores reais da transcrição do Claude Code; 4 conferir a fonte do limite semanal antes da feat-110-05, que fica fora da fila por enquanto; 5 meta de acerto contada em 15 features. Elas substituem as decisões 1 e 5 de 20/11 e o "sem flag nova" da decisão 3.
 
