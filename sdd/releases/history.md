@@ -14,6 +14,16 @@ Prepara a porta de entrada dos módulos opcionais, sem executar nenhum deles. Qu
 *   **Autorização do dono.** `forge modulo aprovar <nome> <versão>` autoriza por menu, uma vez por versão, mostrando hashes e permissões declaradas. Sem terminal, com `--yes` ou no modo sem humano, não autoriza. Binário ou manifesto com hash diferente do registrado é recusado.
 *   **Listar e remover.** `forge modulo listar` mostra o que está instalado; `forge modulo remover <nome> [versão]` apaga só o que está registrado como módulo. A confiança fica em `confianca.json` na pasta do usuário, fora do projeto.
 
+### Em preparação para a 5.3.7: `forge estimar` mostra a faixa de tokens por papel
+
+O comando novo `forge estimar`, só de leitura, diz quanto uma sessão de cada papel (discovery, builder, reviewer e fix) costuma custar, sem inventar número quando a amostra é pequena (feat-110-02).
+
+*   **Rótulo pelo n.** Com n abaixo de 5 a linha é "sem estimativa" e mostra só os valores observados; de 5 a 14 é "amostra pequena" (mediana e mín–máx); a partir de 15 traz a mediana e a faixa p25–p75. O modelo mais usado só aparece com n a partir de 5 e sessões aprovadas.
+*   **Real e estimado separados.** As duas medições ficam em linhas próprias e nunca são somadas; a linha estimada leva o aviso "estimado pelo forge (bytes), não medido".
+*   **Saída honesta.** Sempre traz a definição de token (entrada+saída, com o cache em coluna própria quando houver), as datas da amostra e quantas sessões foram descartadas (resumo do archive, tokens zerados, valores inválidos e sem papel). `--json` dá a mesma informação.
+*   **Entrada não confiável.** JSON malformado ou com campo faltando em `sdd/.metrics` é ignorado sem derrubar o comando.
+*   **Golden do `--help`.** `forge --help` passa a listar o `estimar`; a classificação de sessão (`ClassificarSessao`) saiu de `cmd/` para `internal/monitor`.
+
 ### Em preparação para a 5.3.7: o split-features fatia por comportamento, não por camada
 
 O passo 4 do `/split-features` passa a exigir que cada feature seja uma fatia vertical: entrega um comportamento observável, valida sozinha e entra sozinha na branch base. A ordem de baixo para cima vale só dentro da feature, e as duas guias de `docs/` mudam junto (feat-120-01).

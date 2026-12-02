@@ -283,23 +283,6 @@ func AggregateSessionMetrics(targetDir string) (SessionMetricsSummary, error) {
 	return summary, nil
 }
 
-// ClassifySessionType infere o tipo de item (discovery/feature/fix) a partir
-// do caminho relativo gravado em sessionMetrics.Feature — sem exigir um campo
-// novo no schema nem migração das métricas já gravadas (feat-55-01).
-func ClassifySessionType(feature string) string {
-	feature = filepath.ToSlash(feature)
-	switch {
-	case strings.Contains(feature, "sdd/discovery/"):
-		return "discovery"
-	case strings.Contains(feature, "sdd/features/") && strings.HasPrefix(filepath.Base(feature), "fix-"):
-		return "fix"
-	case strings.Contains(feature, "sdd/features/"):
-		return "feature"
-	default:
-		return "outro"
-	}
-}
-
 func splitCsv(csv string) []string {
 	if csv == "" {
 		return nil
