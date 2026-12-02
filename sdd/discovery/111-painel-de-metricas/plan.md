@@ -45,3 +45,36 @@ Ordem de baixo para cima. Até 7 tasks por onda. As tasks 111-xx rodam no reposi
 
 ## Paralelismo e riscos de ordem
 Ondas 1 e 0 não dependem de 109, 110, 105-07/08 nem 106 (comando solto lendo arquivos). Onda 2 espera 105-07; Onda 3, 105-08. Onda 4 só depois da 109 e das tasks K-01/K-02 da 110 (donas de `sessao.registrada` e `tool`).
+
+## Revisão de 02/12/2026: Reuse Check (DUP-02) contra a main `ea564ce` (5.3.6-beta) e divisão proposta
+Proposta em PR draft; aguarda leitura do dono. Nada enfileirado. As seções acima ficam como histórico.
+
+**Já entregue por outra iniciativa**
+- Registro de depreciados (`internal/deprecation/deprecation.go:29,117`): 105-07 (#129). O CSV ainda não existe no repositório: ninguém usou comando antigo.
+- Bloco `spec` da sessão (`internal/monitor/spec_metrics.go`): #131.
+- Lições por regra e reincidência no Go: assinatura `<regra>/<padrao>` e lição na 2ª feature (`internal/licoes/assinatura.go:72`, `licoes.go:68`; 106-41a, #354), skill proposta na 3ª (`internal/skills/reincidencias.go:64`; 106-41b, #358), `forge lessons padroes --json` (`cmd/forge-sdd/lessons.go:116`), lições no `forge context` (106-41d, #357).
+- Regra única de concluída e classificação da iniciativa (`internal/queue/mesclada.go:22`, `internal/pipeline/classificar.go`; 119-01a, #376), status `merged` (#352).
+- Estado por feature definido (106-07a, #169): a antiga 111-11 entra na feat-111-01.
+- Dados: 244 sessões (131 com tokens, 90 com modelo) contra 97 (9) em 20/11; 17 pareceres; 30 filas.
+
+**Obsoleto**
+- 111-13 (depende de `achados.csv`, que a 105 não construiu), 111-14 (reincidência N = 3) e 111-15 (gerador de proposta de lição): o core já faz.
+- Menu de aprovação de lição da 111-16: o core grava a lição sozinho e a skill se aprova com `forge skills approve`.
+- Decisão 3 do Gate ("o módulo propõe, o core grava"): superada; pede confirmação do dono.
+- 111-C2 (`volta.registrada` no core): nenhum comando Go vê a "volta"; a proposta é inferir no módulo, com rótulo "inferido".
+- 111-C3: coberta pelos testes de byte a byte de cada feature da 109.
+- Critério de 9.216 bytes: teto agora 10.240 (ADR-0032).
+
+**Continua valendo**
+Esquema `forge-metricas/1`, leitores versionados, `gerar`/`abrir`, painel HTML acessível com tokens da LP, abas, efeito das lições, economia estimada, repositório privado, RN-1 a RN-10.
+
+**Divisão proposta (fatias verticais; repositório `forge-sdd-metricas`)**
+| Feature | Entrega | Depende de |
+|---|---|---|
+| feat-111-01 | bootstrap e Visão geral no navegador | repositório criado pelo dono |
+| feat-111-02 | Erros e retornos por regra e assinatura | 111-01 |
+| feat-111-03 | Tokens por papel, modelo e iniciativa | 111-01 |
+| feat-111-04 | Lições e efeito antes/depois | 111-02 |
+| feat-111-05 | `forge metricas` pelo forge (manifesto, `doctor`, `resumo`) | 111-01, 109-03, 109-04 |
+| feat-111-06 | Depreciados e economia estimada | 111-01 |
+As feats 111-01 a 111-04 não esperam a 109: rodam pelo binário `forge-metricas`.
