@@ -101,12 +101,6 @@ func gitLeitura(dir string, args ...string) (string, error) {
 	return string(out), err
 }
 
-// arquivoNaPrincipal lê o arquivo (caminho relativo ao projeto, com `/`) da ref da principal.
-// Recusa link simbólico e o que não é arquivo regular: o texto do alvo não pode virar marcador.
-func arquivoNaPrincipal(dir, relativo string) (string, bool) {
-	return ArquivoDaPrincipal(dir, relativo, true)
-}
-
 // ArquivoDaPrincipal é a leitura única de um arquivo regular da principal (DUP-01): a base vem do
 // forge.json da própria principal e nunca da árvore de trabalho, e link simbólico é recusado.
 // Com atualizar, origin/<base> é buscada antes (com prazo); sem rede vale a ref que já existe.
@@ -134,21 +128,40 @@ func ArquivoDaPrincipal(dir, relativo string, atualizar bool) (string, bool) {
 // spec. É a leitura única de `Dispatch`, `ApplySpecVerdict`, `EnqueueGoalSteps` e `queue enqueue`.
 // Sem a ref, sem o arquivo ou com id inválido, vale "não aprovado".
 func AprovacaoNaPrincipal(dir, iniciativa string) bool {
+	return aprovacaoNaPrincipal(dir, iniciativa, true)
+}
+
+// AprovacaoNaPrincipalSemRede é a mesma leitura sem `git fetch`: vale a ref que já existe
+// localmente e nada é escrito em refs/remotes (o --dry-run do condutor é só leitura).
+func AprovacaoNaPrincipalSemRede(dir, iniciativa string) bool {
+	return aprovacaoNaPrincipal(dir, iniciativa, false)
+}
+
+func aprovacaoNaPrincipal(dir, iniciativa string, atualizar bool) bool {
 	if !layout.ValidInitiative(iniciativa) {
 		return false
 	}
-	conteudo, ok := arquivoNaPrincipal(dir, "sdd/discovery/"+iniciativa+"/"+layout.StatusFileName)
+	conteudo, ok := ArquivoDaPrincipal(dir, "sdd/discovery/"+iniciativa+"/"+layout.StatusFileName, atualizar)
 	return ok && LeGate1DoStatus(conteudo).Aprovado()
 }
 
 // AprovacaoDoFixNaPrincipal diz se o arquivo do fix (caminho relativo ao projeto), lido da
 // principal, traz a própria Aprovação da spec.
 func AprovacaoDoFixNaPrincipal(dir, fixRel string) bool {
+	return aprovacaoDoFixNaPrincipal(dir, fixRel, true)
+}
+
+// AprovacaoDoFixNaPrincipalSemRede é a AprovacaoDoFixNaPrincipal sem `git fetch`.
+func AprovacaoDoFixNaPrincipalSemRede(dir, fixRel string) bool {
+	return aprovacaoDoFixNaPrincipal(dir, fixRel, false)
+}
+
+func aprovacaoDoFixNaPrincipal(dir, fixRel string, atualizar bool) bool {
 	fixRel = filepath.ToSlash(filepath.Clean(fixRel))
 	if filepath.IsAbs(fixRel) || fixRel == ".." || strings.HasPrefix(fixRel, "../") || !strings.HasSuffix(fixRel, ".md") {
 		return false
 	}
-	conteudo, ok := arquivoNaPrincipal(dir, fixRel)
+	conteudo, ok := ArquivoDaPrincipal(dir, fixRel, atualizar)
 	return ok && LeGate1DoStatus(conteudo).Aprovado()
 }
 

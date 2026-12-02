@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -294,43 +295,91 @@ func TestCondutorEstadoCorrompidoGrandeOuSimbolicoNaoQuebra(t *testing.T) {
 func umaPassada(context.Context, time.Duration) bool { return false }
 
 func TestObservarUmaInstanciaPorProjeto(t *testing.T) {
-	trava := func(dir string) string { return filepath.Join(dir, ".forge", "runtime", "condutor.lock") }
-	t.Run("segundo condutor recusa", func(t *testing.T) {
+	caminho := func(dir string) string { return filepath.Join(dirDaTravaCondutor(dir), chaveTravaCondutor+".lock") }
+	t.Run("segundo condutor recusa e diz como limpar", func(t *testing.T) {
 		dir := workerProject(t)
-		t1, err := AdquirirTravaCondutor(dir, func(int) bool { return true })
+		t1, err := AdquirirTravaCondutor(dir, time.Minute, now)
 		require.NoError(t, err)
 		defer t1.Liberar()
-		_, err = AdquirirTravaCondutor(dir, func(int) bool { return true })
+		_, err = AdquirirTravaCondutor(dir, time.Minute, now.Add(time.Second))
 		require.ErrorIs(t, err, ErrCondutorAtivo)
+		assert.Contains(t, err.Error(), caminho(dir))
+		assert.Contains(t, err.Error(), "apague")
 	})
-	t.Run("trava de processo morto é refeita", func(t *testing.T) {
+	t.Run("trava órfã (lease vencida) é refeita e liberar apaga", func(t *testing.T) {
 		dir := workerProject(t)
-		testutil.WriteFile(t, dir, ".forge/runtime/condutor.lock", "999999\n")
-		t2, err := AdquirirTravaCondutor(dir, func(int) bool { return false })
+		t1, err := AdquirirTravaCondutor(dir, time.Minute, now)
+		require.NoError(t, err)
+		_ = t1 // o dono "morreu" sem liberar
+		t2, err := AdquirirTravaCondutor(dir, time.Minute, now.Add(leaseMinimaDaTrava+time.Second))
 		require.NoError(t, err)
 		t2.Liberar()
-		assert.NoFileExists(t, trava(dir))
+		assert.NoFileExists(t, caminho(dir))
 	})
-	t.Run("liberar não apaga trava de outro processo", func(t *testing.T) {
+	t.Run("PID reciclado não mantém a trava viva: vale a lease", func(t *testing.T) {
 		dir := workerProject(t)
-		testutil.WriteFile(t, dir, ".forge/runtime/condutor.lock", "1\n")
-		(&TravaCondutor{path: trava(dir)}).Liberar()
-		assert.FileExists(t, trava(dir))
+		// Trava gravada por um PID que hoje é de outro programa (este mesmo processo): lease vencida.
+		_, err := AdquirirTravaCondutor(dir, time.Minute, now.Add(-time.Hour))
+		require.NoError(t, err)
+		t2, err := AdquirirTravaCondutor(dir, time.Minute, now)
+		require.NoError(t, err, "lease vencida vale como órfã mesmo com o PID vivo")
+		t2.Liberar()
+	})
+	t.Run("duas aquisições simultâneas sobre trava órfã: só uma vence", func(t *testing.T) {
+		for rodada := 0; rodada < 20; rodada++ {
+			dir := workerProject(t)
+			_, err := AdquirirTravaCondutor(dir, time.Minute, now.Add(-time.Hour))
+			require.NoError(t, err)
+			var venceram, recusaram atomic.Int32
+			var wg sync.WaitGroup
+			largada := make(chan struct{})
+			for i := 0; i < 8; i++ {
+				wg.Add(1)
+				go func() {
+					defer wg.Done()
+					<-largada
+					tr, err := AdquirirTravaCondutor(dir, time.Minute, now)
+					if err == nil {
+						venceram.Add(1)
+						_ = tr
+					} else if errors.Is(err, ErrCondutorAtivo) {
+						recusaram.Add(1)
+					}
+				}()
+			}
+			close(largada)
+			wg.Wait()
+			assert.EqualValues(t, 1, venceram.Load(), "rodada %d: só uma aquisição vence", rodada)
+			assert.EqualValues(t, 7, recusaram.Load())
+		}
+	})
+	t.Run("renovar estende a lease; perder a posse para o laço", func(t *testing.T) {
+		dir := workerProject(t)
+		t1, err := AdquirirTravaCondutor(dir, time.Minute, now)
+		require.NoError(t, err)
+		require.NoError(t, t1.Renovar(now.Add(time.Minute)))
+		require.NoError(t, os.Remove(caminho(dir)))
+		require.Error(t, t1.Renovar(now.Add(2*time.Minute)))
 	})
 	t.Run("trava que é link simbólico é recusada", func(t *testing.T) {
 		dir := workerProject(t)
-		require.NoError(t, os.MkdirAll(filepath.Dir(trava(dir)), 0o755))
-		require.NoError(t, os.Symlink(filepath.Join(t.TempDir(), "x"), trava(dir)))
-		_, err := AdquirirTravaCondutor(dir, func(int) bool { return false })
-		require.Error(t, err)
+		require.NoError(t, os.MkdirAll(dirDaTravaCondutor(dir), 0o755))
+		alvo := filepath.Join(t.TempDir(), "x")
+		require.NoError(t, os.Symlink(alvo, caminho(dir)))
+		t1, err := AdquirirTravaCondutor(dir, time.Minute, now)
+		if err == nil {
+			t1.Liberar()
+		}
+		_, errAlvo := os.Stat(alvo)
+		assert.Error(t, errAlvo, "nada é gravado através do link")
 	})
 	t.Run("o laço recusa quando já há condutor", func(t *testing.T) {
 		dir := workerProject(t)
-		t1, err := AdquirirTravaCondutor(dir, func(int) bool { return true })
+		t1, err := AdquirirTravaCondutor(dir, time.Minute, now)
 		require.NoError(t, err)
 		defer t1.Liberar()
 		s := &subidas{}
-		err = Observar(context.Background(), dir, OpcoesObservar{Intervalo: time.Minute, Deps: depsDeTeste(s), Vivo: func(int) bool { return true }, Espera: umaPassada})
+		err = Observar(context.Background(), dir, OpcoesObservar{Intervalo: time.Minute, Deps: depsDeTeste(s), Espera: umaPassada})
 		require.ErrorIs(t, err, ErrCondutorAtivo)
 		assert.Empty(t, s.lista())
 	})
@@ -358,9 +407,23 @@ func TestObservarLacoParaComContextoEDormeEntreAsPassadas(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []time.Duration{45 * time.Second, 45 * time.Second, 45 * time.Second}, esperas)
 	assert.True(t, encerrou, "os filhos são encerrados na saída")
-	assert.NoFileExists(t, filepath.Join(dir, ".forge", "runtime", "condutor.lock"), "a trava é solta")
+	assert.NoFileExists(t, filepath.Join(dirDaTravaCondutor(dir), chaveTravaCondutor+".lock"), "a trava é solta")
 	assert.Contains(t, saida.String(), "[condutor] builder: subiu")
 	assert.Len(t, s.lista(), 1, "as outras passadas caem na graça de subida")
+}
+
+func TestObservarParaQuandoPerdeATrava(t *testing.T) {
+	dir := workerProject(t)
+	s := &subidas{}
+	chamadas := 0
+	err := Observar(context.Background(), dir, OpcoesObservar{Intervalo: time.Minute, Deps: depsDeTeste(s),
+		Espera: func(context.Context, time.Duration) bool {
+			chamadas++
+			_ = os.Remove(filepath.Join(dirDaTravaCondutor(dir), chaveTravaCondutor+".lock")) // outra instância tomou a posse
+			return true
+		}})
+	require.Error(t, err)
+	assert.Equal(t, 1, chamadas, "perdeu a trava: não faz outra passada")
 }
 
 func TestObservarRecusaIntervaloAbaixoDoMinimoNoPacote(t *testing.T) {
@@ -369,7 +432,7 @@ func TestObservarRecusaIntervaloAbaixoDoMinimoNoPacote(t *testing.T) {
 		err := Observar(context.Background(), dir, OpcoesObservar{Intervalo: d, Deps: depsDeTeste(&subidas{}), Espera: umaPassada})
 		require.Error(t, err, d.String())
 	}
-	assert.NoFileExists(t, filepath.Join(dir, ".forge", "runtime", "condutor.lock"))
+	assert.NoFileExists(t, filepath.Join(dirDaTravaCondutor(dir), chaveTravaCondutor+".lock"))
 }
 
 func TestObservarDryRunNaoTomaTravaNemGrava(t *testing.T) {
@@ -418,4 +481,98 @@ func TestObservarSemVCSNemModuloNaoChamaCLI(t *testing.T) {
 		assert.NotContains(t, c, "gh ")
 		assert.NotContains(t, c, "az ")
 	}
+}
+
+func TestCondutorLimitaSubidasComRecuoEParaComMensagemClara(t *testing.T) {
+	dir := workerProject(t)
+	seedJob(t, dir, layout.RoleBuilder, "job-1", bus.TypeFeatureBuild, bus.PriorityNormal, now)
+	s := &subidas{}
+	deps := depsDeTeste(s) // o worker sobe e morre: nunca aparece como presente
+	em := func(d time.Duration) RelatorioCondutor {
+		deps.Now = func() time.Time { return now.Add(d) }
+		rel, err := Passada(context.Background(), dir, deps)
+		require.NoError(t, err)
+		return rel
+	}
+	assert.Equal(t, ResSubiu, em(0).Acoes[0].Resultado)
+	assert.Equal(t, ResRecente, em(20 * time.Second).Acoes[0].Resultado, "recuo de 30 s")
+	assert.Equal(t, ResSubiu, em(31 * time.Second).Acoes[0].Resultado)
+	assert.Equal(t, ResRecente, em(61 * time.Second).Acoes[0].Resultado, "recuo dobra: 60 s")
+	assert.Equal(t, ResSubiu, em(95 * time.Second).Acoes[0].Resultado)
+	assert.Equal(t, ResRecente, em(200 * time.Second).Acoes[0].Resultado, "recuo de 120 s")
+	rel := em(220 * time.Second)
+	assert.Equal(t, ResCaiu, rel.Acoes[0].Resultado, "três subidas em 10 min: para")
+	assert.Contains(t, rel.Acoes[0].Motivo, "caiu 3 vezes")
+	assert.Contains(t, rel.Acoes[0].Motivo, "log")
+	assert.Len(t, s.lista(), 3)
+	assert.Equal(t, ResCaiu, em(5 * time.Minute).Acoes[0].Resultado)
+	assert.Equal(t, ResSubiu, em(11 * time.Minute).Acoes[0].Resultado, "passada a janela, tenta de novo")
+	assert.Len(t, s.lista(), 4)
+}
+
+func TestCondutorLimiteVaiAlemDoArquivoDeEstado(t *testing.T) {
+	dir := workerProject(t)
+	seedJob(t, dir, layout.RoleBuilder, "job-1", bus.TypeFeatureBuild, bus.PriorityNormal, now)
+	// O estado é um link simbólico: nem lê nem grava, e a memória do laço segura o limite.
+	require.NoError(t, os.MkdirAll(filepath.Dir(caminhoDoEstado(dir)), 0o755))
+	require.NoError(t, os.Symlink(filepath.Join(t.TempDir(), "x.json"), caminhoDoEstado(dir)))
+	s := &subidas{}
+	deps := depsDeTeste(s)
+	deps.Memoria = &EstadoCondutor{}
+	var ultimo RelatorioCondutor
+	for _, d := range []time.Duration{0, 31 * time.Second, 95 * time.Second, 300 * time.Second} {
+		deps.Now = func() time.Time { return now.Add(d) }
+		var err error
+		ultimo, err = Passada(context.Background(), dir, deps)
+		require.NoError(t, err)
+	}
+	assert.Len(t, s.lista(), 3)
+	assert.Equal(t, ResCaiu, ultimo.Acoes[0].Resultado)
+}
+
+func TestCondutorNaoSobeSemSaberSeHaWorkerVivo(t *testing.T) {
+	dir := workerProject(t)
+	seedJob(t, dir, layout.RoleBuilder, "job-1", bus.TypeFeatureBuild, bus.PriorityNormal, now)
+	s := &subidas{}
+	deps := depsDeTeste(s)
+	deps.Presentes = func(string) ([]monitor.WorkerAtivo, error) { return nil, errors.New("ps falhou") }
+	rel, err := Passada(context.Background(), dir, deps)
+	require.NoError(t, err)
+	assert.Equal(t, ResSemVista, rel.Acoes[0].Resultado)
+	assert.Empty(t, s.lista())
+	assert.NotEmpty(t, rel.Avisos)
+}
+
+func TestCondutorDryRunNaoVaiARedeNemEscreveEmRefs(t *testing.T) {
+	const rel = "sdd/discovery/77-auth-oauth/status.md"
+	dir := workerProject(t)
+	testutil.ComitaNaPrincipal(t, dir, rel, "# Status\n\nAprovação da spec: pendente\n", true)
+	origem := strings.TrimSpace(testutil.Git(t, dir, "remote", "get-url", "origin"))
+	outro := filepath.Join(t.TempDir(), "outro")
+	testutil.Git(t, filepath.Dir(outro), "clone", "-q", origem, outro)
+	testutil.Git(t, outro, "config", "user.email", "t@t")
+	testutil.Git(t, outro, "config", "user.name", "t")
+	testutil.WriteFile(t, outro, rel, "# Status\n\nAprovação da spec: aprovada\n")
+	testutil.Git(t, outro, "add", "-f", "--", rel)
+	testutil.Git(t, outro, "commit", "-q", "-m", "o dono mescla")
+	testutil.Git(t, outro, "push", "-q", "origin", "main")
+	seedJob(t, dir, layout.RoleBuilder, "job-1", bus.TypeFeatureBuild, bus.PriorityNormal, now)
+	ref := func() string { return strings.TrimSpace(testutil.Git(t, dir, "rev-parse", "refs/remotes/origin/main")) }
+	antes := ref()
+
+	s := &subidas{}
+	deps := depsDeTeste(s)
+	deps.Ativa = nil // o filtro real
+	deps.DryRun = true
+	r, err := Passada(context.Background(), dir, deps)
+	require.NoError(t, err)
+	assert.Equal(t, antes, ref(), "dry-run não faz fetch")
+	assert.Equal(t, ResSemJob, r.Acoes[0].Resultado, "sem rede, a aprovação nova ainda não é vista")
+
+	deps.DryRun = false
+	deps.Subir = s.Subir
+	_, err = Passada(context.Background(), dir, deps)
+	require.NoError(t, err)
+	assert.NotEqual(t, antes, ref(), "fora do dry-run o filtro busca a principal")
+	assert.Equal(t, []string{layout.RoleBuilder}, s.lista())
 }

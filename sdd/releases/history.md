@@ -68,7 +68,8 @@ Se o chat para, a fila não precisa parar: o comando novo `forge pipeline observ
 
 *   **Sessão sob demanda.** A cada intervalo (padrão 60 s, mínimo 30 s) o condutor confere, por papel, se há job de iniciativa ativa e nenhum worker vivo e sobe `forge worker --role <papel> --once`. No máximo um worker por papel por projeto; job em `processing` com lease vivo conta como presença.
 *   **Só olha, não decide.** Não avança estado, não grava aprovação, não mescla e não marca PR pronto. `--dry-run` mostra o que subiria sem subir nem gravar. Só uma instância por projeto (trava em `.forge/runtime/condutor.lock`); Ctrl-C, SIGTERM e SIGHUP encerram limpo.
-*   **Iniciativa ativa.** O worker deixa de reivindicar job de iniciativa arquivada ou antiga e não aprovada na principal; a aprovação vem só da principal, nunca do `forge.json` da árvore de trabalho.
+*   **Só iniciativa aprovada.** O condutor e o worker só pegam job cuja iniciativa existe em `sdd/discovery` e está aprovada na principal, com o `spec_path` dentro dela e sem exceção por data (um job enfileirado à mão não passa). A aprovação vem só da principal, nunca do `forge.json` da árvore de trabalho.
+*   **Sem repetir falha.** Depois de 3 subidas do mesmo papel em 10 minutos o condutor para e manda olhar o log; a instância única usa lock com lease.
 *   **Antes de começar.** Sem branch principal o Forge para e pergunta ao dono; sem remoto com VCS `github` ele para; com VCS `nenhum` segue local. Com VCS `nenhum` ou `Módulos permitidos = nenhum` o condutor nunca chama `gh` nem `az`.
 
 ### Em preparação para a 5.3.7: A Spec só Libera o Builder Quando o Dono Mescla (feat-126-05)

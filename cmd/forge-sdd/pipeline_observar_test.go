@@ -150,7 +150,7 @@ func TestObservarEncerraLimpoEDryRunNaoEscreve(t *testing.T) {
 		assert.Contains(t, out, "[condutor] observando")
 		assert.Equal(t, []string{layout.RoleBuilder}, f.subidas)
 		assert.Equal(t, 1, f.encerrou, "os workers filhos são encerrados")
-		assert.NoFileExists(t, filepath.Join(dir, ".forge", "runtime", "condutor.lock"))
+		assert.NoFileExists(t, filepath.Join(dir, ".forge", "runtime", "condutor", "condutor-observar.lock"))
 	})
 	t.Run("dry-run não sobe nem grava", func(t *testing.T) {
 		dir := projetoObservar(t)
@@ -166,7 +166,7 @@ func TestObservarEncerraLimpoEDryRunNaoEscreve(t *testing.T) {
 	t.Run("segunda instância recusa em vez de duplicar", func(t *testing.T) {
 		dir := projetoObservar(t)
 		f := instalaObservarFalso(t, true)
-		trava, err := pipeline.AdquirirTravaCondutor(dir, nil)
+		trava, err := pipeline.AdquirirTravaCondutor(dir, time.Minute, time.Now())
 		require.NoError(t, err)
 		defer trava.Liberar()
 		resetObservarFlags()

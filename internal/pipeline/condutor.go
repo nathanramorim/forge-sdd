@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"sync"
 	"time"
 
@@ -17,6 +18,7 @@ import (
 	"github.com/forge-sdd/cli/internal/bus"
 	"github.com/forge-sdd/cli/internal/config"
 	"github.com/forge-sdd/cli/internal/gate"
+	"github.com/forge-sdd/cli/internal/harness"
 	"github.com/forge-sdd/cli/internal/layout"
 	"github.com/forge-sdd/cli/internal/monitor"
 )
@@ -37,16 +39,20 @@ const (
 	// gracaDeSubida é o tempo em que um worker recém-subido conta como presente, antes de o
 	// registro dele aparecer em .forge/runtime/workers (dois jobs seguidos não sobem dois workers).
 	gracaDeSubida = 30 * time.Second
-	// janelaDeDespacho é a idade máxima de um job para valer como "despachado pelo dono" quando a
-	// iniciativa dele não está aprovada na principal.
-	janelaDeDespacho = 24 * time.Hour
+	// limiteDeSubidas é quantas vezes o condutor sobe o worker de um papel dentro de janelaDeQueda;
+	// passado disso ele para e avisa (o worker está caindo logo depois de subir).
+	limiteDeSubidas = 3
+	janelaDeQueda   = 10 * time.Minute
+	// leaseMinimaDaTrava é a lease mínima da trava de instância única; a lease real é o maior entre
+	// ela e três intervalos, renovada a cada passada.
+	leaseMinimaDaTrava = 5 * time.Minute
 	// validadeDoFiltro é o tempo em que a decisão sobre uma iniciativa é reaproveitada (cada
 	// decisão pode ir à rede para atualizar a principal).
 	validadeDoFiltro = time.Minute
 
 	maxEstadoCondutor  = 8 << 10
 	estadoCondutorNome = "condutor.json"
-	travaCondutorNome  = "condutor.lock"
+	chaveTravaCondutor = "condutor-observar"
 	schemaCondutor     = 1
 )
 
@@ -56,13 +62,15 @@ var PapeisDoCondutor = []string{layout.RoleBuilder, layout.RoleReviewer}
 
 // Resultado de uma passada para um papel.
 const (
-	ResSubiu    = "subiu"    // worker subido
-	ResPresente = "presente" // já há worker vivo (ou job com lease vivo)
-	ResRecente  = "recente"  // worker subido há pouco, ainda sem registro
-	ResSemJob   = "sem-job"  // nada elegível
-	ResParado   = "parado"   // esteira parada (arquivo STOP)
-	ResSubiria  = "subiria"  // --dry-run: subiria, mas nada foi feito
-	ResFalhou   = "falhou"   // não consegui subir o worker
+	ResSubiu    = "subiu"     // worker subido
+	ResPresente = "presente"  // já há worker vivo (ou job com lease vivo)
+	ResRecente  = "recente"   // worker subido há pouco, ainda sem registro
+	ResSemJob   = "sem-job"   // nada elegível
+	ResParado   = "parado"    // esteira parada (arquivo STOP)
+	ResSubiria  = "subiria"   // --dry-run: subiria, mas nada foi feito
+	ResFalhou   = "falhou"    // não consegui subir o worker
+	ResCaiu     = "caiu"      // o worker do papel caiu várias vezes: o condutor parou de subir
+	ResSemVista = "sem-vista" // não consegui saber se há worker vivo: não sobe às cegas
 )
 
 // ErrCondutorAtivo é o erro de um segundo `forge pipeline observar` no mesmo projeto.
@@ -90,8 +98,11 @@ type DepsCondutor struct {
 	Presentes func(dir string) ([]monitor.WorkerAtivo, error)
 	// Ativa diz se o job é de iniciativa ativa (RN-15); nil usa um filtro novo (IniciativaAtiva).
 	Ativa func(dir string, j bus.Job) bool
-	// DryRun só relata: não sobe processo e não grava nada.
+	// DryRun só relata: não sobe processo, não grava nada e não vai à rede (sem git fetch).
 	DryRun bool
+	// Memoria guarda o estado entre passadas quando o arquivo de estado não pode ser lido ou
+	// gravado, para o limite de subidas valer mesmo assim; nil não guarda.
+	Memoria *EstadoCondutor
 }
 
 // Passada faz uma volta do condutor: para cada papel, vê se há job elegível sem worker vivo e, se
@@ -108,7 +119,9 @@ func Passada(ctx context.Context, dir string, deps DepsCondutor) (RelatorioCondu
 		deps.Presentes = func(d string) ([]monitor.WorkerAtivo, error) { return monitor.WorkersAtivos(d, nil) }
 	}
 	if deps.Ativa == nil {
-		deps.Ativa = NovoFiltroDeIniciativa().Ativa
+		f := NovoFiltroDeIniciativa()
+		f.SemRede = deps.DryRun
+		deps.Ativa = f.Ativa
 	}
 	if !deps.DryRun && deps.Subir == nil {
 		return rel, errors.New("o condutor precisa de um executor de workers")
@@ -127,10 +140,13 @@ func Passada(ctx context.Context, dir string, deps DepsCondutor) (RelatorioCondu
 	if err != nil {
 		rel.Avisos = append(rel.Avisos, "estado do condutor ignorado: "+higieniza(err.Error(), 160, false))
 		estado = novoEstadoCondutor()
+		if deps.Memoria != nil && deps.Memoria.Papeis != nil {
+			estado = *deps.Memoria
+		}
 	}
-	vivos, err := deps.Presentes(dir)
-	if err != nil {
-		rel.Avisos = append(rel.Avisos, "não consegui listar os workers vivos: "+higieniza(err.Error(), 160, false))
+	vivos, errVivos := deps.Presentes(dir)
+	if errVivos != nil {
+		rel.Avisos = append(rel.Avisos, "não consegui listar os workers vivos: "+higieniza(errVivos.Error(), 160, false))
 	}
 
 	for _, papel := range PapeisDoCondutor {
@@ -143,10 +159,17 @@ func Passada(ctx context.Context, dir string, deps DepsCondutor) (RelatorioCondu
 			acao.Resultado, acao.Motivo = ResParado, parada
 		case !temJobElegivel(dir, papel, now, deps.Ativa):
 			acao.Resultado = ResSemJob
-		case temWorkerVivo(vivos, papel) || temLeaseVivo(dir, papel, now):
+		case temLeaseVivo(dir, papel, now):
+			acao.Resultado = ResPresente
+		case errVivos != nil:
+			acao.Resultado = ResSemVista
+		case temWorkerVivo(vivos, papel):
 			acao.Resultado = ResPresente
 		case estado.subidaRecente(papel, now):
 			acao.Resultado = ResRecente
+		case estado.caiu(papel, now):
+			acao.Resultado = ResCaiu
+			acao.Motivo = fmt.Sprintf("o worker de %s caiu %d vezes em %s; olhe o log em .forge/runtime/logs e rode forge worker --role %s --once à mão", papel, limiteDeSubidas, janelaDeQueda, papel)
 		case deps.DryRun:
 			acao.Resultado = ResSubiria
 		default:
@@ -158,6 +181,9 @@ func Passada(ctx context.Context, dir string, deps DepsCondutor) (RelatorioCondu
 			}
 		}
 		rel.Acoes = append(rel.Acoes, acao)
+	}
+	if deps.Memoria != nil && !deps.DryRun {
+		*deps.Memoria = estado
 	}
 	if !deps.DryRun {
 		estado.Atualizado = now.UTC().Format(time.RFC3339)
@@ -214,10 +240,13 @@ func temLeaseVivo(dir, papel string, now time.Time) bool {
 
 // --- Iniciativa ativa (RN-15) ---
 
-// FiltroDeIniciativa decide se um job é de iniciativa ativa. Reaproveita por um minuto a decisão
-// de cada iniciativa, porque ler a principal pode ir à rede.
+// FiltroDeIniciativa decide se um job é elegível: de iniciativa que existe em sdd/discovery e está
+// aprovada na principal, sem exceção por data. Guarda por um minuto a decisão de cada iniciativa
+// (não de cada job), porque ler a principal pode ir à rede.
 type FiltroDeIniciativa struct {
 	Now func() time.Time
+	// SemRede lê a principal sem `git fetch` (o --dry-run é só leitura).
+	SemRede bool
 	// Aprovada e AprovadaFix leem a aprovação só da principal; nil usa o gate (nunca a árvore).
 	Aprovada    func(dir, iniciativa string) bool
 	AprovadaFix func(dir, specRel string) bool
@@ -233,25 +262,48 @@ type decisaoDoFiltro struct {
 
 // NovoFiltroDeIniciativa devolve o filtro real.
 func NovoFiltroDeIniciativa() *FiltroDeIniciativa {
-	return &FiltroDeIniciativa{Now: time.Now, Aprovada: gate.AprovacaoNaPrincipal, AprovadaFix: gate.AprovacaoDoFixNaPrincipal, cache: map[string]decisaoDoFiltro{}}
+	return &FiltroDeIniciativa{Now: time.Now, cache: map[string]decisaoDoFiltro{}}
 }
 
 var specDeFixRe = regexp.MustCompile(`^sdd/discovery/[^/]+/fixes/[^/]+\.md$`)
 
-// Ativa diz se o job pode ser executado sozinho: a iniciativa tem pasta em sdd/discovery (não foi
-// arquivada) e está aprovada na principal (a aprovação do fix, no caso de fix) ou o job foi
-// despachado há menos de 24 h. Job sem iniciativa não tem o que julgar e vale ativo. A principal
-// vem de gate, nunca do forge.json da árvore de trabalho.
+// Ativa diz se o job pode ser executado sozinho. Só é elegível o job que:
+//   - tem iniciativa, cuja pasta existe em sdd/discovery (não arquivada, não link simbólico);
+//   - tem spec_path dentro da própria iniciativa (uma iniciativa aprovada não libera a spec de outra);
+//   - e a iniciativa está aprovada na principal (a aprovação do próprio fix, no caso de fix).
+//
+// A exceção é o job de tipo spec_review: ele só confere a spec antes do merge do dono e nunca
+// constrói, então basta a pasta e o spec_path coerentes. Nada vale por data nem por created_at
+// (o job pode ter sido enfileirado por `forge bus enqueue`, sem portão). A principal vem de gate,
+// nunca do forge.json da árvore de trabalho.
 func (f *FiltroDeIniciativa) Ativa(dir string, j bus.Job) bool {
-	if j.Initiative == "" {
+	if j.Initiative == "" || !layout.ValidInitiative(j.Initiative) {
+		return false
+	}
+	spec := filepath.ToSlash(filepath.Clean(j.SpecPath))
+	if filepath.IsAbs(j.SpecPath) || !strings.HasPrefix(spec, "sdd/discovery/"+j.Initiative+"/") {
+		return false
+	}
+	pasta, err := layout.Initiative(dir, j.Initiative)
+	if err != nil {
+		return false
+	}
+	if info, err := os.Lstat(pasta); err != nil || !info.IsDir() {
+		return false // arquivada, removida ou link simbólico
+	}
+	if j.Type == bus.TypeSpecReview {
 		return true
+	}
+	fix := specDeFixRe.MatchString(spec)
+	chave := dir + "\x00" + j.Initiative
+	if fix {
+		chave += "\x00" + spec
 	}
 	now := time.Now
 	if f.Now != nil {
 		now = f.Now
 	}
 	agora := now()
-	chave := dir + "\x00" + j.Initiative + "\x00" + j.SpecPath
 	f.mu.Lock()
 	if f.cache == nil {
 		f.cache = map[string]decisaoDoFiltro{}
@@ -262,36 +314,32 @@ func (f *FiltroDeIniciativa) Ativa(dir string, j bus.Job) bool {
 	}
 	f.mu.Unlock()
 
-	ativa := f.decide(dir, j, agora)
+	ativa := f.aprovada(dir, j.Initiative, spec, fix)
 	f.mu.Lock()
 	f.cache[chave] = decisaoDoFiltro{ativa: ativa, ate: agora.Add(validadeDoFiltro)}
 	f.mu.Unlock()
 	return ativa
 }
 
-func (f *FiltroDeIniciativa) decide(dir string, j bus.Job, agora time.Time) bool {
-	pasta, err := layout.Initiative(dir, j.Initiative)
-	if err != nil {
-		return false
-	}
-	if info, err := os.Lstat(pasta); err != nil || !info.IsDir() {
-		return false // arquivada, removida ou link simbólico
-	}
-	aprovada, aprovadaFix := f.Aprovada, f.AprovadaFix
-	if aprovada == nil {
-		aprovada = gate.AprovacaoNaPrincipal
-	}
-	if aprovadaFix == nil {
-		aprovadaFix = gate.AprovacaoDoFixNaPrincipal
-	}
-	if specDeFixRe.MatchString(j.SpecPath) {
-		if aprovadaFix(dir, j.SpecPath) {
-			return true
+func (f *FiltroDeIniciativa) aprovada(dir, iniciativa, spec string, fix bool) bool {
+	if fix {
+		leitura := f.AprovadaFix
+		if leitura == nil {
+			leitura = gate.AprovacaoDoFixNaPrincipal
+			if f.SemRede {
+				leitura = gate.AprovacaoDoFixNaPrincipalSemRede
+			}
 		}
-	} else if aprovada(dir, j.Initiative) {
-		return true
+		return leitura(dir, spec)
 	}
-	return !j.CreatedAt.IsZero() && agora.Sub(j.CreatedAt) < janelaDeDespacho
+	leitura := f.Aprovada
+	if leitura == nil {
+		leitura = gate.AprovacaoNaPrincipal
+		if f.SemRede {
+			leitura = gate.AprovacaoNaPrincipalSemRede
+		}
+	}
+	return leitura(dir, iniciativa)
 }
 
 // --- Estado do condutor (.forge/runtime/condutor.json) ---
@@ -300,6 +348,8 @@ func (f *FiltroDeIniciativa) decide(dir string, j bus.Job, agora time.Time) bool
 type PapelCondutor struct {
 	UltimaSubida string `json:"ultima_subida,omitempty"`
 	Subidas      int    `json:"subidas"`
+	// Janela guarda as subidas recentes (RFC3339, no máximo limiteDeSubidas) para o limite e o recuo.
+	Janela []string `json:"janela,omitempty"`
 }
 
 // EstadoCondutor é o arquivo de estado: pequeno, sem texto livre.
@@ -318,13 +368,36 @@ func caminhoDoEstado(dir string) string {
 	return filepath.Join(layout.ForgeRuntime(dir), estadoCondutorNome)
 }
 
+// subidasNaJanela devolve as subidas do papel dentro de janelaDeQueda, da mais antiga à mais nova.
+func (e EstadoCondutor) subidasNaJanela(papel string, now time.Time) []time.Time {
+	var res []time.Time
+	for _, txt := range e.Papeis[papel].Janela {
+		if t, err := time.Parse(time.RFC3339, txt); err == nil && t.Before(now.Add(time.Second)) && now.Sub(t) < janelaDeQueda {
+			res = append(res, t)
+		}
+	}
+	return res
+}
+
+// subidaRecente diz se o worker subido por último ainda está dentro do recuo: 30 s depois da
+// primeira subida da janela, 60 s da segunda (o dobro a cada queda).
 func (e EstadoCondutor) subidaRecente(papel string, now time.Time) bool {
 	t, err := time.Parse(time.RFC3339, e.Papeis[papel].UltimaSubida)
 	if err != nil {
 		return false
 	}
+	recuo := gracaDeSubida
+	if n := len(e.subidasNaJanela(papel, now)); n > 1 {
+		recuo <<= uint(n - 1)
+	}
 	d := now.Sub(t)
-	return d >= 0 && d < gracaDeSubida
+	return d >= 0 && d < recuo
+}
+
+// caiu diz se o papel já subiu limiteDeSubidas vezes dentro de janelaDeQueda: o worker está
+// morrendo logo depois de subir, e subir de novo só repete a falha.
+func (e EstadoCondutor) caiu(papel string, now time.Time) bool {
+	return len(e.subidasNaJanela(papel, now)) >= limiteDeSubidas
 }
 
 func (e *EstadoCondutor) registraSubida(papel string, now time.Time) {
@@ -333,6 +406,15 @@ func (e *EstadoCondutor) registraSubida(papel string, now time.Time) {
 	if p.Subidas < 1<<30 {
 		p.Subidas++
 	}
+	janela := []string{}
+	for _, t := range e.subidasNaJanela(papel, now) {
+		janela = append(janela, t.UTC().Format(time.RFC3339))
+	}
+	janela = append(janela, p.UltimaSubida)
+	if len(janela) > limiteDeSubidas {
+		janela = janela[len(janela)-limiteDeSubidas:]
+	}
+	p.Janela = janela
 	e.Papeis[papel] = p
 }
 
@@ -374,6 +456,13 @@ func LerEstadoCondutor(dir string) (EstadoCondutor, error) {
 		if pc.Subidas < 0 || pc.Subidas > 1<<30 {
 			pc.Subidas = 0
 		}
+		var janela []string
+		for _, txt := range pc.Janela {
+			if _, err := time.Parse(time.RFC3339, txt); err == nil && len(janela) < limiteDeSubidas {
+				janela = append(janela, txt)
+			}
+		}
+		pc.Janela = janela
 		vazio.Papeis[papel] = pc
 	}
 	return vazio, nil
@@ -396,67 +485,51 @@ func GravarEstadoCondutor(dir string, e EstadoCondutor) error {
 	return atomico.GravarArquivo(p, append(data, '\n'), 0o600)
 }
 
-// --- Instância única (trava de arquivo) ---
+// --- Instância única (lock com lease) ---
 
-// TravaCondutor guarda o arquivo .forge/runtime/condutor.lock enquanto o condutor vive.
-type TravaCondutor struct{ path string }
-
-// AdquirirTravaCondutor cria a trava com O_EXCL. Se ela existe e o PID gravado ainda vive, devolve
-// ErrCondutorAtivo; se o PID morreu, a trava é velha e é refeita. vivo nil usa a checagem real.
-func AdquirirTravaCondutor(dir string, vivo func(pid int) bool) (*TravaCondutor, error) {
-	if vivo == nil {
-		vivo = pidVivo
-	}
-	p := filepath.Join(layout.ForgeRuntime(dir), travaCondutorNome)
-	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-		return nil, err
-	}
-	for tentativa := 0; tentativa < 2; tentativa++ {
-		f, err := os.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
-		if err == nil {
-			_, werr := fmt.Fprintf(f, "%d\n", os.Getpid())
-			cerr := f.Close()
-			if werr != nil || cerr != nil {
-				_ = os.Remove(p)
-				return nil, errors.Join(werr, cerr)
-			}
-			return &TravaCondutor{path: p}, nil
-		}
-		if !errors.Is(err, os.ErrExist) {
-			return nil, err
-		}
-		info, lerr := os.Lstat(p)
-		if lerr != nil {
-			continue
-		}
-		if !info.Mode().IsRegular() {
-			return nil, errors.New("a trava do condutor não é um arquivo regular")
-		}
-		var pid int
-		if data, rerr := os.ReadFile(p); rerr == nil && len(data) < 32 {
-			_, _ = fmt.Sscanf(string(data), "%d", &pid)
-		}
-		if pid > 0 && vivo(pid) {
-			return nil, fmt.Errorf("%w (PID %d)", ErrCondutorAtivo, pid)
-		}
-		if rerr := os.Remove(p); rerr != nil && !errors.Is(rerr, os.ErrNotExist) {
-			return nil, rerr
-		}
-	}
-	return nil, ErrCondutorAtivo
+// TravaCondutor é a posse da instância única do condutor, sobre harness.AdquirirLock (guarda
+// atômico e lease): trava órfã ou vencida é refeita por uma só aquisição, e um PID reciclado não a
+// mantém viva, porque a lease vence se ninguém a renova.
+type TravaCondutor struct {
+	lock  *harness.Lock
+	lease time.Duration
 }
 
-// Liberar apaga a trava, se ainda for deste processo.
-func (t *TravaCondutor) Liberar() {
+func dirDaTravaCondutor(dir string) string {
+	return filepath.Join(layout.ForgeRuntime(dir), "condutor")
+}
+
+// AdquirirTravaCondutor obtém a trava. A lease é o maior entre cinco minutos e três intervalos, e
+// Renovar a estende a cada passada. Com outro condutor vivo devolve ErrCondutorAtivo, dizendo o
+// caminho da trava e como limpá-la.
+func AdquirirTravaCondutor(dir string, intervalo time.Duration, now time.Time) (*TravaCondutor, error) {
+	lease := leaseMinimaDaTrava
+	if 3*intervalo > lease {
+		lease = 3 * intervalo
+	}
+	l, err := harness.AdquirirLock(dirDaTravaCondutor(dir), chaveTravaCondutor, fmt.Sprintf("condutor-%d", os.Getpid()), lease, now)
+	if err != nil {
+		if errors.Is(err, harness.ErrLockOcupado) {
+			caminho := filepath.Join(dirDaTravaCondutor(dir), chaveTravaCondutor+".lock")
+			return nil, fmt.Errorf("%w: %s; se nenhum condutor roda neste projeto, apague %s (ou espere a lease vencer)", ErrCondutorAtivo, higieniza(err.Error(), 200, false), caminho)
+		}
+		return nil, err
+	}
+	return &TravaCondutor{lock: l, lease: lease}, nil
+}
+
+// Renovar estende a lease; erro significa que a posse foi perdida e o condutor deve parar.
+func (t *TravaCondutor) Renovar(now time.Time) error {
 	if t == nil {
-		return
+		return nil
 	}
-	var pid int
-	if data, err := os.ReadFile(t.path); err == nil && len(data) < 32 {
-		_, _ = fmt.Sscanf(string(data), "%d", &pid)
-	}
-	if pid == os.Getpid() {
-		_ = os.Remove(t.path)
+	return t.lock.Renovar(now)
+}
+
+// Liberar apaga a trava, se ainda for desta aquisição.
+func (t *TravaCondutor) Liberar() {
+	if t != nil {
+		_ = t.lock.Liberar()
 	}
 }
 
@@ -469,8 +542,6 @@ type OpcoesObservar struct {
 	Out       io.Writer
 	// Espera aguarda a duração e devolve false se o contexto acabar; nil usa um temporizador real.
 	Espera func(ctx context.Context, d time.Duration) bool
-	// Vivo confere se o PID da trava vive; nil usa a checagem real.
-	Vivo func(pid int) bool
 	// Encerrar roda na saída, depois de parar o laço (para o lançador de workers esperar os filhos).
 	Encerrar func()
 }
@@ -493,17 +564,30 @@ func Observar(ctx context.Context, dir string, opts OpcoesObservar) error {
 	if opts.Encerrar != nil {
 		defer opts.Encerrar()
 	}
+	agora := opts.Deps.Now
+	if agora == nil {
+		agora = time.Now
+	}
+	var trava *TravaCondutor
 	if !opts.Deps.DryRun {
-		trava, err := AdquirirTravaCondutor(dir, opts.Vivo)
-		if err != nil {
+		var err error
+		if trava, err = AdquirirTravaCondutor(dir, opts.Intervalo, agora()); err != nil {
 			return err
 		}
 		defer trava.Liberar()
 	}
 	if opts.Deps.Ativa == nil {
-		opts.Deps.Ativa = NovoFiltroDeIniciativa().Ativa // um filtro só: o cache vale entre as passadas
+		f := NovoFiltroDeIniciativa() // um filtro só: o cache vale entre as passadas
+		f.SemRede = opts.Deps.DryRun
+		opts.Deps.Ativa = f.Ativa
+	}
+	if opts.Deps.Memoria == nil {
+		opts.Deps.Memoria = &EstadoCondutor{}
 	}
 	for {
+		if err := trava.Renovar(agora()); err != nil {
+			return fmt.Errorf("a trava do condutor foi perdida: %w", err)
+		}
 		rel, err := Passada(ctx, dir, opts.Deps)
 		if err != nil {
 			if ctx.Err() != nil {
