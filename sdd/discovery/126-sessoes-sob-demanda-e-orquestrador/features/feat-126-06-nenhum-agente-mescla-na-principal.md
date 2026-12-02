@@ -28,6 +28,15 @@ Hoje há caminhos em que o Forge mescla na principal: a volta da spec (`internal
 
 Modo `sem-humano` lido da principal; aviso de riscos aceito e registrado; Conferência 1 `conforme` com `head_sha` igual ao HEAD; spec inicial (`discovery.md`, `criteria.md` e `plan.md` ausentes na principal); todo arquivo do diff **adicionado** em `sdd/discovery/<id>-<nome>/**` (sem `fixes/`), `sdd/spec/adr/*.md` ou `sdd/.metrics/session-*.json`; mescla com `--merge --match-head-commit`. Fix, código, ADR existente, release, hotfix e PR final ficam com o dono.
 
+### Liberação por PR (ajuste de 02/12/2026, decisão do dono)
+
+O dono pediu que o Líder continue mesclando os PRs das features. Segunda exceção, mais estreita ainda: só o PR de **feature** (nunca spec, release, hotfix, fix nem PR final de iniciativa) e só com liberação explícita do dono **para aquele PR e aquele HEAD**.
+
+- `forge liberar-merge <pr>` grava `.forge/state/merge-liberado.json` (`pr`, `head_sha`, `em`). Recusa fora de terminal interativo (TTY), para que um agente não consiga rodá-lo sozinho; o dono o roda com `! forge liberar-merge <pr>` no prompt.
+- O `forge hook spec-merge` também consulta esse arquivo: libera só se `pr` e `head_sha` batem com o PR e o HEAD atuais, com Conferência `conforme` do mesmo HEAD e 3 checks verdes. A liberação vale uma mescla: o arquivo é apagado depois (ou ao mudar o HEAD).
+- Mescla sempre `--squash --match-head-commit`, sem `--admin` nem `--auto`. Falha, ausência ou leitura ruim recusam.
+- Teste negativo extra (`TST-03`): `TestLiberacaoPorPRPresaAoHeadEUmaMescla` falha se aceitar outro PR, outro HEAD, segunda mescla, PR que não seja de feature, ou criação do arquivo sem TTY.
+
 ## Decisões do projeto aplicadas
 
 - **ADR-0035 D-5, D-8 e D-10.**
@@ -64,6 +73,7 @@ go test ./internal/pipeline -list 'TestExcecaoSemHumanoRecusaAmpliacaoEADRExiste
 go test ./internal/pipeline -list 'TestExcecaoSemHumanoPresaAoHeadEMetodo' | grep -F 'TestExcecaoSemHumanoPresaAoHeadEMetodo'
 go test ./internal/pipeline -list 'TestExcecaoSemHumanoNaoAlcancaAlemDaSpec' | grep -F 'TestExcecaoSemHumanoNaoAlcancaAlemDaSpec'
 go test ./internal/pipeline -list 'TestOrquestradorEDiscoveryNaoAprovamNemEnfileiram' | grep -F 'TestOrquestradorEDiscoveryNaoAprovamNemEnfileiram'
+go test ./internal/pipeline -list 'TestLiberacaoPorPRPresaAoHeadEUmaMescla' | grep -F 'TestLiberacaoPorPRPresaAoHeadEUmaMescla'
 go test ./scripts -list 'TestPRGuardSemHumanoSoSpec' | grep -F 'TestPRGuardSemHumanoSoSpec'
 go test ./internal/pipeline -run 'TestEsteiraNuncaMescla|TestExcecaoSemHumano|TestOrquestradorEDiscovery' -count=1
 go test ./scripts -run 'TestPRGuard' -count=1
