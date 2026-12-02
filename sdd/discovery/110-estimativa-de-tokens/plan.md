@@ -1,5 +1,7 @@
 # Plano — 110 Régua de estimativa de tokens
 
+> **Proposta de 02/12/2026 (aguarda o dono):** se a decisão 1 da atualização da `discovery.md` for "core", as ondas abaixo dão lugar às features `features/feat-110-01` a `feat-110-05`; E-00 e o repositório do módulo saem. K-01 e K-02 continuam na onda 5 da 109.
+
 Tasks do **módulo** têm prefixo `E-`; mudanças no **core** têm prefixo `K-` e só entram se o dono aprovar (decisões 2 e 3). Até 7 tasks por onda.
 
 ## Onda 1 — primeira entrega pequena e útil: `forge estimar` só leitura (não depende da 109)

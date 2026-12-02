@@ -124,3 +124,59 @@ A cada iniciativa concluída o módulo grava estimativa versus real e o erro em 
 3. **Campo `tool` e flags novas no core** (muda `--help` e golden) **versus** inferir no módulo. Recomendo o campo no JSON gerado pelo pipeline, sem flag nova, depois da 109.
 4. **Metas de aceite** (n mínimo 5/15, erro ≤ 40% com ≥ 15 iniciativas). Recomendo adotá-las como metas revisáveis.
 5. **Visibilidade e licença do repositório** (herda a decisão 3 da 109). Recomendo privado ao começar.
+
+## Atualização de 02/12/2026: Reuse Check contra a main e proposta de features
+Conferido em `origin/main` ea564ce (release 5.3.6-beta, #380). **Proposta, não aprovada:** reabre a forma (decisão 1 abaixo) e aguarda a leitura do dono. Nada implementado.
+
+### O dado hoje (mesmo método de 20/11)
+244 sessões em `sdd/.metrics` (eram 97). **0 com `medicao: real`**; 122 `estimado`, 97 sem o campo (contam como estimado) e 25 `resumo` (archive). 131 têm tokens diferentes de zero e 154 têm `model` vazio. 32 sessões de concepção já trazem o bloco `spec` (mediana 24.706 tokens, CV 0,48). Features: 47 com tokens, mediana 11.542, máx. 202.000, CV 1,46. Os logs de job (`.forge/runtime/logs`) não existem mais no checkout principal. **Conclusão:** hoje a régua só roda com o rótulo "estimado pelo forge (bytes)", e sem medição real a calibração não tem base. Por isso a primeira feature mede.
+
+### Reuse Check (`DUP-02`)
+| Item da proposta de 20/11 | Na main hoje | Situação |
+|---|---|---|
+| Leitura das sessões e soma real x estimado | `monitor.ReadSessions` (`internal/monitor/usage.go:228`), `SumUsage` (`usage.go:206`), `forge report --initiative/--jobs` (`cmd/forge-sdd/report.go:46-49` e `:128`; feat-90-02) | **Entregue:** reusar; a régua não relê arquivo por conta própria |
+| Tokens reais do job do pipeline | `ParseJobUsage` (`usage.go:57`), gravado pelo worker com `--medicao` (`cmd/forge-sdd/worker.go:98-111`) | **Entregue**, mas o modo chat (subagentes) não passa por ele: 0 real na amostra |
+| Estimativa por bytes quando falta token | `EstimateSessionUsage` (`usage.go:130`), `EstimateTokensFromBytes` (`tokens.go:50`), `session record` sem as flags de token (`session.go:83-95`) | **Entregue:** é a "estimativa por task" que o `/implementar` grava (`.agents/skills/sdd-build/references/implementar.md:47`). Mede o passado; não prevê |
+| Bloco `spec` (bytes, seções, `features_count`) | `CollectSpecMetrics` (`internal/monitor/spec_metrics.go:50`), `--sessao spec` (`session.go:120-131`), PR #131 mesclado em 21/11 | **Era dependência, agora existe:** variável explicativa pronta |
+| Papel normalizado | `monitor.NormalizeRole` (`tokens.go:63`); `ClassifySessionType` mora em `cmd/` (`session.go:250`) | Reusar; mover a classificação para `internal/monitor` (`ARQ-01`, `DUP-01`) |
+| Tamanho da feature | `**Tamanho:** S/M/L` em 150 specs de feature (ex.: `sdd/archive/discovery/119-encerramento-automatico/features/feat-119-01b-status-reconcilia-com-cache.md:6`) | **Novo desde 20/11:** variável grátis para a régua |
+| Custo de tabela em dólar | `cost_usd_tabela` (`session_record.go:35`) | Existe; `precos.json` sai da v0 (o dono quer o limite, não a fatura) |
+| Contrato de módulos (109) | Gate 1 em 20/11, **nada implementado** (`sdd/discovery/109-modulos-externos/status.md`) | Bloqueia a forma "módulo" escolhida em 20/11 |
+| Bootstrap do repositório (E-00, README, diagramas, `latest` = 5.0.0) | — | **Obsoleto** se a decisão 1 for core; senão, refazer com a versão atual |
+| Critérios `./internal/amostra/...` do repositório do módulo | — | **Substituídos** pelos critérios das features |
+| K-01/K-02 (evento `sessao.registrada`, campo `tool`) | onda 5 da 109 (#165) | **Continua valendo**, fora destas features |
+| RN-2 a RN-6 e o método (mediana, p25–p75, n 5/15) | — | **Continua valendo** |
+
+### O que da 6.0 parada (PR #297) serve como referência
+Só como ideia e referência de teste; a 6.0 não entra aqui.
+- `.agents/plugins/forge-painel/hooks/lib/janelas.ts`: lê do Claude Code `rateLimits` (`kind`, `percentUsed`, `resetsAt`) das janelas de 5 h e 7 d. É a única fonte vista do **percentual do limite semanal** e a base da feat-110-05. Fonte não verificada fora da 6.0.
+- `.agents/plugins/forge-painel/hooks/lib/telemetria.ts`: grava sessão real no esquema `forge-sdd/metrics/1.0` sem campo novo, só com contadores. Fonte alternativa para a feat-110-01.
+- `gastos.ts` (`/gastos`): soma por estação, sem o `resumo`. **Duplica** o `forge report`; não reusar.
+- Teto de despacho com janela acima de 85 % (ADR-0029, proposta): consumidor futuro da estimativa, fora daqui.
+
+### Fronteira com a 111 (painel), a conferir com a revisão em andamento
+| | 110 | 111 |
+|---|---|---|
+| Pergunta | quanto **vai** custar | quanto **custou** e onde errou |
+| Dona de | `internal/estimativa` (faixa, rótulos por n, estimativa por feature, erro estimado x real) e `forge estimar` | painel, tendências, retornos, lições |
+| `estimativa.md` | grava | lê e mostra |
+| Estimado x real | calcula (`forge estimar --calibracao --json`) | mostra; não recalcula |
+| Medição real da sessão interativa (feat-110-01) | dona | consome pelo mesmo `sdd/.metrics` |
+
+Se a 111 precisar de faixa estatística, ela importa `internal/estimativa` (as duas no core) ou segue a mesma tabela de rótulos (se virar módulo).
+
+### Features propostas (fatiamento vertical; não enfileiradas)
+| Feature | Entrega visível | Depende de |
+|---|---|---|
+| feat-110-01 | a sessão interativa (Discovery, chat) grava tokens **reais**, lidos da transcrição do Claude Code | — |
+| feat-110-02 | `forge estimar`: faixa de tokens por papel, com n, rótulo e definição de token | — |
+| feat-110-03 | `forge estimar <iniciativa>` grava `estimativa.md`, uma linha por feature; a Discovery e o `/implementar` mostram | feat-110-02 |
+| feat-110-04 | `forge estimar --calibracao`: erro estimado x real e rótulo "calibrando" | feat-110-03 |
+| feat-110-05 | parcela do limite semanal por feature (condicional à decisão 4) | feat-110-01, feat-110-03 |
+
+### Decisões para a leitura do dono (recomendação de cada uma)
+1. **Onde mora a v0:** no core (`internal/estimativa` e `forge estimar`) **versus** módulo em repositório privado (Gate 1 de 20/11). Recomendo **core**: a 109 segue sem implementação, o leitor já está em `internal/monitor`, e um repositório à parte duplicaria o leitor (`DUP-01`). Se a 109 sair, a régua pode virar módulo depois. Reabre as decisões 1 e 5 de 20/11.
+2. **Comando novo `forge estimar`** (muda `--help` e golden) **versus** `forge report --estimar`. Recomendo `forge estimar`: o `report` olha o passado e a régua, o futuro.
+3. **Ler a transcrição do Claude Code** com a flag nova `--transcricao` no `session record`: fora do projeto, só os contadores `usage` e `model`, nunca o texto. Recomendo **sim**, recusando caminho fora de `~/.claude/projects/`. Sem isso, a régua nunca sai do "estimado". Reabre o "sem flag nova" da decisão 3 de 20/11, que tratava do campo `tool`.
+4. **Percentual do limite semanal (feat-110-05):** recomendo conferir a fonte `rateLimits` antes de enfileirar. Se ela não for estável no Claude Code atual, a feature sai e a régua fica em tokens.
+5. **Metas:** manter n < 5 "sem estimativa" e n < 15 "amostra pequena"; trocar "erro mediano ≤ 40 % com ≥ 15 iniciativas" por "**≥ 15 features** com medição real", porque a feature é a unidade que o dono escolhe executar.
