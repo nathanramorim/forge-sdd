@@ -38,6 +38,9 @@ type PreflightEnv struct {
 	Exists   func(string) bool
 	// GitHub devolve os itens da checagem do gh e do git com VCS github; nil não confere.
 	GitHub func(dir string) []Item
+	// Git roda `git` em dir (argv explícito, sem shell) para conferir a branch principal e o remoto
+	// (RN-12); nil não confere.
+	Git PreflightGit
 	// Progresso recebe a linha MsgConferindoGitHub antes da checagem do GitHub, que vai à rede.
 	Progresso io.Writer
 }
@@ -51,6 +54,7 @@ func DefaultPreflightEnv() PreflightEnv {
 		LookPath:  exec.LookPath,
 		Exists:    func(p string) bool { _, err := os.Stat(p); return err == nil },
 		GitHub:    func(dir string) []Item { return ItensGitHub(ferramentas.ChecarGitHub(AmbienteGitHub(dir))) },
+		Git:       PreflightGitReal,
 		Progresso: os.Stdout,
 	}
 }
@@ -84,6 +88,50 @@ func SpecsPendentesDoBuilder(dir string) []string {
 		}
 	}
 	return specs
+}
+
+// PreflightGit roda `git args...` em dir e devolve a saída; injetável nos testes (TST-04).
+type PreflightGit func(dir string, args ...string) (string, error)
+
+// PreflightGitReal roda o git de verdade, sem terminal e sem shell.
+func PreflightGitReal(dir string, args ...string) (string, error) {
+	return ferramentas.RodarSemTerminal(dir, ferramentas.AmbienteNaoInterativo, "git", args...)
+}
+
+// ChecarPrincipalERemoto confere, antes de qualquer sessão, a branch principal configurada e o
+// remoto (RN-12): sem a branch, para e pergunta ao dono; sem remoto com VCS github, para; com VCS
+// nenhum segue local (integração e merge final locais). Só lê; nunca chama gh nem az.
+func ChecarPrincipalERemoto(dir, base string, git PreflightGit) []Item {
+	var items []Item
+	existe := func(ref string) bool {
+		_, err := git(dir, "rev-parse", "--verify", "--quiet", ref+"^{commit}")
+		return err == nil
+	}
+	switch {
+	case !config.ValidBaseBranch(base):
+		items = append(items, Item{Level: LevelBlock, Message: "a branch principal configurada é inválida",
+			Action: "pergunte ao dono qual é a branch principal e corrija base_branch em .forge/config/forge.json"})
+	case !existe("refs/heads/"+base) && !existe("refs/remotes/origin/"+base):
+		items = append(items, Item{Level: LevelBlock, Message: fmt.Sprintf("a branch principal %q não existe neste repositório", base),
+			Action: "pergunte ao dono qual é a branch principal (base_branch em .forge/config/forge.json) ou crie a branch"})
+	default:
+		items = append(items, Item{Level: LevelOK, Message: fmt.Sprintf("branch principal %q encontrada", base)})
+	}
+	nome, err := vcs.LeVCS(dir)
+	if err != nil {
+		return append(items, Item{Level: LevelBlock, Message: "não consegui ler o VCS da Constituição: " + firstLine(err.Error())})
+	}
+	_, errRemoto := git(dir, "remote", "get-url", "origin")
+	switch {
+	case nome == "nenhum":
+		items = append(items, Item{Level: LevelOK, Message: "VCS nenhum: segue local, sem remoto (integração e merge final locais)"})
+	case errRemoto != nil:
+		items = append(items, Item{Level: LevelBlock, Message: fmt.Sprintf("sem remoto origin com o VCS %s", nome),
+			Action: "adicione o remoto (git remote add origin <url>) ou, se o projeto é só local, mude o VCS da Constituição para nenhum"})
+	default:
+		items = append(items, Item{Level: LevelOK, Message: "remoto origin configurado"})
+	}
+	return items
 }
 
 // ItensGitHub converte os achados do GitHub em itens do preflight; o doctor usa a mesma conversão
@@ -182,6 +230,10 @@ func Preflight(dir string, cfg config.ForgeConfig, env PreflightEnv) []Item {
 				}
 			}
 		}
+	}
+
+	if env.Git != nil {
+		items = append(items, ChecarPrincipalERemoto(dir, cfg.BaseBranch, env.Git)...)
 	}
 
 	if env.GitHub != nil && vcs.EhGitHub(dir) {

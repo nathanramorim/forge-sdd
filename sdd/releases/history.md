@@ -62,6 +62,15 @@ O orquestrador do chat passa a gravar o que delegou, fora do git, e a listar de 
 *   **Estado seguro.** Gravação atômica e sob trava por iniciativa, recusa de link simbólico e de caminho fora de `.forge/runtime/`, e erro claro, sem sobrescrever, quando o arquivo está corrompido.
 *   **Reference do orquestrador.** Ganhou os passos "antes de pausar, grave" e "ao retomar, liste".
 
+### Em preparação para a 5.3.7: O Condutor em Segundo Plano Faz a Fila Andar (feat-126-07)
+
+Se o chat para, a fila não precisa parar: o comando novo `forge pipeline observar` sobe o worker do papel quando há trabalho e ninguém vivo para fazê-lo.
+
+*   **Sessão sob demanda.** A cada intervalo (padrão 60 s, mínimo 30 s) o condutor confere, por papel, se há job de iniciativa ativa e nenhum worker vivo e sobe `forge worker --role <papel> --once`. No máximo um worker por papel por projeto; job em `processing` com lease vivo conta como presença.
+*   **Só olha, não decide.** Não avança estado, não grava aprovação, não mescla e não marca PR pronto. `--dry-run` mostra o que subiria sem subir nem gravar. Só uma instância por projeto (trava em `.forge/runtime/condutor.lock`); Ctrl-C, SIGTERM e SIGHUP encerram limpo.
+*   **Iniciativa ativa.** O worker deixa de reivindicar job de iniciativa arquivada ou antiga e não aprovada na principal; a aprovação vem só da principal, nunca do `forge.json` da árvore de trabalho.
+*   **Antes de começar.** Sem branch principal o Forge para e pergunta ao dono; sem remoto com VCS `github` ele para; com VCS `nenhum` segue local. Com VCS `nenhum` ou `Módulos permitidos = nenhum` o condutor nunca chama `gh` nem `az`.
+
 ### Em preparação para a 5.3.7: A Spec só Libera o Builder Quando o Dono Mescla (feat-126-05)
 
 Aprovar uma spec ou um fix passa a ser o dono mesclar o PR na principal. Nenhuma linha numa branch, na `queue.json` ou num parecer libera o Builder.

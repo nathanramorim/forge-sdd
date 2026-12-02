@@ -57,6 +57,10 @@ type WorkerOptions struct {
 	FeedFormatter *monitor.ChatFeedFormatter
 	// PS lista os processos para a checagem de versão no início (nil: ps real; injetável, TST-04).
 	PS monitor.CommandRunner
+	// IniciativaAtiva decide se o worker pode reivindicar o job (RN-15): job de iniciativa
+	// inativa fica em pending. nil não filtra (testes); o comando `forge worker` sempre injeta o
+	// filtro real (NovoFiltroDeIniciativa).
+	IniciativaAtiva func(dir string, job bus.Job) bool
 }
 
 // registrarWorker grava o registro do worker (nome, papel, PID, versão e binário) em
@@ -203,7 +207,11 @@ func RunWorker(ctx context.Context, opts WorkerOptions) error {
 			}
 			continue
 		}
-		entry, err := bus.Claim(opts.Dir, opts.Role, opts.Name, bus.DefaultLeaseTTL, opts.Now())
+		var aceita func(bus.Job) bool
+		if opts.IniciativaAtiva != nil {
+			aceita = func(j bus.Job) bool { return opts.IniciativaAtiva(opts.Dir, j) }
+		}
+		entry, err := bus.ClaimIf(opts.Dir, opts.Role, opts.Name, bus.DefaultLeaseTTL, opts.Now(), aceita)
 		if err == bus.ErrEmpty {
 			if opts.Once {
 				return nil

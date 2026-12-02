@@ -215,6 +215,13 @@ func Enqueue(dir, role string, job Job, now time.Time) (path string, created boo
 // Claim reivindica o próximo job (prioridade e depois FIFO) com um rename atômico de pending para
 // processing e grava o lease. Só um worker vence a disputa; a fila vazia devolve ErrEmpty.
 func Claim(dir, role, worker string, ttl time.Duration, now time.Time) (*Entry, error) {
+	return ClaimIf(dir, role, worker, ttl, now, nil)
+}
+
+// ClaimIf é o Claim que só reivindica o job que aceita aprova: o job recusado fica em pending,
+// intocado, para o próximo da fila (feat-126-07, RN-15). aceita nil aceita todos. Job ilegível
+// segue o caminho de sempre e vai para failed.
+func ClaimIf(dir, role, worker string, ttl time.Duration, now time.Time, aceita func(Job) bool) (*Entry, error) {
 	if err := checkWorkerRole(role); err != nil {
 		return nil, err
 	}
@@ -238,6 +245,11 @@ func Claim(dir, role, worker string, ttl time.Duration, now time.Time) (*Entry, 
 		}
 		src := filepath.Join(pd, name)
 		dst := filepath.Join(prd, name)
+		if aceita != nil {
+			if cand, rerr := readJob(src); rerr == nil && !aceita(*cand) {
+				continue
+			}
+		}
 		if err := os.Rename(src, dst); err != nil {
 			if errors.Is(err, fs.ErrNotExist) {
 				continue // outro worker venceu
