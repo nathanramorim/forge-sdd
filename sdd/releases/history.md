@@ -6,6 +6,15 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
+### Em preparação para a 5.3.7: O `doctor` diz por que um módulo não roda (feat-109-04)
+
+Um módulo externo quebrado some do `forge --help` em silêncio. Agora o `forge doctor --harness` mostra o motivo. Sem módulo permitido na Constituição, a saída do `doctor` e o código de saída ficam idênticos.
+
+*   **Qual condição falhou.** Para cada módulo permitido, o `doctor` lista nome, versão, contrato, hash curto e autorização, e diz qual das quatro condições faltou: nome na Constituição da principal, binário na pasta do usuário, hash igual ao autorizado ou contrato compatível. Cada problema vem com o comando que o dono roda para resolver.
+*   **Só aviso.** Módulo ausente, não autorizado, alterado ou incompatível é aviso, nunca falha: o código de saída 3 não depende de módulo. A principal é lida pela leitura única do gate, nunca da árvore de trabalho.
+*   **Capacidade `doctor` do módulo.** O módulo ativo que declara a capacidade soma as checagens dele, com prazo de 10 s. Antes de rodar, o forge confere hashes e autorização de novo e passa o ambiente só por lista. Todo ID ganha o prefixo `modulo:<nome>:`, então o módulo não imita uma checagem do core, e o status dele nunca passa de aviso.
+*   **Saída de terceiro.** O texto do módulo é tratado como dado não confiável: saneado (sem ANSI, controles, bidi), com limite de tamanho e de linhas, e sempre marcado com a origem. Módulo que trava, imprime lixo ou não termina não trava nem quebra o `doctor`.
+
 ### Em preparação para a 5.3.7: O Módulo Acompanha a Esteira com Eventos e uma Foto de Leitura (feat-109-05)
 
 Com um módulo autorizado, o forge o avisa do que a esteira fez e oferece uma foto do estado para ele se situar. Quem não lista módulo na Constituição não vê diferença: nenhuma leitura da pasta do usuário e nenhum processo.
