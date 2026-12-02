@@ -112,17 +112,29 @@ func Reconciliar(dir string, opts OpcoesReconciliar) (Relatorio, error) {
 		porNumero[p.Numero] = p
 	}
 
-	var arquivos map[int][]string
+	// arquivos guarda tudo o que a listagem profunda trouxe (para consulta); paraCasar só vale
+	// quando a janela não veio cheia, senão um outro PR que toca a spec pode ter ficado de fora.
+	var arquivos, paraCasar map[int][]string
 	if opts.Profundo {
+		var cheia bool
 		var aviso string
-		arquivos, aviso, err = listarArquivos(dir, opts.Adaptador, fim)
+		arquivos, cheia, aviso, err = listarArquivos(dir, opts.Adaptador, fim)
 		if err != nil {
 			return pular(rel, err, prazo), nil
 		}
 		if aviso != "" {
 			rel.Avisos = append(rel.Avisos, aviso)
 		}
+		if !cheia {
+			paraCasar = arquivos
+		}
 	}
+
+	daIniciativa, avisosIni, err := prsDaIniciativa(dir, opts.Adaptador, cands, mesclados, con, arquivos, fim)
+	if err != nil {
+		return pular(rel, err, prazo), nil
+	}
+	rel.Avisos = append(rel.Avisos, avisosIni...)
 
 	estados, avisos, err := consultarRegistrados(dir, opts.Adaptador, cands, porNumero, fim)
 	if err != nil {
@@ -130,7 +142,7 @@ func Reconciliar(dir string, opts OpcoesReconciliar) (Relatorio, error) {
 	}
 	rel.Avisos = append(rel.Avisos, avisos...)
 
-	legados := candidatosLegados(cands, mesclados, con, arquivos)
+	legados := candidatosLegados(cands, mesclados, con, paraCasar, daIniciativa)
 	semCandidato := []string{}
 	for i, c := range cands {
 		pr, quando, aviso := casar(c, porNumero, estados, legados[i])
@@ -257,9 +269,9 @@ type evidencia uint8
 
 const (
 	porBranch     evidencia = 1 << iota // branch da task (branchServe): PR disputado não decide
-	porTitulo                           // título com o tipo e o número da task: explícita
-	porIniciativa                       // único PR da branch da iniciativa: serve às concluídas
-	porArquivos                         // toca a spec e código (modo profundo): explícita
+	porTitulo                           // prefixo do título com o tipo e o número da task: explícita
+	porIniciativa                       // único PR da branch da iniciativa, com código: só legadas
+	porArquivos                         // toca a spec e código (modo profundo): só legadas
 )
 
 // nomesDaEvidencia dá a ordem e o nome de cada evidência no aviso de ambiguidade.
@@ -295,19 +307,19 @@ type legado struct {
 }
 
 // candidatosLegados devolve, por índice de cands, os PRs mesclados que casam com cada task sem PR
-// registrado, por qualquer evidência: branch da task (branchServe), título (tituloServe), branch
-// da iniciativa (branchDaIniciativaServe, só concluídas e só com um PR mesclado dessa branch) e,
-// com arquivos (modo profundo), o arquivo da spec (arquivosServem, só concluídas). Branches de
-// spec e PRs já registrados em alguma task ficam de fora de todas.
-func candidatosLegados(cands []candidata, mesclados []vcs.PRMesclado, con conhecidos, arquivos map[int][]string) []legado {
+// registrado, por qualquer evidência: branch da task (branchServe) e título (tituloServe), em
+// qualquer status; branch da iniciativa (daIniciativa, já conferido por prsDaIniciativa) e, com
+// arquivos (modo profundo, janela não cheia), o arquivo da spec (arquivosServem), só nos status
+// legados (concluidaLegada). Branches de spec e PRs já registrados em alguma task ficam de fora.
+func candidatosLegados(cands []candidata, mesclados []vcs.PRMesclado, con conhecidos, arquivos map[int][]string, daIniciativa map[string]int) []legado {
 	out := make([]legado, len(cands))
 	for i, c := range cands {
 		if c.item.PR > 0 {
 			continue
 		}
 		tipo, num := tipoENumeroDaTask(c.item)
-		concluida := Concluida(c.item.Status)
-		unicoDaIniciativa := prUnicoDaBranch(mesclados, c.branchDaFila)
+		legada := concluidaLegada(c.item.Status)
+		unicoDaIniciativa := daIniciativa[c.ini]
 		for _, p := range mesclados {
 			if c.branchesSpec[p.Branch] || con.registrado(p.Numero) {
 				continue
@@ -319,10 +331,10 @@ func candidatosLegados(cands []candidata, mesclados []vcs.PRMesclado, con conhec
 			if tipo != "" && numeroDaIniciativa(c.ini, num) && tituloServe(p.Titulo, tipo, num) {
 				ev |= porTitulo
 			}
-			if concluida && p.Numero == unicoDaIniciativa && branchDaIniciativaServe(p.Branch, c.branchDaFila) {
+			if legada && unicoDaIniciativa != 0 && p.Numero == unicoDaIniciativa && branchDaIniciativaServe(p.Branch, c.branchDaFila) {
 				ev |= porIniciativa
 			}
-			if concluida && arquivosServem(arquivos[p.Numero], c.spec) {
+			if legada && arquivosServem(arquivos[p.Numero], c.spec) {
 				ev |= porArquivos
 			}
 			if ev != 0 {
@@ -396,62 +408,130 @@ func prUnicoDaBranch(mesclados []vcs.PRMesclado, branch string) int {
 	return unico
 }
 
-// listarArquivos lê os arquivos dos últimos PRs mesclados (modo profundo), por número. VCS sem a
-// listagem ou erro do PR só geram aviso e o modo profundo fica de fora; falha de execução (gh
-// ausente, prazo) devolve erro e a reconciliação inteira é pulada.
-func listarArquivos(dir string, ad vcs.Adaptador, fim time.Time) (map[int][]string, string, error) {
+// concluidaLegada diz se o status é um dos legados de concluída (completed, done). A fila não
+// guarda o instante em que a task ficou concluída, então não dá para provar que um PR mesclado
+// veio depois disso; as evidências fracas (branch da iniciativa, arquivos da spec) ficam só para
+// esses status e nunca para uma approved, cujo PR costuma estar aberto. Não usa Concluida de
+// propósito: ela inclui approved.
+func concluidaLegada(status string) bool {
+	return status == "completed" || status == "done"
+}
+
+// prsDaIniciativa decide, por iniciativa, o PR da branch do queue.json que pode servir às tasks
+// legadas sem PR: só o único PR mesclado dessa branch, fora da branch de spec e de PR registrado,
+// e só se ele tocar código fora de sdd/ (arquivos da listagem profunda ou uma consulta pontual,
+// dentro do prazo). Listagem de PRs cheia não prova que o PR é único: nada vale, com aviso.
+// Falha de execução devolve erro (a reconciliação é pulada); erro do PR só gera aviso.
+func prsDaIniciativa(dir string, ad vcs.Adaptador, cands []candidata, mesclados []vcs.PRMesclado, con conhecidos, arquivos map[int][]string, fim time.Time) (map[string]int, []string, error) {
+	out := map[string]int{}
+	var ordem []string
+	porIni := map[string]candidata{}
+	for _, c := range cands {
+		if c.item.PR > 0 || !concluidaLegada(c.item.Status) || c.branchDaFila == "" {
+			continue
+		}
+		if _, ok := porIni[c.ini]; !ok {
+			porIni[c.ini] = c
+			ordem = append(ordem, c.ini)
+		}
+	}
+	if len(ordem) == 0 {
+		return out, nil, nil
+	}
+	if len(mesclados) >= LimiteListaMesclados {
+		return out, []string{fmt.Sprintf("branch da iniciativa não conferida: a listagem veio cheia (%d PRs) e não prova que o PR é único; use forge queue merged --pr <n>", LimiteListaMesclados)}, nil
+	}
 	lister, ok := ad.(vcs.ListadorDeArquivos)
 	if !ok {
-		return nil, fmt.Sprintf("modo profundo indisponível no VCS %s; casamento só por branch e título", ad.Nome()), nil
+		return out, []string{fmt.Sprintf("branch da iniciativa não conferida: o VCS %s não lê os arquivos do PR", ad.Nome())}, nil
+	}
+	var avisos []string
+	for _, ini := range ordem {
+		c := porIni[ini]
+		n := prUnicoDaBranch(mesclados, c.branchDaFila)
+		if n == 0 || c.branchesSpec[c.branchDaFila] || con.registrado(n) {
+			continue
+		}
+		arqs, ok := arquivos[n]
+		if !ok {
+			var err error
+			arqs, err = comPrazo(fim, func() ([]string, error) { return lister.ArquivosDoPR(dir, n) })
+			if err != nil {
+				if falhaDeExecucao(err) {
+					return nil, nil, err
+				}
+				avisos = append(avisos, fmt.Sprintf("%s: arquivos do PR #%d da branch da iniciativa não lidos: %s", ini, n, primeiraLinha(err.Error())))
+				continue
+			}
+		}
+		if !tocaCodigo(arqs) {
+			avisos = append(avisos, fmt.Sprintf("%s: o PR #%d da branch da iniciativa só toca sdd/; não prova entrega", ini, n))
+			continue
+		}
+		out[ini] = n
+	}
+	return out, avisos, nil
+}
+
+// listarArquivos lê os arquivos dos últimos PRs mesclados (modo profundo), por número. cheia diz
+// que a listagem veio no limite: outro PR que toca a spec pode ter ficado de fora, então os
+// arquivos não casam (com aviso). VCS sem a listagem ou erro do PR só geram aviso; falha de
+// execução (gh ausente, prazo) devolve erro e a reconciliação inteira é pulada.
+func listarArquivos(dir string, ad vcs.Adaptador, fim time.Time) (out map[int][]string, cheia bool, aviso string, err error) {
+	lister, ok := ad.(vcs.ListadorDeArquivos)
+	if !ok {
+		return nil, false, fmt.Sprintf("modo profundo indisponível no VCS %s; casamento só por branch e título", ad.Nome()), nil
 	}
 	prs, err := comPrazo(fim, func() ([]vcs.PRArquivos, error) { return lister.ListarArquivosDosPRs(dir, LimiteListaArquivos) })
 	if err != nil {
 		if falhaDeExecucao(err) {
-			return nil, "", err
+			return nil, false, "", err
 		}
-		return nil, "modo profundo pulado: " + primeiraLinha(err.Error()), nil
+		return nil, false, "modo profundo pulado: " + primeiraLinha(err.Error()), nil
 	}
-	out := make(map[int][]string, len(prs))
+	out = make(map[int][]string, len(prs))
 	for _, p := range prs {
 		out[p.Numero] = p.Arquivos
 	}
-	return out, "", nil
+	if len(prs) >= LimiteListaArquivos {
+		return out, true, fmt.Sprintf("modo profundo sem casamento por arquivo: a listagem veio cheia (%d PRs) e não prova que só um PR toca a spec", LimiteListaArquivos), nil
+	}
+	return out, false, "", nil
 }
 
-// tituloServe diz se o título do PR traz o tipo e o número exatos da task, separados por "(",
-// "-" ou "/" ("feat(104-21b): …", "fix-119-01", "feat/84-03"), com fronteira nos dois lados:
-// "feat(169-01)" não serve a 69-01, "feat(104-21)" não serve a 104-21b e "fix(69-01)" não serve a
-// feat-69-01. O PR que reverte ("Revert …") nunca serve.
+// tokenDoTituloRe separa o prefixo do título em palavras e números de task ("104-21b").
+var tokenDoTituloRe = regexp.MustCompile(`[a-z]+|[0-9]+(?:-[0-9]+[a-z]*)?`)
+
+// tituloServe diz se o prefixo convencional do título (do início até o primeiro ":") começa
+// pelo tipo e traz o número exato da task: "feat(104-21b): …", "fix-119-01: …", "feat/84-03: …"
+// e "feat(84-01, 84-02): …" (serve às duas). Cada número vale para o último tipo que o precede
+// ("feat(77-05) e fix(77-06): …" não serve a feat-77-06). Fronteira nos dois lados:
+// "feat(169-01)" não serve a 69-01 e "feat(104-21)" não serve a 104-21b. Citação depois do ":",
+// título sem ":" e PR que reverte ("Revert …") nunca servem.
 func tituloServe(titulo, tipo, num string) bool {
 	t := strings.ToLower(strings.TrimSpace(titulo))
 	tipo, num = strings.ToLower(tipo), strings.ToLower(num)
-	if tipo == "" || num == "" || strings.HasPrefix(t, "revert") {
+	fimDoPrefixo := strings.IndexByte(t, ':')
+	if tipo == "" || num == "" || fimDoPrefixo <= 0 {
 		return false
 	}
-	for i := 0; i < len(t); {
-		j := strings.Index(t[i:], tipo)
-		if j < 0 {
-			return false
-		}
-		ini := i + j
-		i = ini + 1
-		if ini > 0 && alfanumerico(t[ini-1]) {
-			continue
-		}
-		resto := t[ini+len(tipo):]
-		if resto == "" || !strings.ContainsRune("(-/", rune(resto[0])) {
-			continue
-		}
-		resto = resto[1:]
-		if strings.HasPrefix(resto, num) && (len(resto) == len(num) || !alfanumerico(resto[len(num)])) {
+	tokens := tokenDoTituloRe.FindAllStringIndex(t[:fimDoPrefixo], -1)
+	if len(tokens) == 0 || tokens[0][0] != 0 {
+		return false
+	}
+	atual := ""
+	for i, tk := range tokens {
+		palavra := t[tk[0]:tk[1]]
+		switch {
+		case palavra == "feat" || palavra == "fix":
+			atual = palavra
+		case i == 0:
+			return false // o prefixo não começa pelo tipo (revert, docs, hotfix…)
+		case atual == tipo && palavra == num:
 			return true
 		}
 	}
 	return false
-}
-
-func alfanumerico(b byte) bool {
-	return (b >= 'a' && b <= 'z') || (b >= '0' && b <= '9')
 }
 
 // branchDaIniciativaServe diz se a branch do PR é a branch da iniciativa (campo branch do
@@ -467,13 +547,28 @@ func arquivosServem(arquivos []string, spec string) bool {
 	if spec == "" {
 		return false
 	}
-	tocaSpec, tocaCodigo := false, false
 	for _, a := range arquivos {
-		a = path.Clean(filepath.ToSlash(strings.TrimSpace(a)))
-		tocaSpec = tocaSpec || a == spec
-		tocaCodigo = tocaCodigo || (a != "." && !strings.HasPrefix(a, "sdd/"))
+		if caminhoDoPR(a) == spec {
+			return tocaCodigo(arquivos)
+		}
 	}
-	return tocaSpec && tocaCodigo
+	return false
+}
+
+// tocaCodigo diz se algum arquivo do PR fica fora de sdd/ (PR só de spec ou discovery não prova
+// entrega).
+func tocaCodigo(arquivos []string) bool {
+	for _, a := range arquivos {
+		if c := caminhoDoPR(a); c != "." && !strings.HasPrefix(c, "sdd/") {
+			return true
+		}
+	}
+	return false
+}
+
+// caminhoDoPR normaliza o caminho que o gh devolve (relativo à raiz, com "/").
+func caminhoDoPR(a string) string {
+	return path.Clean(filepath.ToSlash(strings.TrimSpace(a)))
 }
 
 // numeroDaIniciativaRe lê o número no começo do ID da iniciativa ("119-encerramento" → "119").

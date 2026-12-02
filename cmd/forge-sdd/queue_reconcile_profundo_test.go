@@ -16,7 +16,7 @@ func TestQueueReconcileCmd_Profundo(t *testing.T) {
 	const spec = "sdd/discovery/104-pipeline/features/feat-104-20a-x.md"
 	testutil.WriteFile(t, dir, spec, "# feat-104-20a\n")
 	testutil.WriteFile(t, dir, "sdd/discovery/104-pipeline/queue.json",
-		`{"spec_status":"reviewed","items":[{"task_id":"104-20a","title":"t","status":"approved","spec_path":"`+spec+`"}]}`)
+		`{"spec_status":"reviewed","items":[{"task_id":"104-20a","title":"t","status":"completed","spec_path":"`+spec+`"}]}`)
 	var chamadas []string
 	trocarRunnerDoReconcile(t, func(_, name string, args ...string) (string, error) {
 		chamadas = append(chamadas, name+" "+strings.Join(args, " "))
@@ -37,7 +37,7 @@ func TestQueueReconcileCmd_Profundo(t *testing.T) {
 	resetReconcileFlags(t)
 	out, err = runRoot(t, "queue", "reconcile", "--dry-run", "--profundo", "--dir", dir)
 	require.NoError(t, err)
-	assert.Contains(t, out, "promoveria: 104-20a (104-pipeline) approved → merged pelo PR #78")
+	assert.Contains(t, out, "promoveria: 104-20a (104-pipeline) completed → merged pelo PR #78")
 	assert.Contains(t, chamadas, "gh pr list --state merged --limit 100 --json number,files")
 	assert.Equal(t, antes, lerArquivo(t, fila), "--dry-run não grava")
 	resetReconcileFlags(t)

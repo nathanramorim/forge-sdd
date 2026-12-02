@@ -38,11 +38,30 @@ func TestGitHubListarArquivosDosPRsInvalido(t *testing.T) {
 	require.ErrorContains(t, err, "inválida")
 }
 
+func TestGitHubArquivosDoPRPorArgv(t *testing.T) {
+	d := &dubla{resp: map[string]string{"gh pr view 77": `{"files":[{"path":"internal/x.go"},{"path":""},{"path":"sdd/a.md"}]}`}}
+	a, err := Novo("github", d.run)
+	require.NoError(t, err)
+	l := a.(ListadorDeArquivos)
+	arqs, err := l.ArquivosDoPR("/proj", 77)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"internal/x.go", "sdd/a.md"}, arqs)
+	assert.Equal(t, []string{"gh pr view 77 --json files"}, d.calls)
+
+	_, err = l.ArquivosDoPR("/proj", 0)
+	require.ErrorContains(t, err, "inválido")
+	d.resp["gh pr view 78"] = "não é json"
+	_, err = l.ArquivosDoPR("/proj", 78)
+	require.ErrorContains(t, err, "inválida")
+}
+
 func TestNenhumNaoListaArquivos(t *testing.T) {
 	d := &dubla{}
 	a, err := Novo("nenhum", d.run)
 	require.NoError(t, err)
 	_, err = a.(ListadorDeArquivos).ListarArquivosDosPRs("/proj", 100)
+	assert.True(t, errors.Is(err, ErrSemPR))
+	_, err = a.(ListadorDeArquivos).ArquivosDoPR("/proj", 7)
 	assert.True(t, errors.Is(err, ErrSemPR))
 	assert.Empty(t, d.calls)
 }

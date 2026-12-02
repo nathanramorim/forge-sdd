@@ -112,26 +112,50 @@ func (g *github) ListarArquivosDosPRs(dir string, limite int) ([]PRArquivos, err
 	if strings.TrimSpace(out) == "" {
 		return nil, nil
 	}
-	var list []struct {
-		Number int `json:"number"`
-		Files  []struct {
-			Path string `json:"path"`
-		} `json:"files"`
-	}
+	var list []prComArquivos
 	if err := json.Unmarshal([]byte(jsonDaSaida(out)), &list); err != nil {
 		return nil, fmt.Errorf("saída do gh pr list --json number,files inválida: %w", err)
 	}
 	prs := make([]PRArquivos, 0, len(list))
 	for _, p := range list {
-		arquivos := make([]string, 0, len(p.Files))
-		for _, f := range p.Files {
-			if c := strings.TrimSpace(f.Path); c != "" {
-				arquivos = append(arquivos, c)
-			}
-		}
-		prs = append(prs, PRArquivos{Numero: p.Number, Arquivos: arquivos})
+		prs = append(prs, PRArquivos{Numero: p.Number, Arquivos: p.caminhos()})
 	}
 	return prs, nil
+}
+
+// ArquivosDoPR roda `gh pr view <n> --json files`, por argv (SEG-03).
+func (g *github) ArquivosDoPR(dir string, numero int) ([]string, error) {
+	if numero <= 0 {
+		return nil, fmt.Errorf("número de PR inválido: %d", numero)
+	}
+	out, err := g.run(dir, "gh", "pr", "view", strconv.Itoa(numero), "--json", "files")
+	if err != nil {
+		return nil, err
+	}
+	var p prComArquivos
+	if err := json.Unmarshal([]byte(jsonDaSaida(out)), &p); err != nil {
+		return nil, fmt.Errorf("saída do gh pr view %d --json files inválida: %w", numero, err)
+	}
+	return p.caminhos(), nil
+}
+
+// prComArquivos é o JSON de `--json number,files` do gh.
+type prComArquivos struct {
+	Number int `json:"number"`
+	Files  []struct {
+		Path string `json:"path"`
+	} `json:"files"`
+}
+
+// caminhos devolve os caminhos dos arquivos, sem os vazios.
+func (p prComArquivos) caminhos() []string {
+	out := make([]string, 0, len(p.Files))
+	for _, f := range p.Files {
+		if c := strings.TrimSpace(f.Path); c != "" {
+			out = append(out, c)
+		}
+	}
+	return out
 }
 
 // EstadoDoPR roda `gh pr view <n> --json state,mergedAt`, por argv (SEG-03).
