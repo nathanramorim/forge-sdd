@@ -1,5 +1,9 @@
 # Discovery — 109 Módulos externos do forge-sdd (o quadro do GitHub Project vira o primeiro módulo)
 
+Aprovação da spec: aprovada em 02/12/2026, pelo dono ([Seguir] direto por AskUserQuestion no chat)
+
+**Decisões de 02/12/2026 (PR #383):** v1 sem canal de volta (decisão 7 fechada); 109-01 a 03 primeiro, em paralelo com o painel quando o repositório dele existir. As decisões do painel (repositório, voltas inferidas, lições só de leitura) ficam na 111, a confirmar. Divisão em `features/` e Reuse Check no fim de `plan.md`.
+
 ## Pedido do dono (20/11/2026; decisões já tomadas, não reabertas)
 A inteligência de operar o quadro do GitHub Project (espelho do ciclo, iniciativa 108) sai do core e vira um **módulo instalável**, em **repositório separado** (ciclo de lançamento e licença próprios). Mecanismo: **subcomando externo com contrato fixo** (`forge project ...` executa um programa separado, por exemplo `forge-project`). A construção da 108 está **pausada** até esta discovery ser aprovada; nenhum Builder rodou.
 

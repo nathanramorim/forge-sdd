@@ -141,3 +141,35 @@ Decisão do dono (chat, 20/11/2026, decisão 6): a ordem é reaberta **sem corta
 6. **105 onda 1** já está construída (PRs #123 a #129): na onda 1 é só merge. **105-09** (2.7) só liga os passos depois de 106/2.6 (onda 9, não 5). A **105 onda 3** depende da 104 já mesclada (#117) e da 106/1.1 e 1.7 (105-07, PR #129).
 7. **Onda 0:** "#121 + cadeia 105" lido como #121 e os PRs #123 a #129; **#154 não mescla antes do Gate 1** da 109.
 8. **Marco da 5.1.0:** conteúdo e ADR, ver os dois alertas acima.
+
+## Revisão de 02/12/2026: Reuse Check (DUP-02) contra a main `ea564ce` (5.3.6-beta) e divisão proposta
+Proposta em PR draft; aguarda leitura do dono. Nada enfileirado. As seções acima ficam como histórico.
+
+**Já entregue por outra iniciativa**
+- Campo `| Módulos permitidos | nenhum |` na Constituição (`sdd/memory/constitution.md:29`) e no template do `init` (`internal/scaffold/templates/sdd/memory/constitution.md.tmpl:25`): 106-08 (#177) e 118-03 (#268).
+- Leitor único dos modos, com `ModulosLista()` e leitura da branch base (`internal/vcs/modos.go:26,161,208`): 106-05 (#184). A 109-04 se reduz ao teste de custo zero, dentro da feat-109-03.
+- Nota da rule `sdd-modos-de-projeto.md:30-33` (seção 5) com o texto da 109.
+- `internal/vcs` (106-02) e estado por feature `state/<sid>.json` (106-07a, #169), com `escrito_por` (104-21b).
+- Fila com `merged`, `pr`, `merged_at` e reconciliação (104-20a/b, #352, #356; 119-01b, #378): fonte real para `pr.mesclado`.
+- Peças reusáveis: `internal/atomico/atomico.go:14`, `notify.Sanitize` (`notify.go:122`), `config.CompareVersions` (`config.go:120`), registro com versão validada (`monitor/workers.go:37,75`, #367), instalação com plano tudo-ou-nada (`scaffold/instalar_skill.go:142,165`, ADR-0025).
+
+**Obsoleto**
+- A tabela "Ordem das ondas do core" inteira: a 105 foi arquivada e a 106 entrou toda na 5.2.0 (#210). Os pré-requisitos 106/0.5 e 0.8 da 109-04 já estão na main.
+- Conta de bytes 9.173/9.216: o teto agora é 10.240 (`internal/gate/gate.go:814`, ADR-0032); a Constituição tem 9.206.
+- Critério `TestInitNaoGeraCampoDeModulos`: o `init` já grava o campo (ADR-0028).
+- Plano de versão 5.1.0-beta/5.1.0: a linha já está na 5.3.6-beta. Proposta: 5.4.0-beta quando a feat-109-03 entrar.
+- "Gate 1" nos textos novos vira "Aprovação da spec" (ADR-0033).
+- Dependência de `achados.csv` (105-08): nunca construído.
+
+**Continua valendo**
+Contrato v1, modelo de confiança, decisões 1 a 6 do dono, ADR antecipada, `internal/modulo`, comando oculto, `doctor` condicional, eventos, instantâneo, RN-1 a RN-11, parte B (repositório do quadro, P-00 a P-10, ainda depois). Em aberto: canal de volta (recomendação: sem canal na v1) e licença.
+
+**Divisão proposta (fatias verticais; cada uma entra sozinha na main)**
+| Feature | Entrega | Depende de |
+|---|---|---|
+| feat-109-01 | ADR da execução, `modulo` na `ARQ-06` e goldens byte a byte | nenhuma |
+| feat-109-02 | instalar, autorizar e remover com `sha256` | 109-01 |
+| feat-109-03 | `forge <módulo>` roda o módulo autorizado (primeiro valor visível) | 109-02 |
+| feat-109-04 | `doctor` mostra por que um módulo não roda | 109-03 |
+| feat-109-05 | eventos e instantâneo (o módulo acompanha a esteira) | 109-03 |
+A antiga 109-10 (suíte final) se dilui: cada feature traz os próprios testes de byte a byte. A antiga 109-11 (texto mínimo) entra na feat-109-03. K-01 e K-02 (110) dependem da feat-109-05.
