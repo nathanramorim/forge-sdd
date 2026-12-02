@@ -153,6 +153,7 @@ func TestEstimarEntradaNaoConfiavel(t *testing.T) {
 
 	out := rodarEstimar(t, dir)
 	assert.Contains(t, out, "valores inválidos: 1")
+	assert.Contains(t, out, "ilegíveis: 4")
 	assert.Contains(t, out, "tokens zerados: 1")
 	assert.Contains(t, out, "9223372036854775807")
 }

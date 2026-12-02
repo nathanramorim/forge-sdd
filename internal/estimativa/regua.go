@@ -94,8 +94,8 @@ func percentil(ordenados []int64, q float64) int64 {
 func modeloMaisUsado(pontos []Ponto) string {
 	cont := map[string]int{}
 	for _, p := range pontos {
-		if p.Outcome == "approved" && p.Modelo != "" {
-			cont[p.Modelo]++
+		if m := SanitizarTexto(p.Modelo); p.Outcome == "approved" && m != "" {
+			cont[m]++
 		}
 	}
 	melhor, n := "", 0

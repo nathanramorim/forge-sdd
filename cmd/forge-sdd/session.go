@@ -221,14 +221,22 @@ var sessionFilenameRe = regexp.MustCompile(`^session-(\d{4}-\d{2}-\d{2}T\d{6}Z)(
 // AggregateSessionMetrics e pelo comando `report` (feat-55-02) — evita
 // duplicar o parsing de arquivo.
 func readSessionFiles(targetDir string) ([]sessionFileEntry, error) {
+	result, _, err := readSessionFilesContando(targetDir)
+	return result, err
+}
+
+// readSessionFilesContando é o readSessionFiles que também devolve quantos
+// session-*.json não puderam ser lidos ou decodificados (feat-110-02).
+func readSessionFilesContando(targetDir string) ([]sessionFileEntry, int, error) {
+	ilegiveis := 0
 	metricsDir := layout.Metrics(targetDir)
 
 	entries, err := os.ReadDir(metricsDir)
 	if err != nil {
 		if os.IsNotExist(err) {
-			return nil, nil
+			return nil, 0, nil
 		}
-		return nil, fmt.Errorf("falha ao ler %s: %w", metricsDir, err)
+		return nil, 0, fmt.Errorf("falha ao ler %s: %w", metricsDir, err)
 	}
 
 	var result []sessionFileEntry
@@ -239,10 +247,12 @@ func readSessionFiles(targetDir string) ([]sessionFileEntry, error) {
 		}
 		data, err := os.ReadFile(filepath.Join(metricsDir, name))
 		if err != nil {
+			ilegiveis++
 			continue
 		}
 		var m sessionMetrics
 		if err := json.Unmarshal(data, &m); err != nil {
+			ilegiveis++
 			continue
 		}
 		var ts time.Time
@@ -253,7 +263,7 @@ func readSessionFiles(targetDir string) ([]sessionFileEntry, error) {
 		}
 		result = append(result, sessionFileEntry{Metrics: m, Timestamp: ts})
 	}
-	return result, nil
+	return result, ilegiveis, nil
 }
 
 // AggregateSessionMetrics lê todos os session-*.json em sdd/.metrics e

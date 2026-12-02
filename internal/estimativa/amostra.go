@@ -55,10 +55,12 @@ type Descartes struct {
 	Zeradas   int `json:"zeradas"`
 	SemPapel  int `json:"sem_papel"`
 	Invalidas int `json:"invalidas"`
+	// Ilegiveis são os arquivos que não viraram sessão (JSON inválido, tipo errado, vazio); quem lê os preenche.
+	Ilegiveis int `json:"ilegiveis"`
 }
 
 // Total soma os descartes.
-func (d Descartes) Total() int { return d.Resumo + d.Zeradas + d.SemPapel + d.Invalidas }
+func (d Descartes) Total() int { return d.Resumo + d.Zeradas + d.SemPapel + d.Invalidas + d.Ilegiveis }
 
 // Conjunto é o resultado da separação das sessões em células.
 type Conjunto struct {

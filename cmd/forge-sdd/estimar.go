@@ -57,7 +57,7 @@ nunca são somadas. Não cria nem altera arquivos.`,
 		}
 		asJSON, _ := cmd.Flags().GetBool("json")
 
-		entradas, err := readSessionFiles(dir)
+		entradas, ilegiveis, err := readSessionFilesContando(dir)
 		if err != nil {
 			return err
 		}
@@ -65,7 +65,9 @@ nunca são somadas. Não cria nem altera arquivos.`,
 		for i, e := range entradas {
 			registros[i] = estimativa.Registro{Sessao: e.Metrics, Data: e.Timestamp}
 		}
-		saida := montarEstimar(estimativa.Amostra(registros))
+		conjunto := estimativa.Amostra(registros)
+		conjunto.Descartes.Ilegiveis = ilegiveis
+		saida := montarEstimar(conjunto)
 
 		out := cmd.OutOrStdout()
 		if asJSON {
@@ -159,9 +161,10 @@ func escreverEstimar(out io.Writer, s saidaEstimar) error {
 	fmt.Fprintf(out, "\nDefinição: %s.\n", s.DefinicaoToken)
 	fmt.Fprintf(out, "Amostra: %s.\n", descreverPeriodo(s.Amostra))
 	d := s.Amostra.Descartada
-	fmt.Fprintf(out, "Sessões usadas: %d. Descartadas: %d (resumo do archive: %d; tokens zerados: %d; valores inválidos: %d; sem papel: %d).\n",
-		s.Amostra.Usadas, d.Total(), d.Resumo, d.Zeradas, d.Invalidas, d.SemPapel)
+	fmt.Fprintf(out, "Sessões usadas: %d. Descartadas: %d (resumo do archive: %d; tokens zerados: %d; valores inválidos: %d; sem papel: %d; ilegíveis: %d).\n",
+		s.Amostra.Usadas, d.Total(), d.Resumo, d.Zeradas, d.Invalidas, d.SemPapel, d.Ilegiveis)
 	fmt.Fprintln(out, "Linhas real e estimado são separadas e nunca somadas.")
+	fmt.Fprintln(out, "Percentis por interpolação linear, arredondados para inteiro.")
 	return nil
 }
 
