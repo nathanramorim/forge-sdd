@@ -1,6 +1,6 @@
 # Status — 120 Fatiamento vertical e Strangler Fig
 
-**Gate 1:** aprovado pelo dono em 2026-11-23 (DA-1..DA-4 em `discovery.md`, "Decisões do Gate 1")
-**Status:** split escrito: feat-120-01, 120-02 e 120-03 em `features/`; aguarda enfileiramento (confirmação humana).
-**Próximo passo:** mesclar o split, rodar `forge queue enqueue` das 3 tasks e `forge dispatch 120`.
-**A confirmar:** nada. O alinhamento do template de governança (`regra_descricao`) vira fix separado.
+Aprovação da spec: pendente (a de 2026-11-23 cobriu DA-1 a DA-4; a revisão de 02/12 propõe DA-5 a DA-9 e muda o escopo, FLX-01)
+**Status:** proposta em PR draft, aguarda leitura do dono. Reuse Check refeito contra a main `ea564ce` (5.3.6-beta): nada entregue; feat-120-01, 02 e 03 atualizadas.
+**Próximo passo:** o dono decide DA-5 a DA-9 no PR. Com `[Seguir]`, mescla a proposta, e o Builder enfileira as 3 features (Onda 1, independentes; piloto 120-01).
+**A confirmar:** DA-5 a DA-9 (`discovery.md`, "Revisão de 2026-12-02").
