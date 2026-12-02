@@ -18,6 +18,7 @@ var regrasPublicadas = map[string]map[string]string{
 		"b6de66b5e0d09b8a3ad0e18011d0f6574d77dd450dc675a197715e000bc68f2f": "5.3.1-beta",
 		"26425594571974b1c7a865b2f5c5cc4b7bdd74b3b0db7892631c75a8138d2bb2": "5.3.3-beta",
 		"4c005ca74755bf28b6da7e6a1ae974bf6fb6840c7445bb64944acdd7e625fa9f": "próxima",
+		"5fd223e63afaebb89667ea2138a2bd3cfa4dfc831c22eb05f3f3d8b4ae094311": "próxima",
 	},
 	".agents/rules/sdd-frontend-e-ux.md": {
 		"70733d2760221e367b8814e3d837c0f65f93881a38beae72285ecca17a17f0ba": "próxima",

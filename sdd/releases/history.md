@@ -14,6 +14,12 @@ Decide, antes de qualquer código, como o forge vai executar módulos opcionais 
 *   **Constituição.** `modulo` entra na lista de comandos da `ARQ-06` (comando oculto, mas exposto).
 *   **Goldens sem módulo.** `forge --help`, `doctor --harness --json`, `status --compact`, o comando desconhecido e os códigos de saída ficam travados em `cmd/forge-sdd/testdata/sem-modulo`; só mudam com `-update`, depois de revisar a diferença.
 
+### Em preparação para a 5.3.7: O Orquestrador do Chat Roteia pela Tabela (feat-126-01)
+
+*   **Tabela de roteamento.** `forge pipeline rota --intencao <x> [--json]` mostra o papel, o modo, o isolamento e o portão de cada intenção (`discovery`, `conferencia-spec`, `implementar`, `conferencia-entrega`, `corrigir`, `arquivar`, `migrar`, `status`). Intenção fora da tabela, ou papel ausente de `.claude/agents/`, sai com erro e nada é executado.
+*   **Spec termina no merge do dono.** A rota de spec acaba no PR em draft e na Conferência 1; não há [Seguir] nem mescla pelo agente ou pelo Forge.
+*   **Reference do orquestrador.** `sdd-operacao/references/orquestrador.md` traz o briefing, novo ou retomar, o portão da rota e o menu com a opção recomendada e "abrir pasta"; a rule `sdd-fluxo-e-portao` aponta para ela.
+
 ### Versão 5.3.6 — O Status Já Vem Atualizado (Beta)
 
 Compatível com a 5.0.0 e inclui tudo da 5.3.5-beta. Ao perguntar o status, a lista já vem reconciliada com o GitHub: o `forge status` marca como entregue o que tem PR mesclado, separa as discoveries de backlog e sugere o `/archive` das iniciativas entregues. Um critério só de "concluída" vale para status, archive e doctor; a reconciliação acha o PR também pelo título; o `forge queue merged` aceita task com estado defasado; e o archive só registra "arquivada" depois de mover a pasta (fix-119-01).

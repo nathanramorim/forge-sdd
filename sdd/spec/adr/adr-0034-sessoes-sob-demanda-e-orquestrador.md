@@ -28,6 +28,7 @@ Opção 3.
 - **D-9** MCP por papel pelo `forge.json`, garantido só onde a CLI permite restringir.
 - **Relação com a ADR-0024 (D5):** substitui o item 1 (um worker por iniciativa, que encerra ao drená-la) por um worker por papel por projeto, que ignora iniciativa inativa e encerra por ociosidade; o objetivo de não executar job alheio se mantém. Os itens 2 a 5 não mudam.
 - **Relação:** estende ADR-0004 e 0005; mantém 0006, 0008 e 0026 quando o tmux está ativo; cumpre o executor "sessão" que a iniciativa 107 deixava como fallback e muda a 107-13 (o observador não recusa iniciar com `desligado`; apenas não avança).
+- **Nota (feat-126-01, junção da 107 aprovada em 02/12/2026):** o executor padrão é o subagente no chat; a sessão é o segundo executor. O roteamento é a tabela de `internal/pipeline/roteamento.go`, consultada por `forge pipeline rota`.
 
 ## Consequências
 - **Positivas:** menos processos e tokens ociosos, uma entrada, nomes legíveis, projetos isolados, estado recuperável.
