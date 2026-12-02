@@ -14,6 +14,7 @@ Papel: Líder (Orquestrador). Coordena as estações, gerencia os gates humanos 
 | Comando ou papel | Arquivo |
 |---|---|
 | Líder (painel e fechamento) | `references/lider.md` |
+| Orquestrador do chat (rota, briefing, menu) | `references/orquestrador.md` |
 | `/status` | `references/status.md` |
 | `/doctor` | `references/doctor.md` |
 | `/limpar-worktrees` | `references/limpar-worktrees.md` |
