@@ -15,6 +15,16 @@ Um módulo externo quebrado some do `forge --help` em silêncio. Agora o `forge 
 *   **Capacidade `doctor` do módulo.** O módulo ativo que declara a capacidade soma as checagens dele, com prazo de 10 s por módulo e 30 s no total, e só quando o dono roda `forge doctor` na linha de comando; o MCP mostra só o estado, sem executar. Antes de rodar, o forge confere hashes e autorização de novo e passa o ambiente só por lista. Todo ID ganha o prefixo `modulo:<nome>:`, então o módulo não imita uma checagem do core, e o status dele nunca passa de aviso.
 *   **Saída de terceiro.** O texto do módulo é tratado como dado não confiável: saneado (sem ANSI, controles, bidi), com limite de tamanho e de linhas, e sempre marcado com a origem. Módulo que trava, imprime lixo ou não termina não trava nem quebra o `doctor`.
 
+### Em preparação para a 5.3.7: O WIP Humano Segura o Trabalho Novo (feat-126-04)
+
+Quando há itens demais esperando o dono, o orquestrador para de abrir trabalho novo e pergunta em menu. O comando é novo e não muda nada para quem não o usa.
+
+*   **Contar o que espera o dono.** `forge pipeline wip [--json]` soma as tasks em `review_pending` (fora de `no-fim`), os PRs de spec e de fix sem merge, as paradas abertas (delegação que usou o teto de tentativas) e, em `no-fim`, o PR final. PR de task na integração não conta. O campo `WIP humano` (padrão 3) é lido da Constituição da branch principal, nunca da branch da feature, e é distinto de `builder.max_parallel_tasks`.
+*   **No limite, para.** Saída 3 no limite (`>=`), com o item mais antigo como recomendada, em ordem estável e com empate definido. Saída 1 quando não consegue ler (sem `gh`, sem rede, JSON inválido, arquivo corrompido ou gigante): nunca vira "zero pendências" e não libera trabalho novo. Com VCS `nenhum` nunca chama `gh` nem `az`; com `github` chama só `gh pr list` por argv e com prazo.
+*   **Valor inválido é recusado.** `0`, negativo e texto livre não viram o padrão. Abaixo de 3 ou `desligado` só vale depois do aviso de riscos aceito pelo dono em menu (`--registrar --aceitar-riscos`), que grava uma linha no `status.md` e só vale lida da principal, depois do merge. Nunca em `sem-humano`, sem terminal ou com `--yes`.
+*   **Texto como dado.** Títulos de PR e nomes saem saneados (sem controles, sem bidi), limitados e entre aspas, também no `--json`.
+*   **Reference do orquestrador.** Ganhou "antes de delegar, rode `wip`; no limite, menu com o item mais antigo como recomendada".
+
 ### Em preparação para a 5.3.7: O Módulo Acompanha a Esteira com Eventos e uma Foto de Leitura (feat-109-05)
 
 Com um módulo autorizado, o forge o avisa do que a esteira fez e oferece uma foto do estado para ele se situar. Quem não lista módulo na Constituição não vê diferença: nenhuma leitura da pasta do usuário e nenhum processo.
