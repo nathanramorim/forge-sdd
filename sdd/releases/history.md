@@ -23,6 +23,15 @@ Aprovar uma spec ou um fix passa a ser o dono mesclar o PR na principal. Nenhuma
 *   **Fix.** O fix só entra na fila com a linha dele no próprio arquivo, na principal; a feature do split dentro da iniciativa aprovada entra direto.
 *   **Textos.** `FLX-01` da Constituição e do template, as references de `/discovery`, `/novo-fix` e `/nova-feature`, o `/inbox` (que deixa de oferecer merge), o `.forge/LEIA-ME.md` e as rules de fluxo e de modos seguem o novo texto; as marcas `Aprovação da spec` e `Gate 1` já gravadas continuam valendo.
 
+### Em preparação para a 5.3.7: forge <módulo> Roda o Módulo Autorizado (feat-109-03)
+
+Fecha o ciclo dos módulos opcionais: com o módulo instalado e autorizado, `forge <módulo> ...` o executa. Quem não lista módulo na Constituição não paga nada: nenhuma leitura da pasta do usuário, nenhum processo e o `--help` segue igual.
+
+*   **Quatro travas juntas.** O módulo só roda com o nome na Constituição da branch base, o binário na pasta do usuário, o hash igual ao autorizado (conferido de novo imediatamente antes de executar) e o contrato compatível. Módulo ausente, quebrado ou incompatível é ignorado em silêncio.
+*   **Ambiente só por lista.** O módulo recebe `PATH`, `HOME`, `LANG`, `TERM`, as variáveis `FORGE_*` e o `GH_TOKEN` apenas se declarado; nenhum outro segredo do seu ambiente chega a ele. Os argumentos passam sem interpretação, com o seu terminal.
+*   **Seção "Módulos" no `--help`.** Só aparece com pelo menos um módulo pronto.
+*   **Instalação mais dura.** O download recusa endereço interno (loopback, rede privada, link-local e IPv4 mapeado em IPv6) no momento da conexão, inclusive depois de redirecionamento ou DNS; nomes reservados do Windows e nomes que só diferem na caixa são recusados no manifesto e no pacote.
+
 ### Em preparação para a 5.3.7: Instalar, Autorizar e Remover um Módulo com Segurança (feat-109-02)
 
 Prepara a porta de entrada dos módulos opcionais, sem executar nenhum deles. Quem não instala módulo não vê diferença: o comando é oculto e o `--help` segue igual.

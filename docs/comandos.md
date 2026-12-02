@@ -117,6 +117,10 @@ Executados diretamente no terminal do desenvolvedor, normalmente utilizando o wr
     npx @nathanramorim/forge-sdd destroy --dry-run
     ```
 
+### `forge <módulo> [argumentos...]` (módulos externos, opcionais)
+- **O que faz:** roda um módulo externo que você listou em `Módulos permitidos` na Constituição, instalou (`forge modulo instalar`) e autorizou (`forge modulo aprovar`). Os argumentos vão ao módulo sem o forge interpretá-los, com o seu terminal e sem prazo. Sem módulo permitido o forge não lê a pasta de usuário, não cria processo e o `--help` fica igual; com módulo pronto, o `--help` ganha a seção "Módulos".
+- **Segurança:** o módulo só roda com nome na Constituição da branch base, binário na pasta de usuário, `sha256` igual ao autorizado e contrato compatível. Recebe só `PATH`, `HOME`, `LANG`, `TERM` e `FORGE_*` (`GH_TOKEN` só se declarado). Detalhes na ADR-0038.
+
 ---
 
 ## 🤖 2. Comandos de Chat (Agentes de IA / Chatmode)

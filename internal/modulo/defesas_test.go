@@ -29,7 +29,7 @@ func TestRedirecionamentoParaHTTPRecusado(t *testing.T) {
 		http.Redirect(w, req, "http://exemplo.invalid/m.tar.gz", http.StatusFound)
 	})
 	r := novaRaiz(t)
-	_, err := Instalar(r, srv.URL+"/m.tar.gz", hashHex(dados), false, Opcoes{Cliente: srv.Client()})
+	_, err := Instalar(r, srv.URL+"/m.tar.gz", hashHex(dados), false, Opcoes{Cliente: srv.Client(), PermitirLoopback: true})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "redirecionamento recusado")
 	assert.Empty(t, fotografia(t, r))
@@ -50,19 +50,19 @@ func TestMaisDeCincoRedirecionamentosRecusado(t *testing.T) {
 	}
 	longo := servidor(t, salto(8))
 	r := novaRaiz(t)
-	_, err := Instalar(r, longo.URL+"/salto/0", hashHex(dados), false, Opcoes{Cliente: longo.Client()})
+	_, err := Instalar(r, longo.URL+"/salto/0", hashHex(dados), false, Opcoes{Cliente: longo.Client(), PermitirLoopback: true})
 	require.Error(t, err)
 	assert.Empty(t, fotografia(t, r))
 
 	curto := servidor(t, salto(3))
-	_, err = Instalar(novaRaiz(t), curto.URL+"/salto/0", hashHex(dados), false, Opcoes{Cliente: curto.Client()})
+	_, err = Instalar(novaRaiz(t), curto.URL+"/salto/0", hashHex(dados), false, Opcoes{Cliente: curto.Client(), PermitirLoopback: true})
 	require.NoError(t, err)
 }
 
 func TestDownloadComRespostaDiferenteDe200Recusado(t *testing.T) {
 	srv := servidor(t, func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "nada", http.StatusNotFound) })
 	r := novaRaiz(t)
-	_, err := Instalar(r, srv.URL+"/m", strings.Repeat("a", 64), false, Opcoes{Cliente: srv.Client()})
+	_, err := Instalar(r, srv.URL+"/m", strings.Repeat("a", 64), false, Opcoes{Cliente: srv.Client(), PermitirLoopback: true})
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "resposta 404")
 	assert.Empty(t, fotografia(t, r))
@@ -75,7 +75,7 @@ func TestDownloadMaiorQueOLimiteRecusado(t *testing.T) {
 	t.Cleanup(func() { maxPacote = old })
 	srv := servidor(t, func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write(dados) })
 	r := novaRaiz(t)
-	_, err := Instalar(r, srv.URL+"/m", hashHex(dados), false, Opcoes{Cliente: srv.Client()})
+	_, err := Instalar(r, srv.URL+"/m", hashHex(dados), false, Opcoes{Cliente: srv.Client(), PermitirLoopback: true})
 	require.ErrorIs(t, err, ErrPacoteInvalido)
 	assert.Empty(t, fotografia(t, r))
 	// arquivo local também respeita o limite

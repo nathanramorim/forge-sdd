@@ -45,6 +45,9 @@ var (
 // Opcoes injeta a borda externa (TST-04). Cliente nil usa um http.Client com prazo.
 type Opcoes struct {
 	Cliente *http.Client
+	// PermitirLoopback libera 127.0.0.0/8 e ::1 no download. Só os testes o ligam (servidor
+	// httptest); nenhuma flag nem variável de ambiente chega aqui (SEG-01).
+	PermitirLoopback bool
 }
 
 // Plano é o que a instalação faz (ou faria, no --dry-run). Já validado inteiro.
@@ -122,6 +125,7 @@ func baixar(de string, op Opcoes) ([]byte, error) {
 		return nil, fmt.Errorf("--de aceita arquivo local ou https público sem credenciais (SEG-01)")
 	}
 	c := clienteComPrazo(op.Cliente)
+	c.Transport = transporteSeguro(c.Transport, op.PermitirLoopback)
 	c.CheckRedirect = func(req *http.Request, via []*http.Request) error {
 		if req.URL.Scheme != "https" || len(via) > 5 {
 			return fmt.Errorf("redirecionamento recusado para %s", req.URL.Redacted())
@@ -213,10 +217,13 @@ func extrairEmMemoria(dados []byte) ([]arquivoPacote, error) {
 		default:
 			return nil, fmt.Errorf("%w: %q não é arquivo regular (link e afins são recusados, SEG-01)", ErrPacoteInvalido, h.Name)
 		}
-		if vistos[nome] {
-			return nil, fmt.Errorf("%w: %q repetido", ErrPacoteInvalido, nome)
+		// A chave ignora a caixa: no macOS e no Windows "Modulo.json" e "modulo.json" são o
+		// mesmo arquivo, e um deles poderia sobrescrever o outro depois de conferido.
+		chave := strings.ToLower(nome)
+		if vistos[chave] {
+			return nil, fmt.Errorf("%w: %q repetido (nomes que só diferem na caixa colidem)", ErrPacoteInvalido, nome)
 		}
-		vistos[nome] = true
+		vistos[chave] = true
 		total += h.Size
 		if h.Size < 0 || total > maxExtraido {
 			return nil, fmt.Errorf("%w: conteúdo maior que %d bytes", ErrPacoteInvalido, int64(maxExtraido))

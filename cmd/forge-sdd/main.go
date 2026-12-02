@@ -558,6 +558,9 @@ type exitCoder interface {
 }
 
 func main() {
+	if precisaCarregarModulos(rootCmd, os.Args[1:]) {
+		registrarModulos(rootCmd, ".", depsModulos())
+	}
 	if err := rootCmd.Execute(); err != nil {
 		if ec, ok := err.(exitCoder); ok {
 			if err.Error() != "" {

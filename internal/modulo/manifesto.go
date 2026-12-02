@@ -1,12 +1,13 @@
 // Package modulo é a fronteira de segurança dos módulos externos (ADR-0038): lê o manifesto,
 // instala um módulo a partir de um arquivo conferido por sha256, guarda a confiança por versão
-// na pasta do usuário e remove. Nada aqui executa o módulo; a execução é da feat-109-05.
+// na pasta do usuário, remove e, só depois de conferir tudo de novo, executa (executar.go).
 //
-// Contrato estável para as features seguintes (109-03, 04, 05):
+// Contrato estável para as features seguintes (109-04, 05):
 //   - Manifesto, ContratoAtual e ParseManifesto descrevem o modulo.json;
 //   - Raiz é a pasta <UserConfigDir>/forge-sdd/modulos, sempre injetada (TST-04);
 //   - Verificar devolve o módulo pronto para executar: instalado, hashes conferidos de novo
-//     no disco e autorizado para aquela versão.
+//     no disco e autorizado para aquela versão;
+//   - Ativos lista o que o forge pode oferecer e Executar roda um módulo ativo (ADR-0038 D-2, D-5, D-6).
 package modulo
 
 import (
@@ -14,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strings"
 	"unicode"
 )
 
@@ -30,10 +32,28 @@ const (
 )
 
 var (
-	nomeValido    = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}$`)
-	versaoValida  = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$`)
-	binarioValido = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
+	versaoValida = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$`)
+
+	nomeValido    = nomeSeguro{regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}$`)}
+	binarioValido = nomeSeguro{regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)}
+
+	// reservadoWindows são os nomes de dispositivo do Windows: "con", "nul.txt" ou "COM1.exe"
+	// abrem o dispositivo, não um arquivo, e o .goreleaser.yaml publica Windows.
+	reservadoWindows = regexp.MustCompile(`^(con|prn|aux|nul|com[1-9]|lpt[1-9])$`)
 )
+
+// nomeSeguro é um padrão de nome que também recusa nome reservado do Windows e ponto final
+// (o Windows apaga o ponto final, então "a." e "a" seriam o mesmo arquivo).
+type nomeSeguro struct{ re *regexp.Regexp }
+
+// MatchString diz se o nome é aceito pelo padrão e não é reservado no Windows.
+func (n nomeSeguro) MatchString(s string) bool {
+	if !n.re.MatchString(s) || strings.HasSuffix(s, ".") {
+		return false
+	}
+	base, _, _ := strings.Cut(s, ".")
+	return !reservadoWindows.MatchString(strings.ToLower(base))
+}
 
 // ErrManifesto é o erro-base de um manifesto inválido; ErrContrato, o de contrato fora da faixa.
 var (
@@ -91,7 +111,7 @@ func (m *Manifesto) Validar() error {
 	if !versaoValida.MatchString(m.Versao) {
 		return fmt.Errorf("%w: versão %q inválida", ErrManifesto, m.Versao)
 	}
-	if !binarioValido.MatchString(m.Binario) || m.Binario == NomeManifesto {
+	if !binarioValido.MatchString(m.Binario) || strings.EqualFold(m.Binario, NomeManifesto) {
 		return fmt.Errorf("%w: binário %q deve ser só um nome de arquivo", ErrManifesto, m.Binario)
 	}
 	for _, lista := range [][]string{m.Comandos, m.Eventos, m.Capacidades, m.Permissoes} {
