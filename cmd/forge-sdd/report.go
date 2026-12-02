@@ -68,7 +68,7 @@ Determinístico: não depende de o agente de IA montar a tabela manualmente.`,
 			}
 			item, ok := items[key]
 			if !ok {
-				item = &reportItem{Type: ClassifySessionType(m.Feature), Feature: key, Models: map[string]bool{}}
+				item = &reportItem{Type: monitor.ClassificarSessao(m.Feature), Feature: key, Models: map[string]bool{}}
 				items[key] = item
 				order = append(order, key)
 			}

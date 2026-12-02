@@ -20,6 +20,7 @@ Available Commands:
   destroy     Remove completamente a estrutura do Forge-SDD e configurações de agentes
   dispatch    Gate pré-build e despacho da feature para a sessão Builder (modo pipeline)
   doctor      Diagnostica a saúde e integridade da instalação Forge-SDD
+  estimar     Mostra a faixa de tokens por papel, com n, rótulo e datas da amostra (somente leitura)
   eval        Conjunto de avaliação: mede o modo sessions contra o modo chat (sdd/eval/refs)
   gate        Executa a Camada A Determinística do Portão de Governança (checks P-xx)
   governance  Gerencia blocos e pacotes externos de governança (padrão manifest.yaml)
