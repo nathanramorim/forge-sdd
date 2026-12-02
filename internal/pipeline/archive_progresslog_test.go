@@ -3,6 +3,7 @@ package pipeline
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/forge-sdd/cli/internal/queue"
@@ -49,9 +50,71 @@ func TestArchiveNaoGravaArquivadaSemMover(t *testing.T) {
 	}
 }
 
+// TestArchiveNaoGravaArquivadaQuandoMoveNaoConfirma troca o move por um que devolve nil sem mover de
+// verdade. Cada caso derruba uma metade da confirmação (origem ausente, destino presente).
+func TestArchiveNaoGravaArquivadaQuandoMoveNaoConfirma(t *testing.T) {
+	casos := []struct {
+		nome  string
+		falso func(src, dst string) error
+		// origem: onde o conteúdo da iniciativa deve estar depois da chamada
+		origem func(src string) string
+	}{
+		{
+			nome:   "move devolve nil e deixa a origem",
+			falso:  func(_, dst string) error { return os.MkdirAll(dst, 0o755) },
+			origem: func(src string) string { return src },
+		},
+		{
+			nome:   "move devolve nil e não cria o destino",
+			falso:  func(string, string) error { return nil },
+			origem: func(src string) string { return src },
+		},
+		{
+			// isola a metade do destino: a origem sai do lugar, mas o destino não aparece
+			nome:   "move tira a origem e não cria o destino",
+			falso:  func(src, _ string) error { return os.Rename(src, src+".fora") },
+			origem: func(src string) string { return src + ".fora" },
+		},
+	}
+	for _, c := range casos {
+		t.Run(c.nome, func(t *testing.T) {
+			dir := archiveFixture(t, queue.StatusApproved)
+			src := filepath.Join(dir, "sdd", "discovery", "79-clareza")
+			anterior := moveDirFn
+			t.Cleanup(func() { moveDirFn = anterior })
+			moveDirFn = c.falso
+
+			res, err := AutoArchiveInitiative(dir, "79-clareza", now, onBranch("feat/79-clareza"))
+
+			require.Error(t, err, "move não confirmado deve falhar")
+			assert.Contains(t, err.Error(), "não confirmado")
+			assert.Nil(t, res)
+			_, rerr := os.ReadFile(filepath.Join(dir, "sdd", "memory", ProgressLogName))
+			assert.True(t, os.IsNotExist(rerr), "sem move confirmado o progress-log não ganha a linha")
+			assert.FileExists(t, filepath.Join(c.origem(src), "status.md"), "o conteúdo da iniciativa continua onde o move deixou")
+		})
+	}
+}
+
 func TestArchiveNaoDuplicaLinha(t *testing.T) {
 	git := onBranch("feat/79-clareza")
 	logPath := func(dir string) string { return filepath.Join(dir, "sdd", "memory", ProgressLogName) }
+
+	t.Run("linha com o ID entre crases já presente não repete", func(t *testing.T) {
+		dir := archiveFixture(t, queue.StatusApproved)
+		testutil.WriteFile(t, dir, "sdd/memory/progress-log.md",
+			"- 2026-11-23: Iniciativa `79-clareza` concluída e arquivada: 7 features.\n")
+
+		res, err := AutoArchiveInitiative(dir, "79-clareza", now, git)
+
+		require.NoError(t, err)
+		require.True(t, res.Archived, res.Reason)
+		assert.NoDirExists(t, filepath.Join(dir, "sdd", "discovery", "79-clareza"))
+		data, err := os.ReadFile(logPath(dir))
+		require.NoError(t, err)
+		assert.Equal(t, 1, LinhasDeArquivo(string(data))["79-clareza"], "uma linha só para o ID")
+		assert.Equal(t, 1, strings.Count(string(data), "concluída e arquivada"), "o archive não acrescenta outra linha")
+	})
 
 	t.Run("linha em formato livre já presente não repete e o move acontece", func(t *testing.T) {
 		dir := archiveFixture(t, queue.StatusApproved)
