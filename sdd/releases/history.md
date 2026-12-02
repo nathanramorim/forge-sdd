@@ -6,6 +6,15 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
+### Em preparação para a 5.3.7: O Módulo Acompanha a Esteira com Eventos e uma Foto de Leitura (feat-109-05)
+
+Com um módulo autorizado, o forge o avisa do que a esteira fez e oferece uma foto do estado para ele se situar. Quem não lista módulo na Constituição não vê diferença: nenhuma leitura da pasta do usuário e nenhum processo.
+
+*   **Eventos v1, só os da lista.** `feature.estado_mudou`, `veredito.gravado`, `pr.aberto` e `pr.mesclado` saem em `queue next`, `complete`, `review`, `merged`, `reconcile` e `pipeline pr-opened`, depois da gravação. O módulo só recebe o que declara no manifesto; a simulação do `reconcile` nunca emite.
+*   **Só dado de formato fechado.** O envelope leva versão, id, instante e campos de uma lista fechada, sem caminho, texto livre, spec, parecer, credencial nem ambiente; valor fora do formato derruba o evento.
+*   **Nunca atrasa a fila.** O módulo é conferido de novo antes de rodar, com ambiente só por lista, e tem prazo curto de 2 s; lento, com erro ou recusado, é ignorado em silêncio e o comando do forge sai igual.
+*   **`forge modulo contexto --json`.** Foto de leitura com iniciativas (ativa, backlog ou entregue), estado e PR por feature, `wip_humano`, `modo` e `max_parallel_tasks`. Não grava nada, não segue link simbólico, tem limite de tamanho e trata o que lê como dado não confiável.
+
 ### Em preparação para a 5.3.7: `forge estimar --calibracao` mede o erro da régua (feat-110-04)
 
 A régua de tokens passa a medir o próprio erro: compara o que a estimativa congelada previu com o que as sessões reais gastaram. Quem não usa o comando só vê uma linha a mais no fim da saída de `forge estimar`.

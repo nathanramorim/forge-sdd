@@ -32,6 +32,12 @@ const constituicaoCom = "| Módulos permitidos | %s |\n"
 // moduloAutorizadoTeste instala e autoriza um módulo falso na pasta do usuário injetada.
 func moduloAutorizadoTeste(t *testing.T, nome string, autorizar bool) modulo.Raiz {
 	t.Helper()
+	return moduloAutorizadoCom(t, nome, autorizar, `"comandos":["abrir"]`, scriptModuloFalso)
+}
+
+// moduloAutorizadoCom é moduloAutorizadoTeste com o trecho de manifesto e o script dados.
+func moduloAutorizadoCom(t *testing.T, nome string, autorizar bool, trechoManifesto, script string) modulo.Raiz {
+	t.Helper()
 	if runtime.GOOS == "windows" {
 		t.Skip("o módulo falso é um script sh")
 	}
@@ -39,8 +45,8 @@ func moduloAutorizadoTeste(t *testing.T, nome string, autorizar bool) modulo.Rai
 	var buf bytes.Buffer
 	gz := gzip.NewWriter(&buf)
 	tw := tar.NewWriter(gz)
-	man := `{"contrato":{"min":1},"nome":"` + nome + `","versao":"1.0.0","binario":"bin-` + nome + `","comandos":["abrir"]}`
-	for n, d := range map[string]string{"modulo.json": man, "bin-" + nome: scriptModuloFalso} {
+	man := `{"contrato":{"min":1},"nome":"` + nome + `","versao":"1.0.0","binario":"bin-` + nome + `",` + trechoManifesto + `}`
+	for n, d := range map[string]string{"modulo.json": man, "bin-" + nome: script} {
 		require.NoError(t, tw.WriteHeader(&tar.Header{Name: n, Typeflag: tar.TypeReg, Mode: 0o644, Size: int64(len(d))}))
 		_, err := tw.Write([]byte(d))
 		require.NoError(t, err)

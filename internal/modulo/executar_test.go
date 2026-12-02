@@ -26,6 +26,9 @@ type saidaFalsa struct {
 }
 
 func TestMain(m *testing.M) {
+	if len(os.Args) == 2 && os.Args[1] == "evento" {
+		moduloFalsoDeEvento()
+	}
 	if len(os.Args) > 3 && os.Args[1] == marcaFalso {
 		cwd, _ := os.Getwd()
 		data, _ := json.Marshal(saidaFalsa{Env: os.Environ(), Args: os.Args[4:], Cwd: cwd})
@@ -50,7 +53,12 @@ func manifestoFalso(permissoes ...string) string {
 // falsoAutorizado instala e autoriza o módulo falso numa raiz nova e devolve o Ativo.
 func falsoAutorizado(t *testing.T, permissoes ...string) (Raiz, Ativo) {
 	t.Helper()
-	man := manifestoFalso(permissoes...)
+	return falsoComManifesto(t, manifestoFalso(permissoes...))
+}
+
+// falsoComManifesto instala e autoriza o módulo falso com o manifesto dado.
+func falsoComManifesto(t *testing.T, man string) (Raiz, Ativo) {
+	t.Helper()
 	pacotesFalsosMu.Lock()
 	dados, ok := pacotesFalsos[man]
 	if !ok {

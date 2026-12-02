@@ -131,6 +131,8 @@ var pipelinePROpenedCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		em := emissorDoProjeto(dir)
+		antes, _ := fotografarFila(em, dir, entry.Job.Initiative)
 		// O PR aberto entrega as tasks do job à revisão: a fila e o painel passam a refletir isso.
 		if _, err := queue.SetTaskStatuses(dir, entry.Job.Initiative, entry.Job.TaskIDs, queue.StatusReviewPending); err != nil {
 			return fmt.Errorf("atualizar a fila da iniciativa: %w", err)
@@ -139,6 +141,7 @@ var pipelinePROpenedCmd = &cobra.Command{
 			return fmt.Errorf("gravar o PR nas tasks da fila: %w", err)
 		}
 		fmt.Fprintf(cmd.OutOrStdout(), "PR #%d registrado no job %s\n", number, id)
+		defer emitirPRAberto(em, dir, entry.Job.Initiative, entry.Job.TaskIDs, number, antes)
 		return nil
 	},
 }
