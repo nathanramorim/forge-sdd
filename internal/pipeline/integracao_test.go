@@ -201,6 +201,9 @@ func (v *vcsFalso) CriarPRDraft(_ string, p vcs.NovoPR) (vcs.PR, error) {
 	}
 	v.criados = append(v.criados, p)
 	v.proximo++
+	if v.porPR != nil {
+		v.porPR[900+v.proximo] = vcs.DetalhesPR{Base: p.Base, Branch: p.Branch, Estado: vcs.EstadoAberto, Rascunho: true}
+	}
 	return vcs.PR{Numero: 900 + v.proximo, Base: p.Base}, nil
 }
 

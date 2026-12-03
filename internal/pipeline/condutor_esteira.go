@@ -27,7 +27,7 @@ import (
 // principal, as tasks andam sozinhas: despacho por onda, revisão, junção na integração e, no fim, a
 // principal entra na integração e o PR final nasce em draft. Quem decide é o Go, sem modelo. A
 // confiança vem da principal (origin/<base>), nunca da árvore de trabalho; nada aqui mescla na
-// principal nem tira o PR final do draft (isso é do dono e da feat-126-10).
+// principal; o PR final só sai do draft com parecer conforme do HEAD (pr_final.go, feat-126-10).
 
 // Erros que impedem a esteira de avançar. Em todos, nada é escrito.
 var (
@@ -134,6 +134,16 @@ type DepsEsteira struct {
 	Fila func(dir, iniciativa string) ([]string, error)
 	// Avisar entrega ao dono o motivo e o menu da parada. Falha de aviso não desfaz a parada.
 	Avisar func(dir string, p notify.Parada) error
+	// Opcionais (feat-126-10); ausentes, a parte correspondente não roda e o PR final fica em draft.
+	// ParecerFinal lê o parecer de entrega gravado para o HEAD; PedirRevisao enfileira a revisão
+	// dele; ChecagemLocal diz se a checagem local do HEAD está verde; AbrirFix abre o fix por
+	// violação ou CI vermelho; AvisarPronto avisa o dono; Reconciliar roda depois do merge do dono.
+	ParecerFinal  func(dir, head string) (*ParecerFinal, error)
+	PedirRevisao  func(dir, iniciativa string, pr int, head string) error
+	ChecagemLocal func(dir, iniciativa, head string) (bool, error)
+	AbrirFix      func(dir, iniciativa string, f FixDoPRFinal) error
+	AvisarPronto  func(dir string, n notify.Notification) error
+	Reconciliar   func(dir, iniciativa string) error
 }
 
 // RelatorioEsteira diz o que a passada fez; só texto fixo ou saneado.
@@ -260,8 +270,15 @@ func AvancarEsteira(ctx context.Context, dir, iniciativa string, d DepsEsteira) 
 			return rel, err
 		}
 	}
+	jaAguardava := est.Fase == FaseAguardandoMerge
 	if est.Fase == FasePRFinal && est.Parada == SemParada {
 		if err := abrirPRFinal(dir, d, base, est, salvar, &rel); err != nil {
+			return rel, err
+		}
+	}
+	// O PR que acabou de abrir só é conduzido na passada seguinte: o GitHub ainda pode não mostrá-lo.
+	if jaAguardava && est.Parada == SemParada {
+		if err := conduzirPRFinal(dir, d, base, est, salvar, &rel); err != nil {
 			return rel, err
 		}
 	}
@@ -708,10 +725,18 @@ func abrirPRFinal(dir string, d DepsEsteira, base BaseDaPrincipal, est *EstadoEs
 		return fmt.Errorf("procurar o PR final: %w", err)
 	}
 	if pr == nil {
+		ondas, err := d.Plano(dir, est.Iniciativa, base)
+		if err != nil {
+			return fmt.Errorf("ler o plano para o corpo do PR final: %w", err)
+		}
+		corpo, err := CorpoDoPRFinal(est, ondas)
+		if err != nil {
+			return err
+		}
 		novo, err := d.VCS.CriarPRDraft(dir, vcs.NovoPR{
 			Base: base.Nome, Branch: est.Integracao,
 			Titulo: "feat(" + est.Iniciativa + "): esteira fluida, PR final",
-			Corpo:  "PR final da iniciativa " + est.Iniciativa + ". Cada task entrou na integração com parecer conforme do HEAD. Em draft até a revisão do HEAD final; o merge é do dono.",
+			Corpo:  corpo,
 		})
 		if err != nil {
 			return fmt.Errorf("abrir o PR final: %w", err)

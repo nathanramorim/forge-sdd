@@ -97,6 +97,22 @@ func DepsReaisDaEsteira(dir string) (DepsEsteira, error) {
 		VCS:       ad,
 		Ampliacao: AmpliacaoReal(ad, git, lerDaPrincipal),
 		Fila:      FilaDaIniciativa,
+		// Revisão do HEAD final (feat-126-10). ChecagemLocal e AbrirFix ficam sem ligação real: sem elas o
+		// PR final não sai do draft e o fix não é aberto, e o dono é quem decide.
+		ParecerFinal: ParecerDoHEAD,
+		PedirRevisao: PedirRevisaoDoPRFinal(cfg.Principal),
+		AvisarPronto: func(d string, n notify.Notification) error {
+			ncfg, err := config.LoadNotificationsConfig(d)
+			if err != nil {
+				return err
+			}
+			_, err = notify.Dispatch(d, ncfg, n, notify.Deps{})
+			return err
+		},
+		Reconciliar: func(d, ini string) error {
+			_, err := queue.Reconciliar(d, queue.OpcoesReconciliar{Iniciativa: ini, Adaptador: ad})
+			return err
+		},
 		Avisar: func(d string, p notify.Parada) error {
 			n, ok := notify.NovaParada(p)
 			if !ok {
@@ -249,4 +265,25 @@ func EsteiraReal(ctx context.Context, dir string) []string {
 		}
 	}
 	return avisos
+}
+
+// PedirRevisaoDoPRFinal enfileira o job de revisão do HEAD final do PR final. O id leva o HEAD: o
+// mesmo HEAD não gera job duplicado (Enqueue é idempotente) e commit novo gera um job novo.
+func PedirRevisaoDoPRFinal(principal string) func(dir, iniciativa string, pr int, head string) error {
+	return func(dir, iniciativa string, pr int, head string) error {
+		integ, err := BranchDeIntegracao(iniciativa)
+		if err != nil {
+			return err
+		}
+		fc, _, err := config.LoadForgeConfig(dir)
+		if err != nil {
+			return err
+		}
+		job := goalJob(fc, principal, iniciativa, "sdd/discovery/"+iniciativa+"/plan.md", nil, "pr-final-"+iniciativa+"-"+curtoSHA(head), time.Now())
+		job.Type = bus.TypePRReview
+		job.Title = "PR final de " + iniciativa
+		job.PR = bus.PR{Number: &pr, Branch: integ, BaseBranch: principal}
+		_, _, err = bus.Enqueue(dir, layout.RoleReviewer, job, time.Now())
+		return err
+	}
 }
