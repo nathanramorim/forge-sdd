@@ -45,8 +45,10 @@ const prGuardLegacyCommand = "uv run scripts/pr_guard.py --hook"
 // da mescla ou ler o segredo do dono (feat-126-06); o guard recusa só os caminhos protegidos nelas.
 // prGuardMatcherAntigo era só o shell: a entrada instalada com ele é atualizada no lugar.
 const (
-	prGuardMatcher       = "Bash|Edit|Write|MultiEdit|Read"
-	prGuardMatcherAntigo = "Bash"
+	prGuardMatcher = "Bash|Edit|Write|MultiEdit|NotebookEdit|Read|Grep|Glob"
+	// matchersAntigos são os valores que versões anteriores gravaram.
+	prGuardMatcherAntigo  = "Bash"
+	prGuardMatcherAntigo2 = "Bash|Edit|Write|MultiEdit|Read"
 )
 
 // MergeClaudePreToolUseHRook garante o hook PreToolUse do pr_guard em .claude/settings.json,
@@ -134,7 +136,7 @@ func mergeClaudeHookWithMatcher(targetDir, event, matcher, command string, marke
 						cmd, _ := hm["command"].(string)
 						for _, m := range markers {
 							if strings.Contains(cmd, m) {
-								if gm["matcher"] == prGuardMatcherAntigo && command == prGuardCommand && len(inner) == 1 {
+								if (gm["matcher"] == prGuardMatcherAntigo || gm["matcher"] == prGuardMatcherAntigo2) && command == prGuardCommand && len(inner) == 1 {
 									gm["matcher"] = prGuardMatcher
 									migrated = true
 								}

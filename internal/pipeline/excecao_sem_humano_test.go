@@ -2,6 +2,7 @@ package pipeline
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -565,15 +566,72 @@ func TestLiberacaoPorPRPresaAoHeadEUmaMescla(t *testing.T) {
 			"parecer da spec":       func() { parecerGravado(t, dir, "126-sessoes", "entrega", "conforme", headDoPR, "spec") },
 		} {
 			grava()
-			_, err := LiberarMerge(dir, 5, true, gh.run, time.Now())
+			_, err := LiberarMerge(dir, 5, true, digita(fraseCerta), gh.run, time.Now())
 			require.Error(t, err, nome)
 			assert.False(t, existeLiberacao(dir), nome)
 		}
 		parecerGravado(t, dir, "126-sessoes", "entrega", "conforme", headDoPR, "entrega")
 		gh.pr.Checks = verdes[:2]
-		_, err := LiberarMerge(dir, 5, true, gh.run, time.Now())
+		_, err := LiberarMerge(dir, 5, true, digita(fraseCerta), gh.run, time.Now())
 		require.Error(t, err, "checks")
 		assert.False(t, existeLiberacao(dir))
+	})
+
+	t.Run("a frase de confirmação é exigida e o dono vê o parecer", func(t *testing.T) {
+		dir := projetoDaMescla(t, "com-humano", "")
+		naPrincipal(t, dir, "sdd/discovery/126-sessoes/features/feat-126-06-nenhum-agente.md")
+		parecerGravado(t, dir, "126-sessoes", "entrega", "conforme", headDoPR, "entrega")
+		gh := &ghDuble{t: t, pr: prFeature()}
+		for nome, resposta := range map[string]func(string) (string, error){
+			"vazia":           digita(""),
+			"outro PR":        digita("liberar PR 6 HEAD 0123456"),
+			"outro HEAD":      digita("liberar PR 5 HEAD fedcba9"),
+			"sem a frase":     digita("sim"),
+			"erro de leitura": func(string) (string, error) { return "", errors.New("sem tty") },
+		} {
+			_, err := LiberarMerge(dir, 5, true, resposta, gh.run, time.Now())
+			require.Error(t, err, nome)
+			assert.False(t, existeLiberacao(dir), nome)
+		}
+		_, err := LiberarMerge(dir, 5, true, nil, gh.run, time.Now())
+		require.ErrorIs(t, err, ErrLiberacaoSemTerminal, "sem função de confirmação")
+		var mostrado string
+		_, err = LiberarMerge(dir, 5, true, func(texto string) (string, error) { mostrado = texto; return fraseCerta, nil }, gh.run, time.Now())
+		require.NoError(t, err)
+		assert.Contains(t, mostrado, headDoPR)
+		assert.Contains(t, mostrado, branchFeature)
+		assert.Contains(t, mostrado, "parecer da entrega")
+		assert.Contains(t, mostrado, fraseCerta)
+	})
+
+	t.Run("liberação vencida ou do futuro não vale", func(t *testing.T) {
+		dir := pronto(t)
+		velho := agoraDaLiberacao
+		t.Cleanup(func() { agoraDaLiberacao = velho })
+		agoraDaLiberacao = func() time.Time { return time.Now().Add(25 * time.Hour) }
+		assert.False(t, autorizaMescla(dir, pedido, (&ghDuble{t: t, pr: prFeature()}).run).Pode, "25 h depois")
+		assert.False(t, existe(dir), "a vencida é apagada")
+
+		dir = pronto(t)
+		agoraDaLiberacao = func() time.Time { return time.Now().Add(-1 * time.Hour) }
+		assert.False(t, autorizaMescla(dir, pedido, (&ghDuble{t: t, pr: prFeature()}).run).Pode, "hora no futuro")
+
+		dir = pronto(t)
+		agoraDaLiberacao = func() time.Time { return time.Now().Add(23 * time.Hour) }
+		assert.True(t, autorizaMescla(dir, pedido, (&ghDuble{t: t, pr: prFeature()}).run).Pode, "dentro das 24 h")
+	})
+
+	t.Run("segredo que é link simbólico não vale", func(t *testing.T) {
+		pasta := isolaSegredo(t)
+		dir := pronto(t)
+		seg := filepath.Join(pasta, "segredo")
+		alvo := filepath.Join(t.TempDir(), "real")
+		conteudo, err := os.ReadFile(seg)
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(alvo, conteudo, 0o600))
+		require.NoError(t, os.Remove(seg))
+		require.NoError(t, os.Symlink(alvo, seg))
+		assert.False(t, autorizaMescla(dir, pedido, (&ghDuble{t: t, pr: prFeature()}).run).Pode)
 	})
 
 	t.Run("criar a liberação sem terminal é recusado", func(t *testing.T) {
@@ -581,12 +639,12 @@ func TestLiberacaoPorPRPresaAoHeadEUmaMescla(t *testing.T) {
 		naPrincipal(t, dir, "sdd/discovery/126-sessoes/features/feat-126-06-nenhum-agente.md")
 		parecerGravado(t, dir, "126-sessoes", "entrega", "conforme", headDoPR, "entrega")
 		gh := &ghDuble{t: t, pr: prFeature()}
-		_, err := LiberarMerge(dir, 5, false, gh.run, time.Now())
+		_, err := LiberarMerge(dir, 5, false, digita(fraseCerta), gh.run, time.Now())
 		require.ErrorIs(t, err, ErrLiberacaoSemTerminal)
 		assert.False(t, existeLiberacao(dir), "sem terminal nada é gravado")
 		assert.Empty(t, gh.chamadas, "recusa antes de consultar o GitHub")
 
-		lib, err := LiberarMerge(dir, 5, true, gh.run, time.Now())
+		lib, err := LiberarMerge(dir, 5, true, digita(fraseCerta), gh.run, time.Now())
 		require.NoError(t, err)
 		assert.Equal(t, LiberacaoDeMerge{PR: 5, HeadSHA: headDoPR, Em: lib.Em, MAC: lib.MAC}, lib)
 		assert.NotEmpty(t, lib.MAC)
@@ -599,7 +657,7 @@ func TestLiberacaoPorPRPresaAoHeadEUmaMescla(t *testing.T) {
 		dir2 := projetoDaMescla(t, "com-humano", "")
 		pr := prFeature()
 		pr.Branch = "release/5.3.7"
-		_, err = LiberarMerge(dir2, 5, true, (&ghDuble{t: t, pr: pr}).run, time.Now())
+		_, err = LiberarMerge(dir2, 5, true, digita(fraseCerta), (&ghDuble{t: t, pr: pr}).run, time.Now())
 		require.Error(t, err)
 		assert.False(t, existeLiberacao(dir2))
 	})
@@ -613,6 +671,13 @@ func isolaSegredo(t *testing.T) string {
 	pastaDoSegredo = func() (string, error) { return pasta, nil }
 	t.Cleanup(func() { pastaDoSegredo = velha })
 	return pasta
+}
+
+const fraseCerta = "liberar PR 5 HEAD 0123456"
+
+// digita simula o dono: devolve a frase, e guarda o texto mostrado.
+func digita(frase string) func(string) (string, error) {
+	return func(string) (string, error) { return frase + "\n", nil }
 }
 
 func existeLiberacao(dir string) bool {

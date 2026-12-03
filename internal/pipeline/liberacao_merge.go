@@ -75,8 +75,14 @@ var ErrLiberacaoSemTerminal = errors.New("liberar a mescla exige terminal intera
 
 // LiberarMerge grava a liberação do dono para o PR e o HEAD que o GitHub informa agora. Recusa sem
 // terminal interativo, para que um agente não a rode sozinho, e recusa o PR que não é de feature.
-func LiberarMerge(dir string, pr int, terminal bool, run vcs.Runner, agora time.Time) (LiberacaoDeMerge, error) {
-	if !terminal {
+//
+// Antes de gravar, mostra o PR, o HEAD, os checks e o resumo do parecer e exige que o dono digite a frase
+// `liberar PR <n> HEAD <sha7>`, lida de /dev/tty por `confirmar`. O parecer da entrega é lido da árvore
+// de trabalho (o veredito do Reviewer não vive no GitHub); por isso o resumo vai na tela, para o dono o
+// conferir. Um pseudo-terminal controlado por um agente ainda poderia digitar a frase: a barreira contra
+// isso é o guard recusar qualquer comando que cite `liberar-merge`, e a garantia forte é a conta separada.
+func LiberarMerge(dir string, pr int, terminal bool, confirmar func(texto string) (string, error), run vcs.Runner, agora time.Time) (LiberacaoDeMerge, error) {
+	if !terminal || confirmar == nil {
 		return LiberacaoDeMerge{}, ErrLiberacaoSemTerminal
 	}
 	c, motivo := carregaMescla(dir, pr, run)
@@ -87,11 +93,22 @@ func LiberarMerge(dir string, pr int, terminal bool, run vcs.Runner, agora time.
 		return LiberacaoDeMerge{}, errors.New("liberação recusada: " + motivo)
 	}
 	// O parecer é conferido aqui, na hora do dono, e a prova do HMAC o prende ao HEAD.
-	if !temParecerConformeDoHead(dir, harness.PontoEntrega, c.pr.HeadSHA) {
+	resumo, ok := resumoDoParecerConforme(dir, harness.PontoEntrega, c.pr.HeadSHA)
+	if !ok {
 		return LiberacaoDeMerge{}, errors.New("liberação recusada: não há Conferência conforme da entrega para o HEAD atual do PR")
 	}
 	if ok, motivo := checksVerdes(c.pr.Checks); !ok {
 		return LiberacaoDeMerge{}, errors.New("liberação recusada: " + motivo)
+	}
+	frase := fmt.Sprintf("liberar PR %d HEAD %s", pr, c.pr.HeadSHA[:7])
+	texto := fmt.Sprintf("PR #%d, branch %q, HEAD %s\nparecer da entrega (da árvore de trabalho): %q\n%d checks verdes\nPara liberar a mescla deste PR neste HEAD, digite: %s\n> ",
+		pr, LimparTextoDelegacao(c.pr.Branch, 120), c.pr.HeadSHA, resumo, len(c.pr.Checks), frase)
+	resposta, err := confirmar(texto)
+	if err != nil {
+		return LiberacaoDeMerge{}, fmt.Errorf("liberação recusada: a confirmação não foi lida: %w", err)
+	}
+	if strings.TrimSpace(resposta) != frase {
+		return LiberacaoDeMerge{}, errors.New("liberação recusada: a frase de confirmação não confere")
 	}
 	if err := GravaLiberacao(dir, pr, c.pr.HeadSHA, agora); err != nil {
 		return LiberacaoDeMerge{}, err
@@ -143,6 +160,21 @@ func apagaLiberacao(dir string) error {
 	return nil
 }
 
+// validadeDaLiberacao é quanto tempo uma liberação não usada vale.
+const validadeDaLiberacao = 24 * time.Hour
+
+// agoraDaLiberacao é a costura do relógio nos testes.
+var agoraDaLiberacao = time.Now
+
+func liberacaoNoPrazo(em string) bool {
+	t, err := time.Parse(time.RFC3339, em)
+	if err != nil {
+		return false
+	}
+	d := agoraDaLiberacao().Sub(t)
+	return d >= -5*time.Minute && d <= validadeDaLiberacao
+}
+
 // liberadoPorPR confere a liberação do dono contra o PR e o HEAD que o GitHub informa. Uma liberação
 // do mesmo PR com outro HEAD é apagada: o HEAD mudou e ela perdeu o sentido.
 func (c contextoDaMescla) liberadoPorPR() (bool, string) {
@@ -156,6 +188,10 @@ func (c contextoDaMescla) liberadoPorPR() (bool, string) {
 	}
 	if !macConfere(seg, lib) {
 		return false, "a liberação não tem a prova do dono (forjada ou de outro segredo)"
+	}
+	if !liberacaoNoPrazo(lib.Em) {
+		_ = apagaLiberacao(c.dir)
+		return false, "a liberação venceu (vale 24 h) ou tem hora inválida; o dono libera de novo"
 	}
 	if lib.PR != c.pr.Numero {
 		return false, fmt.Sprintf("a liberação é do PR #%d, não do PR #%d", lib.PR, c.pr.Numero)
@@ -235,43 +271,47 @@ func (c contextoDaMescla) ehPRDeFeature() (bool, string) {
 	return true, ""
 }
 
-// temParecerConformeDoHead diz se algum parecer gravado em sdd/discovery/*/verdicts/ é `conforme`, do
-// ponto pedido, com head_sha igual ao HEAD que o GitHub informa. Registro ilegível não vale.
-func temParecerConformeDoHead(dir, ponto, head string) bool {
+// resumoDoParecerConforme diz se algum parecer gravado em sdd/discovery/*/verdicts/ é `conforme`, do
+// ponto pedido, com head_sha igual ao HEAD que o GitHub informa, e devolve o resumo dele para o dono ler
+// na frase de confirmação: o parecer vem da árvore de trabalho, então é o dono quem o confere. Registro
+// ilegível não vale.
+func resumoDoParecerConforme(dir, ponto, head string) (string, bool) {
 	arqs, err := filepath.Glob(filepath.Join(dir, "sdd", "discovery", "*", "verdicts", "*.json"))
 	if err != nil {
-		return false
+		return "", false
 	}
 	for _, arq := range arqs {
-		if parecerGravadoConforme(arq, ponto, head) {
-			return true
+		if resumo, ok := parecerGravadoConforme(arq, ponto, head); ok {
+			return resumo, true
 		}
 	}
-	return false
+	return "", false
 }
 
-func parecerGravadoConforme(arq, ponto, head string) bool {
+func parecerGravadoConforme(arq, ponto, head string) (string, bool) {
 	fi, err := os.Lstat(arq)
 	if err != nil || !fi.Mode().IsRegular() || fi.Size() > maxBytesDeArquivoLido {
-		return false
+		return "", false
 	}
 	dados, err := os.ReadFile(arq)
 	if err != nil {
-		return false
+		return "", false
 	}
 	campos, err := harness.LerObjeto(dados)
 	if err != nil {
-		return false
+		return "", false
 	}
 	p, err := harness.LerParecerMinimo(campos)
 	if err != nil || p.Veredito != harness.VereditoConforme || p.HeadSHA == "" || p.HeadSHA != head {
-		return false
+		return "", false
 	}
 	var pontoGravado string
 	if raw, ok := campos["ponto"]; ok && json.Unmarshal(raw, &pontoGravado) != nil {
-		return false
+		return "", false
 	}
-	return pontoGravado == ponto
+	var resumo string
+	_ = json.Unmarshal(campos["resumo"], &resumo) // sem resumo legível o parecer continua valendo
+	return LimparTextoDelegacao(resumo, 200), pontoGravado == ponto
 }
 
 // AutorizaMescla é a resposta que `forge hook spec-merge` dá ao pr_guard: pode ou não mesclar o PR do

@@ -168,7 +168,7 @@ func TestMergePreToolUseHook(t *testing.T) {
 		groups, _ := hooks["PreToolUse"].([]any)
 		require.Len(t, groups, 1)
 		entrada := groups[0].(map[string]any)
-		assert.Equal(t, "Bash|Edit|Write|MultiEdit|Read", entrada["matcher"], "o hook cobre o shell e as ferramentas de arquivo")
+		assert.Equal(t, "Bash|Edit|Write|MultiEdit|NotebookEdit|Read|Grep|Glob", entrada["matcher"], "o hook cobre o shell e as ferramentas de arquivo")
 
 		inner := entrada["hooks"].([]any)
 		require.Len(t, inner, 1)
@@ -321,10 +321,19 @@ func TestHookPRGuardAtualizaMatcherAntigoSoQuandoEhSoDele(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, changed, "o matcher antigo (só shell) é ampliado")
 	groups := readSettings(t, dir)["hooks"].(map[string]any)["PreToolUse"].([]any)
-	assert.Equal(t, "Bash|Edit|Write|MultiEdit|Read", groups[0].(map[string]any)["matcher"])
+	assert.Equal(t, "Bash|Edit|Write|MultiEdit|NotebookEdit|Read|Grep|Glob", groups[0].(map[string]any)["matcher"])
 	assert.Equal(t, "Bash", groups[1].(map[string]any)["matcher"], "grupo com hook do usuário não é alargado")
 
 	changed, err = MergeClaudePreToolUseHRook(dir)
 	require.NoError(t, err)
 	assert.False(t, changed, "idempotente")
+
+	// o matcher da versão intermediária (sem Grep, Glob e NotebookEdit) também é ampliado
+	intermediario := `{"hooks":{"PreToolUse":[{"matcher":"Bash|Edit|Write|MultiEdit|Read","hooks":[{"type":"command","command":"forge hook pr-guard"}]}]}}`
+	require.NoError(t, os.WriteFile(p, []byte(intermediario), 0o644))
+	changed, err = MergeClaudePreToolUseHRook(dir)
+	require.NoError(t, err)
+	assert.True(t, changed)
+	groups = readSettings(t, dir)["hooks"].(map[string]any)["PreToolUse"].([]any)
+	assert.Equal(t, "Bash|Edit|Write|MultiEdit|NotebookEdit|Read|Grep|Glob", groups[0].(map[string]any)["matcher"])
 }

@@ -25,7 +25,11 @@ Regras (RN-7, SEG-01, SEG-03, FLX-08):
   Também são recusados os caminhos laterais: `gh api` que cite merge ou refs, `gh alias`, `curl`/`wget`
   para merge ou graphql, `git update-ref`/`git branch -f` na principal, `xargs`/`find -exec`/`parallel`
   com gh, git, az, curl ou shell, e `git push` com expansão (`$`, crase). `git -C <dir>` vale o dir.
-  Edit, Write, MultiEdit e Read em `.forge/state/` ou no segredo do dono são recusados.
+  Edit, Write, MultiEdit, NotebookEdit, Read, Grep e Glob em `.forge/state/` ou no segredo do dono são
+  recusados. Comando que cite `liberar-merge` ou `hook spec-merge` é recusado (quem libera é o dono, fora do
+  agente). Merge ou push depois de `git checkout`/`switch` ou `cd` no mesmo comando é recusado, porque a
+  branch é lida uma vez. Limite (ADR-0027): o guard é um invólucro; a garantia forte é conta separada para
+  os agentes e proteção de branch.
 - `az repos pr create`: permitido somente com `--draft true` ou `--draft=true`.
 - `az repos pr update`: com `--status completed`/`--status=completed`, sempre bloqueado; com
   `--draft false`/`--draft=false`, bloqueado sem veredito `conforme` válido para o HEAD atual.
@@ -59,7 +63,7 @@ MSG_SELO = (
     "Rode scripts/ci-local.sh (grava .forge/runtime/ci-local.json) e tente de novo."
 )
 ENV_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=.*$")
-WRAPPERS_COM_ARGS = {"sudo", "env", "command", "builtin", "nohup", "time", "nice", "timeout"}
+WRAPPERS_COM_ARGS = {"sudo", "env", "command", "builtin", "nohup", "time", "nice", "timeout", "exec", "stdbuf", "setsid", "watch"}
 SHELL_EXECS = {"sh", "bash", "zsh", "dash", "ksh"}
 
 
@@ -135,6 +139,11 @@ def segmentar_comando(cmd, profundidade=0):
         prog = Path(desemp[0]).name.lower()
         if prog == "eval" and len(desemp) > 1:
             finais.extend(segmentar_comando(" ".join(desemp[1:]), profundidade + 1))
+        elif prog == "script":
+            for idx, arg in enumerate(desemp[1:], start=1):
+                curta_com_c = arg.startswith("-") and not arg.startswith("--") and arg.endswith("c")
+                if (arg in ("-c", "--command") or curta_com_c) and idx + 1 < len(desemp):
+                    finais.extend(segmentar_comando(desemp[idx + 1], profundidade + 1))
         elif prog in SHELL_EXECS:
             for idx, arg in enumerate(desemp[1:], start=1):
                 if arg in ("-c", "-lc", "-ic") and idx + 1 < len(desemp):
@@ -160,6 +169,8 @@ def desempacotar_wrappers(tokens):
                     i += 2
                 elif nome == "env" and tokens[i] in ("-u", "-C", "-S"):
                     i += 2
+                elif nome == "watch" and tokens[i] in ("-n", "--interval", "-d", "--differences"):
+                    i += 2 if tokens[i] in ("-n", "--interval") else 1
                 else:
                     i += 1
             if nome == "timeout" and i < n:
@@ -368,6 +379,18 @@ def avaliar_lateral(tokens, raiz):
         if nome == "alias":
             return msg_mescla("`gh alias` esconde o que o guard lê; defina o atalho fora do agente.")
         if nome == "api":
+            metodo = ""
+            for idx, a in enumerate(resto):
+                if a in ("-X", "--method") and idx + 1 < len(resto):
+                    metodo = resto[idx + 1].upper()
+                elif a.startswith("--method="):
+                    metodo = a.split("=", 1)[1].upper()
+                elif a.startswith("-X") and len(a) > 2:
+                    metodo = a[2:].upper()
+            if metodo in ("PUT", "PATCH", "DELETE") and any(
+                re.search(r"contents|branches|protection|rulesets|/git/", a, re.IGNORECASE) for a in resto
+            ):
+                return msg_mescla("`gh api` que escreve em contents, branches, proteção ou git; só o dono mexe na principal.")
             for a in resto:
                 if RE_MERGE_LATERAL.search(a) or a == "--input" or a.startswith("@") or "=@" in a:
                     return msg_mescla("`gh api` que cita merge, refs, graphql ou lê o corpo de arquivo; só o dono mescla.")
@@ -631,7 +654,7 @@ def extrair_subcomando_az_pr(tokens):
     return None
 
 
-def avaliar_segmento(seg, veredito_ok, raiz=".", selo_ok=None):
+def avaliar_segmento(seg, veredito_ok, raiz=".", selo_ok=None, trocou=False):
     """Retorna None se permitido, ou mensagem de erro caso bloqueado."""
     tokens = desempacotar_wrappers(seg)
     if not tokens:
@@ -653,6 +676,8 @@ def avaliar_segmento(seg, veredito_ok, raiz=".", selo_ok=None):
             return None
         if acao == "merge":
             return avaliar_gh_merge(args, raiz)
+        if acao == "edit" and any(a in ("-B", "--base") or a.startswith("--base=") or (a.startswith("-B") and len(a) > 2) for a in args):
+            return msg_mescla("`gh pr edit --base` troca o destino do PR; só o dono retargeteia.")
         if acao == "ready":
             if not veredito_ok():
                 return (
@@ -668,6 +693,10 @@ def avaliar_segmento(seg, veredito_ok, raiz=".", selo_ok=None):
     if push is not None:
         if any("$" in a or "`" in a for a in push):
             return msg_mescla("`git push` com expansão (`$`, crase): o destino não dá para conferir.")
+        if any(c in a for a in push if not a.startswith("-") for c in "*?[{"):
+            return msg_mescla("`git push` com glob no refspec: o destino não dá para conferir.")
+        if trocou:
+            return msg_mescla("`git push` depois de `git checkout`/`switch`/`cd` no mesmo comando: a branch muda no meio.")
         raiz_git = git_raiz(seg, tokens, raiz)
         if raiz_git is None or push_vai_para_principal(push, raiz_git):
             return msg_mescla("`git push` para a principal; o merge do PR é do dono.")
@@ -676,6 +705,8 @@ def avaliar_segmento(seg, veredito_ok, raiz=".", selo_ok=None):
         return None
 
     merge = git_subcomando(tokens, "merge")
+    if merge is not None and trocou:
+        return msg_mescla("`git merge` depois de `git checkout`/`switch`/`cd` no mesmo comando: a branch muda no meio.")
     if merge is not None:
         raiz_git = git_raiz(seg, tokens, raiz)
     if merge is not None and (raiz_git is None or merge_na_principal(merge, raiz_git)):
@@ -714,6 +745,7 @@ def avaliar_segmento(seg, veredito_ok, raiz=".", selo_ok=None):
 
 RE_PALAVRA_FORGE = re.compile(r"\.forge[^\s;|&<>()]*")
 RE_GLOB_DO_NOME = re.compile(r"(merge-|liberad|forge-sdd/)[^\s;|&<>()]*[*?\[{$]")
+RE_GLOB_NA_CONFIG = re.compile(r"(application support|\.config|appdata)[^;|&<>()]*[*?\[{$]|forge-[^\s/;|&<>()]*[*?\[{]")
 RE_CD_FORGE = re.compile(r"\b(cd|pushd)\s+[^;&|]*\.forge")
 
 
@@ -724,6 +756,10 @@ def referencia_protegida(cmd):
     texto = re.sub(r"[\'\"\\`]", "", cmd).replace("\\", "/")
     baixo = texto.lower()
     if "merge-liberado" in baixo or "liberado.json" in baixo or "forge-sdd/segredo" in baixo:
+        return True
+    if "liberar-merge" in baixo or re.search(r"hook\s+spec-merge", baixo):
+        return True
+    if RE_GLOB_NA_CONFIG.search(baixo):
         return True
     if RE_GLOB_DO_NOME.search(baixo) or RE_CD_FORGE.search(baixo):
         return True
@@ -738,11 +774,24 @@ def caminho_protegido(caminho):
     `.forge/state` ou o segredo do dono; olha o caminho escrito e o resolvido (link simbólico)."""
     if not isinstance(caminho, str) or not caminho:
         return False
-    for c in (caminho, os.path.realpath(caminho)):
+    tem_glob = any(g in caminho for g in "*?[{")
+    for c in (caminho,) if tem_glob else (caminho, os.path.realpath(caminho)):
         norma = "/" + c.replace("\\", "/").lower().lstrip("/")
         if "/.forge/state" in norma or "merge-liberado" in norma or "forge-sdd/segredo" in norma:
             return True
+        if any(g in norma for g in "*?[{") and any(m in norma for m in (".forge", "forge-", "merge-", "liberad", "segr", "/state")):
+            return True
     return False
+
+
+def troca_o_contexto(tokens):
+    """Diz se o segmento muda de branch ou de diretório (`git checkout`/`switch`, `cd`, `pushd`, `popd`): a
+    branch do guard é lida uma vez, então merge e push no mesmo comando depois disso não valem."""
+    if not tokens:
+        return False
+    if Path(tokens[0]).name.lower() in ("cd", "pushd", "popd"):
+        return True
+    return any(git_subcomando(tokens, nome) is not None for nome in ("checkout", "switch"))
 
 
 def avaliar_comando(cmd, raiz=".", veredito_arg=None, head_arg=None):
@@ -772,8 +821,10 @@ def avaliar_comando(cmd, raiz=".", veredito_arg=None, head_arg=None):
             cache_veredito = tem_veredito_conforme(raiz, veredito_arg, head_arg)
         return cache_veredito
 
-    for seg in segmentar_comando(cmd):
-        motivo = avaliar_segmento(seg, veredito_ok, raiz, selo_ok)
+    segmentos = segmentar_comando(cmd)
+    trocou = any(troca_o_contexto(desempacotar_wrappers(seg)) for seg in segmentos)
+    for seg in segmentos:
+        motivo = avaliar_segmento(seg, veredito_ok, raiz, selo_ok, trocou)
         if motivo:
             return False, motivo
     return True, ""
@@ -795,7 +846,10 @@ def comando_do_stdin():
         return True, ""
     if not isinstance(tool_input, dict):
         return False, "tool_input inválido no payload do hook"
-    for chave in ("file_path", "notebook_path", "path"):
+    chaves = ["file_path", "notebook_path", "path", "glob"]
+    if dados.get("tool_name") == "Glob":
+        chaves.append("pattern")  # no Glob o padrão escolhe arquivos; no Grep ele é o texto procurado
+    for chave in chaves:
         if caminho_protegido(tool_input.get(chave)):
             return False, ("bloqueado (feat-126-06): a liberação da mescla e o segredo do dono não são lidos nem "
                            f"escritos por ferramenta de agente. {AVISO_COBERTURA}")
