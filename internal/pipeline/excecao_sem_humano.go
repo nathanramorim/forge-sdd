@@ -36,6 +36,8 @@ type ViaDaMescla string
 const (
 	ViaSpecSemHumano ViaDaMescla = "spec-sem-humano"
 	ViaLiberacao     ViaDaMescla = "liberacao-por-pr"
+	// ViaIntegracao é a junção de um PR de task na integração da própria iniciativa (ADR-0035 D-2, D-5).
+	ViaIntegracao ViaDaMescla = "integracao-da-iniciativa"
 )
 
 // PedidoDeMescla é o que o comando `gh pr merge` pede, como o guard o leu.
@@ -65,6 +67,9 @@ type contextoDaMescla struct {
 	constituicao string
 	modos        vcs.Modos
 	pr           vcs.DetalhesPR
+	// baseIntegracao diz que a base do PR é uma `-integracao` e não a principal; só a junção da
+	// esteira fluida (decideIntegracao) aceita isso.
+	baseIntegracao bool
 }
 
 // carregaMescla lê a principal (com um `git fetch`) e o PR. Qualquer leitura que falha recusa.
@@ -104,7 +109,10 @@ func carregaMescla(dir string, pr int, run vcs.Runner) (contextoDaMescla, string
 		return c, fmt.Sprintf("o PR #%d não está aberto (%s)", pr, det.Estado)
 	}
 	if det.Base != p.Nome() {
-		return c, fmt.Sprintf("o PR #%d tem base %q, não a principal %q", pr, det.Base, p.Nome())
+		if _, ok := IniciativaDaIntegracao(det.Base); !ok || !destinoValido(det.Base, p.Nome()) {
+			return c, fmt.Sprintf("o PR #%d tem base %q, não a principal %q", pr, det.Base, p.Nome())
+		}
+		c.baseIntegracao = true
 	}
 	c.constituicao, c.modos, c.pr = txt, modos, det
 	return c, ""
@@ -114,7 +122,7 @@ func carregaMescla(dir string, pr int, run vcs.Runner) (contextoDaMescla, string
 // se o PR é a spec inicial de uma iniciativa, no modo sem-humano, com aviso aceito e Conferência 1 do
 // HEAD, e o que falta.
 func (c contextoDaMescla) specSemHumano() (bool, string) {
-	if c.modos.RevisaoHumana != vcs.RevisaoSemHumano {
+	if !c.modos.SpecSemDono() {
 		return false, "o Modo de revisão humana da principal não é sem-humano: o dono mescla a spec"
 	}
 	if !avisoSemHumanoRe.MatchString(c.constituicao) {

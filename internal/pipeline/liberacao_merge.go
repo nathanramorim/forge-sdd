@@ -9,10 +9,13 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
+	"github.com/forge-sdd/cli/internal/gate"
 	"github.com/forge-sdd/cli/internal/harness"
+	"github.com/forge-sdd/cli/internal/layout"
 	"github.com/forge-sdd/cli/internal/vcs"
 )
 
@@ -88,6 +91,9 @@ func LiberarMerge(dir string, pr int, terminal bool, confirmar func(texto string
 	c, motivo := carregaMescla(dir, pr, run)
 	if motivo != "" {
 		return LiberacaoDeMerge{}, errors.New("liberação recusada: " + motivo)
+	}
+	if c.baseIntegracao {
+		return LiberacaoDeMerge{}, errors.New("liberação recusada: o PR tem a integração como base; a junção da esteira não pede liberação")
 	}
 	if ok, motivo := c.ehPRDeFeature(); !ok {
 		return LiberacaoDeMerge{}, errors.New("liberação recusada: " + motivo)
@@ -340,6 +346,12 @@ func autorizaMescla(dir string, ped PedidoDeMescla, run vcs.Runner) DecisaoDeMes
 	if ped.HeadSHA != c.pr.HeadSHA {
 		return recusa("--match-head-commit %s não é o HEAD atual do PR (%s)", ped.HeadSHA, c.pr.HeadSHA)
 	}
+	if c.baseIntegracao {
+		if ok, motivo := c.integracaoDaIniciativa(ped.Metodo); !ok {
+			return recusa("%s", motivo)
+		}
+		return DecisaoDeMescla{Pode: true, Via: ViaIntegracao}
+	}
 	switch ped.Metodo {
 	case vcs.MetodoMerge:
 		if ok, motivo := c.specSemHumano(); !ok {
@@ -356,4 +368,36 @@ func autorizaMescla(dir string, ped PedidoDeMescla, run vcs.Runner) DecisaoDeMes
 		return DecisaoDeMescla{Pode: true, Via: ViaLiberacao}
 	}
 	return recusa("método %q não é uma exceção", ped.Metodo)
+}
+
+// integracaoDaIniciativa é a casa da regra da junção (ADR-0035 D-2 e D-5): o PR tem como base a
+// integração da própria iniciativa e entra por commit de merge, com o modo `no-fim` + `local` e a
+// aprovação da iniciativa lidos da principal, PR de feature da mesma iniciativa e Conferência
+// `conforme` da entrega para o HEAD que o GitHub informa. Qualquer outra coisa fica com o dono.
+func (c contextoDaMescla) integracaoDaIniciativa(metodo string) (bool, string) {
+	if metodo != vcs.MetodoMerge {
+		return false, "a junção na integração é por commit de merge (--merge); squash e rebase são recusados"
+	}
+	if !c.modos.EsteiraFluida() {
+		return false, "a principal não tem Modo de revisão humana = no-fim e Início automático do Builder = local"
+	}
+	ini, ok := IniciativaDaIntegracao(c.pr.Base)
+	if !ok {
+		return false, "a base do PR não é a integração de uma iniciativa"
+	}
+	status, ok := c.principal.Arquivo("sdd/discovery/" + ini + "/" + layout.StatusFileName)
+	if !ok || !gate.LeGate1DoStatus(status).Aprovado() {
+		return false, "a iniciativa " + ini + " não tem a Aprovação da spec na principal"
+	}
+	if ok, motivo := c.ehPRDeFeature(); !ok {
+		return false, motivo
+	}
+	m := branchDeFeatureRe.FindStringSubmatch(c.pr.Branch)
+	if m == nil || m[1] != strconv.Itoa(idNumerico(ini)) {
+		return false, "a branch " + LimparTextoDelegacao(c.pr.Branch, 60) + " não é de uma feature da iniciativa " + ini
+	}
+	if !parecerNoPR(c.pr, harness.PontoEntrega) {
+		return false, "não há Conferência conforme da entrega, no próprio PR, para o HEAD atual (commit depois do parecer?)"
+	}
+	return true, "junção na integração da iniciativa, com Conferência do HEAD"
 }

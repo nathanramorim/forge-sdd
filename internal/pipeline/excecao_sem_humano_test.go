@@ -695,6 +695,9 @@ func TestEsteiraNuncaMesclaNaPrincipal(t *testing.T) {
 			filepath.Join("..", "vcs", "github.go"): true, // o adaptador monta o `gh pr merge` e lê o PR
 			filepath.Join("..", "vcs", "nenhum.go"): true, // o `nenhum` recusa
 			filepath.Join("..", "vcs", "vcs.go"):    true, // a interface
+			// feat-126-08: a junção do PR de task na integração (nunca na principal) pede `--merge`
+			// preso ao HEAD; o destino é conferido em Juntar (destinoValido) antes da chamada.
+			filepath.Join("..", "pipeline", "integracao.go"): true,
 		}
 		var achados []string
 		for _, raiz := range []string{"..", filepath.Join("..", "..", "cmd")} {
@@ -723,13 +726,26 @@ func TestEsteiraNuncaMesclaNaPrincipal(t *testing.T) {
 					return err
 				}
 				b, err := os.ReadFile(p)
-				if err == nil && strings.Contains(string(b), ".Mesclar(") {
+				if err == nil && strings.Contains(string(b), ".Mesclar(") && p != filepath.Join("..", "pipeline", "integracao.go") {
 					chamadores = append(chamadores, p)
 				}
 				return err
 			}))
 		}
 		assert.Empty(t, chamadores, "a mescla de agente passa pelo gh, depois da consulta do guard")
+	})
+
+	t.Run("a única chamada ao adaptador é a junção na integração, presa ao destino e ao método", func(t *testing.T) {
+		b, err := os.ReadFile("integracao.go")
+		require.NoError(t, err)
+		src := string(b)
+		assert.Equal(t, 1, strings.Count(src, ".Mesclar("), "um só ponto de mescla")
+		i := strings.Index(src, ".Mesclar(")
+		antes := src[:i]
+		for _, guarda := range []string{"p.Metodo != vcs.MetodoMerge", "!destinoValido(integracao, d.Principal)", "det.Base != integracao", "det.HeadSHA != head"} {
+			assert.Contains(t, antes, guarda, "a chamada só vem depois da guarda %q", guarda)
+		}
+		assert.Contains(t, src[i:i+120], "vcs.MetodoMerge", "o método da chamada é sempre o commit de merge")
 	})
 
 	t.Run("fora da exceção nenhuma mescla sai, qualquer que seja o PR", func(t *testing.T) {

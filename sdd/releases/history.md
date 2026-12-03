@@ -6,6 +6,17 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
+### Em preparação para a 5.3.7: Esteira Fluida até o PR Final (feat-126-08)
+
+Com a spec aprovada pelo dono, as tasks passam a andar sozinhas até um único PR final, em draft. O dono decide em dois pontos: o merge da spec e o merge do PR final.
+
+*   **Dois valores ligam a esteira.** Só com `Modo de revisão humana = no-fim` e `Início automático do Builder = local` na Constituição da principal, e a Aprovação da spec também na principal, o condutor avança. Com um só dos dois, ou com o valor só na árvore de trabalho, nada anda e nada é gravado. O `no-fim` não aprova spec: aprovar continua sendo o dono mesclar o PR.
+*   **Branch de integração.** `feat/<id>-<nome>-integracao` nasce da principal. Cada PR de task entra nela por commit de merge (`--merge --match-head-commit`, ou `--no-ff` sem VCS), nunca por squash nem rebase, e só com o HEAD que o parecer `conforme` aprovou. Se o HEAD mudou, o PR tem outra base ou o método é outro, a junção é recusada.
+*   **Ondas sem `[Continuar]`.** A task depende de outra estar na integração, não na principal. O início automático respeita a aprovação na principal, o WIP humano e o teto de tentativas (`reviewer.max_rework_attempts`); texto de spec, título ou parecer nunca dispara um passo.
+*   **PR final.** No fim a principal entra na integração por merge, o Forge confere que todo commit aprovado está nela e abre o PR final em draft. Nenhum agente nem comando o mescla ou tira do draft.
+*   **Estado no disco.** `.forge/runtime/esteira/<iniciativa>.json` guarda fase, onda, commit da aprovação, parada e o HEAD de cada task, com leitura estrita. Depois de uma queda, a esteira retoma sem mesclar duas vezes; estado corrompido não avança.
+*   **Guard.** O `pr_guard` aceita `gh pr merge --merge` com base na integração da própria iniciativa, só com parecer do HEAD e o modo `no-fim` na principal; o squash e qualquer outra base continuam recusados. Versão mínima para gravar `no-fim`: `5.4.0-beta`.
+
 ### Em preparação para a 5.3.7: Nenhum Agente Mescla na Principal (feat-126-06)
 
 Agora só o dono mescla na principal. O Líder e o Forge perderam todos os caminhos que mesclavam, com duas exceções estreitas, presas ao HEAD revisado.
