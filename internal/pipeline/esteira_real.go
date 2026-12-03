@@ -2,11 +2,16 @@ package pipeline
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 
 	"github.com/forge-sdd/cli/internal/config"
+	"github.com/forge-sdd/cli/internal/gate"
+	"github.com/forge-sdd/cli/internal/harness"
+	"github.com/forge-sdd/cli/internal/notify"
 	"github.com/forge-sdd/cli/internal/queue"
 	"github.com/forge-sdd/cli/internal/vcs"
 )
@@ -83,10 +88,85 @@ func DepsReaisDaEsteira(dir string) (DepsEsteira, error) {
 			}
 			return ChecarWIP(ctx, EntradaWIP{Limite: c.Limite, RiscosAceitos: RiscosAceitosNaPrincipal(d, "", c.Limite), Fonte: fonte})
 		},
-		Teto: LimiteDeVoltas,
-		Git:  git,
-		VCS:  ad,
+		Teto:      LimiteDeVoltas,
+		Git:       git,
+		VCS:       ad,
+		Ampliacao: AmpliacaoReal(ad, git),
+		Fila:      FilaDaIniciativa,
+		Avisar: func(d string, p notify.Parada) error {
+			n, ok := notify.NovaParada(p)
+			if !ok {
+				return errors.New("motivo de parada desconhecido")
+			}
+			ncfg, err := config.LoadNotificationsConfig(d)
+			if err != nil {
+				return err
+			}
+			_, err = notify.Dispatch(d, ncfg, n, notify.Deps{})
+			return err
+		},
 	}, nil
+}
+
+// FilaDaIniciativa lista os IDs de task da fila da iniciativa.
+func FilaDaIniciativa(dir, iniciativa string) ([]string, error) {
+	q, err := queue.LoadForInitiative(dir, iniciativa)
+	if err != nil {
+		return nil, err
+	}
+	var ids []string
+	for _, it := range q.Items {
+		ids = append(ids, normalizarIdTask(it.TaskID))
+	}
+	return ids, nil
+}
+
+var reBranchSegura = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._/-]{0,120}$`)
+
+// AmpliacaoReal confere o diff da task contra a previsão da spec **na principal** (nunca a da
+// árvore: a branch da task é quem está sob suspeita). Sem como ler o diff ou a spec, devolve erro e
+// a esteira não avança: não ler não é "sem ampliação".
+func AmpliacaoReal(ad vcs.Adaptador, git GitReal) func(dir, iniciativa, task string, sit SituacaoTask, base BaseDaPrincipal) ([]harness.Ampliacao, error) {
+	return func(dir, iniciativa, task string, sit SituacaoTask, base BaseDaPrincipal) ([]harness.Ampliacao, error) {
+		var alterados []string
+		switch {
+		case sit.PR > 0:
+			det, err := ad.DetalhesDoPR(dir, sit.PR)
+			if err != nil {
+				return nil, fmt.Errorf("ler os arquivos do PR: %w", err)
+			}
+			for _, a := range det.Arquivos {
+				alterados = append(alterados, a.Caminho)
+			}
+		case sit.Branch != "" && reBranchSegura.MatchString(sit.Branch):
+			saida, _, err := git.run(nil, "diff", "--name-only", "--no-renames", "refs/remotes/origin/"+base.Nome+"..."+"refs/heads/"+sit.Branch, "--")
+			if err != nil {
+				return nil, fmt.Errorf("ler o diff da branch: %w", err)
+			}
+			alterados = strings.Fields(saida)
+		default:
+			return nil, errors.New("a task não tem PR nem branch para conferir")
+		}
+		pasta := "sdd/discovery/" + iniciativa + "/features/"
+		var spec string
+		for _, f := range base.Features {
+			if m := taskFileRe.FindStringSubmatch(f); m != nil && m[1] == task {
+				spec = pasta + f
+			}
+		}
+		if spec == "" {
+			return nil, errors.New("a spec da task não está na principal")
+		}
+		p, ok := gate.LePrincipal(dir, false)
+		if !ok {
+			return nil, ErrEsteiraSemPrincipal
+		}
+		texto, ok := p.Arquivo(spec)
+		if !ok {
+			return nil, errors.New("a spec da task não pôde ser lida na principal")
+		}
+		return DetectarAmpliacao(EntradaAmpliacao{Iniciativa: iniciativa, SpecDaTask: spec, Alterados: alterados, Previsao: PrevisaoDaSpec(texto)}), nil
+	}
 }
 
 // EsteiraReal é o gancho do condutor: avança, na ordem do ID, as iniciativas com os dois valores de

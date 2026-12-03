@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/forge-sdd/cli/internal/atomico"
+	"github.com/forge-sdd/cli/internal/harness"
 	"github.com/forge-sdd/cli/internal/layout"
 )
 
@@ -42,7 +43,9 @@ const (
 	ParadaTentativas = "tentativas"
 	ParadaEscopo     = "escopo"
 	ParadaInformacao = "informacao"
-	SemParada        = ""
+	// RetidaPorFix segura uma task integrada cuja correção pede o merge do dono (feat-126-09).
+	RetidaPorFix = "fix"
+	SemParada    = ""
 )
 
 // ErrEstadoEsteira: o arquivo de estado não é confiável; a esteira não avança.
@@ -53,6 +56,13 @@ type TaskDaEsteira struct {
 	Estado  string `json:"estado"`
 	PR      int    `json:"pr,omitempty"`
 	HeadSHA string `json:"head_sha,omitempty"`
+	// Retida segura só esta task e as dependentes (escopo ou fix) até o dono mesclar na principal;
+	// Tipo é a ampliação (enum) e Marca é a contagem de features e fixes da principal quando ela foi
+	// retida: a liberação exige que a principal tenha crescido. Liberada guarda o tipo já aprovado.
+	Retida   string `json:"retida,omitempty"`
+	Tipo     string `json:"tipo,omitempty"`
+	Marca    int    `json:"marca,omitempty"`
+	Liberada string `json:"liberada,omitempty"`
 }
 
 // EstadoEsteira é o arquivo de estado de uma iniciativa.
@@ -173,8 +183,16 @@ func (e *EstadoEsteira) validar(iniciativa string) error {
 		if t.HeadSHA != "" && (len(t.HeadSHA) < 40 || !hexaSHA.MatchString(t.HeadSHA)) {
 			return fmt.Errorf("HEAD de %s inválido", id)
 		}
-		if t.PR < 0 {
-			return fmt.Errorf("PR de %s inválido", id)
+		if t.PR < 0 || t.Marca < 0 {
+			return fmt.Errorf("PR ou marca de %s inválido", id)
+		}
+		switch t.Retida {
+		case SemParada, ParadaEscopo, RetidaPorFix:
+		default:
+			return fmt.Errorf("retenção %q desconhecida para %s", LimparTextoDelegacao(t.Retida, 30), id)
+		}
+		if (t.Tipo != "" && !harness.TipoDeAmpliacaoValido(t.Tipo)) || (t.Liberada != "" && t.Liberada != RetidaPorFix && !harness.TipoDeAmpliacaoValido(t.Liberada)) {
+			return fmt.Errorf("tipo de ampliação de %s desconhecido", id)
 		}
 	}
 	return nil

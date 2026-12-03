@@ -17,6 +17,10 @@ type ResultadoBuild struct {
 	Commit            string   `json:"commit"`
 	ArquivosAlterados []string `json:"arquivos_alterados"`
 	CriterioAtendido  bool     `json:"criterio_atendido"`
+	// Ampliacao e PrecisaDoDono são declarações do Builder (feat-126-09): dado que o Go confere;
+	// declarar uma delas faz a esteira parar, nunca seguir.
+	Ampliacao     *Ampliacao `json:"ampliacao,omitempty"`
+	PrecisaDoDono bool       `json:"precisa_do_dono,omitempty"`
 }
 
 // ValidateSpecParaBuild valida os campos obrigatórios da passagem Discovery -> Builder.
@@ -53,7 +57,7 @@ func ValidateResultadoBuild(r ResultadoBuild) error {
 	if strings.TrimSpace(r.Commit) == "" {
 		return campoVazio(ContratoResultadoBuild, "commit")
 	}
-	return nil
+	return ValidarAmpliacao(ContratoResultadoBuild, r.Ampliacao)
 }
 
 // DecodeResultadoBuild lê estritamente e valida a passagem Builder -> Reviewer.
