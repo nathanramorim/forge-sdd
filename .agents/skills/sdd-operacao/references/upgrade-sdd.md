@@ -15,7 +15,7 @@ estrutura, ele leva as peças novas do fluxo para o projeto existente:
 
 | Peça | O que instala | Onde |
 |---|---|---|
-| **Hook `PreToolUse`** | barreira de PR (`scripts/pr_guard.py`) que bloqueia `gh pr ready` e `gh pr merge` sem parecer `conforme` para o HEAD | `.claude/settings.json` |
+| **Hook `PreToolUse`** | barreira de PR (`scripts/pr_guard.py`) que bloqueia `gh pr ready` sem parecer `conforme` para o HEAD e recusa `gh pr merge`, `git push` e `git merge` na principal (só o dono mescla; exceções: spec inicial no `sem-humano` e PR de feature liberado por `forge liberar-merge`) | `.claude/settings.json` |
 | **Job `pronto?`** | recusa PR em draft na branch principal | `.github/workflows/ci.yml` |
 | **Scripts de política** | `ci-politica.py` (custo do CI) e `atestado.py` (veredito no CI) | `scripts/` |
 | **Campos de modo** | `Modo do atestado`, `Modo de revisão humana`, `WIP humano`, `Módulos permitidos`, `Início automático do Builder` | `sdd/memory/constitution.md` |

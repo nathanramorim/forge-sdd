@@ -9,7 +9,7 @@ regras: [ARQ-06, SEG-01, SEG-03, SEG-05, FLX-01, FLX-02, FLX-06, GOV-01, GOV-04]
 Os campos ficam na tabela `Ferramentas e Integrações` de `sdd/memory/constitution.md`. Todos são lidos da **branch base**: a branch da feature não os sobrepõe. O valor efetivo da sessão vai ao `status.md` e ao veredito. Mudar um campo ou um valor aceito exige ADR (`GOV-01`).
 
 ## 1. VCS / Work Item System (`FLX-02`)
-- `github`: `gh pr create --draft`, `gh pr ready`, `gh pr merge` pelo adaptador `internal/vcs`.
+- `github`: `gh pr create --draft` e `gh pr ready` pelo adaptador `internal/vcs`. Só o dono mescla na principal; o Líder mescla o PR de feature só com `forge liberar-merge <pr>` do dono (PR e HEAD), e a spec inicial só no `sem-humano`.
 - `azure-devops`: **não verificado** nesta entrega. O adaptador recusa a operação com a mensagem "não verificado"; o aviso do `forge doctor` depende da task 0.4 (`feat-106-04`, ainda `queued`). Antes, `az repos pr create` substituía `gh pr create`.
 - `nenhum`: deixe a branch pronta e informe o usuário, sem comando de VCS; o merge é local.
 - O status real dos MCPs fica em `sdd/memory/mcps.md` (`ativo` ou `indisponível`).

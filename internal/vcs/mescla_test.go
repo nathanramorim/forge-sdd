@@ -1,6 +1,7 @@
 package vcs
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -53,6 +54,13 @@ func TestGitHubDetalhesDoPR(t *testing.T) {
 	}, got)
 	_, err = a.DetalhesDoPR("/p", 0)
 	assert.Error(t, err)
+
+	d.resp["gh pr view 7"] = `{"headRefOid":"abc1234","state":"open","comments":[{"authorAssociation":"owner","body":"ok"},{"authorAssociation":"NONE","body":"` + strings.Repeat("x", 5000) + `"}]}`
+	got, err = a.DetalhesDoPR("/p", 7)
+	require.NoError(t, err)
+	require.Len(t, got.Comentarios, 2)
+	assert.Equal(t, ComentarioPR{Associacao: "OWNER", Corpo: "ok"}, got.Comentarios[0], "a associação vem em maiúsculas")
+	assert.LessOrEqual(t, len([]rune(got.Comentarios[1].Corpo)), maxCorpoComentario, "o corpo é cortado")
 
 	d.resp["gh pr view 7"] = "lixo"
 	_, err = a.DetalhesDoPR("/p", 7)

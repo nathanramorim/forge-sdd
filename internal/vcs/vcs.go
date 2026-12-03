@@ -95,6 +95,12 @@ type ArquivoPR struct {
 	Status  string
 }
 
+// ComentarioPR é um comentário do PR: Associacao é a do GitHub (`OWNER`, `MEMBER`, `NONE`...).
+type ComentarioPR struct {
+	Associacao string
+	Corpo      string
+}
+
 // DetalhesPR é o que a decisão de mesclar lê de um PR: o HEAD de verdade (do GitHub, nunca o da
 // cópia de trabalho), a base, o estado, os checks e os arquivos do diff.
 type DetalhesPR struct {
@@ -106,6 +112,8 @@ type DetalhesPR struct {
 	Rascunho bool
 	Checks   []CheckPR
 	Arquivos []ArquivoPR
+	// Comentarios são os comentários do PR (no máximo maxComentariosPR, cada um cortado em maxCorpoComentario).
+	Comentarios []ComentarioPR
 }
 
 // Adaptador é a fronteira do VCS. Nenhum método aprova nada: mesclar exige a decisão já tomada

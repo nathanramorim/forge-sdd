@@ -91,7 +91,7 @@ func (g *github) DetalhesDoPR(dir string, numero int) (DetalhesPR, error) {
 		return DetalhesPR{}, fmt.Errorf("número de PR inválido: %d", numero)
 	}
 	n := strconv.Itoa(numero)
-	out, err := g.run(dir, "gh", "pr", "view", n, "--json", "headRefOid,headRefName,baseRefName,state,isDraft,statusCheckRollup")
+	out, err := g.run(dir, "gh", "pr", "view", n, "--json", "headRefOid,headRefName,baseRefName,state,isDraft,statusCheckRollup,comments")
 	if err != nil {
 		return DetalhesPR{}, err
 	}
@@ -108,6 +108,10 @@ func (g *github) DetalhesDoPR(dir string, numero int) (DetalhesPR, error) {
 			Conclusion string `json:"conclusion"`
 			State      string `json:"state"`
 		} `json:"statusCheckRollup"`
+		Comments []struct {
+			Associacao string `json:"authorAssociation"`
+			Body       string `json:"body"`
+		} `json:"comments"`
 	}
 	if err := json.Unmarshal([]byte(jsonDaSaida(out)), &v); err != nil {
 		return DetalhesPR{}, fmt.Errorf("saída do gh pr view %d inválida: %w", numero, err)
@@ -128,6 +132,13 @@ func (g *github) DetalhesDoPR(dir string, numero int) (DetalhesPR, error) {
 			res = strings.ToUpper(c.Status)
 		}
 		d.Checks = append(d.Checks, CheckPR{Nome: nome, Resultado: res})
+	}
+	recentes := v.Comments
+	if len(recentes) > maxComentariosPR {
+		recentes = recentes[len(recentes)-maxComentariosPR:] // os mais recentes valem mais
+	}
+	for _, c := range recentes {
+		d.Comentarios = append(d.Comentarios, ComentarioPR{Associacao: strings.ToUpper(c.Associacao), Corpo: truncar(c.Body, maxCorpoComentario)})
 	}
 	arqs, err := g.run(dir, "gh", "api", "--paginate", "repos/{owner}/{repo}/pulls/"+n+"/files",
 		"--jq", `.[] | "\(.status)\t\(.filename)"`)
@@ -152,6 +163,12 @@ func (g *github) DetalhesDoPR(dir string, numero int) (DetalhesPR, error) {
 
 // maxArquivosPR é o teto do diff lido; o GitHub só lista 3000 arquivos por PR.
 const maxArquivosPR = 3000
+
+// Limites da leitura de comentários (dado não confiável, SEG-01).
+const (
+	maxComentariosPR   = 200
+	maxCorpoComentario = 4000
+)
 
 // ListarPRsMesclados roda `gh pr list --state merged` uma vez, por argv (SEG-03).
 func (g *github) ListarPRsMesclados(dir string, limite int) ([]PRMesclado, error) {

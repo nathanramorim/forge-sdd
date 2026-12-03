@@ -35,6 +35,8 @@ type LiberacaoDeMerge struct {
 	PR      int    `json:"pr"`
 	HeadSHA string `json:"head_sha"`
 	Em      string `json:"em"`
+	// MAC é o HMAC-SHA256 de PR, HEAD e hora com o segredo do dono (fora da árvore do projeto).
+	MAC string `json:"mac"`
 }
 
 // GravaLiberacao grava a liberação de forma atômica, só do dono (0600). Quem chama garante o terminal.
@@ -43,7 +45,13 @@ func GravaLiberacao(dir string, pr int, head string, em time.Time) error {
 	if pr <= 0 || !hexaSHA.MatchString(head) {
 		return fmt.Errorf("liberação recusada: PR %d ou HEAD %q inválido", pr, head)
 	}
-	dados, err := json.Marshal(LiberacaoDeMerge{PR: pr, HeadSHA: head, Em: em.UTC().Format(time.RFC3339)})
+	seg, err := segredoOuCria()
+	if err != nil {
+		return err
+	}
+	lib := LiberacaoDeMerge{PR: pr, HeadSHA: head, Em: em.UTC().Format(time.RFC3339)}
+	lib.MAC = macDaLiberacao(seg, lib.PR, lib.HeadSHA, lib.Em)
+	dados, err := json.Marshal(lib)
 	if err != nil {
 		return err
 	}
@@ -78,10 +86,17 @@ func LiberarMerge(dir string, pr int, terminal bool, run vcs.Runner, agora time.
 	if ok, motivo := c.ehPRDeFeature(); !ok {
 		return LiberacaoDeMerge{}, errors.New("liberação recusada: " + motivo)
 	}
+	// O parecer é conferido aqui, na hora do dono, e a prova do HMAC o prende ao HEAD.
+	if !temParecerConformeDoHead(dir, harness.PontoEntrega, c.pr.HeadSHA) {
+		return LiberacaoDeMerge{}, errors.New("liberação recusada: não há Conferência conforme da entrega para o HEAD atual do PR")
+	}
+	if ok, motivo := checksVerdes(c.pr.Checks); !ok {
+		return LiberacaoDeMerge{}, errors.New("liberação recusada: " + motivo)
+	}
 	if err := GravaLiberacao(dir, pr, c.pr.HeadSHA, agora); err != nil {
 		return LiberacaoDeMerge{}, err
 	}
-	return LiberacaoDeMerge{PR: pr, HeadSHA: c.pr.HeadSHA, Em: agora.UTC().Format(time.RFC3339)}, nil
+	return leLiberacao(dir)
 }
 
 // leLiberacao lê a liberação com decodificação estrita (SEG-01); arquivo ausente, link simbólico,
@@ -114,8 +129,8 @@ func leLiberacao(dir string) (LiberacaoDeMerge, error) {
 		return LiberacaoDeMerge{}, errors.New("liberação ilegível: há conteúdo extra")
 	}
 	l.HeadSHA = strings.ToLower(strings.TrimSpace(l.HeadSHA))
-	if l.PR <= 0 || !hexaSHA.MatchString(l.HeadSHA) {
-		return LiberacaoDeMerge{}, errors.New("liberação ilegível: PR ou HEAD inválido")
+	if l.PR <= 0 || !hexaSHA.MatchString(l.HeadSHA) || l.MAC == "" {
+		return LiberacaoDeMerge{}, errors.New("liberação ilegível: PR, HEAD ou prova inválido")
 	}
 	return l, nil
 }
@@ -135,6 +150,13 @@ func (c contextoDaMescla) liberadoPorPR() (bool, string) {
 	if err != nil {
 		return false, "o dono não liberou a mescla deste PR (forge liberar-merge " + fmt.Sprint(c.pr.Numero) + "): " + err.Error()
 	}
+	seg, err := leSegredo()
+	if err != nil {
+		return false, "o segredo do dono não pôde ser lido: " + err.Error()
+	}
+	if !macConfere(seg, lib) {
+		return false, "a liberação não tem a prova do dono (forjada ou de outro segredo)"
+	}
 	if lib.PR != c.pr.Numero {
 		return false, fmt.Sprintf("a liberação é do PR #%d, não do PR #%d", lib.PR, c.pr.Numero)
 	}
@@ -144,9 +166,6 @@ func (c contextoDaMescla) liberadoPorPR() (bool, string) {
 	}
 	if ok, motivo := c.ehPRDeFeature(); !ok {
 		return false, motivo
-	}
-	if !temParecerConformeDoHead(c.dir, harness.PontoEntrega, c.pr.HeadSHA) {
-		return false, "não há Conferência conforme da entrega para o HEAD atual do PR"
 	}
 	if ok, motivo := checksVerdes(c.pr.Checks); !ok {
 		return false, motivo

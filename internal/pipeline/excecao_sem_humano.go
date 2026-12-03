@@ -1,7 +1,6 @@
 package pipeline
 
 import (
-	"errors"
 	"fmt"
 	"regexp"
 	"strings"
@@ -14,8 +13,9 @@ import (
 // Nenhum agente mescla na principal (feat-126-06, ADR-0035 D-5, D-8 e D-10). Só o dono mescla, com
 // duas exceções estreitas e presas ao HEAD revisado: a spec inicial no modo `sem-humano` e o PR de
 // feature que o dono liberou para aquele PR e aquele HEAD. Toda a decisão lê da principal
-// (origin/<base>) e do GitHub; a árvore de trabalho só serve para o parecer e para a liberação, e
-// nenhum dos dois vale sem bater com o HEAD que o GitHub informa.
+// (origin/<base>) e do GitHub: o parecer da spec é um comentário do dono no próprio PR, preso ao HEAD
+// que o GitHub informa, e a liberação carrega uma prova (HMAC) que o agente não gera. Nada vale por
+// estar na árvore de trabalho, que o agente escreve sem passar pelo guard de Bash.
 
 const caminhoConstituicao = "sdd/memory/constitution.md"
 
@@ -110,20 +110,9 @@ func carregaMescla(dir string, pr int, run vcs.Runner) (contextoDaMescla, string
 	return c, ""
 }
 
-// PodeMesclarSpecSemHumano é a casa única da exceção `sem-humano`: diz se o PR é a spec inicial de
-// uma iniciativa, no modo sem-humano, com aviso aceito e Conferência 1 do HEAD, e o que falta.
-func PodeMesclarSpecSemHumano(dir string, pr int) (bool, string) {
-	return podeMesclarSpec(dir, pr, nil)
-}
-
-func podeMesclarSpec(dir string, pr int, run vcs.Runner) (bool, string) {
-	c, motivo := carregaMescla(dir, pr, run)
-	if motivo != "" {
-		return false, motivo
-	}
-	return c.specSemHumano()
-}
-
+// specSemHumano é a casa única da exceção `sem-humano` (a regra que `AutorizaMescla` consulta): diz
+// se o PR é a spec inicial de uma iniciativa, no modo sem-humano, com aviso aceito e Conferência 1 do
+// HEAD, e o que falta.
 func (c contextoDaMescla) specSemHumano() (bool, string) {
 	if c.modos.RevisaoHumana != vcs.RevisaoSemHumano {
 		return false, "o Modo de revisão humana da principal não é sem-humano: o dono mescla a spec"
@@ -131,8 +120,8 @@ func (c contextoDaMescla) specSemHumano() (bool, string) {
 	if !avisoSemHumanoRe.MatchString(c.constituicao) {
 		return false, "o aviso de riscos do sem-humano não está registrado como aceito na Constituição da principal"
 	}
-	if !temParecerConformeDoHead(c.dir, harness.PontoSpec, c.pr.HeadSHA) {
-		return false, "não há Conferência 1 conforme para o HEAD atual do PR (commit depois do parecer?)"
+	if !parecerNoPR(c.pr, harness.PontoSpec) {
+		return false, "não há Conferência 1 conforme do dono, no próprio PR, para o HEAD atual (commit depois do parecer?)"
 	}
 	if len(c.pr.Arquivos) == 0 {
 		return false, "o PR não tem arquivos no diff"
@@ -169,23 +158,6 @@ func (c contextoDaMescla) specSemHumano() (bool, string) {
 	return true, "spec inicial, sem-humano, com aviso aceito e Conferência 1 do HEAD"
 }
 
-// MesclarSpecSemHumano é o único caminho de código do Forge que mescla na principal: confere a
-// exceção e mescla com `--merge --match-head-commit <HEAD lido do GitHub>`.
-func MesclarSpecSemHumano(dir string, pr int, run vcs.Runner) error {
-	c, motivo := carregaMescla(dir, pr, run)
-	if motivo != "" {
-		return errors.New("mescla recusada: " + motivo)
-	}
-	if ok, motivo := c.specSemHumano(); !ok {
-		return errors.New("mescla recusada: " + motivo)
-	}
-	adapt, err := vcs.Novo(c.modos.VCS, run)
-	if err != nil {
-		return err
-	}
-	return adapt.Mesclar(dir, vcs.Mescla{Numero: pr, Metodo: vcs.MetodoMerge, HeadSHA: c.pr.HeadSHA})
-}
-
 // arquivoPermitidoDaSpec diz se o caminho de um arquivo adicionado pode entrar na exceção e devolve a
 // iniciativa dele (vazia para ADR e métrica).
 func arquivoPermitidoDaSpec(caminho string) (iniciativa string, ok bool) {
@@ -201,4 +173,30 @@ func arquivoPermitidoDaSpec(caminho string) (iniciativa string, ok bool) {
 		return "", false
 	}
 	return m[1], true
+}
+
+// marcaDeParecerRe é a linha que o Reviewer deixa no PR: `forge-parecer: ponto=spec veredito=conforme head=<sha>`.
+var marcaDeParecerRe = regexp.MustCompile(`^forge-parecer: ponto=(spec|entrega) veredito=([a-z]+) head=([0-9a-f]{40})[ \t]*\r?$`)
+
+// parecerNoPR diz se o PR traz um parecer `conforme` do ponto, em comentário de OWNER ou MEMBER, para o HEAD
+// que o GitHub informa agora. Um parecer não conforme do mesmo HEAD, em qualquer comentário confiável,
+// desfaz o conforme. Comentário de quem não é do repositório é dado, nunca prova.
+func parecerNoPR(pr vcs.DetalhesPR, ponto string) bool {
+	conforme := false
+	for _, c := range pr.Comentarios {
+		if c.Associacao != "OWNER" && c.Associacao != "MEMBER" {
+			continue
+		}
+		for _, linha := range strings.Split(c.Corpo, "\n") {
+			m := marcaDeParecerRe.FindStringSubmatch(linha)
+			if m == nil || m[1] != ponto || m[3] != pr.HeadSHA {
+				continue
+			}
+			if m[2] != harness.VereditoConforme {
+				return false
+			}
+			conforme = true
+		}
+	}
+	return conforme
 }

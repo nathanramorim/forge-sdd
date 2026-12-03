@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -38,7 +39,12 @@ func (g *ghDuble) run(_ string, name string, args ...string) (string, error) {
 		for _, c := range g.pr.Checks {
 			rollup = append(rollup, map[string]string{"name": c.Nome, "status": "COMPLETED", "conclusion": c.Resultado})
 		}
+		var comentarios []map[string]string
+		for _, c := range g.pr.Comentarios {
+			comentarios = append(comentarios, map[string]string{"authorAssociation": c.Associacao, "body": c.Corpo})
+		}
 		b, _ := json.Marshal(map[string]any{
+			"comments":   comentarios,
 			"headRefOid": g.pr.HeadSHA, "headRefName": g.pr.Branch, "baseRefName": g.pr.Base,
 			"state": g.pr.Estado, "isDraft": g.pr.Rascunho, "statusCheckRollup": rollup,
 		})
@@ -102,8 +108,26 @@ func arquivosAdicionados(caminhos ...string) []vcs.ArquivoPR {
 	return out
 }
 
+func marcaParecer(ponto, veredito, head string) string {
+	return "forge-parecer: ponto=" + ponto + " veredito=" + veredito + " head=" + head
+}
+
 func prDeSpec(arquivos ...vcs.ArquivoPR) vcs.DetalhesPR {
-	return vcs.DetalhesPR{Numero: 5, HeadSHA: headDoPR, Branch: "feat/200-nova", Base: "main", Estado: "OPEN", Arquivos: arquivos}
+	return vcs.DetalhesPR{Numero: 5, HeadSHA: headDoPR, Branch: "feat/200-nova", Base: "main", Estado: "OPEN", Arquivos: arquivos,
+		Comentarios: []vcs.ComentarioPR{{Associacao: "OWNER", Corpo: "Conferência 1\n" + marcaParecer("spec", "conforme", headDoPR)}}}
+}
+
+// podeMesclarSpec lê o PR como o hook lê e aplica só a exceção da spec.
+func podeMesclarSpec(dir string, pr int, run vcs.Runner) (bool, string) {
+	c, motivo := carregaMescla(dir, pr, run)
+	if motivo != "" {
+		return false, motivo
+	}
+	return c.specSemHumano()
+}
+
+func autorizaSpec(dir string, gh *ghDuble) DecisaoDeMescla {
+	return autorizaMescla(dir, PedidoDeMescla{PR: gh.pr.Numero, Metodo: "merge", HeadSHA: gh.pr.HeadSHA}, gh.run)
 }
 
 var specInicial = arquivosAdicionados(
@@ -119,7 +143,6 @@ var specInicial = arquivosAdicionados(
 func semHumanoPronto(t *testing.T) string {
 	t.Helper()
 	dir := projetoDaMescla(t, "sem-humano", avisoAceito)
-	parecerGravado(t, dir, "200-nova", "spec", "conforme", headDoPR, "spec")
 	return dir
 }
 
@@ -131,8 +154,7 @@ func TestExcecaoSemHumanoMesclaASpec(t *testing.T) {
 	require.True(t, ok, motivo)
 	assert.Empty(t, gh.mesclas(), "só consultar não mescla")
 
-	require.NoError(t, MesclarSpecSemHumano(dir, 5, gh.run))
-	assert.Equal(t, []string{"gh pr merge 5 --merge --match-head-commit " + headDoPR}, gh.mesclas())
+	assert.Empty(t, gh.mesclas(), "o Go não mescla: quem mescla é o gh do agente, depois da consulta")
 
 	d := autorizaMescla(dir, PedidoDeMescla{PR: 5, Metodo: "merge", HeadSHA: headDoPR}, gh.run)
 	assert.True(t, d.Pode, d.Motivo)
@@ -143,30 +165,25 @@ func TestExcecaoSemHumanoDesligadaPorPadraoEExigeAviso(t *testing.T) {
 	casos := map[string]func(t *testing.T) string{
 		"modo com-humano (padrão)": func(t *testing.T) string {
 			dir := projetoDaMescla(t, "com-humano", avisoAceito)
-			parecerGravado(t, dir, "200-nova", "spec", "conforme", headDoPR, "spec")
 			return dir
 		},
 		"sem-humano sem o aviso aceito": func(t *testing.T) string {
 			dir := projetoDaMescla(t, "sem-humano", "")
-			parecerGravado(t, dir, "200-nova", "spec", "conforme", headDoPR, "spec")
 			return dir
 		},
 		"aviso só na árvore de trabalho, não na principal": func(t *testing.T) string {
 			dir := projetoDaMescla(t, "sem-humano", "")
-			parecerGravado(t, dir, "200-nova", "spec", "conforme", headDoPR, "spec")
 			testutil.WriteFile(t, dir, "sdd/memory/constitution.md", constituicaoDeModo("sem-humano", avisoAceito))
 			return dir
 		},
 		"sem-humano só na árvore de trabalho, principal com-humano": func(t *testing.T) string {
 			dir := projetoDaMescla(t, "com-humano", avisoAceito)
-			parecerGravado(t, dir, "200-nova", "spec", "conforme", headDoPR, "spec")
 			testutil.WriteFile(t, dir, "sdd/memory/constitution.md", constituicaoDeModo("sem-humano", avisoAceito))
 			return dir
 		},
 		"sem a Constituição na principal": func(t *testing.T) string {
 			dir := t.TempDir()
 			testutil.ComitaNaPrincipal(t, dir, "README.md", "x", true)
-			parecerGravado(t, dir, "200-nova", "spec", "conforme", headDoPR, "spec")
 			return dir
 		},
 	}
@@ -177,7 +194,7 @@ func TestExcecaoSemHumanoDesligadaPorPadraoEExigeAviso(t *testing.T) {
 			ok, motivo := podeMesclarSpec(dir, 5, gh.run)
 			assert.False(t, ok)
 			assert.NotEmpty(t, motivo)
-			require.Error(t, MesclarSpecSemHumano(dir, 5, gh.run))
+			assert.False(t, autorizaSpec(dir, gh).Pode)
 			assert.Empty(t, gh.mesclas())
 		})
 	}
@@ -192,7 +209,7 @@ func TestExcecaoSemHumanoRecusaAmpliacaoEADRExistente(t *testing.T) {
 			ok, motivo := podeMesclarSpec(dir, 5, gh.run)
 			assert.False(t, ok, existente)
 			assert.Contains(t, motivo, existente)
-			require.Error(t, MesclarSpecSemHumano(dir, 5, gh.run))
+			assert.False(t, autorizaSpec(dir, gh).Pode)
 			assert.Empty(t, gh.mesclas())
 		}
 	})
@@ -232,26 +249,35 @@ func TestExcecaoSemHumanoPresaAoHeadEMetodo(t *testing.T) {
 		ok, motivo := podeMesclarSpec(dir, 5, gh.run)
 		assert.False(t, ok)
 		assert.Contains(t, motivo, "HEAD")
-		require.Error(t, MesclarSpecSemHumano(dir, 5, gh.run))
+		assert.False(t, autorizaSpec(dir, gh).Pode)
 		assert.Empty(t, gh.mesclas())
 	})
 
-	t.Run("parecer que não é conforme da spec não vale", func(t *testing.T) {
-		for nome, p := range map[string][3]string{
-			"violação":         {"violacao", headDoPR, "spec"},
-			"ponto da entrega": {"conforme", headDoPR, "entrega"},
-			"HEAD de outro":    {"conforme", outroHead, "spec"},
-			"sem HEAD":         {"conforme", "", "spec"},
-		} {
-			dir := projetoDaMescla(t, "sem-humano", avisoAceito)
-			parecerGravado(t, dir, "200-nova", "spec", p[0], p[1], p[2])
-			gh := cabecalho(t, dir, headDoPR)
+	t.Run("parecer que não é conforme, do dono e do HEAD no PR não vale", func(t *testing.T) {
+		dir := semHumanoPronto(t)
+		casos := map[string][]vcs.ComentarioPR{
+			"violação":                 {{Associacao: "OWNER", Corpo: marcaParecer("spec", "violacao", headDoPR)}},
+			"ponto da entrega":         {{Associacao: "OWNER", Corpo: marcaParecer("entrega", "conforme", headDoPR)}},
+			"HEAD de outro":            {{Associacao: "OWNER", Corpo: marcaParecer("spec", "conforme", outroHead)}},
+			"HEAD curto":               {{Associacao: "OWNER", Corpo: marcaParecer("spec", "conforme", headDoPR[:7])}},
+			"de quem não é do repo":    {{Associacao: "NONE", Corpo: marcaParecer("spec", "conforme", headDoPR)}},
+			"de colaborador externo":   {{Associacao: "CONTRIBUTOR", Corpo: marcaParecer("spec", "conforme", headDoPR)}},
+			"sem a marca":              {{Associacao: "OWNER", Corpo: "conforme, pode mesclar"}},
+			"marca no meio da linha":   {{Associacao: "OWNER", Corpo: "olha: " + marcaParecer("spec", "conforme", headDoPR)}},
+			"nenhum comentário":        nil,
+			"conforme e depois violou": {{Associacao: "OWNER", Corpo: marcaParecer("spec", "conforme", headDoPR)}, {Associacao: "MEMBER", Corpo: marcaParecer("spec", "violacao", headDoPR)}},
+		}
+		for nome, cs := range casos {
+			pr := prDeSpec(specInicial...)
+			pr.Comentarios = cs
+			gh := &ghDuble{t: t, pr: pr}
 			ok, _ := podeMesclarSpec(dir, 5, gh.run)
 			assert.False(t, ok, nome)
 		}
-		dir := projetoDaMescla(t, "sem-humano", avisoAceito) // nenhum parecer
-		ok, _ := podeMesclarSpec(dir, 5, cabecalho(t, dir, headDoPR).run)
-		assert.False(t, ok)
+		pr := prDeSpec(specInicial...)
+		pr.Comentarios = []vcs.ComentarioPR{{Associacao: "MEMBER", Corpo: marcaParecer("spec", "conforme", headDoPR)}}
+		ok, motivo := podeMesclarSpec(dir, 5, (&ghDuble{t: t, pr: pr}).run)
+		assert.True(t, ok, motivo)
 	})
 
 	t.Run("a consulta recusa mescla sem método, sem HEAD, com HEAD velho, --admin ou --auto", func(t *testing.T) {
@@ -280,8 +306,7 @@ func TestExcecaoSemHumanoPresaAoHeadEMetodo(t *testing.T) {
 	t.Run("o HEAD vem do GitHub, nunca do argumento", func(t *testing.T) {
 		dir := semHumanoPronto(t)
 		gh := cabecalho(t, dir, headDoPR)
-		require.NoError(t, MesclarSpecSemHumano(dir, 5, gh.run))
-		assert.Contains(t, gh.mesclas()[0], "--match-head-commit "+headDoPR)
+		assert.True(t, autorizaSpec(dir, gh).Pode)
 	})
 }
 
@@ -339,6 +364,7 @@ func TestExcecaoSemHumanoNaoAlcancaAlemDaSpec(t *testing.T) {
 
 // A liberação do dono vale para um PR de feature, um HEAD e uma mescla (feat-126-06, TST-03).
 func TestLiberacaoPorPRPresaAoHeadEUmaMescla(t *testing.T) {
+	isolaSegredo(t)
 	const branchFeature = "feat/126-06-nenhum-agente-mescla"
 	verdes := []vcs.CheckPR{ck("a", "SUCCESS"), ck("b", "SUCCESS"), ck("c", "SUCCESS")}
 	prFeature := func() vcs.DetalhesPR {
@@ -434,18 +460,10 @@ func TestLiberacaoPorPRPresaAoHeadEUmaMescla(t *testing.T) {
 		}
 	})
 
-	t.Run("exige Conferência do mesmo HEAD e 3 checks verdes", func(t *testing.T) {
+	t.Run("exige 3 checks verdes", func(t *testing.T) {
 		dir := projetoDaMescla(t, "com-humano", "")
 		naPrincipal(t, dir, "sdd/discovery/126-sessoes/features/feat-126-06-nenhum-agente.md")
 		require.NoError(t, GravaLiberacao(dir, 5, headDoPR, time.Now()))
-		assert.False(t, autorizaMescla(dir, pedido, (&ghDuble{t: t, pr: prFeature()}).run).Pode, "sem parecer")
-		parecerGravado(t, dir, "126-sessoes", "entrega", "conforme", outroHead, "entrega")
-		assert.False(t, autorizaMescla(dir, pedido, (&ghDuble{t: t, pr: prFeature()}).run).Pode, "parecer de outro HEAD")
-		parecerGravado(t, dir, "126-sessoes", "entrega", "violacao", headDoPR, "entrega")
-		assert.False(t, autorizaMescla(dir, pedido, (&ghDuble{t: t, pr: prFeature()}).run).Pode, "parecer de violação")
-		parecerGravado(t, dir, "126-sessoes", "entrega", "conforme", headDoPR, "spec")
-		assert.False(t, autorizaMescla(dir, pedido, (&ghDuble{t: t, pr: prFeature()}).run).Pode, "parecer do ponto da spec")
-		parecerGravado(t, dir, "126-sessoes", "entrega", "conforme", headDoPR, "entrega")
 
 		for nome, checks := range map[string][]vcs.CheckPR{
 			"nenhum check":     nil,
@@ -485,9 +503,83 @@ func TestLiberacaoPorPRPresaAoHeadEUmaMescla(t *testing.T) {
 		assert.False(t, autorizaMescla(dir, pedido, (&ghDuble{t: t, pr: prFeature()}).run).Pode, "link simbólico")
 	})
 
+	t.Run("liberação forjada não vale: o agente não tem o segredo", func(t *testing.T) {
+		isolaSegredo(t)
+		caminho := func(dir string) string { return filepath.Join(dir, filepath.FromSlash(ArquivoLiberacao)) }
+		escreve := func(dir string, l LiberacaoDeMerge) {
+			b, err := json.Marshal(l)
+			require.NoError(t, err)
+			require.NoError(t, os.MkdirAll(filepath.Dir(caminho(dir)), 0o700))
+			require.NoError(t, os.WriteFile(caminho(dir), b, 0o600))
+		}
+		agora := time.Now().UTC().Format(time.RFC3339)
+		forjas := map[string]LiberacaoDeMerge{
+			"sem prova":              {PR: 5, HeadSHA: headDoPR, Em: agora},
+			"prova inventada":        {PR: 5, HeadSHA: headDoPR, Em: agora, MAC: strings.Repeat("ab", 32)},
+			"prova que não é hex":    {PR: 5, HeadSHA: headDoPR, Em: agora, MAC: "zzzz"},
+			"prova de outro segredo": {PR: 5, HeadSHA: headDoPR, Em: agora, MAC: macDaLiberacao([]byte("outro-segredo-qualquer-0123456789"), 5, headDoPR, agora)},
+		}
+		for nome, l := range forjas {
+			dir := pronto(t)
+			escreve(dir, l)
+			assert.False(t, autorizaMescla(dir, pedido, (&ghDuble{t: t, pr: prFeature()}).run).Pode, nome)
+		}
+		// Prova verdadeira de um PR e HEAD, reaproveitada com outro PR, outro HEAD ou outra hora.
+		dir := pronto(t)
+		boa, err := leLiberacao(dir)
+		require.NoError(t, err)
+		for nome, adulterada := range map[string]LiberacaoDeMerge{
+			"outro PR":   {PR: 6, HeadSHA: boa.HeadSHA, Em: boa.Em, MAC: boa.MAC},
+			"outro HEAD": {PR: boa.PR, HeadSHA: outroHead, Em: boa.Em, MAC: boa.MAC},
+			"outra hora": {PR: boa.PR, HeadSHA: boa.HeadSHA, Em: "2030-01-01T00:00:00Z", MAC: boa.MAC},
+		} {
+			escreve(dir, adulterada)
+			pr := prFeature()
+			pr.Numero, pr.HeadSHA = adulterada.PR, adulterada.HeadSHA
+			ped := PedidoDeMescla{PR: adulterada.PR, Metodo: "squash", HeadSHA: adulterada.HeadSHA}
+			assert.False(t, autorizaMescla(dir, ped, (&ghDuble{t: t, pr: pr}).run).Pode, nome)
+		}
+		// Sem o segredo, ou com o segredo aberto demais ou trocado, nem a liberação boa vale.
+		escreve(dir, boa)
+		pasta, _ := pastaDoSegredo()
+		seg := filepath.Join(pasta, "segredo")
+		require.NoError(t, os.Chmod(seg, 0o644))
+		if runtime.GOOS != "windows" {
+			assert.False(t, autorizaMescla(dir, pedido, (&ghDuble{t: t, pr: prFeature()}).run).Pode, "segredo aberto demais")
+		}
+		require.NoError(t, os.Chmod(seg, 0o600))
+		require.NoError(t, os.WriteFile(seg, []byte("curto\n"), 0o600))
+		assert.False(t, autorizaMescla(dir, pedido, (&ghDuble{t: t, pr: prFeature()}).run).Pode, "segredo corrompido")
+		require.NoError(t, os.Remove(seg))
+		assert.False(t, autorizaMescla(dir, pedido, (&ghDuble{t: t, pr: prFeature()}).run).Pode, "sem segredo")
+	})
+
+	t.Run("o dono só libera com parecer do HEAD e checks verdes", func(t *testing.T) {
+		dir := projetoDaMescla(t, "com-humano", "")
+		naPrincipal(t, dir, "sdd/discovery/126-sessoes/features/feat-126-06-nenhum-agente.md")
+		gh := &ghDuble{t: t, pr: prFeature()}
+		for nome, grava := range map[string]func(){
+			"sem parecer":           func() {},
+			"parecer de outro HEAD": func() { parecerGravado(t, dir, "126-sessoes", "entrega", "conforme", outroHead, "entrega") },
+			"parecer de violação":   func() { parecerGravado(t, dir, "126-sessoes", "entrega", "violacao", headDoPR, "entrega") },
+			"parecer da spec":       func() { parecerGravado(t, dir, "126-sessoes", "entrega", "conforme", headDoPR, "spec") },
+		} {
+			grava()
+			_, err := LiberarMerge(dir, 5, true, gh.run, time.Now())
+			require.Error(t, err, nome)
+			assert.False(t, existeLiberacao(dir), nome)
+		}
+		parecerGravado(t, dir, "126-sessoes", "entrega", "conforme", headDoPR, "entrega")
+		gh.pr.Checks = verdes[:2]
+		_, err := LiberarMerge(dir, 5, true, gh.run, time.Now())
+		require.Error(t, err, "checks")
+		assert.False(t, existeLiberacao(dir))
+	})
+
 	t.Run("criar a liberação sem terminal é recusado", func(t *testing.T) {
 		dir := projetoDaMescla(t, "com-humano", "")
 		naPrincipal(t, dir, "sdd/discovery/126-sessoes/features/feat-126-06-nenhum-agente.md")
+		parecerGravado(t, dir, "126-sessoes", "entrega", "conforme", headDoPR, "entrega")
 		gh := &ghDuble{t: t, pr: prFeature()}
 		_, err := LiberarMerge(dir, 5, false, gh.run, time.Now())
 		require.ErrorIs(t, err, ErrLiberacaoSemTerminal)
@@ -496,7 +588,8 @@ func TestLiberacaoPorPRPresaAoHeadEUmaMescla(t *testing.T) {
 
 		lib, err := LiberarMerge(dir, 5, true, gh.run, time.Now())
 		require.NoError(t, err)
-		assert.Equal(t, LiberacaoDeMerge{PR: 5, HeadSHA: headDoPR, Em: lib.Em}, lib)
+		assert.Equal(t, LiberacaoDeMerge{PR: 5, HeadSHA: headDoPR, Em: lib.Em, MAC: lib.MAC}, lib)
+		assert.NotEmpty(t, lib.MAC)
 		gravada, err := leLiberacao(dir)
 		require.NoError(t, err)
 		assert.Equal(t, 5, gravada.PR)
@@ -512,22 +605,31 @@ func TestLiberacaoPorPRPresaAoHeadEUmaMescla(t *testing.T) {
 	})
 }
 
+// isolaSegredo aponta o segredo do dono para uma pasta temporária do teste.
+func isolaSegredo(t *testing.T) string {
+	t.Helper()
+	pasta := filepath.Join(t.TempDir(), "forge-sdd")
+	velha := pastaDoSegredo
+	pastaDoSegredo = func() (string, error) { return pasta, nil }
+	t.Cleanup(func() { pastaDoSegredo = velha })
+	return pasta
+}
+
 func existeLiberacao(dir string) bool {
 	_, err := os.Stat(filepath.Join(dir, filepath.FromSlash(ArquivoLiberacao)))
 	return err == nil
 }
 
-var mesclaNoGoRe = regexp.MustCompile(`"pr",\s*"merge"|\.Mesclar\(`)
+var mesclaNoGoRe = regexp.MustCompile(`"pr",\s*"merge"|\.Mesclar\(|"gh",\s*"api"|"api",\s*"--paginate"|mergePullRequest|enablePullRequestAutoMerge`)
 
 // Nenhum caminho do Forge mescla na principal fora das exceções: nem a spec com humano, nem o fix, o
 // código, o release, o hotfix, o PR final ou o PR que o Reviewer liberou (TST-03, feat-126-06).
 func TestEsteiraNuncaMesclaNaPrincipal(t *testing.T) {
-	t.Run("só dois pontos do código chamam a mescla", func(t *testing.T) {
+	t.Run("só o adaptador do VCS monta mescla ou chama a API do GitHub", func(t *testing.T) {
 		permitidos := map[string]bool{
-			filepath.Join("..", "vcs", "github.go"):                  true, // o adaptador monta o `gh pr merge`
-			filepath.Join("..", "vcs", "nenhum.go"):                  true, // o `nenhum` recusa
-			filepath.Join("..", "vcs", "vcs.go"):                     true, // a interface
-			filepath.Join("..", "pipeline", "excecao_sem_humano.go"): true, // a exceção da spec
+			filepath.Join("..", "vcs", "github.go"): true, // o adaptador monta o `gh pr merge` e lê o PR
+			filepath.Join("..", "vcs", "nenhum.go"): true, // o `nenhum` recusa
+			filepath.Join("..", "vcs", "vcs.go"):    true, // a interface
 		}
 		var achados []string
 		for _, raiz := range []string{"..", filepath.Join("..", "..", "cmd")} {
@@ -545,23 +647,30 @@ func TestEsteiraNuncaMesclaNaPrincipal(t *testing.T) {
 				return nil
 			}))
 		}
-		assert.Empty(t, achados, "estes arquivos chamam a mescla fora da exceção")
+		assert.Empty(t, achados, "estes arquivos mesclam ou chamam a API do GitHub fora do adaptador")
 	})
 
-	t.Run("a exceção é o único código que mescla, e só com a condição", func(t *testing.T) {
-		b, err := os.ReadFile("excecao_sem_humano.go")
-		require.NoError(t, err)
-		corpo := string(b)
-		assert.Equal(t, 1, strings.Count(corpo, ".Mesclar("), "um único ponto chama o adaptador")
-		antes := corpo[:strings.Index(corpo, ".Mesclar(")]
-		assert.Contains(t, antes[strings.LastIndex(antes, "func "):], "specSemHumano()", "a mescla vem depois de conferir a exceção")
+	t.Run("nenhum código de produção chama o adaptador para mesclar", func(t *testing.T) {
+		var chamadores []string
+		for _, raiz := range []string{"..", filepath.Join("..", "..", "cmd")} {
+			require.NoError(t, filepath.Walk(raiz, func(p string, fi os.FileInfo, err error) error {
+				if err != nil || fi.IsDir() || !strings.HasSuffix(p, ".go") || strings.HasSuffix(p, "_test.go") || strings.Contains(p, filepath.Join("internal", "vcs")) || strings.Contains(p, filepath.Join("..", "vcs")) {
+					return err
+				}
+				b, err := os.ReadFile(p)
+				if err == nil && strings.Contains(string(b), ".Mesclar(") {
+					chamadores = append(chamadores, p)
+				}
+				return err
+			}))
+		}
+		assert.Empty(t, chamadores, "a mescla de agente passa pelo gh, depois da consulta do guard")
 	})
 
 	t.Run("fora da exceção nenhuma mescla sai, qualquer que seja o PR", func(t *testing.T) {
 		cenarios := map[string]func(t *testing.T) (string, vcs.DetalhesPR){
 			"spec com humano": func(t *testing.T) (string, vcs.DetalhesPR) {
 				dir := projetoDaMescla(t, "com-humano", avisoAceito)
-				parecerGravado(t, dir, "200-nova", "spec", "conforme", headDoPR, "spec")
 				return dir, prDeSpec(specInicial...)
 			},
 			"fix": func(t *testing.T) (string, vcs.DetalhesPR) {
@@ -606,7 +715,6 @@ func TestEsteiraNuncaMesclaNaPrincipal(t *testing.T) {
 			t.Run(nome, func(t *testing.T) {
 				dir, pr := monta(t)
 				gh := &ghDuble{t: t, pr: pr}
-				require.Error(t, MesclarSpecSemHumano(dir, 5, gh.run))
 				for _, metodo := range []string{"merge", "squash"} {
 					assert.False(t, autorizaMescla(dir, PedidoDeMescla{PR: 5, Metodo: metodo, HeadSHA: headDoPR}, gh.run).Pode, metodo)
 				}
