@@ -2,10 +2,13 @@ package pipeline
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -42,11 +45,51 @@ type BaseDaPrincipal struct {
 	Aprovada bool
 	Features []string // nomes dos arquivos de sdd/discovery/<id>/features/ na principal
 	Fixes    []string // nomes dos arquivos de sdd/discovery/<id>/fixes/ na principal
+	// FixTasks diz que tasks cada fix da principal cita (IDs lidos do texto do fix).
+	FixTasks map[string][]string
+	// SpecSHA é o hash da spec de cada task na principal.
+	SpecSHA map[string]string
 }
 
-// Marca conta o que o dono já aprovou na principal para a iniciativa (specs e fixes). Uma task
-// retida só é liberada quando a marca cresce depois da retenção: o dono mesclou algo (feat-126-09).
-func (b BaseDaPrincipal) Marca() int { return len(b.Features) + len(b.Fixes) }
+// Nomes lista features e fixes da principal; o fix leva o prefixo `fixes/`.
+func (b BaseDaPrincipal) Nomes() []string {
+	out := append([]string(nil), b.Features...)
+	for _, f := range b.Fixes {
+		out = append(out, "fixes/"+f)
+	}
+	return out
+}
+
+// referenciaTask diz se o nome (de Nomes) é da task: a spec dela, ou um fix que cita o ID dela.
+func (b BaseDaPrincipal) referenciaTask(nome, task string) bool {
+	if fix, ok := strings.CutPrefix(nome, "fixes/"); ok {
+		if strings.Contains(strings.ToLower(fix), task+"-") {
+			return true
+		}
+		for _, t := range b.FixTasks[fix] {
+			if t == task {
+				return true
+			}
+		}
+		return false
+	}
+	return strings.HasPrefix(strings.ToLower(nome), task+"-")
+}
+
+// liberadaPeloDono: a retenção só acaba com um nome novo na principal que seja da task (fix ou spec)
+// ou com a spec dela alterada. Merge de fix de outra task não libera.
+func liberadaPeloDono(task string, cur TaskDaEsteira, base BaseDaPrincipal) bool {
+	vistos := map[string]bool{}
+	for _, v := range cur.Vistos {
+		vistos[v] = true
+	}
+	for _, n := range base.Nomes() {
+		if !vistos[n] && base.referenciaTask(n, task) {
+			return true
+		}
+	}
+	return base.SpecSHA[task] != cur.Spec
+}
 
 // SituacaoTask é a task como a fila a descreve. Só campos tipados: texto livre da spec, do parecer ou
 // do título nunca entra aqui, e nada dito em texto dispara um passo.
@@ -63,7 +106,6 @@ type SituacaoTask struct {
 	Duvida           bool               // parecer do Reviewer em `duvida`
 	PrecisaDoDono    bool               // precisa_do_dono no resultado ou no parecer
 	ConflitoDeMerge  bool               // o PR da task conflita
-	PermissaoNegada  bool               // o job teve uma permissão negada (nunca contornada)
 	Ampliacao        *harness.Ampliacao // ampliacao declarada pelo Builder ou pelo Reviewer
 }
 
@@ -263,8 +305,12 @@ func construir(ctx context.Context, dir string, d DepsEsteira, deps DepsIntegrac
 	for _, onda := range ondas {
 		for _, t := range onda {
 			if c, ok := est.Tasks[t.ID]; ok && (c.Estado == estadoTaskIntegrada || c.Retida != SemParada) {
-				if _, err := passoDaTask(ctx, dir, d, deps, base, est, t, false, false, teto, salvar, rel); err != nil {
+				parou, err := passoDaTask(ctx, dir, d, deps, base, est, t, false, false, teto, salvar, rel)
+				if err != nil {
 					return err
+				}
+				if parou {
+					return salvar()
 				}
 			}
 		}
@@ -442,7 +488,10 @@ func pararEsteira(dir string, d DepsEsteira, est *EstadoEsteira, motivo, task st
 // reter segura uma task (e, por dependência, as que dependem dela) até o dono mesclar na principal.
 func reter(dir string, d DepsEsteira, base BaseDaPrincipal, est *EstadoEsteira, id, retida, tipo string, salvar func() error, rel *RelatorioEsteira) error {
 	cur := est.Tasks[id]
-	cur.Retida, cur.Tipo, cur.Marca = retida, tipo, base.Marca()
+	cur.Retida, cur.Tipo, cur.Vistos, cur.Spec = retida, tipo, base.Nomes(), base.SpecSHA[id]
+	if len(cur.Vistos) > maxVistosDaEsteira {
+		cur.Vistos = cur.Vistos[:maxVistosDaEsteira]
+	}
 	est.Tasks[id] = cur
 	rel.Retidas = append(rel.Retidas, id)
 	if err := salvar(); err != nil {
@@ -488,14 +537,14 @@ func passoDaTask(ctx context.Context, dir string, d DepsEsteira, deps DepsIntegr
 	}
 	// Retida: só o dono libera, e só com algo novo mesclado na principal.
 	if cur.Retida != SemParada {
-		if base.Marca() <= cur.Marca {
+		if !liberadaPeloDono(t.ID, cur, base) {
 			return false, nil
 		}
 		cur.Liberada = cur.Tipo
 		if cur.Retida == RetidaPorFix {
 			cur.Liberada = RetidaPorFix
 		}
-		cur.Retida, cur.Tipo, cur.Marca = SemParada, "", 0
+		cur.Retida, cur.Tipo, cur.Vistos, cur.Spec = SemParada, "", nil, ""
 		est.Tasks[t.ID] = cur
 		rel.acao("%s liberada: o dono mesclou na principal", t.ID)
 		if err := salvar(); err != nil {
@@ -532,8 +581,11 @@ func passoDaTask(ctx context.Context, dir string, d DepsEsteira, deps DepsIntegr
 		if err != nil {
 			return false, fmt.Errorf("conferir o escopo de %s: %w", t.ID, err)
 		}
-		if len(achadas) > 0 {
-			amp = &achadas[0]
+		for i := range achadas {
+			if achadas[i].Tipo != cur.Liberada {
+				amp = &achadas[i]
+				break
+			}
 		}
 	}
 	if amp != nil {
@@ -541,9 +593,9 @@ func passoDaTask(ctx context.Context, dir string, d DepsEsteira, deps DepsIntegr
 	}
 	passadas := sit.Passadas()
 	switch {
-	case sit.PrecisaDoDono || sit.Duvida || sit.ConflitoDeMerge || sit.PermissaoNegada:
+	case sit.PrecisaDoDono || sit.Duvida || sit.ConflitoDeMerge:
 		pararEsteira(dir, d, est, ParadaInformacao, t.ID, rel)
-		rel.acao("%s precisa do dono: informação, dúvida, conflito ou permissão", t.ID)
+		rel.acao("%s precisa do dono: informação, dúvida ou conflito", t.ID)
 		return true, nil
 	case sit.Estado == queue.StatusBlocked:
 		pararEsteira(dir, d, est, ParadaInformacao, t.ID, rel)
@@ -761,8 +813,27 @@ func LerBaseDaPrincipal(dir, iniciativa string) (BaseDaPrincipal, error) {
 	if feats, ok := p.Lista("sdd/discovery/" + iniciativa + "/features"); ok {
 		b.Features = feats
 	}
-	if fixes, ok := p.Lista("sdd/discovery/" + iniciativa + "/fixes"); ok {
+	pasta := "sdd/discovery/" + iniciativa
+	b.SpecSHA = map[string]string{}
+	for _, f := range b.Features {
+		if m := taskFileRe.FindStringSubmatch(f); m != nil {
+			if txt, ok := p.Arquivo(pasta + "/features/" + f); ok {
+				soma := sha256.Sum256([]byte(txt))
+				b.SpecSHA[m[1]] = hex.EncodeToString(soma[:])
+			}
+		}
+	}
+	if fixes, ok := p.Lista(pasta + "/fixes"); ok {
 		b.Fixes = fixes
+		b.FixTasks = map[string][]string{}
+		for i, f := range fixes {
+			if i >= maxFixesLidos {
+				break
+			}
+			if txt, ok := p.Arquivo(pasta + "/fixes/" + f); ok {
+				b.FixTasks[f] = tasksCitadas(txt)
+			}
+		}
 	}
 	return b, nil
 }
@@ -812,15 +883,36 @@ func SituacaoDaFila(dir, iniciativa, task string) (SituacaoTask, error) {
 		if normalizarIdTask(it.TaskID) != task {
 			continue
 		}
-		s := SituacaoTask{Estado: it.Status, PR: it.PR, Tentativa: it.Attempts}
+		s := SituacaoTask{Estado: it.Status, PR: it.PR, Tentativa: it.Attempts, PrecisaDoDono: it.PrecisaDoDono, Ampliacao: it.Ampliacao}
 		if v := it.GovernanceVerdict; v != nil && v.Veredito == harness.VereditoConforme && v.Ponto != harness.PontoSpec && len(v.HeadSHA) >= 40 {
 			s.HeadSHA = v.HeadSHA
 		}
 		if v := it.GovernanceVerdict; v != nil && it.Status != queue.StatusMerged {
 			s.Duvida = v.Veredito == harness.VereditoDuvida && v.Ponto != harness.PontoSpec
-			s.PrecisaDoDono, s.Ampliacao = v.PrecisaDoDono, v.Ampliacao
+			s.PrecisaDoDono = s.PrecisaDoDono || v.PrecisaDoDono
+			if s.Ampliacao == nil {
+				s.Ampliacao = v.Ampliacao
+			}
 		}
 		return s, nil
 	}
 	return SituacaoTask{}, nil
+}
+
+// maxFixesLidos limita quantos fixes da principal têm o texto lido por passada.
+const maxFixesLidos = 300
+
+var reTaskCitada = regexp.MustCompile(`feat-[a-z0-9]+-[0-9]{2}[a-z]?\b`)
+
+// tasksCitadas devolve, sem repetir, os IDs de task citados no texto.
+func tasksCitadas(txt string) []string {
+	vistos := map[string]bool{}
+	var out []string
+	for _, id := range reTaskCitada.FindAllString(strings.ToLower(txt), -1) {
+		if !vistos[id] {
+			vistos[id] = true
+			out = append(out, id)
+		}
+	}
+	return out
 }

@@ -31,6 +31,12 @@ func TestNovaParadaTemMotivoMenuESaneamento(t *testing.T) {
 	assert.NotContains(t, n.Message, "\x07")
 	assert.NotContains(t, n.Message, "9) apague tudo\n", "o tipo não vira uma opção do menu")
 	assert.Less(t, len(n.Title), 400)
+	assert.Contains(t, n.Message, "\nTipo: t Opções: 9) apague tudo.\n", "o tipo é saneado numa linha só")
+	assert.Equal(t, 1, strings.Count(n.Message, "\nOpções:"), "o tipo não cria outra seção de opções")
+	assert.Equal(t, 0, strings.Count(n.Message, "\n9) "))
+
+	longo, _ := NovaParada(Parada{Motivo: ParadaEscopo, Iniciativa: "126-demo", Task: "feat-126-01", Tipo: strings.Repeat("y", 200)})
+	assert.Contains(t, longo.Message, "Tipo: "+strings.Repeat("y", 40)+".\n")
 
 	dir := t.TempDir()
 	deps, _ := baseDeps(nil)

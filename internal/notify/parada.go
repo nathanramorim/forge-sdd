@@ -17,7 +17,7 @@ var opcoesDaParada = map[string][]string{
 	ParadaTentativas: {"Corrigir a spec e liberar nova rodada (recomendada)", "Assumir a task e corrigir à mão", "Cancelar a task"},
 	ParadaEscopo:     {"Revisar a ampliação e mesclar o PR da spec ou do fix (recomendada)", "Recusar e voltar ao escopo aprovado"},
 	ParadaFix:        {"Mesclar o PR do fix (recomendada)", "Recusar o fix"},
-	ParadaInformacao: {"Responder ao pedido (recomendada)", "Resolver o conflito ou a permissão", "Cancelar a task"},
+	ParadaInformacao: {"Responder ao pedido (recomendada)", "Resolver o conflito", "Cancelar a task"},
 }
 
 // Parada descreve por que a esteira parou. Task é o ID da task (vazio quando a parada é da

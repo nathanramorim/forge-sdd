@@ -91,7 +91,7 @@ func (g *github) DetalhesDoPR(dir string, numero int) (DetalhesPR, error) {
 		return DetalhesPR{}, fmt.Errorf("número de PR inválido: %d", numero)
 	}
 	n := strconv.Itoa(numero)
-	out, err := g.run(dir, "gh", "pr", "view", n, "--json", "headRefOid,headRefName,baseRefName,state,isDraft,statusCheckRollup,comments")
+	out, err := g.run(dir, "gh", "pr", "view", n, "--json", "headRefOid,headRefName,baseRefName,state,isDraft,mergeable,statusCheckRollup,comments")
 	if err != nil {
 		return DetalhesPR{}, err
 	}
@@ -101,6 +101,7 @@ func (g *github) DetalhesDoPR(dir string, numero int) (DetalhesPR, error) {
 		BaseRefName string `json:"baseRefName"`
 		State       string `json:"state"`
 		IsDraft     bool   `json:"isDraft"`
+		Mergeable   string `json:"mergeable"`
 		Rollup      []struct {
 			Name       string `json:"name"`
 			Context    string `json:"context"`
@@ -123,6 +124,8 @@ func (g *github) DetalhesDoPR(dir string, numero int) (DetalhesPR, error) {
 		Base:     v.BaseRefName,
 		Estado:   strings.ToUpper(strings.TrimSpace(v.State)),
 		Rascunho: v.IsDraft,
+		// Só `CONFLICTING` conta: `UNKNOWN` (o GitHub ainda calcula) não é conflito.
+		Conflitante: strings.EqualFold(strings.TrimSpace(v.Mergeable), "CONFLICTING"),
 	}
 	for _, c := range v.Rollup {
 		nome, res := c.Name, strings.ToUpper(c.Conclusion)

@@ -12,6 +12,7 @@ import (
 	"github.com/forge-sdd/cli/internal/config"
 	"github.com/forge-sdd/cli/internal/ferramentas"
 	"github.com/forge-sdd/cli/internal/gate"
+	"github.com/forge-sdd/cli/internal/harness"
 	"github.com/forge-sdd/cli/internal/modulo"
 	"github.com/forge-sdd/cli/internal/notify"
 	"github.com/forge-sdd/cli/internal/pipeline"
@@ -312,7 +313,13 @@ var queueCompleteCmd = &cobra.Command{
 
 		em := emissorDoProjeto(dir)
 		antes, ini := fotografarFila(em, dir, "")
-		if err := queue.Complete(dir, taskID); err != nil {
+		decl := queue.Declaracao{}
+		decl.PrecisaDoDono, _ = cmd.Flags().GetBool("precisa-do-dono")
+		if tipo, _ := cmd.Flags().GetString("ampliacao-tipo"); tipo != "" {
+			evid, _ := cmd.Flags().GetString("ampliacao-evidencia")
+			decl.Ampliacao = &harness.Ampliacao{Tipo: tipo, Evidencia: evid}
+		}
+		if err := queue.CompleteDeclarando(dir, taskID, decl); err != nil {
 			return err
 		}
 		fmt.Printf("✓ Task %s movida para %s\n", taskID, queue.StatusReviewPending)
@@ -588,7 +595,7 @@ func RunInteractiveQueue(dir string, out io.Writer) error {
 }
 
 var queueHandoffCmd = &cobra.Command{
-	Use:   "handoff",
+	Use:    "handoff",
 	Short:  "[depreciado] Transfere um artefato de forma idempotente entre duas estações",
 	PreRun: avisoDepreciado(),
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -621,7 +628,7 @@ var queueHandoffCmd = &cobra.Command{
 }
 
 var queueStationsCmd = &cobra.Command{
-	Use:   "stations",
+	Use:    "stations",
 	Short:  "[depreciado] Lista o estado e versão das 5 filas de estações",
 	PreRun: avisoDepreciado(),
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -743,6 +750,9 @@ func init() {
 	queueOpcoesCmd.Flags().Bool("json", false, "Exibir saída em formato JSON")
 
 	queueCompleteCmd.Flags().String("dir", ".", "Diretório alvo do projeto Forge-SDD")
+	queueCompleteCmd.Flags().String("ampliacao-tipo", "", "Declara ampliação de escopo (ex.: comando_novo); a esteira para e chama o dono")
+	queueCompleteCmd.Flags().String("ampliacao-evidencia", "", "Evidência da ampliação declarada (até 300 bytes)")
+	queueCompleteCmd.Flags().Bool("precisa-do-dono", false, "Declara que a task precisa do dono; a esteira para")
 	queueCompleteCmd.Flags().Bool("local", false, "Em modo pipeline, conclui nesta sessão (por sua conta)")
 
 	queueReviewCmd.Flags().String("dir", ".", "Diretório alvo do projeto Forge-SDD")
