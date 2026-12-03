@@ -119,6 +119,16 @@ func (p Principal) Nome() string {
 	return strings.TrimPrefix(strings.TrimPrefix(p.ref, "refs/remotes/origin/"), "refs/heads/")
 }
 
+// Commit devolve o commit completo da principal (40 ou 64 hexa). ok é falso quando a leitura falha.
+func (p Principal) Commit() (sha string, ok bool) {
+	saida, err := gitLeitura(p.dir, "rev-parse", "--verify", "--quiet", p.ref+"^{commit}")
+	sha = strings.TrimSpace(saida)
+	if err != nil || (len(sha) != 40 && len(sha) != 64) {
+		return "", false
+	}
+	return sha, true
+}
+
 // Existe diz se o caminho existe na principal. ok é falso quando a leitura falha: quem decide por
 // "ausente" precisa distinguir ausência de erro, porque erro nunca pode contar como ausência.
 func (p Principal) Existe(relativo string) (existe, ok bool) {

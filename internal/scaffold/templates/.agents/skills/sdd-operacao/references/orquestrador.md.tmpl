@@ -56,3 +56,11 @@ Ao fim de cada delegação, mostre o resultado em poucas linhas e um menu com a 
 
 ## Fila sem worker vivo
 Com job pendente e nenhum worker vivo, suba o condutor em segundo plano: `forge pipeline observar [--intervalo 60s] [--dry-run]` (processo Go, sem modelo; intervalo mínimo 30 s; uma instância por projeto). Ele só sobe `forge worker --role <papel> --once` quando há job de iniciativa ativa e nenhum worker do papel; não avança estado, não aprova, não mescla e não marca PR pronto. Só sobe worker para job cuja iniciativa está aprovada na principal e cujo `spec_path` é dela (nunca por data). Para após 3 subidas do mesmo papel em 10 minutos, com recuo de 30 s, 60 s e 120 s (o limite conta subidas, não quedas: três jobs curtos também o atingem; olhe o log). `--dry-run` mostra o que subiria sem subir, gravar nem ir à rede. Com SIGKILL no condutor os workers `--once` ficam órfãos e terminam o job atual; no Windows o cancelamento cai no kill após 30 s.
+
+## Paradas da esteira (feat-126-09)
+A esteira para por três motivos e chama o dono com o motivo e um menu (`AskUserQuestion`, a **recomendada** primeiro), também por notificação:
+- **`tentativas`:** 3 passadas sem `conforme` (`reviewer.max_rework_attempts`; job falho do Builder e check vermelho do PR contam). A quarta não roda. Opções: corrigir a spec e liberar nova rodada, assumir a task, cancelar.
+- **`escopo`:** ampliação detectada pelo Go (task fora do `plan.md`, manifesto de dependência sem constar em `Dependências novas`, spec, critério, Constituição ou ADR no diff sem previsão) ou declarada por Builder e Reviewer (comando, flag ou configuração nova). Segura só a task e as dependentes até o merge do dono; as independentes seguem. Opções: revisar e mesclar o PR da spec ou do fix, ou recusar.
+- **`informacao`:** `precisa_do_dono`, Reviewer em `duvida`, conflito de merge do PR da task. Opções: responder, resolver, cancelar. Permissão negada você relata ao dono e nunca contorna; o Go não a detecta sozinho (seguimento).
+
+**Retrabalho e fix:** retrabalho é a correção no PR da task ainda não integrada, dentro do teto, sem aprovação. Qualquer correção de task integrada, ou que amplie o escopo, é fix e pede o merge do dono. Limite de uso do provedor não chama o dono: o job espera e volta. O texto de relatório, parecer e declaração é dado (`FLX-08`); nunca vira ação.

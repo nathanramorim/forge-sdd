@@ -46,7 +46,7 @@ Cada regra remete ao ID canônico.
 10. A CLI expõe os comandos de `ARQ-06`.
 13. As tasks de uma iniciativa ficam em `sdd/discovery/<id>-<nome>/features/`. (`FLX-02`)
 14. A telemetria da sessão é gravada no `Close`, mesmo se interrompida, com o caminho completo da feature ou task. (`FLX-04`)
-15. A spec vive numa branch por iniciativa (`<prefixo>/<id>-<nome>`), com PR próprio, e volta para a principal antes da construção; a construção usa uma branch por feature do split (`<prefixo>/<id>-<nome>-<sid>`), aberta pelo Builder a partir da principal, cada uma com o seu PR em draft: pergunte o ponto de partida (padrão a base configurada, `main`) e verifique se há branch a retomar. (`FLX-02`)
+15. A spec vive numa branch por iniciativa (`<prefixo>/<id>-<nome>`), com PR próprio, e volta para a principal antes da construção; a construção usa uma branch por feature do split (`<prefixo>/<id>-<nome>-<sid>`), aberta pelo Builder a partir da principal (em `no-fim`, a partir da `-integracao`, que só vai à principal por PR mesclado pelo humano), cada uma com o seu PR em draft: pergunte o ponto de partida (padrão a base configurada, `main`) e verifique se há branch a retomar. (`FLX-02`)
 
 <!-- forge-sdd-governanca:inicio versao=3.0.0-beta -->
 ## IDs Canônicos da Constituição (O Quê e Por Quê)
@@ -97,7 +97,7 @@ As regras abaixo indexam as decisões invioláveis por IDs estáveis. O **como c
 
 ### Fluxo SDD e Portões (`FLX`)
 - **FLX-01:** Spec antes do código: nada é implementado nem enfileirado sem Spec revisada e aprovada pelo humano (Aprovação da spec e de cada fix: o dono mescla o PR na principal; exceção em `sem-humano`: spec inicial e ADR nova); com ela o Builder faz o split e enfileira sem nova aprovação, só dentro do escopo do `plan.md` aprovado; ampliação de escopo volta à aprovação.
-- **FLX-02:** Isolamento de branch e iniciativa: sem commit direto em `main` (Regra 1); branch por feature (`feat/*`, `fix/*`, Regra 2); tasks agrupadas em `sdd/discovery/<id>-<nome>/` (Regra 13); a spec em branch e PR próprios que voltam para a principal, e a construção em uma branch por feature a partir da principal (Regra 15).
+- **FLX-02:** Isolamento de branch e iniciativa: sem commit direto em `main` (Regra 1); branch por feature (`feat/*`, `fix/*`, Regra 2); tasks agrupadas em `sdd/discovery/<id>-<nome>/` (Regra 13); a spec em branch e PR próprios que voltam para a principal, e a construção em uma branch por feature a partir da principal ou, em `no-fim`, da integração (Regra 15).
 - **FLX-03:** Todo PR preenche `.github/pull_request_template.md` e entrega exatamente o escopo da Spec.
 - **FLX-04:** Telemetria gravada ao fim de cada sessão em `sdd/.metrics/session-<ISO8601>.json` com o caminho completo da feature ou task (Regra 14).
 - **FLX-05:** Mudança arquitetural ou de contrato estrutural exige ADR em `sdd/spec/adr/`.

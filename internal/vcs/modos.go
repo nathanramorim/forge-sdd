@@ -18,7 +18,7 @@ type Modos struct {
 	VCS string
 	// Atestado é o modo do atestado: desligado, local (padrão) ou vcs (adiado).
 	Atestado string
-	// RevisaoHumana é com-humano (padrão) ou sem-humano.
+	// RevisaoHumana é com-humano (padrão), sem-humano ou no-fim (esteira fluida, ADR-0035).
 	RevisaoHumana string
 	// WIPHumano é o limite de itens aguardando o humano; 0 significa desligado.
 	WIPHumano int
@@ -37,6 +37,9 @@ const (
 
 	RevisaoComHumano = "com-humano"
 	RevisaoSemHumano = "sem-humano"
+	// RevisaoNoFim é a esteira fluida (ADR-0035): as tasks entram numa branch de integração sem
+	// pergunta e o dono mescla o PR final. Não aprova a spec: aprovar é o dono mesclar.
+	RevisaoNoFim = "no-fim"
 
 	InicioDesligado = "desligado"
 	InicioLocal     = "local"
@@ -137,9 +140,9 @@ func (m Modos) Validar() error {
 		problemas = append(problemas, "Modo do atestado \"vcs\" não combina com VCS \"nenhum\"")
 	}
 	switch m.RevisaoHumana {
-	case RevisaoComHumano, RevisaoSemHumano:
+	case RevisaoComHumano, RevisaoSemHumano, RevisaoNoFim:
 	default:
-		problemas = append(problemas, fmt.Sprintf("Modo de revisão humana %q inválido (use com-humano ou sem-humano)", m.RevisaoHumana))
+		problemas = append(problemas, fmt.Sprintf("Modo de revisão humana %q inválido (use com-humano, sem-humano ou no-fim)", m.RevisaoHumana))
 	}
 	if m.WIPHumano < 0 {
 		problemas = append(problemas, "WIP humano não pode ser negativo")
@@ -172,6 +175,17 @@ func (m Modos) ModulosLista() []string {
 	}
 	return out
 }
+
+// EsteiraFluida diz se o avanço automático até o PR final vale: só com `Modo de revisão humana =
+// no-fim` e `Início automático do Builder = local`, lidos da branch base (ADR-0035). Qualquer outra
+// combinação confirma no merge, como antes.
+func (m Modos) EsteiraFluida() bool {
+	return m.RevisaoHumana == RevisaoNoFim && m.InicioAutomatico == InicioLocal
+}
+
+// SpecSemDono diz se o modo deixa a spec ser aprovada sem o dono mesclar. Só `sem-humano` o faz, e
+// ainda assim restrito à exceção da spec inicial (ADR-0035 D-10): `no-fim` nunca aprova spec.
+func (m Modos) SpecSemDono() bool { return m.RevisaoHumana == RevisaoSemHumano }
 
 // WIPLigado diz se o limite de WIP humano está ativo.
 func (m Modos) WIPLigado() bool { return m.WIPHumano > 0 }

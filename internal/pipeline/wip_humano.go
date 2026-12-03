@@ -25,9 +25,8 @@ import (
 // (SEG-01). Falha de leitura nunca vira "zero pendências": quem não leu não libera trabalho novo.
 
 const (
-	// ModoNoFim é o valor do `Modo de revisão humana` da esteira fluida (ADR-0035). O leitor da
-	// Constituição só o aceita depois da feat-126-12; aqui ele só decide o que conta.
-	ModoNoFim = "no-fim"
+	// ModoNoFim é o valor do `Modo de revisão humana` da esteira fluida (ADR-0035); a fonte é o vcs.
+	ModoNoFim = vcs.RevisaoNoFim
 
 	// PrazoWIPVCS é o prazo por chamada do gh na fonte de VCS; PrazoWIP é o prazo do comando todo.
 	PrazoWIPVCS = 6 * time.Second

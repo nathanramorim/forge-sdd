@@ -23,6 +23,9 @@ type Parecer struct {
 	Achados        []Retorno       `json:"achados"`
 	CandidateSkill *CandidateSkill `json:"candidate_skill,omitempty"`
 	Resumo         string          `json:"resumo"`
+	// Ampliacao e PrecisaDoDono (feat-126-09): o Reviewer declara; o Go confere e para a esteira.
+	Ampliacao     *Ampliacao `json:"ampliacao,omitempty"`
+	PrecisaDoDono bool       `json:"precisa_do_dono,omitempty"`
 	// Proveniência (106, task 1.1): quem grava é o Go, a partir do HEAD da branch, nunca o agente.
 	HeadSHA string `json:"head_sha,omitempty"`
 	Ponto   string `json:"ponto,omitempty"`
@@ -114,6 +117,9 @@ func ValidateParecer(v Parecer) error {
 		if err := validateRetorno(idx, f); err != nil {
 			return err
 		}
+	}
+	if err := ValidarAmpliacao(ContratoParecer, v.Ampliacao); err != nil {
+		return err
 	}
 	if v.CandidateSkill != nil {
 		c := v.CandidateSkill

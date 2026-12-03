@@ -100,19 +100,22 @@ type Event struct {
 
 // Job é o contrato de trabalho entre as sessões (D-5).
 type Job struct {
-	SchemaVersion     int        `json:"schema_version"`
-	ID                string     `json:"id"`
-	Type              string     `json:"type"`
-	Priority          string     `json:"priority"`
-	Feature           string     `json:"feature"`
-	Title             string     `json:"title"`
-	Initiative        string     `json:"initiative,omitempty"`
-	TaskIDs           []string   `json:"task_ids,omitempty"`
-	SpecPath          string     `json:"spec_path"`
-	ADRRefs           []string   `json:"adr_refs"`
-	RulesRefs         []string   `json:"rules_refs"`
-	Card              Card       `json:"card"`
-	PR                PR         `json:"pr"`
+	SchemaVersion int      `json:"schema_version"`
+	ID            string   `json:"id"`
+	Type          string   `json:"type"`
+	Priority      string   `json:"priority"`
+	Feature       string   `json:"feature"`
+	Title         string   `json:"title"`
+	Initiative    string   `json:"initiative,omitempty"`
+	TaskIDs       []string `json:"task_ids,omitempty"`
+	SpecPath      string   `json:"spec_path"`
+	ADRRefs       []string `json:"adr_refs"`
+	RulesRefs     []string `json:"rules_refs"`
+	Card          Card     `json:"card"`
+	PR            PR       `json:"pr"`
+	// HeadSHA, quando presente, é o commit que o job pede para revisar (PR final): o parecer fica
+	// preso a ele, não ao checkout de quem revisa.
+	HeadSHA           string     `json:"head_sha,omitempty"`
 	Attempt           int        `json:"attempt"`
 	MaxReworkAttempts int        `json:"max_rework_attempts"`
 	ReworkFeedback    []Feedback `json:"rework_feedback"`
@@ -135,6 +138,8 @@ func RoleForType(t string) (string, bool) {
 
 // Validate confere o job na borda, antes de gravar ou processar (SEG-01). role pode ser vazio
 // para validar apenas o contrato.
+var headSHARe = regexp.MustCompile(`^[0-9a-f]{40}$`)
+
 func (j *Job) Validate(role string) error {
 	bad := func(format string, a ...any) error {
 		return fmt.Errorf("%w: %s", ErrInvalidJob, fmt.Sprintf(format, a...))
@@ -209,6 +214,9 @@ func (j *Job) Validate(role string) error {
 	}
 	if j.PR.Number != nil && *j.PR.Number < 1 {
 		return bad("pr.number %d inválido", *j.PR.Number)
+	}
+	if j.HeadSHA != "" && !headSHARe.MatchString(j.HeadSHA) {
+		return bad("head_sha inválido (use o commit completo, 40 hexadecimais)")
 	}
 	if j.MaxReworkAttempts < 1 || j.MaxReworkAttempts > 10 {
 		return bad("max_rework_attempts %d fora da faixa 1 a 10", j.MaxReworkAttempts)
