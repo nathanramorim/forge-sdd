@@ -3,10 +3,13 @@ package pipeline
 import (
 	"context"
 	"errors"
+	"github.com/forge-sdd/cli/internal/queue"
+	"github.com/forge-sdd/cli/internal/testutil"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/forge-sdd/cli/internal/bus"
 	"github.com/forge-sdd/cli/internal/harness"
@@ -24,7 +27,21 @@ const (
 // vcsFinal acrescenta ao VCS falso o que só o PR final usa: sair do draft.
 type vcsFinal struct {
 	*vcsFalso
-	prontos []int
+	prontos  []int
+	leituras int
+	// mudaNaSegunda faz o HEAD do PR final andar a partir da segunda leitura.
+	mudaNaSegunda string
+}
+
+func (v *vcsFinal) DetalhesDoPR(dir string, n int) (vcs.DetalhesPR, error) {
+	d, err := v.vcsFalso.DetalhesDoPR(dir, n)
+	if n == 901 {
+		v.leituras++
+		if v.leituras > 1 && v.mudaNaSegunda != "" {
+			d.HeadSHA = v.mudaNaSegunda
+		}
+	}
+	return d, err
 }
 
 func (v *vcsFinal) MarcarPronto(_ string, n int) error { v.prontos = append(v.prontos, n); return nil }
@@ -160,6 +177,14 @@ func TestPRFinalExigeRevisaoDoHEAD(t *testing.T) {
 		assert.Empty(t, f.vf.prontos)
 		assert.Equal(t, []string{headFinal2}, f.revisoes)
 	})
+	t.Run("HEAD que muda antes do gh pr ready desiste", func(t *testing.T) {
+		f := novoFinal(t)
+		f.parecer, f.checagem = parecerConforme(headFinal), true
+		f.vf.leituras, f.vf.mudaNaSegunda = 0, headFinal2
+		_, err := f.rodar()
+		require.NoError(t, err)
+		assert.Empty(t, f.vf.prontos)
+	})
 	t.Run("sem os ganchos de revisão segue em draft", func(t *testing.T) {
 		f := novoFinal(t)
 		d := f.depsFinal()
@@ -239,6 +264,19 @@ func TestPRFinalCIVerdeAvisaOUmaVezPorHEAD(t *testing.T) {
 	assert.Len(t, f.avisos, 1, "CI vermelho não avisa que está pronto")
 }
 
+// TestPRFinalUmFixPorHEADQualquerMotivo: violação e CI vermelho no mesmo HEAD abrem um fix só.
+func TestPRFinalUmFixPorHEADQualquerMotivo(t *testing.T) {
+	f := novoFinal(t)
+	f.parecer = &ParecerFinal{Veredito: harness.VereditoViolacao, HeadSHA: headFinal, Ponto: harness.PontoEntrega}
+	_, err := f.rodar() // em draft: violação
+	require.NoError(t, err)
+	f.pr(headFinal, false, []vcs.CheckPR{{Nome: "build", Resultado: "FAILURE"}}) // depois, CI vermelho
+	_, err = f.rodar()
+	require.NoError(t, err)
+	require.Len(t, f.fixes, 1)
+	assert.Equal(t, "violacao", f.fixes[0].Motivo)
+}
+
 // TestPRFinalCIVermelhoEmDraftNaoViraFix: o CI só corre fora do draft; check velho em draft não abre fix.
 func TestPRFinalCIVermelhoEmDraftNaoViraFix(t *testing.T) {
 	f := novoFinal(t)
@@ -288,11 +326,11 @@ func TestAvisadoDoEstadoEhValidadoNaLeitura(t *testing.T) {
 	f := novoFinal(t)
 	est, err := LerEsteira(f.dir, iniDemo)
 	require.NoError(t, err)
-	for _, ruim := range []string{"pronto:abc", "outro:" + headFinal, "pronto:" + strings.ToUpper(headFinal), "x\n"} {
+	for _, ruim := range []string{"pronto:abc", "outro:" + headFinal, "ci:" + headFinal, "violacao:" + headFinal, "pronto:" + strings.ToUpper(headFinal), "x\n"} {
 		est.Avisado = ruim
 		require.Error(t, est.validar(iniDemo), ruim)
 	}
-	est.Avisado = "ci:" + headFinal
+	est.Avisado = "fix:" + headFinal
 	require.NoError(t, est.validar(iniDemo))
 	est.PRFinal = 0
 	require.Error(t, est.validar(iniDemo), "aviso sem PR final")
@@ -381,22 +419,6 @@ func TestParecerDoHEADLeSoOQueValeEPrefereOMaisRestritivo(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestPedirRevisaoDoPRFinalEhIdempotentePorHEAD(t *testing.T) {
-	dir := t.TempDir()
-	pedir := PedirRevisaoDoPRFinal("main")
-	require.NoError(t, pedir(dir, iniDemo, 901, headFinal))
-	require.NoError(t, pedir(dir, iniDemo, 901, headFinal))
-	require.NoError(t, pedir(dir, iniDemo, 901, headFinal2))
-	jobs, err := bus.List(dir, "reviewer", "pending")
-	require.NoError(t, err)
-	require.Len(t, jobs, 2, "um job por HEAD")
-	for _, j := range jobs {
-		assert.Equal(t, bus.TypePRReview, j.Job.Type)
-		assert.Equal(t, "main", j.Job.PR.BaseBranch)
-	}
-	require.Error(t, pedir(dir, "../x", 901, headFinal))
-}
-
 func TestNovoPRFinalProntoSaneiaETextoFixo(t *testing.T) {
 	n := notify.NovoPRFinalPronto("126-demo\x1b[31m\nX", 901, headFinal)
 	assert.Equal(t, notify.TypeInfo, n.Type)
@@ -411,4 +433,121 @@ func TestEstadoDosChecks(t *testing.T) {
 	assert.Equal(t, ciVerde, estadoDosChecks(ciVerdeChecks))
 	assert.Equal(t, ciVermelha, estadoDosChecks([]vcs.CheckPR{{Resultado: "success"}, {Resultado: "timed_out"}}))
 	assert.Equal(t, ciIndefinida, estadoDosChecks([]vcs.CheckPR{{Resultado: "PENDING"}}))
+}
+
+// vcsComPR é um VCS com o PR final aberto e URL, o que ProcurarPRAberto devolve no GitHub.
+func vcsComPR(t *testing.T) *vcsFalso {
+	integ, _ := BranchDeIntegracao(iniDemo)
+	return &vcsFalso{t: t, abertos: map[string]*vcs.PR{integ: {Numero: 901, URL: "https://github.com/acme/app/pull/901", Base: "main"}}}
+}
+
+// TestRevisaoDoPRFinalDePontaAPonta: o job real, aplicado pelo ApplyVerdict, grava o parecer preso ao
+// HEAD do job (não ao checkout do revisor) e o ParecerDoHEAD o lê, sem nenhum fake de parecer.
+func TestRevisaoDoPRFinalDePontaAPonta(t *testing.T) {
+	dir := workerProject(t)
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "sdd", "discovery", iniDemo), 0o755))
+	ad := vcsComPR(t)
+	require.NoError(t, PedirRevisaoDoPRFinal("main", ad)(dir, iniDemo, 901, headFinal))
+	require.NoError(t, PedirRevisaoDoPRFinal("main", ad)(dir, iniDemo, 901, headFinal), "idempotente por HEAD")
+	_, err := bus.Claim(dir, "reviewer", "forge-reviewer", time.Hour, now)
+	require.NoError(t, err)
+
+	deps, _ := notifyDeps(nil)
+	id := "pr-final-" + iniDemo + "-" + curtoSHA(headFinal)
+	res, err := ApplyVerdict(dir, id, "forge-reviewer", queue.Verdict{Veredito: "conforme", Resumo: "Tudo conforme."}, deps, now)
+	require.NoError(t, err)
+	assert.Equal(t, ActionApproved, res.Action)
+	assert.NotContains(t, res.Notification.Title, "pronto", "o aviso do conforme é de revisado, não de pronto")
+
+	// lerHEAD (o checkout do revisor) devolve shaDeTeste: o parecer não pode ficar preso a ele.
+	p, err := ParecerDoHEAD(dir, headFinal)
+	require.NoError(t, err)
+	require.NotNil(t, p, "o parecer foi gravado e preso ao HEAD do job")
+	assert.Equal(t, harness.VereditoConforme, p.Veredito)
+	outro, err := ParecerDoHEAD(dir, shaDeTeste)
+	require.NoError(t, err)
+	assert.Nil(t, outro)
+	pend, _ := bus.List(dir, "reviewer", "pending")
+	assert.Empty(t, pend)
+}
+
+func TestPedirRevisaoRecusaPRSemURLOuDeOutroNumero(t *testing.T) {
+	dir := workerProject(t)
+	ad := vcsComPR(t)
+	integ, _ := BranchDeIntegracao(iniDemo)
+	require.Error(t, PedirRevisaoDoPRFinal("main", ad)(dir, iniDemo, 77, headFinal), "número diferente")
+	ad.abertos[integ].URL = ""
+	require.Error(t, PedirRevisaoDoPRFinal("main", ad)(dir, iniDemo, 901, headFinal), "sem URL")
+	delete(ad.abertos, integ)
+	require.Error(t, PedirRevisaoDoPRFinal("main", ad)(dir, iniDemo, 901, headFinal), "sem PR aberto")
+}
+
+func TestAbrirFixRealEnfileiraReworkDeterministico(t *testing.T) {
+	dir := workerProject(t)
+	abrir := AbrirFixReal("main", vcsComPR(t))
+	f := FixDoPRFinal{Motivo: "ci", PR: 901, HeadSHA: headFinal}
+	require.NoError(t, abrir(dir, iniDemo, f))
+	require.NoError(t, abrir(dir, iniDemo, f))
+	jobs, err := bus.List(dir, "builder", "pending")
+	require.NoError(t, err)
+	require.Len(t, jobs, 1)
+	j := jobs[0].Job
+	assert.Equal(t, "ci-"+headFinal, j.ID)
+	assert.Equal(t, bus.TypePRRework, j.Type)
+	assert.Equal(t, bus.PriorityHigh, j.Priority)
+	assert.Equal(t, 901, *j.PR.Number)
+	assert.Equal(t, headFinal, j.HeadSHA)
+	require.Len(t, j.ReworkFeedback, 1)
+	assert.Contains(t, j.ReworkFeedback[0].Description, "ci")
+	require.Error(t, abrir(dir, iniDemo, FixDoPRFinal{Motivo: "qualquer", PR: 901, HeadSHA: headFinal}))
+}
+
+// TestChecagemLocalRealVerdeSoComSaidaZeroEFalhaFechada usa um repositório real para a worktree e um
+// executor do gate falso.
+func TestChecagemLocalRealVerdeSoComSaidaZeroEFalhaFechada(t *testing.T) {
+	dir, head, g := repoDeIntegracao(t)
+	// origin é o próprio repositório: o fetch do SHA funciona e a worktree nasce no HEAD pedido.
+	testutil.Git(t, dir, "remote", "add", "origin", dir)
+	var vistas []string
+	rodar := func(codigo int, erro error) ExecutarGate {
+		return func(wt, exe string, args []string) (int, error) {
+			_, e := os.Stat(filepath.Join(wt, "a.txt"))
+			require.NoError(t, e, "o gate roda na worktree do HEAD pedido")
+			vistas = append(vistas, wt)
+			assert.Equal(t, "gate", args[0])
+			assert.Contains(t, args, "bloqueio")
+			return codigo, erro
+		}
+	}
+	exe := func() (string, error) { return "forge-sdd", nil }
+	ok, err := ChecagemLocalReal(g, "main", exe, rodar(0, nil))(dir, iniDemo, head)
+	require.NoError(t, err)
+	assert.True(t, ok)
+	ok, err = ChecagemLocalReal(g, "main", exe, rodar(1, nil))(dir, iniDemo, head)
+	require.NoError(t, err)
+	assert.False(t, ok, "saída diferente de 0 não é verde")
+	ok, err = ChecagemLocalReal(g, "main", exe, rodar(-1, errors.New("não rodou")))(dir, iniDemo, head)
+	require.Error(t, err)
+	assert.False(t, ok, "falha de execução é não verde")
+	ok, err = ChecagemLocalReal(g, "main", exe, rodar(0, nil))(dir, iniDemo, "zz")
+	require.Error(t, err)
+	assert.False(t, ok)
+	assert.Len(t, vistas, 3)
+	for _, wt := range vistas {
+		_, e := os.Stat(wt)
+		assert.True(t, os.IsNotExist(e), "a worktree é removida")
+	}
+}
+
+// TestDepsReaisDaEsteiraLigaOsGanchosDoPRFinal: sem estes ganchos o PR final nunca sairia do draft.
+func TestDepsReaisDaEsteiraLigaOsGanchosDoPRFinal(t *testing.T) {
+	dir := projetoDaEsteira(t, "no-fim", "local", statusAprovado)
+	d, err := DepsReaisDaEsteira(dir)
+	require.NoError(t, err)
+	assert.NotNil(t, d.ParecerFinal)
+	assert.NotNil(t, d.PedirRevisao)
+	assert.NotNil(t, d.ChecagemLocal, "a checagem local real está ligada")
+	assert.NotNil(t, d.AbrirFix, "o fix real está ligado")
+	assert.NotNil(t, d.AvisarPronto)
+	assert.NotNil(t, d.Reconciliar)
 }

@@ -90,7 +90,7 @@ func DecidirPRFinal(e EntradaDoPRFinal) (string, string) {
 	return DecisaoManter, "o parecer do HEAD pede o dono"
 }
 
-var finalAvisadoRe = regexp.MustCompile(`^(pronto|violacao|ci):[0-9a-f]{40}$`)
+var finalAvisadoRe = regexp.MustCompile(`^(pronto|fix):[0-9a-f]{40}$`)
 
 // CorpoDoPRFinal monta o corpo do PR: uma linha por task, na ordem das ondas, com o parecer, o
 // HEAD aprovado e o PR da task. Só entra task com HEAD aprovado no estado; onda com mais de
@@ -235,7 +235,7 @@ func conduzirPRFinal(dir string, d DepsEsteira, base BaseDaPrincipal, est *Estad
 		}
 	}
 	decisao, motivo := DecidirPRFinal(EntradaDoPRFinal{HeadPR: det.HeadSHA, Base: det.Base, Principal: base.Nome, Parecer: parecer, ChecagemLocal: checagem, CIVermelho: ci == ciVermelha && !det.Rascunho})
-	chave := func(m string) string { return m + ":" + det.HeadSHA }
+	chave := func(m string) string { return m + ":" + det.HeadSHA } // um fix por HEAD, qualquer motivo
 	switch decisao {
 	case DecisaoRevisar:
 		if d.PedirRevisao == nil {
@@ -246,7 +246,7 @@ func conduzirPRFinal(dir string, d DepsEsteira, base BaseDaPrincipal, est *Estad
 		}
 		rel.acao("revisão do HEAD final %s pedida", curtoSHA(det.HeadSHA))
 	case DecisaoFix:
-		if est.Avisado == chave(motivo) {
+		if est.Avisado == chave("fix") {
 			return nil
 		}
 		if d.AbrirFix == nil {
@@ -256,11 +256,20 @@ func conduzirPRFinal(dir string, d DepsEsteira, base BaseDaPrincipal, est *Estad
 		if err := d.AbrirFix(dir, est.Iniciativa, FixDoPRFinal{Motivo: motivo, PR: est.PRFinal, HeadSHA: det.HeadSHA}); err != nil {
 			return fmt.Errorf("abrir o fix do PR final: %w", err)
 		}
-		est.Avisado = chave(motivo)
+		est.Avisado = chave("fix")
 		rel.acao("fix aberto para o PR final (%s)", motivo)
 		return salvar()
 	case DecisaoPronto:
 		if det.Rascunho {
+			// O HEAD pode ter andado desde a leitura: reconfere antes de sair do draft e desiste se mudou.
+			de, err := d.VCS.DetalhesDoPR(dir, est.PRFinal)
+			if err != nil {
+				return fmt.Errorf("reconferir o PR final #%d: %w", est.PRFinal, err)
+			}
+			if de.HeadSHA != det.HeadSHA || de.Base != base.Nome || de.Estado != vcs.EstadoAberto {
+				rel.acao("o HEAD do PR final mudou durante a checagem: segue em draft")
+				return nil
+			}
 			if err := d.VCS.MarcarPronto(dir, est.PRFinal); err != nil {
 				return fmt.Errorf("tirar o PR final do draft: %w", err)
 			}

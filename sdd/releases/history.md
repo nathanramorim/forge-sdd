@@ -10,7 +10,7 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 O PR final da esteira fluida deixa de ser só um rascunho aberto: ele só sai do draft depois que o HEAD final foi revisado.
 
-*   **Revisão do HEAD final.** O parecer precisa ser `conforme`, de entrega e do mesmo `head_sha` que o GitHub informa para o PR. Commit novo invalida o parecer e pede outra revisão. Violação ou CI vermelho abrem fix, uma vez por HEAD.
+*   **Revisão do HEAD final.** O parecer precisa ser `conforme`, de entrega e do mesmo `head_sha` que o GitHub informa para o PR. Commit novo invalida o parecer e pede outra revisão. A checagem local roda o `forge gate` numa worktree descartável do HEAD. Violação ou CI vermelho abrem um fix por HEAD, qualquer que seja o motivo.
 *   **Corpo do PR.** Uma linha por task, com parecer, HEAD aprovado e PR da task; onda com mais de 7 tasks é recusada.
 *   **Aviso e merge.** CI verde avisa o dono uma vez por HEAD. Nenhum agente mescla o PR final: depois do merge do dono a esteira reconcilia a fila e se encerra.
 

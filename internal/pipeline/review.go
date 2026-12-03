@@ -113,8 +113,8 @@ func ApplyVerdict(dir, jobID, worker string, v queue.Verdict, deps notify.Deps, 
 			res.CardInstruction = fmt.Sprintf("Atualize o card %s (%s) para %q via MCP.", job.Card.ID, job.Card.URL, cfg.PMMCP.StatusOnPRApproved)
 		}
 		n := notify.Notification{
-			Type: notify.TypePRApproved, Title: "PR pronto: " + job.Feature,
-			Message: "PR revisado, sem inconformidades e pronto para aprovação final.\n" + oneLine(v.Resumo, 600),
+			Type: notify.TypePRApproved, Title: "PR revisado: " + job.Feature,
+			Message: "PR revisado, sem inconformidades.\n" + oneLine(v.Resumo, 600),
 			PRURL:   *job.PR.URL, CardURL: job.Card.URL, Feature: job.Feature, JobID: job.ID,
 			ID: notificationID(job.ID, "aprovado"), // determinístico: reaplicar não duplica o inbox
 		}
@@ -133,7 +133,10 @@ func ApplyVerdict(dir, jobID, worker string, v queue.Verdict, deps notify.Deps, 
 			return nil, err
 		}
 		// Última task aprovada: arquiva (origem toca-ai) ou avisa que está pronta (ADR-0014 D-4)
-		_, _ = CheckAndAutoArchive(dir, job, now, ncfg, deps)
+		// O PR final ainda espera o merge do dono: não é hora de avisar que a iniciativa está pronta.
+		if job.HeadSHA == "" {
+			_, _ = CheckAndAutoArchive(dir, job, now, ncfg, deps)
+		}
 
 	case v.Veredito == "violacao" && job.Attempt < job.MaxReworkAttempts:
 		res.Action = ActionRework
@@ -287,10 +290,15 @@ var lerHEAD = func(dir string) (string, error) { return layout.Git(dir, "rev-par
 // achado repetido em outra feature (fix-106-41a) e devolve as linhas "lição gravada: ..."; a falha
 // na lição vira uma linha de aviso, sem barrar o veredito.
 func persistVerdict(dir string, job bus.Job, ponto string, v queue.Verdict) (queue.Verdict, []string, error) {
-	sha, err := lerHEAD(dir)
-	if err != nil {
-		return v, nil, fmt.Errorf("veredito sem head_sha: não foi possível ler o HEAD: %w", err)
+	// O job do PR final carrega o HEAD pedido: o parecer fica preso a ele, não ao checkout do revisor.
+	sha := job.HeadSHA
+	if sha == "" {
+		var err error
+		if sha, err = lerHEAD(dir); err != nil {
+			return v, nil, fmt.Errorf("veredito sem head_sha: não foi possível ler o HEAD: %w", err)
+		}
 	}
+	var err error
 	v, err = v.ComProveniencia(sha, ponto, config.ModoDaSessao(dir), job.Feature)
 	if err != nil {
 		return v, nil, err
