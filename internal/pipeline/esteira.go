@@ -32,6 +32,7 @@ const (
 	maxEstadoEsteira     = 64 << 10
 	maxTasksDaEsteira    = 200
 	maxOndaDaEsteira     = 999
+	maxVistosDaEsteira   = 1000
 	estadoTaskPendente   = "pendente"
 	estadoTaskDespachada = "despachada"
 	estadoTaskJuntando   = "juntando"
@@ -57,12 +58,14 @@ type TaskDaEsteira struct {
 	PR      int    `json:"pr,omitempty"`
 	HeadSHA string `json:"head_sha,omitempty"`
 	// Retida segura só esta task e as dependentes (escopo ou fix) até o dono mesclar na principal;
-	// Tipo é a ampliação (enum) e Marca é a contagem de features e fixes da principal quando ela foi
-	// retida: a liberação exige que a principal tenha crescido. Liberada guarda o tipo já aprovado.
-	Retida   string `json:"retida,omitempty"`
-	Tipo     string `json:"tipo,omitempty"`
-	Marca    int    `json:"marca,omitempty"`
-	Liberada string `json:"liberada,omitempty"`
+	// Tipo é a ampliação (enum). Vistos é o conjunto de nomes de features e fixes da principal e Spec é
+	// o hash da spec da task quando ela foi retida: só um fix novo que cite a task, ou a spec dela
+	// mudada na principal, libera (merge de outra task não). Liberada guarda o que já foi aprovado.
+	Retida   string   `json:"retida,omitempty"`
+	Tipo     string   `json:"tipo,omitempty"`
+	Vistos   []string `json:"vistos,omitempty"`
+	Spec     string   `json:"spec,omitempty"`
+	Liberada string   `json:"liberada,omitempty"`
 }
 
 // EstadoEsteira é o arquivo de estado de uma iniciativa.
@@ -183,8 +186,8 @@ func (e *EstadoEsteira) validar(iniciativa string) error {
 		if t.HeadSHA != "" && (len(t.HeadSHA) < 40 || !hexaSHA.MatchString(t.HeadSHA)) {
 			return fmt.Errorf("HEAD de %s inválido", id)
 		}
-		if t.PR < 0 || t.Marca < 0 {
-			return fmt.Errorf("PR ou marca de %s inválido", id)
+		if t.PR < 0 || len(t.Vistos) > maxVistosDaEsteira || len(t.Spec) > 64 {
+			return fmt.Errorf("PR ou retenção de %s inválido", id)
 		}
 		switch t.Retida {
 		case SemParada, ParadaEscopo, RetidaPorFix:

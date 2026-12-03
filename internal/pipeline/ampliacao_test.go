@@ -106,10 +106,10 @@ func TestEstadoDaEsteiraRecusaRetencaoInvalida(t *testing.T) {
 	est, err := LerEsteira(m.dir, iniDemo)
 	require.NoError(t, err)
 	for nome, mut := range map[string]func(*TaskDaEsteira){
-		"retenção":       func(x *TaskDaEsteira) { x.Retida = "tudo" },
-		"tipo":           func(x *TaskDaEsteira) { x.Tipo = "inventado" },
-		"liberada":       func(x *TaskDaEsteira) { x.Liberada = "inventado" },
-		"marca negativa": func(x *TaskDaEsteira) { x.Marca = -1 },
+		"retenção":      func(x *TaskDaEsteira) { x.Retida = "tudo" },
+		"tipo":          func(x *TaskDaEsteira) { x.Tipo = "inventado" },
+		"liberada":      func(x *TaskDaEsteira) { x.Liberada = "inventado" },
+		"vistos demais": func(x *TaskDaEsteira) { x.Vistos = make([]string, maxVistosDaEsteira+1) },
 	} {
 		t.Run(nome, func(t *testing.T) {
 			e := *est
@@ -121,6 +121,6 @@ func TestEstadoDaEsteiraRecusaRetencaoInvalida(t *testing.T) {
 		})
 	}
 	e := *est
-	e.Tasks = map[string]TaskDaEsteira{"feat-126-01": {Estado: estadoTaskPendente, Retida: RetidaPorFix, Liberada: RetidaPorFix, Tipo: harness.AmpliacaoComandoNovo, Marca: 4}}
+	e.Tasks = map[string]TaskDaEsteira{"feat-126-01": {Estado: estadoTaskPendente, Retida: RetidaPorFix, Liberada: RetidaPorFix, Tipo: harness.AmpliacaoComandoNovo, Vistos: []string{"a.md"}, Spec: "abc"}}
 	assert.NoError(t, e.validar(iniDemo))
 }

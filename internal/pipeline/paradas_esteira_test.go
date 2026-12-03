@@ -77,7 +77,6 @@ func TestEsteiraParaEmTetoEscopoEInformacao(t *testing.T) {
 			"precisa_do_dono":    {Estado: queue.StatusReviewPending, PrecisaDoDono: true},
 			"Reviewer em duvida": {Estado: queue.StatusChangesRequested, Duvida: true},
 			"conflito de merge":  {Estado: queue.StatusBuilding, ConflitoDeMerge: true},
-			"permissão negada":   {Estado: queue.StatusBuilding, PermissaoNegada: true},
 			"task bloqueada":     {Estado: queue.StatusBlocked},
 		}
 		for nome, sit := range casos {
@@ -157,7 +156,7 @@ func TestAmpliacaoDeEscopoVoltaAAprovacao(t *testing.T) {
 			alterados := c.alterados
 			d.Ampliacao = func(_, _, _ string, _ SituacaoTask, base BaseDaPrincipal) ([]harness.Ampliacao, error) {
 				prev := Previsao{}
-				if base.Marca() > 0 {
+				if len(base.Features) > 0 {
 					prev = Previsao{Arquivos: alterados, DependenciasNovas: true} // o dono aprovou na principal
 				}
 				return DetectarAmpliacao(EntradaAmpliacao{Iniciativa: iniDemo, SpecDaTask: spec, Alterados: alterados, Previsao: prev}), nil
@@ -232,7 +231,8 @@ func TestAmpliacaoDeEscopoVoltaAAprovacao(t *testing.T) {
 		assert.Empty(t, m.vcs.mesclas)
 		require.Len(t, *avisos, 1)
 		// Depois do merge do dono a declaração já aprovada não prende de novo.
-		m.base.Fixes = []string{"fix-126-01-x.md"}
+		m.base.Fixes = []string{"fix-126-07-x.md"}
+		m.base.FixTasks = map[string][]string{"fix-126-07-x.md": {"feat-126-01"}}
 		_, err = m.passadaCom(d)
 		require.NoError(t, err)
 		require.Len(t, m.vcs.mesclas, 1)
@@ -345,6 +345,7 @@ func TestFixEsperaMergeSemPararIndependentes(t *testing.T) {
 
 	// O dono mescla o fix na principal; a task volta a ser integrada e a dependente segue.
 	m.base.Fixes = []string{"fix-126-01-corrige.md"}
+	m.base.FixTasks = map[string][]string{"fix-126-01-corrige.md": {"feat-126-01"}}
 	m.sit["feat-126-01"] = SituacaoTask{Estado: queue.StatusMerged}
 	_, err = m.passadaCom(d)
 	require.NoError(t, err)

@@ -36,13 +36,13 @@ var manifestosDeDependencia = map[string]bool{
 	"go.mod": true, "go.sum": true, "package.json": true, "package-lock.json": true, "pnpm-lock.yaml": true,
 	"yarn.lock": true, "requirements.txt": true, "pyproject.toml": true, "poetry.lock": true, "pipfile": true,
 	"pipfile.lock": true, "cargo.toml": true, "cargo.lock": true, "gemfile": true, "gemfile.lock": true,
-	"composer.json": true, "composer.lock": true, "pom.xml": true, "build.gradle": true, "build.gradle.kts": true,
+	"composer.json": true, "go.work": true, "go.work.sum": true, "setup.py": true, "setup.cfg": true, "uv.lock": true, "bun.lockb": true, "bun.lock": true, "composer.lock": true, "pom.xml": true, "build.gradle": true, "build.gradle.kts": true,
 }
 
 var (
 	reRequisitos  = regexp.MustCompile(`^requirements[-_a-z0-9]*\.txt$`)
 	reSpecDeTask  = regexp.MustCompile(`^sdd/discovery/[^/]+/features/[^/]+\.md$`)
-	reCriterios   = regexp.MustCompile(`^sdd/discovery/[^/]+/criteria\.md$`)
+	reCriterios   = regexp.MustCompile(`^sdd/discovery/[^/]+/(criteria|plan|discovery)\.md$|^sdd/discovery/[^/]+/fixes/[^/]+\.md$`)
 	reADR         = regexp.MustCompile(`^sdd/spec/adr/[^/]+\.md$`)
 	caminhoConsti = "sdd/memory/constitution.md"
 )
@@ -57,7 +57,7 @@ func normalizarCaminho(p string) string {
 // EhManifestoDeDependencia diz se o caminho é um manifesto ou lockfile de dependências.
 func EhManifestoDeDependencia(p string) bool {
 	base := path.Base(normalizarCaminho(p))
-	return manifestosDeDependencia[base] || reRequisitos.MatchString(base)
+	return manifestosDeDependencia[base] || reRequisitos.MatchString(base) || path.Ext(base) == ".csproj"
 }
 
 // DetectarAmpliacao devolve cada ampliação do diff, em ordem estável e sem repetir (tipo, caminho).
@@ -124,6 +124,7 @@ func ForaDoPlano(fila []string, ondas [][]Task) []string {
 var (
 	reCrase      = regexp.MustCompile("`([^`\n]+)`")
 	reTituloH    = regexp.MustCompile(`^#{1,6}\s`)
+	reNenhuma    = regexp.MustCompile("(?i)^[`*_ ]*(nenhuma|nenhum|none)[`*_ ]*(\\([^)]*\\))?[ .]*$")
 	reSecaoDeps  = regexp.MustCompile(`(?i)^##\s+Depend[êe]ncias novas\s*$`)
 	reSecaoAlvos = regexp.MustCompile(`(?i)^###\s+Arquivos-alvo\s*$`)
 )
@@ -133,7 +134,6 @@ var (
 func PrevisaoDaSpec(texto string) Previsao {
 	var p Previsao
 	secao := ""
-	deps := false
 	for _, linha := range strings.Split(texto, "\n") {
 		l := strings.TrimRight(linha, "\r ")
 		switch {
@@ -162,12 +162,14 @@ func PrevisaoDaSpec(texto string) Previsao {
 				}
 			}
 		case "deps":
-			t := strings.Trim(strings.TrimSpace(l), "`*_ ")
-			if t == "" || deps {
+			t := strings.TrimSpace(l)
+			if t == "" {
 				continue
 			}
-			deps = true
-			p.DependenciasNovas = !strings.HasPrefix(strings.ToLower(t), "nenhuma")
+			// Só "Nenhuma" exata (com ID entre parênteses) é sem dependência: "Nenhuma, exceto X" não é.
+			if !reNenhuma.MatchString(t) {
+				p.DependenciasNovas = true
+			}
 		}
 	}
 	return p
