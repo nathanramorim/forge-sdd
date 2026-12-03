@@ -143,3 +143,7 @@ func (a *adaptadorDeFeature) ListarPRsMesclados(string, int) ([]vcs.PRMesclado, 
 func (a *adaptadorDeFeature) EstadoDoPR(string, int) (vcs.EstadoPR, error) {
 	return vcs.EstadoPR{}, vcs.ErrSemPR
 }
+
+func (a *adaptadorDeFeature) DetalhesDoPR(string, int) (vcs.DetalhesPR, error) {
+	return vcs.DetalhesPR{}, vcs.ErrSemPR
+}

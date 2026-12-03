@@ -25,16 +25,9 @@ func (n *nenhum) ListarPRsMesclados(string, int) ([]PRMesclado, error) { return 
 
 func (n *nenhum) EstadoDoPR(string, int) (EstadoPR, error) { return EstadoPR{}, ErrSemPR }
 
-// Mesclar faz o merge local de Branch na base, só se a base já é a branch atual (não troca de
-// branch nem mexe na árvore de trabalho de outra).
-func (n *nenhum) Mesclar(dir string, m Mescla) error {
-	cur, err := n.run(dir, "git", "rev-parse", "--abbrev-ref", "HEAD")
-	if err != nil {
-		return err
-	}
-	if cur != m.Base {
-		return fmt.Errorf("merge local recusado: a branch atual é %q e a base é %q; faça checkout da base", cur, m.Base)
-	}
-	_, err = n.run(dir, "git", "merge", "--no-ff", "--no-edit", m.Branch)
-	return err
+// Mesclar nunca mescla: sem PR o merge local é do dono (feat-126-06).
+func (n *nenhum) Mesclar(string, Mescla) error {
+	return fmt.Errorf("%w: o merge local é do dono, nenhum agente mescla na principal", ErrSemPR)
 }
+
+func (n *nenhum) DetalhesDoPR(string, int) (DetalhesPR, error) { return DetalhesPR{}, ErrSemPR }

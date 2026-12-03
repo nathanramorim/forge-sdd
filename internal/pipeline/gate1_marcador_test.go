@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/forge-sdd/cli/internal/gate"
-	"github.com/forge-sdd/cli/internal/vcs"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -96,39 +95,6 @@ func TestModoSemHumanoRegistraGate1Automatico(t *testing.T) {
 	e := gate.LeGate1DoStatus("Gate 1: aprovado (automático, modo sem humano)\nModo: sem-humano\n")
 	assert.True(t, e.Aprovado())
 	assert.True(t, e.ModoSemHumano)
-}
-
-func TestMesclaAutomaticaExigeModoEAviso(t *testing.T) {
-	adapt := &adaptadorDeSpec{nome: "github"}
-
-	// Modo com humano: recusa a mescla automática.
-	_, err := MesclaAutomaticaNoModoSemHumano(
-		DecisaoDeModo{Modo: ModoComHumano}, "/p", adapt, vcs.Mescla{Numero: 1}, gate1Em)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "só vale no modo sem humano")
-	assert.Equal(t, 0, adapt.mesclou)
-
-	// Modo sem humano sem o aviso aceito: recusa.
-	_, err = MesclaAutomaticaNoModoSemHumano(
-		DecisaoDeModo{Modo: ModoSemHumano}, "/p", adapt, vcs.Mescla{Numero: 1}, gate1Em)
-	require.ErrorIs(t, err, ErrSemHumanoSemAviso)
-	assert.Equal(t, 0, adapt.mesclou)
-
-	// Modo sem humano com aviso aceito: mescla.
-	_, err = MesclaAutomaticaNoModoSemHumano(
-		DecisaoDeModo{Modo: ModoSemHumano, ComAvisado: true}, "/p", adapt,
-		vcs.Mescla{Numero: 1}, gate1Em)
-	require.NoError(t, err)
-	assert.Equal(t, 1, adapt.mesclou)
-
-	// VCS nenhum: informa, sem mesclar.
-	nenhum := &adaptadorDeSpec{nome: "nenhum"}
-	msg, err := MesclaAutomaticaNoModoSemHumano(
-		DecisaoDeModo{Modo: ModoSemHumano, ComAvisado: true}, "/p", nenhum,
-		vcs.Mescla{Branch: "feat/x"}, gate1Em)
-	require.NoError(t, err)
-	assert.Contains(t, msg, "merge é local")
-	assert.Equal(t, 0, nenhum.mesclou)
 }
 
 func TestMarcadorRespeitaOrcamentoDoStatus(t *testing.T) {

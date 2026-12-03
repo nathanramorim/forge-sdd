@@ -128,9 +128,7 @@ func TestPRGuardReadyEMergePassamComVereditoConformeDoHEAD(t *testing.T) {
 	raiz := raizComSelo(t, headFalso)
 	for _, c := range []string{
 		"gh pr ready 7",
-		"gh pr merge 7",
 		"az repos pr update --id 7 --draft false",
-		"az repos pr update --id 7 --status completed",
 	} {
 		out, rc := rodarPRGuard(t, "", "--check", c, "--veredito", v, "--head", headFalso, "--raiz", raiz)
 		if rc != 0 {
@@ -138,11 +136,18 @@ func TestPRGuardReadyEMergePassamComVereditoConformeDoHEAD(t *testing.T) {
 		}
 	}
 
-	// Negativo: SHA diferente do HEAD continua bloqueando
+	// Negativo (feat-126-06): o veredito sozinho nunca mescla; só o dono, ou a exceção consultada.
+	for _, c := range []string{"gh pr merge 7", "gh pr merge", "az repos pr update --id 7 --status completed"} {
+		if out, rc := rodarPRGuard(t, "", "--check", c, "--veredito", v, "--head", headFalso, "--raiz", raiz); rc == 0 {
+			t.Fatalf("%q com veredito conforme não pode mesclar: out=%s", c, out)
+		}
+	}
+
+	// Negativo: SHA diferente do HEAD continua bloqueando o ready
 	vOutroSHA := veredito(t, vJSON("1111111", "entrega", "conforme"))
-	_, rc := rodarPRGuard(t, "", "--check", "gh pr merge 7", "--veredito", vOutroSHA, "--head", headFalso)
+	_, rc := rodarPRGuard(t, "", "--check", "gh pr ready 7", "--veredito", vOutroSHA, "--head", headFalso)
 	if rc == 0 {
-		t.Fatalf("merge com SHA divergente do HEAD deveria ser bloqueado")
+		t.Fatalf("ready com SHA divergente do HEAD deveria ser bloqueado")
 	}
 
 	// Negativo: veredito violacao continua bloqueando
@@ -173,97 +178,6 @@ func TestPRGuardModoHookPreToolUseViaStdin(t *testing.T) {
 	}
 }
 
-// TestPRGuardBloqueiaMergeComBaseForaDaPrincipal: um PR com base em outra branch entra por
-// squash e deixa os commits de cima órfãos — o arquivo some da principal (feat-106-24d).
-// O teste usa um `gh` falso no PATH para simular a base do PR.
-func TestPRGuardBloqueiaMergeComBaseForaDaPrincipal(t *testing.T) {
-	py, err := exec.LookPath("python3")
-	if err != nil {
-		t.Skip("python3 ausente")
-	}
-	dir, _ := os.Getwd()
-	raizProjeto, _ := filepath.Abs(filepath.Join(dir, ".."))
-
-	// Veredito conforme para o HEAD, para o guard chegar até a checagem da base.
-	head := strings.TrimSpace(strings.Split(string(mustRun(t, raizProjeto, "git", "rev-parse", "HEAD")), "\n")[0])
-
-	casos := map[string]struct {
-		base     string
-		quebrar  bool
-		bloqueia bool
-	}{
-		"base na main passa":                 {base: "main"},
-		"base em branch de feature bloqueia": {base: "feat/106-24b-leque-por-worktree", bloqueia: true},
-	}
-
-	for nome, c := range casos {
-		t.Run(nome, func(t *testing.T) {
-			bin := t.TempDir()
-			script := "#!/bin/sh\n"
-			if c.quebrar {
-				script += "exit 1\n"
-			} else {
-				script += "case \"$1 $2\" in\n"
-				script += "  'pr view') echo '{\"baseRefName\":\"" + c.base + "\"}' ;;\n"
-				script += "  'repo view') echo '{\"defaultBranchRef\":{\"name\":\"main\"}}' ;;\n"
-				script += "  *) echo '{}' ;;\n"
-				script += "esac\n"
-			}
-			ghPath := filepath.Join(bin, "gh")
-			if err := os.WriteFile(ghPath, []byte(script), 0o755); err != nil {
-				t.Fatalf("escrever gh falso: %v", err)
-			}
-
-			veredito := filepath.Join(t.TempDir(), "veredito.json")
-			conteudo := `{"veredito":"conforme","head_sha":"` + head + `","ponto":"entrega","feature":"feat-106-24d"}`
-			if err := os.WriteFile(veredito, []byte(conteudo), 0o644); err != nil {
-				t.Fatalf("escrever veredito: %v", err)
-			}
-
-			cmd := exec.Command(py, "-I", filepath.Join(dir, "pr_guard.py"),
-				"--check", "gh pr merge 7 --squash", "--veredito", veredito, "--head", head)
-			cmd.Dir = raizProjeto
-			cmd.Env = append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"))
-			var out bytes.Buffer
-			cmd.Stdout, cmd.Stderr = &out, &out
-			err := cmd.Run()
-
-			saida := out.String()
-			if c.quebrar {
-				// Sem conseguir ler a base, o guard não inventa: deixa passar com o veredito.
-				if err != nil {
-					t.Fatalf("sem base legível não deveria bloquear: %s", saida)
-				}
-				return
-			}
-			if c.bloqueia {
-				if err == nil {
-					t.Fatalf("deveria bloquear merge com base fora da principal: %s", saida)
-				}
-				if !strings.Contains(saida, "RN-22") || !strings.Contains(saida, "base") {
-					t.Fatalf("a mensagem precisa citar a RN-22 e a base: %s", saida)
-				}
-				return
-			}
-			if err != nil {
-				t.Fatalf("merge com base na principal deveria passar: %s", saida)
-			}
-		})
-	}
-}
-
-// mustRun roda um comando e devolve a saída; falha o teste se o comando errar.
-func mustRun(t *testing.T, dir, name string, args ...string) []byte {
-	t.Helper()
-	cmd := exec.Command(name, args...)
-	cmd.Dir = dir
-	out, err := cmd.Output()
-	if err != nil {
-		t.Fatalf("%s %v: %v", name, args, err)
-	}
-	return out
-}
-
 // raizComSelo cria uma raiz temporária com o selo de scripts/ci-local.sh para o SHA dado.
 func raizComSelo(t *testing.T, sha string) string {
 	t.Helper()
@@ -282,6 +196,9 @@ func raizComSelo(t *testing.T, sha string) string {
 // comCILocal cria scripts/ci-local.sh na raiz: o selo só é exigido onde o projeto tem esse script.
 func comCILocal(t *testing.T, raiz string) {
 	t.Helper()
+	if _, err := os.Stat(filepath.Join(raiz, ".git")); err != nil {
+		testutil.InitRepo(t, raiz, "feat/x") // o guard lê a branch atual para saber se o push vai à principal
+	}
 	if err := os.MkdirAll(filepath.Join(raiz, "scripts"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -324,14 +241,6 @@ func TestPRGuardExigeSeloLocalNoReady(t *testing.T) {
 	}
 }
 
-func TestPRGuardExigeSeloLocalNaoAfetaMerge(t *testing.T) {
-	v := veredito(t, vJSON(headFalso, "entrega", "conforme"))
-	_, rc := rodarPRGuard(t, "", "--check", "az repos pr update --id 7 --status completed", "--veredito", v, "--head", headFalso, "--raiz", t.TempDir())
-	if rc != 0 {
-		t.Fatalf("completar PR não exige selo (o selo vale na saída do draft)")
-	}
-}
-
 // O guard não muda (fix-106-40): ele aceita o registro fora da fila do HEAD e volta a bloquear
 // depois de um commit novo ou de uma violação posterior, que tira o conforme de verdicts/.
 func TestPRGuardLeRegistroForaDaFila(t *testing.T) {
@@ -358,7 +267,7 @@ func TestPRGuardLeRegistroForaDaFila(t *testing.T) {
 	}
 	conferir := func(passa bool, momento string) {
 		t.Helper()
-		for _, c := range []string{"gh pr ready", "gh pr merge"} {
+		for _, c := range []string{"gh pr ready"} {
 			out, rc := rodarPRGuard(t, "", "--check", c, "--raiz", raiz)
 			if (rc == 0) != passa {
 				t.Fatalf("%s: %q deveria passar=%v: rc=%d out=%s", momento, c, passa, rc, out)
@@ -458,6 +367,7 @@ func TestPRGuardPushRefspecComMaisEhForcado(t *testing.T) {
 
 func TestPRGuardPushForcadoSemCiLocalPassa(t *testing.T) {
 	semScript := t.TempDir() // sem scripts/ci-local.sh: fail-open (ADR-0027)
+	testutil.InitRepo(t, semScript, "feat/x")
 	for _, c := range []string{"git push --force", "git push -f", "git push --force-with-lease"} {
 		if out, rc := rodarPRGuard(t, "", "--check", c, "--head", headFalso, "--raiz", semScript); rc != 0 {
 			t.Fatalf("%q sem ci-local.sh no projeto deveria passar: rc=%d out=%s", c, rc, out)

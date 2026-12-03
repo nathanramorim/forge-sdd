@@ -52,9 +52,9 @@ func TestGitHubCriaPRComDraft(t *testing.T) {
 
 	// marcar pronto e mesclar usam número fixo, sem shell
 	require.NoError(t, a.MarcarPronto("/proj", 42))
-	require.NoError(t, a.Mesclar("/proj", Mescla{Numero: 42, Branch: "feat/x", Base: "main"}))
+	require.NoError(t, a.Mesclar("/proj", Mescla{Numero: 42, Metodo: MetodoSquash, HeadSHA: "abcdef1234567"}))
 	assert.Contains(t, d.calls, "gh pr ready 42")
-	assert.Contains(t, d.calls, "gh pr merge 42")
+	assert.Contains(t, d.calls, "gh pr merge 42 --squash --match-head-commit abcdef1234567")
 
 	// procurar PR aberto lê o JSON do gh
 	d.resp["gh pr list"] = `[{"number":7,"url":"https://x/pull/7","baseRefName":"dev"}]`
@@ -91,18 +91,11 @@ func TestNenhumNaoExecutaComandoDeVCS(t *testing.T) {
 	assert.ErrorIs(t, a.MarcarPronto("/p", 1), ErrSemPR)
 	assert.Empty(t, d.calls, "nenhum não pode rodar gh nem git para PR")
 
-	// o merge local só usa git, na base atual; nunca gh
-	d.resp = map[string]string{"git rev-parse --abbrev-ref HEAD": "main"}
-	require.NoError(t, a.Mesclar("/p", Mescla{Branch: "feat/x", Base: "main"}))
-	for _, c := range d.calls {
-		assert.True(t, strings.HasPrefix(c, "git "), c)
-	}
-	assert.Contains(t, d.calls, "git merge --no-ff --no-edit feat/x")
-
-	// fora da base, recusa sem mesclar
-	d.calls, d.resp = nil, map[string]string{"git rev-parse --abbrev-ref HEAD": "outra"}
-	assert.Error(t, a.Mesclar("/p", Mescla{Branch: "feat/x", Base: "main"}))
-	assert.NotContains(t, strings.Join(d.calls, "\n"), "git merge")
+	// sem PR o merge é do dono: o nenhum nunca mescla, nem com git
+	assert.ErrorIs(t, a.Mesclar("/p", Mescla{Numero: 1, Metodo: MetodoMerge, HeadSHA: "abcdef1"}), ErrSemPR)
+	_, err = a.DetalhesDoPR("/p", 1)
+	assert.ErrorIs(t, err, ErrSemPR)
+	assert.Empty(t, d.calls)
 }
 
 func TestLeVCSDaConstituicao(t *testing.T) {

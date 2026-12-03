@@ -157,7 +157,7 @@ func TestInstrucaoDoctorNoAgentsMd(t *testing.T) {
 }
 
 func TestMergePreToolUseHook(t *testing.T) {
-	t.Run("arquivo novo grava com matcher Bash", func(t *testing.T) {
+	t.Run("arquivo novo grava com matcher do shell e das ferramentas de arquivo", func(t *testing.T) {
 		dir := t.TempDir()
 		changed, err := MergeClaudePreToolUseHRook(dir)
 		require.NoError(t, err)
@@ -168,7 +168,7 @@ func TestMergePreToolUseHook(t *testing.T) {
 		groups, _ := hooks["PreToolUse"].([]any)
 		require.Len(t, groups, 1)
 		entrada := groups[0].(map[string]any)
-		assert.Equal(t, "Bash", entrada["matcher"], "o hook só roda em comandos de shell")
+		assert.Equal(t, "Bash|Edit|Write|MultiEdit|NotebookEdit|Read|Grep|Glob", entrada["matcher"], "o hook cobre o shell e as ferramentas de arquivo")
 
 		inner := entrada["hooks"].([]any)
 		require.Len(t, inner, 1)
@@ -308,4 +308,32 @@ func TestAvisoDoMCPSaiUmaVez(t *testing.T) {
 	}
 	assert.Equal(t, 1, n, "%v", warns)
 	assert.Len(t, ClaudeJSONInvalidos(dir), 1)
+}
+
+func TestHookPRGuardAtualizaMatcherAntigoSoQuandoEhSoDele(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, ".claude"), 0o755))
+	p := filepath.Join(dir, ".claude", "settings.json")
+	antigo := `{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"forge hook pr-guard"}]},{"matcher":"Bash","hooks":[{"type":"command","command":"echo meu"},{"type":"command","command":"forge hook pr-guard"}]}]}}`
+	require.NoError(t, os.WriteFile(p, []byte(antigo), 0o644))
+
+	changed, err := MergeClaudePreToolUseHRook(dir)
+	require.NoError(t, err)
+	assert.True(t, changed, "o matcher antigo (só shell) é ampliado")
+	groups := readSettings(t, dir)["hooks"].(map[string]any)["PreToolUse"].([]any)
+	assert.Equal(t, "Bash|Edit|Write|MultiEdit|NotebookEdit|Read|Grep|Glob", groups[0].(map[string]any)["matcher"])
+	assert.Equal(t, "Bash", groups[1].(map[string]any)["matcher"], "grupo com hook do usuário não é alargado")
+
+	changed, err = MergeClaudePreToolUseHRook(dir)
+	require.NoError(t, err)
+	assert.False(t, changed, "idempotente")
+
+	// o matcher da versão intermediária (sem Grep, Glob e NotebookEdit) também é ampliado
+	intermediario := `{"hooks":{"PreToolUse":[{"matcher":"Bash|Edit|Write|MultiEdit|Read","hooks":[{"type":"command","command":"forge hook pr-guard"}]}]}}`
+	require.NoError(t, os.WriteFile(p, []byte(intermediario), 0o644))
+	changed, err = MergeClaudePreToolUseHRook(dir)
+	require.NoError(t, err)
+	assert.True(t, changed)
+	groups = readSettings(t, dir)["hooks"].(map[string]any)["PreToolUse"].([]any)
+	assert.Equal(t, "Bash|Edit|Write|MultiEdit|NotebookEdit|Read|Grep|Glob", groups[0].(map[string]any)["matcher"])
 }

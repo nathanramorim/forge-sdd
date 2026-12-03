@@ -15,7 +15,7 @@ o que o código entrega:
 
 | Peça | O que o forge faz | Onde |
 |---|---|---|
-| **Hook `PreToolUse`** | `forge init` e `forge update` mesclam o hook (`forge hook pr-guard`), que bloqueia `gh pr ready` e `gh pr merge` sem parecer `conforme` para o HEAD | `.claude/settings.json` |
+| **Hook `PreToolUse`** | `forge init` e `forge update` mesclam o hook (`forge hook pr-guard`), que bloqueia `gh pr ready` sem parecer `conforme` para o HEAD e recusa `gh pr merge`, `git push` e `git merge` na principal (só o dono mescla; exceções: spec inicial no `sem-humano` e PR de feature liberado por `forge liberar-merge`) | `.claude/settings.json` |
 | **Script `pr_guard.py`** | `forge init` e `forge update` gravam o script; sem o marcador `# forge-sdd:generated` ele é seu e fica intocado | `scripts/pr_guard.py` |
 | **Campos de modo** | entregues pela feat-118-03: `Modo do atestado`, `Modo de revisão humana`, `WIP humano`, `Módulos permitidos`, `Início automático do Builder`, só se ainda não existirem | `sdd/memory/constitution.md` |
 | **Workflow `forge-pronto.yml`** | **só com `--ci`**: `forge update --ci` (ou `forge init --ci`) cria o arquivo novo com o job `pronto?`, que só registra a transição do PR de draft para pronto (não bloqueia e não substitui a revisão); sem `--ci` nada é criado | `.github/workflows/forge-pronto.yml` |

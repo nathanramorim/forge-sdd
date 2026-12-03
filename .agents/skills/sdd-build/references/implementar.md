@@ -29,7 +29,7 @@ parte dela:
 3. A seleção é a confirmação. Rode o selecionado em paralelo, até `builder.max_parallel_tasks`, um worktree isolado por unidade (`forge pipeline worktree add`), em subagentes ou workers em segundo plano conforme a linha **Quem executa** da rule de fluxo. Não pergunte entre uma task e outra.
 4. Em cada unidade, implemente conforme `.agents/skills/sdd-build/SKILL.md` (leia o arquivo, sem a ferramenta Skill). Rode os critérios da spec e `forge gate` e faça `forge queue complete <task-id>`. Feature inteira: todas as tasks na mesma branch e no mesmo PR em draft (seção 2).
 5. Camada B em cada PR: acione o Analista de Governança (`.agents/skills/sdd-governanca/SKILL.md`: leia o arquivo, sem a ferramenta Skill); registre com `forge queue review`. Em `violacao`, corrija e repita; em `conforme`, siga.
-6. Depois do merge (`gh pr merge` ou o aviso do humano de que mesclou), rode na raiz principal `forge queue merged <tasks> --pr <n>` com todas as tasks do PR e depois `forge queue reconcile`, sem devolver ao humano.
+6. Depois do merge (só o dono mescla; o Líder mescla o PR de feature apenas com a liberação do dono para aquele PR e aquele HEAD, `forge liberar-merge <pr>`, com `gh pr merge <n> --squash --match-head-commit <sha>`; ou o aviso do humano de que mesclou), rode na raiz principal `forge queue merged <tasks> --pr <n>` com todas as tasks do PR e depois `forge queue reconcile`, sem devolver ao humano.
 7. Pare só quando o portão falhar de forma que exija decisão humana. O bloqueado volta numa nova pergunta depois que a dependência for `merged`.
 
 ## 4. Fechamento

@@ -165,3 +165,7 @@ func (a *adaptadorDeLeque) ListarPRsMesclados(string, int) ([]vcs.PRMesclado, er
 func (a *adaptadorDeLeque) EstadoDoPR(string, int) (vcs.EstadoPR, error) {
 	return vcs.EstadoPR{}, vcs.ErrSemPR
 }
+
+func (a *adaptadorDeLeque) DetalhesDoPR(string, int) (vcs.DetalhesPR, error) {
+	return vcs.DetalhesPR{}, vcs.ErrSemPR
+}

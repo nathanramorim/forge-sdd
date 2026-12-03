@@ -6,6 +6,16 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
+### Em preparação para a 5.3.7: Nenhum Agente Mescla na Principal (feat-126-06)
+
+Agora só o dono mescla na principal. O Líder e o Forge perderam todos os caminhos que mesclavam, com duas exceções estreitas, presas ao HEAD revisado.
+
+*   **A barreira fecha a principal.** O `pr_guard` recusa `gh pr merge` (com e sem número de PR), `az repos pr update --status completed`, `git push` para a principal (também com expansão, `git -C <dir>` e upstream na principal) e `git merge` com a principal em uso, e merge ou push depois de `git checkout`/`switch`/`cd` no mesmo comando, e fecha os atalhos: `gh api`, `gh alias`, `curl`, `git update-ref`, `git branch -f`, `xargs`, `find -exec` e `parallel`. Só o `git merge --ff-only origin/<principal>` continua livre, para atualizar a cópia local. Quando o guard não consegue ler a branch atual, recusa.
+*   **Exceção da spec inicial (`sem-humano`).** Com o modo `sem-humano` lido da principal, o aviso de riscos aceito (linha `Riscos do modo sem-humano aceitos pelo dono em AAAA-MM-DD` na Constituição da principal), a Conferência 1 `conforme` do HEAD (comentário do dono no próprio PR, linha `forge-parecer: ponto=spec veredito=conforme head=<sha>`) e um PR que só adiciona arquivos da spec inicial, ADR nova e métricas de sessão, a spec entra com `--merge --match-head-commit`. Ampliação, fix, código, ADR existente, release, hotfix e PR final ficam com o dono.
+*   **Liberação do dono por PR.** `forge liberar-merge <pr>` grava `.forge/state/merge-liberado.json` com o PR, o HEAD que o GitHub informa agora e uma prova HMAC feita com um segredo do dono guardado fora do projeto (`forge-sdd/segredo`, 0600); só roda em terminal interativo, depois de mostrar o PR, o HEAD e o resumo do parecer e de o dono digitar `liberar PR <n> HEAD <sha7>` no terminal de controle. A garantia real é o segredo, que o agente não lê (Read, Edit, Write, MultiEdit, NotebookEdit, Grep e Glob nele são recusados pelo hook), e o guard recusa qualquer comando que cite `liberar-merge` ou `hook spec-merge`. Só então o Líder mescla o PR de feature, com `--squash --match-head-commit`, Conferência `conforme` do mesmo HEAD e 3 checks verdes. A liberação vale uma mescla, 24 h, e cai se o HEAD mudar.
+*   **Mescla sem atalho.** O adaptador do GitHub exige método explícito e o HEAD revisado, e nunca usa `--admin`, `--auto` nem `--delete-branch`. Com VCS `nenhum` o adaptador recusa: o merge local é do dono. Saíram `VoltaSpecParaPrincipal`, `MesclaAutomaticaNoModoSemHumano` e `queue.MesclarPR`, que ninguém chamava. As instruções do Builder, a rule de modos e o guia de upgrade passam a dizer que só o dono mescla.
+*   **Consulta que falha recusa.** O `pr_guard` consulta o comando oculto `forge hook spec-merge`; sem o binário, com erro ou com resposta que ele não conhece, a mescla é recusada. Limite honesto: agente com a conta do dono aparece como o dono; a garantia forte continua sendo conta separada e proteção de branch.
+
 ### Em preparação para a 5.3.7: O `doctor` diz por que um módulo não roda (feat-109-04)
 
 Um módulo externo quebrado some do `forge --help` em silêncio. Agora o `forge doctor --harness` mostra o motivo. Sem módulo permitido na Constituição, a saída do `doctor` e o código de saída ficam idênticos.
