@@ -24,6 +24,7 @@ Os campos ficam na tabela `Ferramentas e Integrações` de `sdd/memory/constitut
 ## 3. Modo de revisão humana (`FLX-01`)
 - A Aprovação da spec e a de cada fix só valem lidas da branch principal (`origin/<base>`; com VCS `nenhum`, a principal local): aprovar é o dono mesclar o PR, em qualquer `autonomy`. O parecer do Reviewer no modo avançado é a Conferência 1 e não libera a fila.
 - `com-humano` (padrão) ou `sem-humano`. O segundo só vale se escolhido no início da sessão, depois do aviso dos riscos: nenhuma pessoa vê o código antes de o PR sair do draft; erro do revisor passa; o custo fica sem teto humano.
+- `no-fim` (esteira fluida, ADR-0035) só avança com `Modo de revisão humana = no-fim` **e** `Início automático do Builder = local`, lidos da principal; com um só dos dois, confirma no merge. As tasks entram na `feat/<id>-<nome>-integracao` por commit de merge (`--merge --match-head-commit`, nunca squash nem rebase), com parecer `conforme` do HEAD; no fim a principal entra na integração e o PR final nasce em draft. O dono mescla a spec e o PR final: `no-fim` não aprova spec. **Versão mínima `5.4.0-beta`:** binário mais antigo recusa o valor; rode `forge update` antes de gravar `no-fim`.
 
 ## 4. WIP humano (`FLX-01`)
 - Inteiro positivo (padrão 3) ou `desligado`: limite de itens aguardando o humano. No limite o orquestrador para e pergunta em menu. Reduzir ou desligar exige o aviso dos riscos e o registro no `status.md`. Distinto de `builder.max_parallel_tasks`.

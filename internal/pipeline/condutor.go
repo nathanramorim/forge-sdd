@@ -107,6 +107,9 @@ type DepsCondutor struct {
 	// Renovar é chamado durante a passada (antes de cada papel e depois de cada leitura que pode ir
 	// à rede) para a lease da trava não vencer numa passada longa; nil não faz nada.
 	Renovar func()
+	// Esteira avança a esteira fluida (feat-126-08) depois de decidir os workers; nil não faz nada. Só
+	// roda fora do dry-run e devolve avisos saneados. Ela não mescla na principal nem sai do draft.
+	Esteira func(ctx context.Context, dir string) []string
 }
 
 // Passada faz uma volta do condutor: para cada papel, vê se há job elegível sem worker vivo e, se
@@ -194,6 +197,15 @@ func Passada(ctx context.Context, dir string, deps DepsCondutor) (RelatorioCondu
 			}
 		}
 		rel.Acoes = append(rel.Acoes, acao)
+	}
+	if deps.Esteira != nil && !deps.DryRun && parada == "" {
+		if deps.Renovar != nil {
+			deps.Renovar()
+		}
+		rel.Avisos = append(rel.Avisos, deps.Esteira(ctx, dir)...)
+		if deps.Renovar != nil {
+			deps.Renovar()
+		}
 	}
 	if deps.Memoria != nil && !deps.DryRun {
 		*deps.Memoria = estado

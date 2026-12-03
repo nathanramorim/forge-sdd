@@ -32,6 +32,7 @@ estrutura, ele leva as peças novas do fluxo para o projeto existente:
    pelo dono são preservados; uma mudança de valor exige ADR (`GOV-01`).
 4. **A prévia é obrigatória.** Rode `forge update --dry-run` primeiro e mostre a lista; o upgrade
    só grava depois do OK do dono.
+5. **`no-fim` exige a versão `5.4.0-beta` ou mais nova.** Binário antigo recusa o valor e não avisa: rode `forge --version` e `forge update` antes de gravar `Modo de revisão humana = no-fim` (com `Início automático do Builder = local`).
 
 ### Ao terminar
 

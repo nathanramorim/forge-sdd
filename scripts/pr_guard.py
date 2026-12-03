@@ -19,7 +19,8 @@ Regras (RN-7, SEG-01, SEG-03, FLX-08):
 - Nenhum agente mescla na principal (feat-126-06): `gh pr merge` (com ou sem número), `az repos pr update
   --status completed`, `git push` para a principal e `git merge` com a principal em uso são recusados.
   A única saída é a consulta `forge hook spec-merge`, que libera a spec inicial no modo sem-humano
-  (`--merge`) ou o PR de feature liberado pelo dono (`--squash`), sempre com `--match-head-commit` e
+  (`--merge`), a junção do PR de task na integração da própria iniciativa (`--merge`, só em `no-fim`, com
+  parecer do HEAD) ou o PR de feature liberado pelo dono (`--squash`), sempre com `--match-head-commit` e
   nunca com `--admin` ou `--auto`. Consulta que falha, não existe ou responde algo ilegível recusa.
   `git merge --ff-only origin/<principal>` continua permitido (atualiza a cópia local).
   Também são recusados os caminhos laterais: `gh api` que cite merge ou refs, `gh alias`, `curl`/`wget`
@@ -319,7 +320,9 @@ def consultar_mescla(raiz, pedido):
         r = subprocess.run(cmd, cwd=raiz or ".", capture_output=True, text=True, timeout=90, check=False)
     except (OSError, subprocess.SubprocessError):
         return False, "a consulta da exceção falhou"
-    if r.returncode == 0 and r.stdout.strip() in ("spec-sem-humano", "liberacao-por-pr"):
+    # Cada método só aceita as respostas dele: o squash nunca vale para a integração (ADR-0035 D-2).
+    aceitas = {"merge": ("spec-sem-humano", "integracao-da-iniciativa"), "squash": ("liberacao-por-pr",)}
+    if r.returncode == 0 and r.stdout.strip() in aceitas.get(pedido["metodo"], ()):
         return True, ""
     return False, limpo(r.stderr.strip() or r.stdout.strip() or "sem resposta")
 

@@ -39,6 +39,9 @@ type ContratoDePRPorFeature struct {
 	Base string
 	// Principal é a branch principal do projeto (`main` por padrão).
 	Principal string
+	// Integracao é a branch `feat/<iniciativa>-integracao`; só preenchida em `no-fim` (ADR-0035 D-2),
+	// quando ela também é uma base válida para o PR da feature.
+	Integracao string
 }
 
 // Validar confere o contrato antes de abrir o PR. Uma base diferente da principal é recusada:
@@ -54,7 +57,8 @@ func (c ContratoDePRPorFeature) Validar() error {
 	if strings.TrimSpace(principal) == "" {
 		principal = "main"
 	}
-	if c.Base != principal {
+	integracaoDaIniciativa := c.Integracao != "" && c.Base == c.Integracao && destinoValido(c.Integracao, principal)
+	if c.Base != principal && !integracaoDaIniciativa {
 		return fmt.Errorf("%w: base %q, principal %q", ErrBaseDaFeatureInvalida, c.Base, principal)
 	}
 	// A branch da feature não pode ser a branch da iniciativa: ela precisa do próprio nome.
@@ -83,15 +87,15 @@ func AbrirPRDaFeature(dir string, adapt vcs.Adaptador, c ContratoDePRPorFeature,
 	}
 	if existente != nil {
 		// Já existe: o PR é reaproveitado e a base é corrigida se estiver errada.
-		if existente.Base != "" && existente.Base != c.Principal {
-			if err := adapt.CorrigirBase(dir, existente.Numero, c.Principal); err != nil {
+		if existente.Base != "" && existente.Base != c.Base {
+			if err := adapt.CorrigirBase(dir, existente.Numero, c.Base); err != nil {
 				return nil, fmt.Errorf("corrigir a base do PR #%d: %w", existente.Numero, err)
 			}
-			existente.Base = c.Principal
+			existente.Base = c.Base
 		}
 		return existente, nil
 	}
-	p.Base = c.Principal
+	p.Base = c.Base
 	p.Branch = c.Branch
 	pr, err := adapt.CriarPRDraft(dir, p)
 	if err != nil {

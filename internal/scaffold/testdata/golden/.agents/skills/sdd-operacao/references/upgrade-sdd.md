@@ -33,6 +33,7 @@ o que o código entrega:
 Os valores dos campos de modo já escolhidos pelo dono são preservados; mudar um valor exige ADR (`GOV-01`).
 A prévia é obrigatória: rode `forge update --dry-run` (ou `forge update --ci --dry-run`) e mostre a
 lista; o upgrade só grava depois do OK do dono.
+`no-fim` exige a versão `5.4.0-beta` ou mais nova: binário antigo recusa o valor e não avisa. Rode `forge --version` e `forge update` antes de gravar `Modo de revisão humana = no-fim` (com `Início automático do Builder = local`).
 
 ### Ao terminar
 

@@ -28,7 +28,7 @@ var observarDeps = func(dryRun bool) (pipeline.DepsCondutor, func(), error) {
 	if err != nil {
 		return pipeline.DepsCondutor{}, nil, err
 	}
-	return pipeline.DepsCondutor{Subir: l.Subir}, l.Encerrar, nil
+	return pipeline.DepsCondutor{Subir: l.Subir, Esteira: pipeline.EsteiraReal}, l.Encerrar, nil
 }
 
 // observarGit é o git da checagem de partida (injetável).

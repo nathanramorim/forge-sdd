@@ -43,7 +43,7 @@ Status real dos MCPs: `sdd/memory/mcps.md`. VCS `github`: PR, issue e checks pel
 12. Documentação e Release Notes atualizados a cada entrega relevante, com destaques reais em `sdd/releases/history.md`. (`FLX-07`)
 13. As tasks de uma iniciativa ficam em `sdd/discovery/<id>-<nome>/features/`. (`FLX-02`)
 14. A telemetria da sessão é gravada no `Close`, com o caminho completo da feature ou task. (`FLX-04`)
-15. Uma branch por iniciativa (`<prefixo>/<id>-<nome>`), nunca por task: pergunte o ponto de partida (padrão `main`) e verifique se há branch a retomar. (`FLX-02`)
+15. Uma branch por iniciativa (`<prefixo>/<id>-<nome>`), nunca por task: pergunte o ponto de partida (padrão `main`) e verifique se há branch a retomar. Em `no-fim`, exceção: uma branch por feature a partir de `-integracao`, que o humano mescla na principal. (`FLX-02`)
 
 <!-- forge-sdd-governanca:inicio versao=3.0.0-beta -->
 ## IDs Canônicos da Constituição (O Quê e Por Quê)
