@@ -301,3 +301,7 @@ func (a *adFake) ListarPRsMesclados(string, int) ([]vcs.PRMesclado, error) {
 }
 
 func (a *adFake) EstadoDoPR(string, int) (vcs.EstadoPR, error) { return vcs.EstadoPR{}, vcs.ErrSemPR }
+
+func (a *adFake) DetalhesDoPR(string, int) (vcs.DetalhesPR, error) {
+	return vcs.DetalhesPR{}, vcs.ErrSemPR
+}

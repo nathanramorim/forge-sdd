@@ -9,39 +9,40 @@ Usage:
   forge [command]
 
 Available Commands:
-  acp         Inicia o servidor ACP (Agent Client Protocol) via transporte stdio
-  archive     Arquiva iniciativas finalizadas e compacta artefatos de progresso
-  attach      [depreciado] Conecta o terminal interativo à sessão de uma estação ACP
-  autopilot   Ativa o modo autopilot (sdd/.sdd-auto-pilot) após graduação por ciclos completos
-  brief       Imprime o resumo determinístico das decisões do projeto (Missão, Stack, Regras, ADRs)
-  bus         Barramento de jobs entre as sessões do pipeline (builder e reviewer)
-  completion  Generate the autocompletion script for the specified shell
-  context     Imprime o contexto mínimo de uma task: spec, IDs da Constitution citados, rules, skills e lições
-  destroy     Remove completamente a estrutura do Forge-SDD e configurações de agentes
-  dispatch    Gate pré-build e despacho da feature para a sessão Builder (modo pipeline)
-  doctor      Diagnostica a saúde e integridade da instalação Forge-SDD
-  estimar     Mostra a faixa de tokens por papel; com <iniciativa>, estima cada feature e grava estimativa.md
-  eval        Conjunto de avaliação: mede o modo sessions contra o modo chat (sdd/eval/refs)
-  gate        Executa a Camada A Determinística do Portão de Governança (checks P-xx)
-  governance  Gerencia blocos e pacotes externos de governança (padrão manifest.yaml)
-  help        Help about any command
-  inbox       Mostra as notificações do pipeline (PR pronto, escalonamentos) da sessão Discovery
-  init        Inicializa a estrutura Forge-SDD no diretório alvo
-  lessons     Gerenciamento dos artefatos de aprendizado em sdd/memory/licoes/<id>.md e sdd/memory/lessons.md
-  mcp         Servidor MCP do forge-sdd (somente leitura)
-  next-id     Calcula o próximo ID de discovery ou fix sem colidir com outras branches
-  pipeline    Pipeline multi-sessão (Discovery, Builder e Reviewer): configuração e apoio
-  ps          Monitora os processos, sessões e consumo de recursos do projeto
-  queue       Gerencia a fila determinística do Builder (queue.json da iniciativa ativa)
-  report      Relatório determinístico de tokens/modelo/duração por feature, fix e discovery
-  rules       Lista os IDs da Constituição com suas descrições completas
-  session     Gerenciamento determinístico de telemetria de sessão
-  skills      Motor de Auto-Skills locais (DUP-05 Regra de Três / GOV-03 Fim de Onda)
-  status      Mostra o status da esteira e iniciativas
-  up          Abre as 3 sessões do pipeline: forge-discovery, forge-builder e forge-reviewer
-  update      Adiciona agente(s) e/ou atualiza a versão de uma estrutura Forge-SDD existente
-  version     Exibe a versão do forge
-  worker      Worker de fila do pipeline: reivindica jobs e executa o agente (builder ou reviewer)
+  acp           Inicia o servidor ACP (Agent Client Protocol) via transporte stdio
+  archive       Arquiva iniciativas finalizadas e compacta artefatos de progresso
+  attach        [depreciado] Conecta o terminal interativo à sessão de uma estação ACP
+  autopilot     Ativa o modo autopilot (sdd/.sdd-auto-pilot) após graduação por ciclos completos
+  brief         Imprime o resumo determinístico das decisões do projeto (Missão, Stack, Regras, ADRs)
+  bus           Barramento de jobs entre as sessões do pipeline (builder e reviewer)
+  completion    Generate the autocompletion script for the specified shell
+  context       Imprime o contexto mínimo de uma task: spec, IDs da Constitution citados, rules, skills e lições
+  destroy       Remove completamente a estrutura do Forge-SDD e configurações de agentes
+  dispatch      Gate pré-build e despacho da feature para a sessão Builder (modo pipeline)
+  doctor        Diagnostica a saúde e integridade da instalação Forge-SDD
+  estimar       Mostra a faixa de tokens por papel; com <iniciativa>, estima cada feature e grava estimativa.md
+  eval          Conjunto de avaliação: mede o modo sessions contra o modo chat (sdd/eval/refs)
+  gate          Executa a Camada A Determinística do Portão de Governança (checks P-xx)
+  governance    Gerencia blocos e pacotes externos de governança (padrão manifest.yaml)
+  help          Help about any command
+  inbox         Mostra as notificações do pipeline (PR pronto, escalonamentos) da sessão Discovery
+  init          Inicializa a estrutura Forge-SDD no diretório alvo
+  lessons       Gerenciamento dos artefatos de aprendizado em sdd/memory/licoes/<id>.md e sdd/memory/lessons.md
+  liberar-merge O dono libera a mescla de um PR de feature, para aquele PR e aquele HEAD, uma vez
+  mcp           Servidor MCP do forge-sdd (somente leitura)
+  next-id       Calcula o próximo ID de discovery ou fix sem colidir com outras branches
+  pipeline      Pipeline multi-sessão (Discovery, Builder e Reviewer): configuração e apoio
+  ps            Monitora os processos, sessões e consumo de recursos do projeto
+  queue         Gerencia a fila determinística do Builder (queue.json da iniciativa ativa)
+  report        Relatório determinístico de tokens/modelo/duração por feature, fix e discovery
+  rules         Lista os IDs da Constituição com suas descrições completas
+  session       Gerenciamento determinístico de telemetria de sessão
+  skills        Motor de Auto-Skills locais (DUP-05 Regra de Três / GOV-03 Fim de Onda)
+  status        Mostra o status da esteira e iniciativas
+  up            Abre as 3 sessões do pipeline: forge-discovery, forge-builder e forge-reviewer
+  update        Adiciona agente(s) e/ou atualiza a versão de uma estrutura Forge-SDD existente
+  version       Exibe a versão do forge
+  worker        Worker de fila do pipeline: reivindica jobs e executa o agente (builder ou reviewer)
 
 Flags:
   -h, --help                help for forge

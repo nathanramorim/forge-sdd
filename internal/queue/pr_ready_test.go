@@ -36,6 +36,9 @@ func (a *adaptadorFalso) Mesclar(string, vcs.Mescla) error {
 	a.mesclado++
 	return nil
 }
+func (a *adaptadorFalso) DetalhesDoPR(string, int) (vcs.DetalhesPR, error) {
+	return vcs.DetalhesPR{}, vcs.ErrSemPR
+}
 
 // itemComParecer monta um item de fila com o parecer informado.
 func itemComParecer(veredito, sha string) *QueueItem {
@@ -59,10 +62,6 @@ func TestReviewConformeNaoCriaPR(t *testing.T) {
 	require.NoError(t, MarcarPronto("/proj", item, adapt, 42, shaRevisado))
 	assert.Equal(t, 1, adapt.pronto)
 	assert.Equal(t, 0, adapt.mesclado, "marcar pronto não mescla")
-
-	// MesclarPR com a mesma prova também passa, e é a única forma de mesclar.
-	require.NoError(t, MesclarPR("/proj", item, adapt, vcs.Mescla{Numero: 42}, shaRevisado))
-	assert.Equal(t, 1, adapt.mesclado)
 
 	// Nenhuma das duas criou PR.
 	assert.Equal(t, 1, adapt.pronto)
@@ -114,8 +113,6 @@ func TestReadySemVereditoDoSHARecusado(t *testing.T) {
 		if c.erro != nil {
 			assert.True(t, errors.Is(err, c.erro), "%s: erro %v deveria envolver %v", nome, err, c.erro)
 		}
-		errMescla := MesclarPR("/proj", c.item, adapt, vcs.Mescla{Numero: 42}, c.head)
-		require.Error(t, errMescla, "%s: mesclar também recusa", nome)
 	}
 
 	assert.Equal(t, 0, adapt.pronto, "nada foi marcado pronto")

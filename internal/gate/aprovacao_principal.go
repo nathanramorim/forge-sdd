@@ -101,20 +101,67 @@ func gitLeitura(dir string, args ...string) (string, error) {
 	return string(out), err
 }
 
-// ArquivoDaPrincipal é a leitura única de um arquivo regular da principal (DUP-01): a base vem do
-// forge.json da própria principal e nunca da árvore de trabalho, e link simbólico é recusado.
-// Com atualizar, origin/<base> é buscada antes (com prazo); sem rede vale a ref que já existe.
-func ArquivoDaPrincipal(dir, relativo string, atualizar bool) (string, bool) {
+// Principal é a branch principal resolvida uma vez (um só `git fetch`), de onde a decisão lê tudo:
+// a confiança vem dela, nunca da árvore de trabalho.
+type Principal struct {
+	dir, ref string
+}
+
+// LePrincipal resolve a principal de dir. Com atualizar, origin/<base> é buscada antes (com prazo);
+// sem rede vale a ref que já existe. ok é falso quando a ref não existe.
+func LePrincipal(dir string, atualizar bool) (Principal, bool) {
 	ref, ok := refPrincipal(dir, atualizar)
-	if !ok || strings.HasPrefix(relativo, "-") {
+	return Principal{dir: dir, ref: ref}, ok
+}
+
+// Nome devolve o nome da branch principal, sem prefixo de ref.
+func (p Principal) Nome() string {
+	return strings.TrimPrefix(strings.TrimPrefix(p.ref, "refs/remotes/origin/"), "refs/heads/")
+}
+
+// Existe diz se o caminho existe na principal. ok é falso quando a leitura falha: quem decide por
+// "ausente" precisa distinguir ausência de erro, porque erro nunca pode contar como ausência.
+func (p Principal) Existe(relativo string) (existe, ok bool) {
+	if strings.HasPrefix(relativo, "-") {
+		return false, false
+	}
+	entrada, err := gitLeitura(p.dir, "ls-tree", p.ref, "--", relativo)
+	if err != nil {
+		return false, false
+	}
+	return strings.TrimSpace(entrada) != "", true
+}
+
+// Lista devolve os nomes (sem o caminho) das entradas diretas de uma pasta da principal. ok é falso
+// quando a leitura falha; pasta ausente devolve lista vazia.
+func (p Principal) Lista(pasta string) (nomes []string, ok bool) {
+	pasta = strings.TrimSuffix(pasta, "/") + "/"
+	if strings.HasPrefix(pasta, "-") {
+		return nil, false
+	}
+	saida, err := gitLeitura(p.dir, "ls-tree", "--name-only", p.ref, "--", pasta)
+	if err != nil {
+		return nil, false
+	}
+	for _, l := range strings.Split(saida, "\n") {
+		if l = strings.TrimSpace(l); strings.HasPrefix(l, pasta) {
+			nomes = append(nomes, strings.TrimPrefix(l, pasta))
+		}
+	}
+	return nomes, true
+}
+
+// Arquivo lê um arquivo regular da principal; link simbólico é recusado.
+func (p Principal) Arquivo(relativo string) (string, bool) {
+	if strings.HasPrefix(relativo, "-") {
 		return "", false
 	}
-	entrada, err := gitLeitura(dir, "ls-tree", ref, "--", relativo)
+	entrada, err := gitLeitura(p.dir, "ls-tree", p.ref, "--", relativo)
 	campos := strings.Fields(entrada)
 	if err != nil || len(campos) < 3 || (campos[0] != "100644" && campos[0] != "100755") || campos[1] != "blob" {
 		return "", false
 	}
-	conteudo, err := gitLeitura(dir, "cat-file", "blob", campos[2])
+	conteudo, err := gitLeitura(p.dir, "cat-file", "blob", campos[2])
 	if err != nil {
 		return "", false
 	}
@@ -122,6 +169,17 @@ func ArquivoDaPrincipal(dir, relativo string, atualizar bool) (string, bool) {
 		conteudo = conteudo[:maxStatusBytes]
 	}
 	return conteudo, true
+}
+
+// ArquivoDaPrincipal é a leitura única de um arquivo regular da principal (DUP-01): a base vem do
+// forge.json da própria principal e nunca da árvore de trabalho, e link simbólico é recusado.
+// Com atualizar, origin/<base> é buscada antes (com prazo); sem rede vale a ref que já existe.
+func ArquivoDaPrincipal(dir, relativo string, atualizar bool) (string, bool) {
+	p, ok := LePrincipal(dir, atualizar)
+	if !ok {
+		return "", false
+	}
+	return p.Arquivo(relativo)
 }
 
 // AprovacaoNaPrincipal diz se o status.md da iniciativa, lido da principal, traz a Aprovação da

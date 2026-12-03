@@ -68,14 +68,48 @@ type EstadoPR struct {
 	MergedAt string
 }
 
-// Mescla identifica o que mesclar: Numero no github; Branch e Base no merge local do `nenhum`.
+// Métodos de mescla aceitos (feat-126-06): o método é sempre explícito, nunca o padrão do gh.
+const (
+	MetodoMerge  = "merge"
+	MetodoSquash = "squash"
+)
+
+// Mescla identifica o que mesclar no github: o PR, o método e o HEAD que foi revisado. O `gh` só
+// mescla se o HEAD do PR ainda for HeadSHA (`--match-head-commit`); não há `--admin` nem `--auto`.
 type Mescla struct {
-	Numero       int
-	Branch, Base string
+	Numero  int
+	Metodo  string
+	HeadSHA string
+}
+
+// CheckPR é o resultado de um check de um PR: Resultado é `SUCCESS` só quando passou.
+type CheckPR struct {
+	Nome      string
+	Resultado string
+}
+
+// ArquivoPR é um arquivo do diff do PR; Status é o do GitHub (`added`, `modified`, `removed`,
+// `renamed`...).
+type ArquivoPR struct {
+	Caminho string
+	Status  string
+}
+
+// DetalhesPR é o que a decisão de mesclar lê de um PR: o HEAD de verdade (do GitHub, nunca o da
+// cópia de trabalho), a base, o estado, os checks e os arquivos do diff.
+type DetalhesPR struct {
+	Numero   int
+	HeadSHA  string
+	Branch   string
+	Base     string
+	Estado   string
+	Rascunho bool
+	Checks   []CheckPR
+	Arquivos []ArquivoPR
 }
 
 // Adaptador é a fronteira do VCS. Nenhum método aprova nada: mesclar exige a decisão já tomada
-// pelo chamador (veredito conforme do SHA atual).
+// pelo chamador, dentro de uma das exceções de pipeline.MesclarSpecSemHumano (feat-126-06).
 type Adaptador interface {
 	Nome() string
 	CriarPRDraft(dir string, p NovoPR) (PR, error)
@@ -91,6 +125,8 @@ type Adaptador interface {
 	ListarPRsMesclados(dir string, limite int) ([]PRMesclado, error)
 	// EstadoDoPR lê o estado de um PR pelo número, só leitura; o `nenhum` devolve ErrSemPR.
 	EstadoDoPR(dir string, numero int) (EstadoPR, error)
+	// DetalhesDoPR lê HEAD, base, checks e arquivos de um PR, só leitura; o `nenhum` devolve ErrSemPR.
+	DetalhesDoPR(dir string, numero int) (DetalhesPR, error)
 }
 
 // Novo devolve o adaptador do VCS; valor desconhecido ou adiado é recusado.

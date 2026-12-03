@@ -77,18 +77,6 @@ func MarcarPronto(dir string, item *QueueItem, adapt vcs.Adaptador, numero int, 
 	return adapt.MarcarPronto(dir, numero)
 }
 
-// MesclarPR mescla o PR pelo adaptador, com as mesmas exigências do MarcarPronto: parecer
-// conforme e SHA do HEAD atual. Quem decide é o humano; esta função só confere a prova antes.
-func MesclarPR(dir string, item *QueueItem, adapt vcs.Adaptador, m vcs.Mescla, headAtual string) error {
-	if err := autorizaPronto(item, headAtual); err != nil {
-		return err
-	}
-	if adapt == nil {
-		return fmt.Errorf("adaptador de VCS ausente")
-	}
-	return adapt.Mesclar(dir, m)
-}
-
 // ResumoParaPR devolve a linha que o PR leva: o resumo do parecer com o commit revisado, para
 // quem lê o PR saber de que revisão se trata.
 func ResumoParaPR(item *QueueItem) string {

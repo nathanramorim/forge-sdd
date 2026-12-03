@@ -11,7 +11,6 @@ import (
 
 	"github.com/forge-sdd/cli/internal/gate"
 	"github.com/forge-sdd/cli/internal/layout"
-	"github.com/forge-sdd/cli/internal/vcs"
 )
 
 // Marcador da Aprovação da spec no status.md da iniciativa (feat-106-22b, ADR-0033).
@@ -134,27 +133,6 @@ func LiberaOBuilder(status string) (ResultadoDoGate1, error) {
 	default:
 		return ResultadoDoGate1{}, fmt.Errorf("%w: a Aprovação da spec está pendente", ErrBuilderSemSpecNaPrincipal)
 	}
-}
-
-// MesclaAutomaticaNoModoSemHumano faz a spec voltar à principal sem esperar o [Seguir] humano,
-// mas só no modo sem humano — e só com o aviso de riscos aceito (feat-106-17).
-func MesclaAutomaticaNoModoSemHumano(dec DecisaoDeModo, dir string, adapt vcs.Adaptador, m vcs.Mescla, em time.Time) (string, error) {
-	if dec.Modo != ModoSemHumano {
-		return "", fmt.Errorf("a mescla automática só vale no modo sem humano (modo atual %q)", dec.Modo)
-	}
-	if !dec.ComAvisado {
-		return "", fmt.Errorf("%w: sem o aviso de riscos aceito", ErrSemHumanoSemAviso)
-	}
-	if adapt == nil {
-		return "", ErrSpecSemAdaptador
-	}
-	if adapt.Nome() == "nenhum" {
-		return fmt.Sprintf("VCS nenhum: a spec em %q fica pronta; o merge é local", m.Branch), nil
-	}
-	if err := adapt.Mesclar(dir, m); err != nil {
-		return "", fmt.Errorf("mesclar a spec automaticamente: %w", err)
-	}
-	return "", nil
 }
 
 // AvisoDoGate1NoModoSemHumano é o texto que acompanha a resposta automática. Ele existe para a

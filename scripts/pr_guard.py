@@ -15,12 +15,16 @@ Regras (RN-7, SEG-01, SEG-03, FLX-08):
   mas só quando esse script existe no projeto; sem ele, exige apenas o veredito.
 - `git push` com `--force`, `-f` ou `--force-with-lease` (o push que vem depois do rebase) exige o selo
   de `scripts/ci-local.sh` do HEAD, nas mesmas condições do `gh pr ready` (feat-106-41c, ADR-0027).
-- `gh pr ready` e `gh pr merge`: bloqueados sem veredito `conforme` válido para o HEAD atual.
-- `gh pr merge`: bloqueado quando a base do PR não é a principal. Um PR com base em outra branch
-  entra por squash e deixa os commits de cima órfãos — o arquivo some da principal (feat-106-24d).
+- `gh pr ready`: bloqueado sem veredito `conforme` válido para o HEAD atual.
+- Nenhum agente mescla na principal (feat-126-06): `gh pr merge` (com ou sem número), `az repos pr update
+  --status completed`, `git push` para a principal e `git merge` com a principal em uso são recusados.
+  A única saída é a consulta `forge hook spec-merge`, que libera a spec inicial no modo sem-humano
+  (`--merge`) ou o PR de feature liberado pelo dono (`--squash`), sempre com `--match-head-commit` e
+  nunca com `--admin` ou `--auto`. Consulta que falha, não existe ou responde algo ilegível recusa.
+  `git merge --ff-only origin/<principal>` continua permitido (atualiza a cópia local).
 - `az repos pr create`: permitido somente com `--draft true` ou `--draft=true`.
-- `az repos pr update`: com `--draft false`/`--draft=false` ou `--status completed`/`--status=completed`,
-  bloqueado sem veredito `conforme` válido para o HEAD atual.
+- `az repos pr update`: com `--status completed`/`--status=completed`, sempre bloqueado; com
+  `--draft false`/`--draft=false`, bloqueado sem veredito `conforme` válido para o HEAD atual.
 - Comandos compostos (`;`, `&&`, `||`, `|`, `&`, quebras de linha, `$()`, crases e subshells)
   são decompostos e cada segmento é validado para impedir bypass.
 - Outros comandos passam com código 0.
@@ -34,6 +38,7 @@ import argparse
 import json
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -237,62 +242,181 @@ def gh_tem_draft(args):
     return False
 
 
-def gh_base_do_merge(args):
-    """Lê o número do PR de `gh pr merge`; None quando o comando não identifica um PR.
+# Opções de `gh pr merge` que consomem o argumento seguinte.
+GH_MERGE_COM_VALOR = {"-b", "--body", "-t", "--subject", "-F", "--body-file", "-A", "--author-email",
+                      "-R", "--repo"}
+GH_MERGE_METODOS = {"--merge": "merge", "-m": "merge", "--squash": "squash", "-s": "squash",
+                    "--rebase": "rebase", "-r": "rebase"}
 
-    Sem número, o `gh` usa o PR da branch atual, e a base não pode ser conferida aqui: o
-    chamador decide (o guard só bloqueia quando consegue ler o número).
+
+def gh_merge_pedido(args):
+    """Lê `gh pr merge`: devolve dict com numero, metodo, head, admin e auto.
+
+    Valor ausente ou ambíguo vira None (ou False): a consulta recusa o que não está explícito.
     """
-    ignorar_valor = {"-b", "--body", "-t", "--subject", "-m", "--body-file", "-F", "--author-email",
-                     "-R", "--repo", "--match-head-commit", "--delete-branch"}
+    pedido = {"numero": None, "metodo": None, "head": None, "admin": False, "auto": False}
+    metodos = set()
     i = 0
     while i < len(args):
         a = args[i]
-        if a in ignorar_valor:
-            i += 2
-            continue
-        if a.isdigit():
-            return int(a)
+        if a == "--":
+            break
+        if a == "--admin":
+            pedido["admin"] = True
+        elif a == "--auto":
+            pedido["auto"] = True
+        elif a in GH_MERGE_METODOS:
+            metodos.add(GH_MERGE_METODOS[a])
+        elif a == "--match-head-commit":
+            if i + 1 < len(args):
+                pedido["head"] = args[i + 1].strip().lower()
+            i += 1
+        elif a.startswith("--match-head-commit="):
+            pedido["head"] = a.split("=", 1)[1].strip().lower()
+        elif a in GH_MERGE_COM_VALOR:
+            i += 1
+        elif a.startswith("-") and not a.startswith("--") and len(a) > 1:
+            # Grupo de flags curtas (ex.: `-sd`): só `m`, `s` e `r` definem método.
+            for c in a[1:]:
+                if c in "msr":
+                    metodos.add(GH_MERGE_METODOS["-" + c])
+        elif a.isdigit() and pedido["numero"] is None:
+            pedido["numero"] = int(a)
         i += 1
+    if len(metodos) == 1:
+        pedido["metodo"] = next(iter(metodos))
+    return pedido
+
+
+def consultar_mescla(raiz, pedido):
+    """Consulta `forge hook spec-merge`. Só um código 0 com a resposta conhecida libera; falha,
+    ausência do binário, tempo esgotado ou resposta ilegível recusam."""
+    binario = shutil.which("forge") or shutil.which("forge-sdd")
+    if not binario:
+        return False, "o binário forge não está no PATH para consultar a exceção"
+    cmd = [binario, "hook", "spec-merge", "--pr", str(pedido["numero"]), "--metodo", str(pedido["metodo"]),
+           "--head", str(pedido["head"])]
+    try:
+        r = subprocess.run(cmd, cwd=raiz or ".", capture_output=True, text=True, timeout=90, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return False, "a consulta da exceção falhou"
+    if r.returncode == 0 and r.stdout.strip() in ("spec-sem-humano", "liberacao-por-pr"):
+        return True, ""
+    return False, limpo(r.stderr.strip() or r.stdout.strip() or "sem resposta")
+
+
+def msg_mescla(motivo):
+    return f"bloqueado (feat-126-06): nenhum agente mescla na principal. {motivo} {AVISO_COBERTURA}"
+
+
+def avaliar_gh_merge(args, raiz):
+    pedido = gh_merge_pedido(args)
+    if pedido["admin"] or pedido["auto"]:
+        return msg_mescla("`--admin` e `--auto` furam a proteção da principal.")
+    if pedido["numero"] is None:
+        return msg_mescla("o comando não diz o número do PR; use `gh pr merge <n> --merge|--squash "
+                          "--match-head-commit <sha>` quando a exceção valer.")
+    if pedido["metodo"] not in ("merge", "squash"):
+        return msg_mescla("o método precisa ser explícito: `--merge` (spec sem-humano) ou `--squash` (feature liberada).")
+    if not pedido["head"] or not RE_SHA.match(pedido["head"]):
+        return msg_mescla("falta `--match-head-commit <sha>` com o HEAD revisado.")
+    ok, motivo = consultar_mescla(raiz, pedido)
+    if not ok:
+        return msg_mescla(f"Só o dono mescla (consulta: {motivo}).")
     return None
 
 
-def base_do_pr(raiz, numero):
-    """Devolve a base do PR pelo `gh` (somente leitura). None quando não consegue ler."""
+def rodar_git(raiz, *args):
+    """Saída do git em `raiz`, ou None quando falha."""
     try:
-        r = subprocess.run(
-            ["gh", "pr", "view", str(numero), "--json", "baseRefName"],
-            cwd=raiz or ".", capture_output=True, text=True, timeout=15,
-        )
+        r = subprocess.run(["git", "-C", str(raiz), *args], capture_output=True, text=True, timeout=10, check=False)
     except (OSError, subprocess.SubprocessError):
         return None
-    if r.returncode != 0:
-        return None
-    try:
-        dados = json.loads(r.stdout or "{}")
-    except ValueError:
-        return None
-    base = dados.get("baseRefName")
-    return base if isinstance(base, str) and base else None
+    return r.stdout.strip() if r.returncode == 0 else None
 
 
-def principal_do_repo(raiz):
-    """Principal do repositório: `main` quando não consegue descobrir."""
-    try:
-        r = subprocess.run(
-            ["gh", "repo", "view", "--json", "defaultBranchRef"],
-            cwd=raiz or ".", capture_output=True, text=True, timeout=15,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return "main"
-    if r.returncode != 0:
-        return "main"
-    try:
-        dados = json.loads(r.stdout or "{}")
-    except ValueError:
-        return "main"
-    ref = (dados.get("defaultBranchRef") or {}).get("name")
-    return ref if isinstance(ref, str) and ref else "main"
+def principais_locais(raiz):
+    """Nomes que valem como principal: `main` e a ref apontada por origin/HEAD, quando existe."""
+    nomes = {"main"}
+    saida = rodar_git(raiz, "symbolic-ref", "--short", "refs/remotes/origin/HEAD")
+    if saida and saida.startswith("origin/") and len(saida) > 7:
+        nomes.add(saida[7:])
+    return nomes
+
+
+def branch_atual(raiz):
+    """Branch atual, ou None quando não dá para ler (o chamador recusa)."""
+    return rodar_git(raiz, "rev-parse", "--abbrev-ref", "HEAD") or None
+
+
+def git_subcomando(tokens, nome):
+    """Se `tokens` for `git ... <nome> ...`, devolve os argumentos do subcomando; senão None."""
+    if not tokens or Path(tokens[0]).name.lower() not in ("git", "git.exe"):
+        return None
+    i = 1
+    n = len(tokens)
+    while i < n:
+        t = tokens[i]
+        if t in GIT_GLOBAIS_COM_VALOR:
+            i += 2
+            continue
+        if t.startswith("-"):
+            i += 1
+            continue
+        break
+    if i >= n or tokens[i] != nome:
+        return None
+    return tokens[i + 1 :]
+
+
+def push_vai_para_principal(args, raiz):
+    """Diz se o `git push` pode atingir a principal: destino explícito, `--all`/`--mirror`, ou a
+    branch atual quando é a principal ou não dá para ler."""
+    principais = principais_locais(raiz)
+    posicionais = []
+    pular = False
+    for a in args:
+        if pular:
+            pular = False
+            continue
+        if a in ("--all", "--mirror"):
+            return True
+        if a in GIT_PUSH_LONGAS_COM_VALOR:
+            pular = True
+            continue
+        if a.startswith("-") and a != "-":
+            if not a.startswith("--") and a.endswith("o"):
+                pular = True
+            continue
+        posicionais.append(a)
+    refspecs = posicionais[1:]  # o primeiro é o remoto
+    if not refspecs:
+        atual = branch_atual(raiz)
+        return atual is None or atual in principais
+    for ref in refspecs:
+        destino = ref.lstrip("+")
+        destino = destino.split(":", 1)[1] if ":" in destino else destino
+        if destino in ("", "HEAD"):
+            atual = branch_atual(raiz)
+            if atual is None or atual in principais:
+                return True
+            continue
+        if destino.startswith("refs/heads/"):
+            destino = destino[len("refs/heads/") :]
+        if destino in principais:
+            return True
+    return False
+
+
+def merge_na_principal(args, raiz):
+    """Diz se o `git merge` acontece com a principal em uso. `--ff-only` da própria ref remota passa."""
+    atual = branch_atual(raiz)
+    if atual is None:
+        return True
+    if atual not in principais_locais(raiz):
+        return False
+    posicionais = [a for a in args if not a.startswith("-")]
+    return not ("--ff-only" in args and len(posicionais) == 1 and posicionais[0].startswith("origin/"))
 
 
 def az_valor_op(args, opcoes):
@@ -358,22 +482,7 @@ GIT_PUSH_CURTAS_COM_VALOR = set("o")
 
 def git_push_args(tokens):
     """Se `tokens` for `git ... push ...`, devolve os argumentos do push; senão None."""
-    if not tokens or Path(tokens[0]).name.lower() not in ("git", "git.exe"):
-        return None
-    i = 1
-    n = len(tokens)
-    while i < n:
-        t = tokens[i]
-        if t in GIT_GLOBAIS_COM_VALOR:
-            i += 2
-            continue
-        if t.startswith("-"):
-            i += 1
-            continue
-        break
-    if i >= n or tokens[i] != "push":
-        return None
-    return tokens[i + 1 :]
+    return git_subcomando(tokens, "push")
 
 
 # Opções longas do `git push` que consomem o argumento seguinte (o valor não é refspec).
@@ -436,36 +545,30 @@ def avaliar_segmento(seg, veredito_ok, raiz=".", selo_ok=None):
                     f"Todo PR nasce em draft. {AVISO_COBERTURA}"
                 )
             return None
-        if acao in ("ready", "merge"):
+        if acao == "merge":
+            return avaliar_gh_merge(args, raiz)
+        if acao == "ready":
             if not veredito_ok():
                 return (
                     f"bloqueado (RN-7): 'gh pr {acao}' exige veredito 'conforme' válido para o SHA do HEAD atual. "
                     f"{AVISO_COBERTURA}"
                 )
-            if acao == "ready" and selo_ok is not None and not selo_ok():
+            if selo_ok is not None and not selo_ok():
                 return MSG_SELO.format(cmd="gh pr ready") + f" {AVISO_COBERTURA}"
-            if acao == "merge":
-                # A base do PR precisa ser a principal: um PR com base em outra branch entra
-                # por squash e deixa os commits de cima órfãos — o arquivo some da principal.
-                numero = gh_base_do_merge(args)
-                if numero is not None:
-                    base = base_do_pr(raiz, numero)
-                    principal = principal_do_repo(raiz)
-                    if base is not None and base != principal:
-                        return (
-                            f"bloqueado (RN-22): o PR #{numero} tem base '{base}', não '{principal}'. "
-                            "Um PR com base em outra branch entra por squash e deixa os commits de cima "
-                            f"órfãos. Retargete para '{principal}' antes do merge (gh pr edit --base {principal}). "
-                            f"{AVISO_COBERTURA}"
-                        )
             return None
         return None
 
     push = git_push_args(tokens)
     if push is not None:
+        if push_vai_para_principal(push, raiz):
+            return msg_mescla("`git push` para a principal; o merge do PR é do dono.")
         if git_push_forcado(push) and selo_ok is not None and not selo_ok():
             return MSG_SELO.format(cmd="git push --force") + f" {AVISO_COBERTURA}"
         return None
+
+    merge = git_subcomando(tokens, "merge")
+    if merge is not None and merge_na_principal(merge, raiz):
+        return msg_mescla("`git merge` com a principal em uso; o merge é do dono (só `--ff-only origin/<principal>` passa).")
 
     az_info = extrair_subcomando_az_pr(tokens)
     if az_info is not None:
@@ -483,9 +586,11 @@ def avaliar_segmento(seg, veredito_ok, raiz=".", selo_ok=None):
             status_vals = az_valor_op(args, ("--status",))
             sai_do_draft = any(v in ("false", "0", "no") for v in draft_vals)
             completa_pr = any(v == "completed" for v in status_vals)
-            if (sai_do_draft or completa_pr) and not veredito_ok():
+            if completa_pr:
+                return msg_mescla("`az repos pr update --status completed` completa o PR; só o dono mescla.")
+            if sai_do_draft and not veredito_ok():
                 return (
-                    "bloqueado (RN-7): 'az repos pr update' para tirar de draft ou completar o PR "
+                    "bloqueado (RN-7): 'az repos pr update' para tirar de draft "
                     f"exige veredito 'conforme' válido para o SHA do HEAD atual. {AVISO_COBERTURA}"
                 )
             if sai_do_draft and selo_ok is not None and not selo_ok():
@@ -502,6 +607,9 @@ def avaliar_comando(cmd, raiz=".", veredito_arg=None, head_arg=None):
         return False, "comando inválido"
     if "\x00" in cmd:
         return False, "bloqueado (SEG-01): byte nulo no comando"
+    if "merge-liberado" in cmd:
+        return False, ("bloqueado (feat-126-06): a liberação da mescla é do dono (`forge liberar-merge <pr>`); "
+                       f"nenhum comando de agente toca nela. {AVISO_COBERTURA}")
 
     cache_veredito = None
 
