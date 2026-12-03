@@ -27,8 +27,9 @@ Regras (RN-7, SEG-01, SEG-03, FLX-08):
   com gh, git, az, curl ou shell, e `git push` com expansão (`$`, crase). `git -C <dir>` vale o dir.
   Edit, Write, MultiEdit, NotebookEdit, Read, Grep e Glob em `.forge/state/` ou no segredo do dono são
   recusados. Comando que cite `liberar-merge` ou `hook spec-merge` é recusado (quem libera é o dono, fora do
-  agente). Merge ou push depois de `git checkout`/`switch` ou `cd` no mesmo comando é recusado, porque a
-  branch é lida uma vez. Limite (ADR-0027): o guard é um invólucro; a garantia forte é conta separada para
+  agente). Num comando composto o guard acompanha `cd` literal (os segmentos seguintes valem naquele
+  diretório) e `checkout`/`switch` literal; merge ou push depois de ir para a principal, ou para destino que
+  não dá para saber (`-`, `@{-1}`, `$`, `cd` sem alvo literal), é recusado. Limite (ADR-0027): o guard é um invólucro; a garantia forte é conta separada para
   os agentes e proteção de branch.
 - `az repos pr create`: permitido somente com `--draft true` ou `--draft=true`.
 - `az repos pr update`: com `--status completed`/`--status=completed`, sempre bloqueado; com
@@ -430,7 +431,7 @@ def rodar_git(raiz, *args):
 
 def principais_locais(raiz):
     """Nomes que valem como principal: `main` e a ref apontada por origin/HEAD, quando existe."""
-    nomes = {"main"}
+    nomes = {"main", "master"}
     saida = rodar_git(raiz, "symbolic-ref", "--short", "refs/remotes/origin/HEAD")
     if saida and saida.startswith("origin/") and len(saida) > 7:
         nomes.add(saida[7:])
@@ -490,7 +491,7 @@ def git_subcomando(tokens, nome):
     return tokens[i + 1 :]
 
 
-def push_vai_para_principal(args, raiz):
+def push_vai_para_principal(args, raiz, atual_sim=None):
     """Diz se o `git push` pode atingir a principal: destino explícito, `--all`/`--mirror`, ou a
     branch atual quando é a principal ou não dá para ler."""
     principais = principais_locais(raiz)
@@ -512,9 +513,11 @@ def push_vai_para_principal(args, raiz):
         posicionais.append(a)
     refspecs = posicionais[1:]  # o primeiro é o remoto
     if not refspecs:
-        atual = branch_atual(raiz)
+        atual = atual_sim or branch_atual(raiz)
         if atual is None or atual in principais:
             return True
+        if atual_sim:
+            return False  # branch criada neste comando: ainda não tem upstream
         # push.default=upstream: a branch de feature pode ter a principal como upstream
         upstream = rodar_git(raiz, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}")
         return bool(upstream) and upstream.split("/", 1)[-1] in principais
@@ -522,7 +525,7 @@ def push_vai_para_principal(args, raiz):
         destino = ref.lstrip("+")
         destino = destino.split(":", 1)[1] if ":" in destino else destino
         if destino in ("", "HEAD"):
-            atual = branch_atual(raiz)
+            atual = atual_sim or branch_atual(raiz)
             if atual is None or atual in principais:
                 return True
             continue
@@ -533,9 +536,9 @@ def push_vai_para_principal(args, raiz):
     return False
 
 
-def merge_na_principal(args, raiz):
+def merge_na_principal(args, raiz, atual_sim=None):
     """Diz se o `git merge` acontece com a principal em uso. `--ff-only` da própria ref remota passa."""
-    atual = branch_atual(raiz)
+    atual = atual_sim or branch_atual(raiz)
     if atual is None:
         return True
     if atual not in principais_locais(raiz):
@@ -654,7 +657,7 @@ def extrair_subcomando_az_pr(tokens):
     return None
 
 
-def avaliar_segmento(seg, veredito_ok, raiz=".", selo_ok=None, trocou=False):
+def avaliar_segmento(seg, veredito_ok, raiz=".", selo_ok=None, trocou=False, branch_sim=None):
     """Retorna None se permitido, ou mensagem de erro caso bloqueado."""
     tokens = desempacotar_wrappers(seg)
     if not tokens:
@@ -698,7 +701,8 @@ def avaliar_segmento(seg, veredito_ok, raiz=".", selo_ok=None, trocou=False):
         if trocou:
             return msg_mescla("`git push` depois de `git checkout`/`switch`/`cd` no mesmo comando: a branch muda no meio.")
         raiz_git = git_raiz(seg, tokens, raiz)
-        if raiz_git is None or push_vai_para_principal(push, raiz_git):
+        sim = branch_sim if raiz_git == Path(raiz) else None
+        if raiz_git is None or push_vai_para_principal(push, raiz_git, sim):
             return msg_mescla("`git push` para a principal; o merge do PR é do dono.")
         if git_push_forcado(push) and selo_ok is not None and not selo_ok():
             return MSG_SELO.format(cmd="git push --force") + f" {AVISO_COBERTURA}"
@@ -709,7 +713,7 @@ def avaliar_segmento(seg, veredito_ok, raiz=".", selo_ok=None, trocou=False):
         return msg_mescla("`git merge` depois de `git checkout`/`switch`/`cd` no mesmo comando: a branch muda no meio.")
     if merge is not None:
         raiz_git = git_raiz(seg, tokens, raiz)
-    if merge is not None and (raiz_git is None or merge_na_principal(merge, raiz_git)):
+    if merge is not None and (raiz_git is None or merge_na_principal(merge, raiz_git, branch_sim if raiz_git == Path(raiz) else None)):
         return msg_mescla("`git merge` com a principal em uso; o merge é do dono (só `--ff-only origin/<principal>` passa).")
 
     az_info = extrair_subcomando_az_pr(tokens)
@@ -784,14 +788,72 @@ def caminho_protegido(caminho):
     return False
 
 
-def troca_o_contexto(tokens):
-    """Diz se o segmento muda de branch ou de diretório (`git checkout`/`switch`, `cd`, `pushd`, `popd`): a
-    branch do guard é lida uma vez, então merge e push no mesmo comando depois disso não valem."""
-    if not tokens:
-        return False
-    if Path(tokens[0]).name.lower() in ("cd", "pushd", "popd"):
-        return True
-    return any(git_subcomando(tokens, nome) is not None for nome in ("checkout", "switch"))
+def destino_do_checkout(tokens):
+    """Para `git checkout`/`switch`, devolve (muda, destino): `muda` é falso quando o comando não troca de branch
+    (sem destino, ou só caminhos); `destino` é o nome literal ou None quando não dá para saber (`-`, `@{-1}`, `$`)."""
+    for nome in ("checkout", "switch"):
+        args = git_subcomando(tokens, nome)
+        if args is None:
+            continue
+        destino = None
+        i = 0
+        while i < len(args):
+            a = args[i]
+            if a == "--":
+                break
+            if a in ("-b", "-B", "-c", "-C", "--orphan", "--create", "--force-create"):
+                destino = args[i + 1] if i + 1 < len(args) else "-"
+                break
+            if a.startswith("-") and a != "-":
+                i += 1
+                continue
+            destino = a
+            break
+        if destino is None:
+            return False, None
+        if destino == "-" or destino.startswith("@") or any(c in destino for c in "$`*?[{~"):
+            return True, None
+        return True, destino
+    return False, None
+
+
+def destino_do_cd(tokens):
+    """Para `cd`/`pushd`/`popd`, devolve o destino literal ou None quando não dá para saber."""
+    if Path(tokens[0]).name.lower() == "popd":
+        return None
+    alvos = [a for a in tokens[1:] if not a.startswith("-") or a == "-"]
+    if len(alvos) != 1 or alvos[0] == "-" or any(c in alvos[0] for c in "$`*?[{~"):
+        return None
+    return alvos[0]
+
+
+class EstadoDoComando:
+    """Acompanha, segmento a segmento, o que um comando composto muda: o diretório (cd literal), a branch
+    (checkout/switch literal para uma branch que não é a principal) e se algo ficou impossível de saber."""
+
+    def __init__(self, raiz):
+        self.raiz = Path(raiz)
+        self.trocou = False
+        self.branch = None
+
+    def avanca(self, tokens):
+        if not tokens:
+            return
+        if Path(tokens[0]).name.lower() in ("cd", "pushd", "popd"):
+            destino = destino_do_cd(tokens)
+            if destino is None:
+                self.trocou = True
+            else:
+                self.raiz = self.raiz / destino
+                self.branch = None
+            return
+        muda, destino = destino_do_checkout(tokens)
+        if not muda:
+            return
+        if destino is None or destino in principais_locais(self.raiz) or destino.removeprefix("origin/") in principais_locais(self.raiz):
+            self.trocou = True
+        else:
+            self.branch = destino
 
 
 def avaliar_comando(cmd, raiz=".", veredito_arg=None, head_arg=None):
@@ -822,11 +884,12 @@ def avaliar_comando(cmd, raiz=".", veredito_arg=None, head_arg=None):
         return cache_veredito
 
     segmentos = segmentar_comando(cmd)
-    trocou = any(troca_o_contexto(desempacotar_wrappers(seg)) for seg in segmentos)
+    estado = EstadoDoComando(raiz)
     for seg in segmentos:
-        motivo = avaliar_segmento(seg, veredito_ok, raiz, selo_ok, trocou)
+        motivo = avaliar_segmento(seg, veredito_ok, estado.raiz, selo_ok, estado.trocou, estado.branch)
         if motivo:
             return False, motivo
+        estado.avanca(desempacotar_wrappers(seg))
     return True, ""
 
 

@@ -1,7 +1,11 @@
 package scripts
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
+
+	"github.com/forge-sdd/cli/internal/testutil"
 )
 
 // A branch é lida uma vez: merge ou push depois de trocar de branch ou de diretório no mesmo comando é recusado.
@@ -18,6 +22,12 @@ func TestPRGuardRecusaCadeiaQueTrocaDeBranch(t *testing.T) {
 		"pushd ../principal && git merge feat/x",
 		"bash -c 'git checkout main && git push'",
 		"git checkout main || true; git push",
+		"git checkout feat/x && git push origin HEAD:main",
+		"git checkout - && git push",
+		"git switch - && git merge feat/x",
+		"git checkout @{-1} && git push",
+		"git checkout $BR && git push",
+		"git switch master; git push",
 	} {
 		if out, rc := rodarComPATH(t, "", naFeature, c); rc == 0 {
 			t.Fatalf("%q deveria ser recusado: %s", c, out)
@@ -27,10 +37,47 @@ func TestPRGuardRecusaCadeiaQueTrocaDeBranch(t *testing.T) {
 		"git checkout -b feat/z",
 		"git switch feat/y",
 		"git fetch origin && git rebase origin/main && git push --force-with-lease",
+		"git checkout -b feat/x && git push -u origin feat/x",
+		"git switch feat/y && git push",
+		"git switch -c feat/y && git push",
+		"git checkout -b f && git commit -am x && git push",
+		"git checkout feat/outra && git push origin feat/outra",
+		"git checkout feat/x -- arquivo.go && git push",
 	} {
 		if out, rc := rodarComPATH(t, "", naFeature, c); rc != 0 {
 			t.Fatalf("%q deveria passar: rc=%d %s", c, rc, out)
 		}
+	}
+	// cd literal: os segmentos seguintes valem no diretório de destino.
+	pai := t.TempDir()
+	wt := filepath.Join(pai, "wt")
+	principal := filepath.Join(pai, "principal")
+	for nome, branch := range map[string]string{"wt": "feat/x", "principal": "main"} {
+		d := filepath.Join(pai, nome)
+		if err := os.Mkdir(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		testutil.InitRepo(t, d, branch)
+	}
+	if out, rc := rodarComPATH(t, "", wt, "cd ../wt && git push origin feat/x"); rc != 0 {
+		t.Fatalf("cd literal para a feature deveria passar: %s", out)
+	}
+	if out, rc := rodarComPATH(t, "", wt, "cd ../wt && git push"); rc != 0 {
+		t.Fatalf("cd literal para a feature, push sem refspec, deveria passar: %s", out)
+	}
+	for _, c := range []string{"cd ../principal && git push", "cd ../principal && git merge feat/x", "pushd " + principal + " && git push", "cd .. && cd principal && git push origin HEAD"} {
+		if out, rc := rodarComPATH(t, "", wt, c); rc == 0 {
+			t.Fatalf("%q vai à principal e deveria ser recusado: %s", c, out)
+		}
+	}
+	for _, c := range []string{"cd - && git push", "cd && git push", "cd $D && git push", "cd ~/x && git push", "popd && git push"} {
+		if out, rc := rodarComPATH(t, "", wt, c); rc == 0 {
+			t.Fatalf("%q tem destino que não dá para saber e deveria ser recusado: %s", c, out)
+		}
+	}
+	// A principal da raiz atual vale depois do cd: da principal para a feature, passa.
+	if out, rc := rodarComPATH(t, "", principal, "cd ../wt && git push"); rc != 0 {
+		t.Fatalf("cd da principal para a feature deveria passar: %s", out)
 	}
 }
 
