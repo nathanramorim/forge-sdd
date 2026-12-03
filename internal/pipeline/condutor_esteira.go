@@ -2,10 +2,13 @@ package pipeline
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -14,6 +17,7 @@ import (
 	"github.com/forge-sdd/cli/internal/gate"
 	"github.com/forge-sdd/cli/internal/harness"
 	"github.com/forge-sdd/cli/internal/layout"
+	"github.com/forge-sdd/cli/internal/notify"
 	"github.com/forge-sdd/cli/internal/queue"
 	"github.com/forge-sdd/cli/internal/vcs"
 )
@@ -40,6 +44,51 @@ type BaseDaPrincipal struct {
 	Modos    vcs.Modos
 	Aprovada bool
 	Features []string // nomes dos arquivos de sdd/discovery/<id>/features/ na principal
+	Fixes    []string // nomes dos arquivos de sdd/discovery/<id>/fixes/ na principal
+	// FixTasks diz que tasks cada fix da principal cita (IDs lidos do texto do fix).
+	FixTasks map[string][]string
+	// SpecSHA é o hash da spec de cada task na principal.
+	SpecSHA map[string]string
+}
+
+// Nomes lista features e fixes da principal; o fix leva o prefixo `fixes/`.
+func (b BaseDaPrincipal) Nomes() []string {
+	out := append([]string(nil), b.Features...)
+	for _, f := range b.Fixes {
+		out = append(out, "fixes/"+f)
+	}
+	return out
+}
+
+// referenciaTask diz se o nome (de Nomes) é da task: a spec dela, ou um fix que cita o ID dela.
+func (b BaseDaPrincipal) referenciaTask(nome, task string) bool {
+	if fix, ok := strings.CutPrefix(nome, "fixes/"); ok {
+		if strings.Contains(strings.ToLower(fix), task+"-") {
+			return true
+		}
+		for _, t := range b.FixTasks[fix] {
+			if t == task {
+				return true
+			}
+		}
+		return false
+	}
+	return strings.HasPrefix(strings.ToLower(nome), task+"-")
+}
+
+// liberadaPeloDono: a retenção só acaba com um nome novo na principal que seja da task (fix ou spec)
+// ou com a spec dela alterada. Merge de fix de outra task não libera.
+func liberadaPeloDono(task string, cur TaskDaEsteira, base BaseDaPrincipal) bool {
+	vistos := map[string]bool{}
+	for _, v := range cur.Vistos {
+		vistos[v] = true
+	}
+	for _, n := range base.Nomes() {
+		if !vistos[n] && base.referenciaTask(n, task) {
+			return true
+		}
+	}
+	return base.SpecSHA[task] != cur.Spec
 }
 
 // SituacaoTask é a task como a fila a descreve. Só campos tipados: texto livre da spec, do parecer ou
@@ -50,7 +99,19 @@ type SituacaoTask struct {
 	Branch    string
 	HeadSHA   string // head_sha do parecer conforme; vazio sem parecer conforme
 	Tentativa int
+	// Campos tipados da feat-126-09. Nenhum vem de texto livre: a fila e os contratos validados os
+	// entregam, e o Go decide a parada.
+	JobsFalhos       int                // jobs do Builder que falharam sem entregar
+	ChecagemVermelha int                // checagens locais vermelhas antes do PR
+	Duvida           bool               // parecer do Reviewer em `duvida`
+	PrecisaDoDono    bool               // precisa_do_dono no resultado ou no parecer
+	ConflitoDeMerge  bool               // o PR da task conflita
+	Ampliacao        *harness.Ampliacao // ampliacao declarada pelo Builder ou pelo Reviewer
 }
+
+// Passadas é o que conta para o teto: toda passada sem `conforme`, inclusive job falho e checagem
+// local vermelha.
+func (s SituacaoTask) Passadas() int { return s.Tentativa + s.JobsFalhos + s.ChecagemVermelha }
 
 // DepsEsteira reúne o mundo que a esteira usa; tudo injetável (TST-04).
 type DepsEsteira struct {
@@ -66,6 +127,13 @@ type DepsEsteira struct {
 	Teto            func(dir string) (int, error)
 	Git             GitIntegracao
 	VCS             vcs.Adaptador
+	// Opcionais (feat-126-09); ausentes, a parte correspondente não roda.
+	// Ampliacao detecta pelo Go a ampliação do diff da task, lendo a previsão da principal.
+	Ampliacao func(dir, iniciativa, task string, sit SituacaoTask, base BaseDaPrincipal) ([]harness.Ampliacao, error)
+	// Fila lista os IDs de task da fila da iniciativa, para achar task fora do plano.
+	Fila func(dir, iniciativa string) ([]string, error)
+	// Avisar entrega ao dono o motivo e o menu da parada. Falha de aviso não desfaz a parada.
+	Avisar func(dir string, p notify.Parada) error
 }
 
 // RelatorioEsteira diz o que a passada fez; só texto fixo ou saneado.
@@ -74,6 +142,7 @@ type RelatorioEsteira struct {
 	Fase       string
 	Acoes      []string
 	Parada     string
+	Retidas    []string // tasks seguradas nesta passada (escopo ou fix); as independentes seguem
 }
 
 func (r *RelatorioEsteira) acao(f string, a ...any) {
@@ -219,6 +288,7 @@ func criarIntegracao(d DepsEsteira, integracao string, base BaseDaPrincipal) err
 
 // construir despacha as tasks da onda atual cujas dependências já estão na integração e junta as
 // aprovadas. Avança de onda quando todas entram, e passa à fase `integrando` quando acabam as ondas.
+// Task retida (escopo ou fix) segura só ela e as dependentes: as independentes seguem (feat-126-09).
 func construir(ctx context.Context, dir string, d DepsEsteira, deps DepsIntegracao, base BaseDaPrincipal, est *EstadoEsteira, salvar func() error, rel *RelatorioEsteira) error {
 	ondas, err := d.Plano(dir, est.Iniciativa, base)
 	if err != nil {
@@ -227,6 +297,23 @@ func construir(ctx context.Context, dir string, d DepsEsteira, deps DepsIntegrac
 	teto, err := d.Teto(dir)
 	if err != nil {
 		return fmt.Errorf("ler o teto de tentativas: %w", err)
+	}
+	if err := reterForaDoPlano(dir, d, base, est, ondas, salvar, rel); err != nil {
+		return err
+	}
+	// Reabertura e liberação valem para task de onda já fechada: confere as integradas e as retidas.
+	for _, onda := range ondas {
+		for _, t := range onda {
+			if c, ok := est.Tasks[t.ID]; ok && (c.Estado == estadoTaskIntegrada || c.Retida != SemParada) {
+				parou, err := passoDaTask(ctx, dir, d, deps, base, est, t, false, false, teto, salvar, rel)
+				if err != nil {
+					return err
+				}
+				if parou {
+					return salvar()
+				}
+			}
+		}
 	}
 	for est.Onda < len(ondas) {
 		if err := ctx.Err(); err != nil {
@@ -247,8 +334,10 @@ func construir(ctx context.Context, dir string, d DepsEsteira, deps DepsIntegrac
 		for _, id := range resumo.PodeComecar {
 			liberadas[id] = true
 		}
+		seg := seguradas(est, ondas)
 		for _, t := range onda {
-			parou, err := passoDaTask(ctx, dir, d, deps, base, est, t, liberadas[t.ID], teto, salvar, rel)
+			lib := liberadas[t.ID] || (len(seg) > 0 && !seg[t.ID] && dependenciasIntegradas(est, t))
+			parou, err := passoDaTask(ctx, dir, d, deps, base, est, t, lib, seg[t.ID], teto, salvar, rel)
 			if err != nil {
 				return err
 			}
@@ -258,11 +347,16 @@ func construir(ctx context.Context, dir string, d DepsEsteira, deps DepsIntegrac
 		}
 		fechou := true
 		for _, t := range onda {
-			if est.Tasks[t.ID].Estado != estadoTaskIntegrada {
+			if c := est.Tasks[t.ID]; c.Estado != estadoTaskIntegrada || c.Retida != SemParada {
 				fechou = false
 			}
 		}
 		if !fechou {
+			if len(seg) > 0 {
+				if err := adiantarIndependentes(ctx, dir, d, deps, base, est, ondas, seg, teto, salvar, rel); err != nil {
+					return err
+				}
+			}
 			return salvar()
 		}
 		est.Onda++
@@ -275,15 +369,106 @@ func construir(ctx context.Context, dir string, d DepsEsteira, deps DepsIntegrac
 	return salvar()
 }
 
-// quadroDaEsteira traduz o estado da esteira para o quadro de ondas: integrada vale como mesclada.
+// adiantarIndependentes deixa seguir, nas ondas seguintes, só a task que não depende (nem
+// transitivamente) de task retida e cujas dependências já estão integradas.
+func adiantarIndependentes(ctx context.Context, dir string, d DepsEsteira, deps DepsIntegracao, base BaseDaPrincipal, est *EstadoEsteira, ondas [][]Task, seg map[string]bool, teto int, salvar func() error, rel *RelatorioEsteira) error {
+	for j := est.Onda + 1; j < len(ondas); j++ {
+		for _, t := range ondas[j] {
+			if seg[t.ID] || !dependenciasIntegradas(est, t) {
+				continue
+			}
+			if _, ok := est.Tasks[t.ID]; !ok {
+				est.Tasks[t.ID] = TaskDaEsteira{Estado: estadoTaskPendente}
+			}
+			parou, err := passoDaTask(ctx, dir, d, deps, base, est, t, true, false, teto, salvar, rel)
+			if err != nil {
+				return err
+			}
+			if parou {
+				return nil
+			}
+		}
+	}
+	return nil
+}
+
+// dependenciasIntegradas diz se toda dependência da task entrou na integração e não está retida.
+func dependenciasIntegradas(est *EstadoEsteira, t Task) bool {
+	for _, dep := range t.DependsOn {
+		c := est.Tasks[dep]
+		if c.Estado != estadoTaskIntegrada || c.Retida != SemParada {
+			return false
+		}
+	}
+	return true
+}
+
+// seguradas devolve as tasks retidas mais todas as que dependem delas, direta ou transitivamente.
+func seguradas(est *EstadoEsteira, ondas [][]Task) map[string]bool {
+	seg := map[string]bool{}
+	for id, t := range est.Tasks {
+		if t.Retida != SemParada {
+			seg[id] = true
+		}
+	}
+	for mudou := len(seg) > 0; mudou; {
+		mudou = false
+		for _, onda := range ondas {
+			for _, t := range onda {
+				if seg[t.ID] {
+					continue
+				}
+				for _, dep := range t.DependsOn {
+					if seg[dep] {
+						seg[t.ID] = true
+						mudou = true
+						break
+					}
+				}
+			}
+		}
+	}
+	return seg
+}
+
+// reterForaDoPlano segura a task que está na fila mas não no plano aprovado (ampliação de escopo).
+func reterForaDoPlano(dir string, d DepsEsteira, base BaseDaPrincipal, est *EstadoEsteira, ondas [][]Task, salvar func() error, rel *RelatorioEsteira) error {
+	if d.Fila == nil {
+		return nil
+	}
+	fila, err := d.Fila(dir, est.Iniciativa)
+	if err != nil {
+		return fmt.Errorf("ler a fila: %w", err)
+	}
+	for _, id := range ForaDoPlano(fila, ondas) {
+		cur, ok := est.Tasks[id]
+		if !taskDaEsteiraRe.MatchString(id) || cur.Retida != SemParada {
+			continue
+		}
+		if !ok {
+			cur = TaskDaEsteira{Estado: estadoTaskPendente}
+		}
+		est.Tasks[id] = cur
+		if err := reter(dir, d, base, est, id, ParadaEscopo, harness.AmpliacaoTaskForaDoPlano, salvar, rel); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// quadroDaEsteira traduz o estado da esteira para o quadro de ondas: integrada vale como mesclada,
+// salvo a retida, que ainda não vale para quem depende dela.
 func quadroDaEsteira(est *EstadoEsteira, ondas [][]Task) map[string]string {
 	q := map[string]string{}
 	for _, onda := range ondas {
 		for _, t := range onda {
-			switch est.Tasks[t.ID].Estado {
-			case estadoTaskIntegrada:
+			c := est.Tasks[t.ID]
+			switch {
+			case c.Retida != SemParada:
+				q[t.ID] = OndaEmAndamento
+			case c.Estado == estadoTaskIntegrada:
 				q[t.ID] = TaskMesclada
-			case estadoTaskDespachada, estadoTaskJuntando:
+			case c.Estado == estadoTaskDespachada, c.Estado == estadoTaskJuntando:
 				q[t.ID] = OndaEmAndamento
 			default:
 				q[t.ID] = TaskPendente
@@ -293,21 +478,137 @@ func quadroDaEsteira(est *EstadoEsteira, ondas [][]Task) map[string]string {
 	return q
 }
 
-// passoDaTask avança uma task. Devolve parou=true quando a esteira entrou em parada.
-func passoDaTask(ctx context.Context, dir string, d DepsEsteira, deps DepsIntegracao, base BaseDaPrincipal, est *EstadoEsteira, t Task, liberada bool, teto int, salvar func() error, rel *RelatorioEsteira) (bool, error) {
-	cur := est.Tasks[t.ID]
-	if cur.Estado == estadoTaskIntegrada {
-		return false, nil
+// pararEsteira é a parada da iniciativa inteira (teto ou informação): grava o motivo, relata e avisa
+// o dono uma vez. O estado fica no disco; a passada seguinte só espera.
+func pararEsteira(dir string, d DepsEsteira, est *EstadoEsteira, motivo, task string, rel *RelatorioEsteira) {
+	est.Parada = motivo
+	avisarDono(dir, d, notify.Parada{Motivo: motivo, Iniciativa: est.Iniciativa, Task: task}, rel)
+}
+
+// reter segura uma task (e, por dependência, as que dependem dela) até o dono mesclar na principal.
+func reter(dir string, d DepsEsteira, base BaseDaPrincipal, est *EstadoEsteira, id, retida, tipo string, salvar func() error, rel *RelatorioEsteira) error {
+	cur := est.Tasks[id]
+	cur.Retida, cur.Tipo, cur.Vistos, cur.Spec = retida, tipo, base.Nomes(), base.SpecSHA[id]
+	if len(cur.Vistos) > maxVistosDaEsteira {
+		cur.Vistos = cur.Vistos[:maxVistosDaEsteira]
 	}
+	est.Tasks[id] = cur
+	rel.Retidas = append(rel.Retidas, id)
+	if err := salvar(); err != nil {
+		return err
+	}
+	rel.acao("%s retida (%s): espera o merge do dono, as independentes seguem", id, retida)
+	avisarDono(dir, d, notify.Parada{Motivo: retida, Iniciativa: est.Iniciativa, Task: id, Tipo: tipo}, rel)
+	return nil
+}
+
+func avisarDono(dir string, d DepsEsteira, p notify.Parada, rel *RelatorioEsteira) {
+	if d.Avisar == nil {
+		return
+	}
+	if err := d.Avisar(dir, p); err != nil {
+		rel.acao("o aviso ao dono falhou: %s", LimparTextoDelegacao(err.Error(), 80))
+	}
+}
+
+// retencaoDaCorrecao classifica a correção (ADR-0035 D-6): em task já integrada, ou que amplia o
+// escopo, é fix e pede o merge do dono; sem isso é retrabalho, dentro do teto e sem nova aprovação.
+func retencaoDaCorrecao(integrada, amplia bool) string {
+	switch {
+	case integrada:
+		return RetidaPorFix
+	case amplia:
+		return ParadaEscopo
+	}
+	return SemParada
+}
+
+var estadosDeReabertura = map[string]bool{
+	queue.StatusQueued: true, queue.StatusBuilding: true, queue.StatusReviewPending: true,
+	queue.StatusChangesRequested: true, queue.StatusBlocked: true,
+}
+
+// passoDaTask avança uma task. Devolve parou=true quando a esteira entrou em parada.
+func passoDaTask(ctx context.Context, dir string, d DepsEsteira, deps DepsIntegracao, base BaseDaPrincipal, est *EstadoEsteira, t Task, liberada, segurada bool, teto int, salvar func() error, rel *RelatorioEsteira) (bool, error) {
+	cur := est.Tasks[t.ID]
 	sit, err := d.Situacao(dir, est.Iniciativa, t.ID)
 	if err != nil {
 		return false, fmt.Errorf("ler a task %s: %w", t.ID, err)
 	}
+	// Retida: só o dono libera, e só com algo novo mesclado na principal.
+	if cur.Retida != SemParada {
+		if !liberadaPeloDono(t.ID, cur, base) {
+			return false, nil
+		}
+		cur.Liberada = cur.Tipo
+		if cur.Retida == RetidaPorFix {
+			cur.Liberada = RetidaPorFix
+		}
+		cur.Retida, cur.Tipo, cur.Vistos, cur.Spec = SemParada, "", nil, ""
+		est.Tasks[t.ID] = cur
+		rel.acao("%s liberada: o dono mesclou na principal", t.ID)
+		if err := salvar(); err != nil {
+			return false, err
+		}
+	}
+	if cur.Estado == estadoTaskIntegrada {
+		switch {
+		case sit.Estado == queue.StatusMerged && cur.Liberada == RetidaPorFix:
+			cur.Liberada = SemParada
+			est.Tasks[t.ID] = cur
+			return false, salvar()
+		case estadosDeReabertura[sit.Estado] && cur.Liberada != RetidaPorFix:
+			// Task integrada que volta ao trabalho não tem retrabalho: é fix.
+			return false, reter(dir, d, base, est, t.ID, retencaoDaCorrecao(true, false), "", salvar, rel)
+		}
+		return false, nil
+	}
+	if segurada {
+		return false, nil // depende de task retida: espera o merge do dono
+	}
+	// Ampliação: declarada (dado conferido) ou detectada pelo Go na principal e no diff.
+	amp := sit.Ampliacao
+	if amp != nil && !harness.TipoDeAmpliacaoValido(amp.Tipo) {
+		pararEsteira(dir, d, est, ParadaInformacao, t.ID, rel)
+		rel.acao("%s declarou uma ampliação ilegível: o dono decide", t.ID)
+		return true, nil
+	}
+	if amp != nil && amp.Tipo == cur.Liberada {
+		amp = nil // já aprovada pelo dono
+	}
+	if amp == nil && d.Ampliacao != nil && sit.Estado != "" && sit.Estado != queue.StatusMerged && (sit.PR > 0 || sit.Branch != "") {
+		achadas, err := d.Ampliacao(dir, est.Iniciativa, t.ID, sit, base)
+		if err != nil {
+			return false, fmt.Errorf("conferir o escopo de %s: %w", t.ID, err)
+		}
+		for i := range achadas {
+			if achadas[i].Tipo != cur.Liberada {
+				amp = &achadas[i]
+				break
+			}
+		}
+	}
+	if amp != nil {
+		return false, reter(dir, d, base, est, t.ID, retencaoDaCorrecao(false, true), amp.Tipo, salvar, rel)
+	}
+	passadas := sit.Passadas()
 	switch {
+	case sit.PrecisaDoDono || sit.Duvida || sit.ConflitoDeMerge:
+		pararEsteira(dir, d, est, ParadaInformacao, t.ID, rel)
+		rel.acao("%s precisa do dono: informação, dúvida ou conflito", t.ID)
+		return true, nil
+	case sit.Estado == queue.StatusBlocked:
+		pararEsteira(dir, d, est, ParadaInformacao, t.ID, rel)
+		rel.acao("%s bloqueada: falta informação do dono", t.ID)
+		return true, nil
+	case (sit.Estado == queue.StatusChangesRequested || sit.Estado == queue.StatusQueued) && teto > 0 && passadas >= teto:
+		pararEsteira(dir, d, est, ParadaTentativas, t.ID, rel)
+		rel.acao("%s no teto de passadas sem conforme (%d)", t.ID, teto)
+		return true, nil
 	case cur.Estado == estadoTaskJuntando:
 		// Retomada: a junção começou e a esteira caiu. Juntar confere se o HEAD já está na integração
 		// antes de mesclar, então repetir nunca mescla duas vezes.
-		return false, juntarTask(dir, d, deps, est, t.ID, cur.HeadSHA, cur.PR, sit.Branch, salvar, rel)
+		return juntarOuParar(dir, d, deps, est, t.ID, cur.HeadSHA, cur.PR, sit.Branch, salvar, rel)
 	case sit.Estado == queue.StatusApproved && sit.HeadSHA != "":
 		pr := sit.PR
 		cur.Estado, cur.HeadSHA, cur.PR = estadoTaskJuntando, sit.HeadSHA, pr
@@ -315,18 +616,10 @@ func passoDaTask(ctx context.Context, dir string, d DepsEsteira, deps DepsIntegr
 		if err := salvar(); err != nil {
 			return false, err
 		}
-		return false, juntarTask(dir, d, deps, est, t.ID, sit.HeadSHA, pr, sit.Branch, salvar, rel)
+		return juntarOuParar(dir, d, deps, est, t.ID, sit.HeadSHA, pr, sit.Branch, salvar, rel)
 	case sit.Estado == queue.StatusMerged:
 		// A fila já diz mesclada, mas a esteira só confia no que ela mesma juntou e conferiu.
 		return false, nil
-	case sit.Estado == queue.StatusBlocked:
-		est.Parada = ParadaInformacao
-		rel.acao("%s bloqueada: falta informação do dono", t.ID)
-		return true, nil
-	case sit.Estado == queue.StatusChangesRequested && teto > 0 && sit.Tentativa >= teto:
-		est.Parada = ParadaTentativas
-		rel.acao("%s no teto de tentativas (%d)", t.ID, teto)
-		return true, nil
 	case sit.Estado != "" || cur.Estado == estadoTaskDespachada:
 		return false, nil // em andamento: o Builder e o Reviewer cuidam
 	}
@@ -334,7 +627,7 @@ func passoDaTask(ctx context.Context, dir string, d DepsEsteira, deps DepsIntegr
 	wip, werr := d.WIP(ctx, dir)
 	ok, motivo := DecidirInicio(EntradaInicio{
 		Modos: base.Modos, AprovadaNaPrincipal: base.Aprovada, DependenciasNaIntegracao: liberada,
-		WIP: wip, WIPErro: werr, Tentativas: sit.Tentativa, Teto: teto, Parada: est.Parada,
+		WIP: wip, WIPErro: werr, Tentativas: passadas, Teto: teto, Parada: est.Parada,
 	})
 	if !ok {
 		rel.acao("%s não começa: %s", t.ID, motivo)
@@ -347,6 +640,17 @@ func passoDaTask(ctx context.Context, dir string, d DepsEsteira, deps DepsIntegr
 	est.Tasks[t.ID] = cur
 	rel.acao("%s despachada", t.ID)
 	return false, salvar()
+}
+
+// juntarOuParar junta a task; conflito de merge é parada por informação, não erro.
+func juntarOuParar(dir string, d DepsEsteira, deps DepsIntegracao, est *EstadoEsteira, id, head string, pr int, branch string, salvar func() error, rel *RelatorioEsteira) (bool, error) {
+	err := juntarTask(dir, d, deps, est, id, head, pr, branch, salvar, rel)
+	if errors.Is(err, ErrConflitoDeJuncao) {
+		pararEsteira(dir, d, est, ParadaInformacao, id, rel)
+		rel.acao("%s conflita na integração: o dono resolve", id)
+		return true, nil
+	}
+	return false, err
 }
 
 func juntarTask(dir string, d DepsEsteira, deps DepsIntegracao, est *EstadoEsteira, id, head string, pr int, branch string, salvar func() error, rel *RelatorioEsteira) error {
@@ -509,6 +813,28 @@ func LerBaseDaPrincipal(dir, iniciativa string) (BaseDaPrincipal, error) {
 	if feats, ok := p.Lista("sdd/discovery/" + iniciativa + "/features"); ok {
 		b.Features = feats
 	}
+	pasta := "sdd/discovery/" + iniciativa
+	b.SpecSHA = map[string]string{}
+	for _, f := range b.Features {
+		if m := taskFileRe.FindStringSubmatch(f); m != nil {
+			if txt, ok := p.Arquivo(pasta + "/features/" + f); ok {
+				soma := sha256.Sum256([]byte(txt))
+				b.SpecSHA[m[1]] = hex.EncodeToString(soma[:])
+			}
+		}
+	}
+	if fixes, ok := p.Lista(pasta + "/fixes"); ok {
+		b.Fixes = fixes
+		b.FixTasks = map[string][]string{}
+		for i, f := range fixes {
+			if i >= maxFixesLidos {
+				break
+			}
+			if txt, ok := p.Arquivo(pasta + "/fixes/" + f); ok {
+				b.FixTasks[f] = tasksCitadas(txt)
+			}
+		}
+	}
 	return b, nil
 }
 
@@ -557,11 +883,36 @@ func SituacaoDaFila(dir, iniciativa, task string) (SituacaoTask, error) {
 		if normalizarIdTask(it.TaskID) != task {
 			continue
 		}
-		s := SituacaoTask{Estado: it.Status, PR: it.PR, Tentativa: it.Attempts}
+		s := SituacaoTask{Estado: it.Status, PR: it.PR, Tentativa: it.Attempts, PrecisaDoDono: it.PrecisaDoDono, Ampliacao: it.Ampliacao}
 		if v := it.GovernanceVerdict; v != nil && v.Veredito == harness.VereditoConforme && v.Ponto != harness.PontoSpec && len(v.HeadSHA) >= 40 {
 			s.HeadSHA = v.HeadSHA
+		}
+		if v := it.GovernanceVerdict; v != nil && it.Status != queue.StatusMerged {
+			s.Duvida = v.Veredito == harness.VereditoDuvida && v.Ponto != harness.PontoSpec
+			s.PrecisaDoDono = s.PrecisaDoDono || v.PrecisaDoDono
+			if s.Ampliacao == nil {
+				s.Ampliacao = v.Ampliacao
+			}
 		}
 		return s, nil
 	}
 	return SituacaoTask{}, nil
+}
+
+// maxFixesLidos limita quantos fixes da principal têm o texto lido por passada.
+const maxFixesLidos = 300
+
+var reTaskCitada = regexp.MustCompile(`feat-[a-z0-9]+-[0-9]{2}[a-z]?\b`)
+
+// tasksCitadas devolve, sem repetir, os IDs de task citados no texto.
+func tasksCitadas(txt string) []string {
+	vistos := map[string]bool{}
+	var out []string
+	for _, id := range reTaskCitada.FindAllString(strings.ToLower(txt), -1) {
+		if !vistos[id] {
+			vistos[id] = true
+			out = append(out, id)
+		}
+	}
+	return out
 }

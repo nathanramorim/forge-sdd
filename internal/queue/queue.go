@@ -57,6 +57,10 @@ type QueueItem struct {
 	PR int `json:"pr,omitempty"`
 	// MergedAt é o instante do merge em RFC 3339 (só com status merged).
 	MergedAt string `json:"merged_at,omitempty"`
+	// Ampliacao e PrecisaDoDono são o que o Builder declarou ao concluir a passada (feat-126-09):
+	// dado validado que a esteira confere; limpos quando o Builder pega a task de novo.
+	Ampliacao     *harness.Ampliacao `json:"ampliacao,omitempty"`
+	PrecisaDoDono bool               `json:"precisa_do_dono,omitempty"`
 }
 
 // Verdict é o Parecer da Camada B; o dono do contrato é internal/harness (DUP-01).
@@ -499,6 +503,7 @@ func Next(dir string) (*QueueItem, error) {
 		st := q.Items[i].Status
 		if st == StatusQueued || st == StatusChangesRequested {
 			q.Items[i].Status = StatusBuilding
+			q.Items[i].Ampliacao, q.Items[i].PrecisaDoDono = nil, false
 			q.Items[i].Attempts++
 			if err := saveItem(dir, q, i); err != nil {
 				return nil, err
@@ -510,8 +515,20 @@ func Next(dir string) (*QueueItem, error) {
 	return nil, fmt.Errorf("nenhuma task pendente na fila (status %q ou %q)", StatusQueued, StatusChangesRequested)
 }
 
+// Declaracao é o que o Builder diz ao concluir a passada; é dado, a esteira confere (FLX-08).
+type Declaracao struct {
+	Ampliacao     *harness.Ampliacao
+	PrecisaDoDono bool
+}
+
 // Complete muda o status de uma task de "building" para "review_pending".
-func Complete(dir, taskID string) error {
+func Complete(dir, taskID string) error { return CompleteDeclarando(dir, taskID, Declaracao{}) }
+
+// CompleteDeclarando conclui a passada e grava a declaração validada do Builder na task.
+func CompleteDeclarando(dir, taskID string, decl Declaracao) error {
+	if err := harness.ValidarAmpliacao(harness.ContratoResultadoBuild, decl.Ampliacao); err != nil {
+		return err
+	}
 	liberar, err := travarFila(dir)
 	if err != nil {
 		return err
@@ -528,6 +545,7 @@ func Complete(dir, taskID string) error {
 				return fmt.Errorf("task %q não está em %q (status atual: %q)", taskID, StatusBuilding, q.Items[i].Status)
 			}
 			q.Items[i].Status = StatusReviewPending
+			q.Items[i].Ampliacao, q.Items[i].PrecisaDoDono = decl.Ampliacao, decl.PrecisaDoDono
 			return saveItem(dir, q, i)
 		}
 	}

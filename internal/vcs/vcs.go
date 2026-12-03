@@ -110,8 +110,10 @@ type DetalhesPR struct {
 	Base     string
 	Estado   string
 	Rascunho bool
-	Checks   []CheckPR
-	Arquivos []ArquivoPR
+	// Conflitante: o GitHub diz que o PR não mescla na base (`mergeable = CONFLICTING`).
+	Conflitante bool
+	Checks      []CheckPR
+	Arquivos    []ArquivoPR
 	// Comentarios são os comentários do PR (no máximo maxComentariosPR, cada um cortado em maxCorpoComentario).
 	Comentarios []ComentarioPR
 }
