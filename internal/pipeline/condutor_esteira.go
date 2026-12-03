@@ -191,6 +191,11 @@ func AvancarEsteira(ctx context.Context, dir, iniciativa string, d DepsEsteira) 
 			return rel, err
 		}
 	}
+	if est.Fase == FasePRFinal && est.Parada == SemParada {
+		if err := abrirPRFinal(dir, d, base, est, salvar, &rel); err != nil {
+			return rel, err
+		}
+	}
 	rel.Fase, rel.Parada = est.Fase, est.Parada
 	return rel, nil
 }
@@ -383,9 +388,12 @@ func integrarEFechar(dir string, d DepsEsteira, deps DepsIntegracao, base BaseDa
 	}
 	rel.acao("a principal entrou na integração e %d commits aprovados estão nela", len(heads))
 	est.Fase = FasePRFinal
-	if err := salvar(); err != nil {
-		return err
-	}
+	return salvar()
+}
+
+// abrirPRFinal abre (ou reencontra) o PR final em draft. A fase `pr_final` é retomável: falha
+// transitória do gh deixa a fase no disco e a passada seguinte repete procurar e criar, sem duplicar.
+func abrirPRFinal(dir string, d DepsEsteira, base BaseDaPrincipal, est *EstadoEsteira, salvar func() error, rel *RelatorioEsteira) error {
 	if d.VCS.Nome() == "nenhum" {
 		est.Fase = FaseAguardandoMerge
 		rel.acao("VCS nenhum: a branch %s fica pronta para o merge local do dono", est.Integracao)

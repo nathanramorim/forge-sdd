@@ -532,3 +532,68 @@ func vcsDetalhes(head string) vcs.DetalhesPR {
 	integ, _ := BranchDeIntegracao(iniDemo)
 	return vcs.DetalhesPR{HeadSHA: head, Base: integ, Branch: "feat/126-01-a", Estado: vcs.EstadoAberto}
 }
+
+// ateOPRFinal leva a esteira de uma task só até a fase pr_final (a junção feita, o PR final por abrir).
+func (m *mundo) ateOPRFinal() {
+	m.t.Helper()
+	m.ondas = [][]Task{{{ID: "feat-126-01"}}}
+	_, err := m.passada()
+	require.NoError(m.t, err)
+	m.aprova("feat-126-01", 11, headTask1)
+}
+
+// TestPRFinalEhRetomavelDepoisDeFalhaDoGH: a fase pr_final fica no disco e a passada seguinte repete
+// procurar e criar; duas falhas do gh e um sucesso criam exatamente um PR.
+func TestPRFinalEhRetomavelDepoisDeFalhaDoGH(t *testing.T) {
+	m := novoMundo(t)
+	m.ateOPRFinal()
+	m.vcs.falhaProcurar = 1
+	m.vcs.falhaCriar = 1
+
+	_, err := m.passada()
+	require.Error(t, err, "procurar falhou")
+	est, err := LerEsteira(m.dir, iniDemo)
+	require.NoError(t, err)
+	assert.Equal(t, FasePRFinal, est.Fase)
+	assert.Zero(t, est.PRFinal)
+
+	_, err = m.passada()
+	require.Error(t, err, "criar falhou")
+	assert.Empty(t, m.vcs.criados)
+
+	r, err := m.passada()
+	require.NoError(t, err)
+	assert.Equal(t, FaseAguardandoMerge, r.Fase)
+	assert.Len(t, m.vcs.criados, 1, "um só PR final")
+	assert.Len(t, m.vcs.mesclas, 1, "a task não é mesclada de novo na retomada")
+	est, err = LerEsteira(m.dir, iniDemo)
+	require.NoError(t, err)
+	assert.Equal(t, 901, est.PRFinal)
+
+	// Reencontrar um PR final aberto não cria outro.
+	_, err = m.passada()
+	require.NoError(t, err)
+	assert.Len(t, m.vcs.criados, 1)
+}
+
+// TestPRFinalExistenteComBaseDiferenteDaPrincipalEhRecusado: um PR aberto da integração com outra base
+// não é reaproveitado nem corrigido; a esteira para com erro e o estado fica em pr_final.
+func TestPRFinalExistenteComBaseDiferenteDaPrincipalEhRecusado(t *testing.T) {
+	m := novoMundo(t)
+	integ, _ := BranchDeIntegracao(iniDemo)
+	m.vcs.abertos[integ] = &vcs.PR{Numero: 77, Base: "develop"}
+	m.ateOPRFinal()
+	_, err := m.passada()
+	require.ErrorIs(t, err, ErrJuncaoDestino)
+	assert.Empty(t, m.vcs.criados)
+	est, err := LerEsteira(m.dir, iniDemo)
+	require.NoError(t, err)
+	assert.Equal(t, FasePRFinal, est.Fase)
+	assert.Zero(t, est.PRFinal)
+
+	m.vcs.abertos[integ] = &vcs.PR{Numero: 77, Base: "main"}
+	_, err = m.passada()
+	require.NoError(t, err)
+	est, _ = LerEsteira(m.dir, iniDemo)
+	assert.Equal(t, 77, est.PRFinal)
+}

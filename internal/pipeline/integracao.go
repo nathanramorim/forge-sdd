@@ -143,6 +143,7 @@ func Juntar(dir string, p PedidoJuncao, d DepsIntegracao) (ResultadoIntegracao, 
 	}
 	res := ResultadoIntegracao{Integracao: integracao, HeadSHA: head}
 	ref := d.refDaIntegracao(integracao)
+	estadoMesclado := false
 	// A identidade vem antes do atalho da retomada: um HEAD que já é ancestral da integração (o
 	// commit da principal, por exemplo) não prova que a task entrou. O HEAD precisa ser o do PR.
 	if d.local() {
@@ -167,12 +168,28 @@ func Juntar(dir string, p PedidoJuncao, d DepsIntegracao) (ResultadoIntegracao, 
 		if det.Numero != p.PR || (det.Estado != vcs.EstadoAberto && det.Estado != vcs.EstadoMesclado) {
 			return ResultadoIntegracao{}, fmt.Errorf("%w: o PR #%d não está aberto", ErrJuncaoPedido, p.PR)
 		}
+		estadoMesclado = det.Estado == vcs.EstadoMesclado
 		if det.Base != integracao {
 			return ResultadoIntegracao{}, fmt.Errorf("%w: o PR #%d tem base %q, não %q", ErrJuncaoDestino, p.PR, LimparTextoDelegacao(det.Base, 60), integracao)
 		}
 		if det.HeadSHA != head {
 			return ResultadoIntegracao{}, fmt.Errorf("%w: o PR #%d está em %s e o parecer aprovou %s", ErrJuncaoHeadDiferente, p.PR, curtoSHA(det.HeadSHA), curtoSHA(head))
 		}
+	}
+	if !d.local() && estadoMesclado {
+		// PR já mesclado: nunca se mescla de novo. Busca o remoto (a ref local pode estar velha) e só confere.
+		if err := d.Git.Buscar(); err != nil {
+			return ResultadoIntegracao{}, fmt.Errorf("buscar a integração: %w", err)
+		}
+		ok, err := d.Git.Ancestral(head, ref)
+		if err != nil {
+			return ResultadoIntegracao{}, err
+		}
+		if !ok {
+			return ResultadoIntegracao{}, fmt.Errorf("%w: o PR #%d consta como mesclado, mas %s não está em %s", ErrNaoAncestral, p.PR, curtoSHA(head), integracao)
+		}
+		res.JaIntegrada = true
+		return res, nil
 	}
 	if ja, err := d.Git.Ancestral(head, ref); err == nil && ja {
 		res.JaIntegrada = true

@@ -163,6 +163,8 @@ type vcsFalso struct {
 	proximo  int
 	// porPR dá os detalhes de cada PR; sem entrada vale `detalhes`.
 	porPR map[int]vcs.DetalhesPR
+	// falhaProcurar e falhaCriar fazem as próximas N chamadas falharem (falha transitória do gh).
+	falhaProcurar, falhaCriar int
 }
 
 func (v *vcsFalso) Nome() string { return "github" }
@@ -186,9 +188,17 @@ func (v *vcsFalso) Mesclar(_ string, m vcs.Mescla) error {
 	return nil
 }
 func (v *vcsFalso) ProcurarPRAberto(_ string, branch string) (*vcs.PR, error) {
+	if v.falhaProcurar > 0 {
+		v.falhaProcurar--
+		return nil, errors.New("gh fora do ar")
+	}
 	return v.abertos[branch], nil
 }
 func (v *vcsFalso) CriarPRDraft(_ string, p vcs.NovoPR) (vcs.PR, error) {
+	if v.falhaCriar > 0 {
+		v.falhaCriar--
+		return vcs.PR{}, errors.New("gh fora do ar")
+	}
 	v.criados = append(v.criados, p)
 	v.proximo++
 	return vcs.PR{Numero: 900 + v.proximo, Base: p.Base}, nil
@@ -201,6 +211,7 @@ type gitFalso struct {
 	escritas   []string
 	publicados []string
 	buscas     int
+	aoBuscar   func()
 }
 
 func novoGitFalso(principal string) *gitFalso {
@@ -220,7 +231,13 @@ func (g *gitFalso) RevParse(ref string) (string, error) {
 	return "", errors.New("ref ausente")
 }
 func (g *gitFalso) RefExiste(ref string) bool { _, ok := g.refs[ref]; return ok }
-func (g *gitFalso) Buscar() error             { g.buscas++; return nil }
+func (g *gitFalso) Buscar() error {
+	g.buscas++
+	if g.aoBuscar != nil {
+		g.aoBuscar()
+	}
+	return nil
+}
 func (g *gitFalso) CriarBranch(nome, sha string) error {
 	g.refs["refs/heads/"+nome] = sha
 	g.entrou("refs/heads/"+nome, sha)
@@ -333,4 +350,33 @@ func TestConferirAprovadosEExigeAncestral(t *testing.T) {
 	})
 	require.ErrorIs(t, err, ErrNaoAncestral)
 	assert.Contains(t, err.Error(), "feat-126-02")
+}
+
+// PR já mesclado: a junção não mescla de novo; busca o remoto (a ref local pode estar velha) e só confere.
+func TestJuncaoDePRJaMescladoBuscaEConferaSemMesclar(t *testing.T) {
+	const head = "0123456789abcdef0123456789abcdef01234567"
+	integ, _ := BranchDeIntegracao(iniDemo)
+	pedido := PedidoJuncao{Iniciativa: iniDemo, PR: 11, Branch: "feat/126-01-a", Metodo: vcs.MetodoMerge, HeadParecer: head}
+	novo := func() (*vcsFalso, *gitFalso, DepsIntegracao) {
+		g := novoGitFalso("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+		require.NoError(t, g.CriarBranch(integ, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"))
+		require.NoError(t, g.Publicar(integ))
+		v := &vcsFalso{t: t, git: g, detalhes: vcs.DetalhesPR{HeadSHA: head, Base: integ, Branch: "feat/126-01-a", Estado: vcs.EstadoMesclado}}
+		return v, g, DepsIntegracao{VCS: v, Git: g, Principal: "main"}
+	}
+	t.Run("ref remota velha: busca, vê o HEAD e não mescla", func(t *testing.T) {
+		v, g, d := novo()
+		g.aoBuscar = func() { g.entrou("refs/remotes/origin/"+integ, head) } // o fetch traz o merge
+		res, err := Juntar("", pedido, d)
+		require.NoError(t, err)
+		assert.True(t, res.JaIntegrada)
+		assert.Equal(t, 1, g.buscas)
+		assert.Empty(t, v.mesclas, "PR mesclado nunca é mesclado de novo")
+	})
+	t.Run("mesclado mas o HEAD não está na integração: erro, sem mesclar", func(t *testing.T) {
+		v, _, d := novo()
+		_, err := Juntar("", pedido, d)
+		require.ErrorIs(t, err, ErrNaoAncestral)
+		assert.Empty(t, v.mesclas)
+	})
 }

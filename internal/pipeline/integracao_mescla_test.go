@@ -90,6 +90,18 @@ func TestAutorizaJuncaoRecusaOQueNaoForAIntegracaoDaIniciativa(t *testing.T) {
 		})
 	}
 
+	t.Run("PR que toca o guard, a Constituição, as rules ou a config do agente fica com o dono", func(t *testing.T) {
+		for _, caminho := range []string{
+			"scripts/pr_guard.py", "internal/scaffold/templates/scripts/pr_guard.py.tmpl", "sdd/memory/constitution.md",
+			".agents/rules/sdd-seguranca.md", ".claude/settings.json", ".claude/settings.local.json", "./scripts/pr_guard.py",
+			"sdd/../scripts/pr_guard.py", "SDD/Memory/Constitution.md",
+		} {
+			pr := prDaIntegracao()
+			pr.Arquivos = append(pr.Arquivos, vcs.ArquivoPR{Caminho: caminho, Status: "modified"})
+			d := autorizaJuncao(ok, pr, "merge")
+			assert.False(t, d.Pode, caminho)
+		}
+	})
 	t.Run("modo no-fim só na árvore de trabalho não vale", func(t *testing.T) {
 		dir := principalDaIntegracao(t, "com-humano", "desligado", statusAprovado)
 		testutil.WriteFile(t, dir, "sdd/memory/constitution.md", constituicaoNoFim("no-fim", "local"))

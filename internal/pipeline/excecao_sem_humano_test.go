@@ -4,6 +4,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"go/types"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -695,10 +699,11 @@ func TestEsteiraNuncaMesclaNaPrincipal(t *testing.T) {
 			filepath.Join("..", "vcs", "github.go"): true, // o adaptador monta o `gh pr merge` e lê o PR
 			filepath.Join("..", "vcs", "nenhum.go"): true, // o `nenhum` recusa
 			filepath.Join("..", "vcs", "vcs.go"):    true, // a interface
-			// feat-126-08: a junção do PR de task na integração (nunca na principal) pede `--merge`
-			// preso ao HEAD; o destino é conferido em Juntar (destinoValido) antes da chamada.
-			filepath.Join("..", "pipeline", "integracao.go"): true,
 		}
+		// feat-126-08: integracao.go só está isento do padrão `.Mesclar(` (a junção na integração); os
+		// demais (`"pr","merge"`, `gh api`, mergePullRequest, auto-merge) valem para ele como para todos.
+		semMesclar := regexp.MustCompile(`"pr",\s*"merge"|"gh",\s*"api"|"api",\s*"--paginate"|mergePullRequest|enablePullRequestAutoMerge`)
+		junção := filepath.Join("..", "pipeline", "integracao.go")
 		var achados []string
 		for _, raiz := range []string{"..", filepath.Join("..", "..", "cmd")} {
 			require.NoError(t, filepath.Walk(raiz, func(p string, fi os.FileInfo, err error) error {
@@ -709,7 +714,11 @@ func TestEsteiraNuncaMesclaNaPrincipal(t *testing.T) {
 				if err != nil {
 					return err
 				}
-				if mesclaNoGoRe.Match(b) && !permitidos[p] {
+				re := mesclaNoGoRe
+				if p == junção {
+					re = semMesclar
+				}
+				if re.Match(b) && !permitidos[p] {
 					achados = append(achados, p)
 				}
 				return nil
@@ -735,17 +744,73 @@ func TestEsteiraNuncaMesclaNaPrincipal(t *testing.T) {
 		assert.Empty(t, chamadores, "a mescla de agente passa pelo gh, depois da consulta do guard")
 	})
 
-	t.Run("a única chamada ao adaptador é a junção na integração, presa ao destino e ao método", func(t *testing.T) {
-		b, err := os.ReadFile("integracao.go")
+	t.Run("a única chamada ao adaptador é a junção, depois das guardas, e o método é o commit de merge", func(t *testing.T) {
+		src, err := os.ReadFile("integracao.go")
 		require.NoError(t, err)
-		src := string(b)
-		assert.Equal(t, 1, strings.Count(src, ".Mesclar("), "um só ponto de mescla")
-		i := strings.Index(src, ".Mesclar(")
-		antes := src[:i]
-		for _, guarda := range []string{"p.Metodo != vcs.MetodoMerge", "!destinoValido(integracao, d.Principal)", "det.Base != integracao", "det.HeadSHA != head"} {
-			assert.Contains(t, antes, guarda, "a chamada só vem depois da guarda %q", guarda)
+		fset := token.NewFileSet()
+		arq, err := parser.ParseFile(fset, "integracao.go", src, 0)
+		require.NoError(t, err)
+		var chamadas []*ast.CallExpr
+		var juntar *ast.FuncDecl
+		ast.Inspect(arq, func(n ast.Node) bool {
+			switch x := n.(type) {
+			case *ast.FuncDecl:
+				if x.Name.Name == "Juntar" {
+					juntar = x
+				}
+			case *ast.CallExpr:
+				if sel, ok := x.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "Mesclar" {
+					chamadas = append(chamadas, x)
+				}
+			}
+			return true
+		})
+		require.NotNil(t, juntar)
+		require.Len(t, chamadas, 1, "um só ponto de mescla no arquivo")
+		chamada := chamadas[0]
+		require.True(t, chamada.Pos() > juntar.Pos() && chamada.End() < juntar.End(), "a chamada fica dentro de Juntar")
+		// Método fixo: o argumento é um vcs.Mescla{... Metodo: vcs.MetodoMerge ...}.
+		lit, ok := chamada.Args[1].(*ast.CompositeLit)
+		require.True(t, ok)
+		metodo := ""
+		for _, e := range lit.Elts {
+			kv := e.(*ast.KeyValueExpr)
+			if kv.Key.(*ast.Ident).Name == "Metodo" {
+				metodo = types.ExprString(kv.Value)
+			}
 		}
-		assert.Contains(t, src[i:i+120], "vcs.MetodoMerge", "o método da chamada é sempre o commit de merge")
+		assert.Equal(t, "vcs.MetodoMerge", metodo)
+		// Guardas: cada `if` com retorno de erro que cita o elemento, antes da chamada, no corpo de Juntar.
+		cond := func(i *ast.IfStmt) string { return types.ExprString(i.Cond) }
+		achou := map[string]bool{}
+		ast.Inspect(juntar.Body, func(n ast.Node) bool {
+			i, ok := n.(*ast.IfStmt)
+			if !ok || i.End() > chamada.Pos() {
+				return true
+			}
+			retorna := false
+			ast.Inspect(i.Body, func(m ast.Node) bool {
+				if _, ok := m.(*ast.ReturnStmt); ok {
+					retorna = true
+				}
+				return true
+			})
+			if !retorna {
+				return true
+			}
+			c := cond(i)
+			for _, g := range []string{"p.Metodo != vcs.MetodoMerge", "!destinoValido(integracao, d.Principal)", "det.Base != integracao", "det.HeadSHA != head"} {
+				if strings.Contains(c, g) {
+					achou[g] = true
+				}
+			}
+			return true
+		})
+		for _, g := range []string{"p.Metodo != vcs.MetodoMerge", "!destinoValido(integracao, d.Principal)", "det.Base != integracao", "det.HeadSHA != head"} {
+			assert.True(t, achou[g], "falta a guarda %q, com retorno, antes da chamada", g)
+		}
+		// A chamada não está dentro de um `if` que a torne condicional a algo além do ramo github.
+		assert.NotContains(t, string(src), "Metodo: vcs.MetodoSquash")
 	})
 
 	t.Run("fora da exceção nenhuma mescla sai, qualquer que seja o PR", func(t *testing.T) {

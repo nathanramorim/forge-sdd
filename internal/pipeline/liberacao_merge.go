@@ -396,8 +396,26 @@ func (c contextoDaMescla) integracaoDaIniciativa(metodo string) (bool, string) {
 	if m == nil || m[1] != strconv.Itoa(idNumerico(ini)) {
 		return false, "a branch " + LimparTextoDelegacao(c.pr.Branch, 60) + " não é de uma feature da iniciativa " + ini
 	}
+	for _, a := range c.pr.Arquivos {
+		if caminhoReservadoAoDono(a.Caminho) {
+			return false, a.Caminho + " é guarda ou regra do projeto: o dono libera esse PR"
+		}
+	}
 	if !parecerNoPR(c.pr, harness.PontoEntrega) {
 		return false, "não há Conferência conforme da entrega, no próprio PR, para o HEAD atual (commit depois do parecer?)"
 	}
 	return true, "junção na integração da iniciativa, com Conferência do HEAD"
+}
+
+// caminhoReservadoAoDono diz se o arquivo é do próprio sistema de proteção (guard, Constituição, rules,
+// configuração do agente): a junção automática nunca o leva, mesmo com parecer do HEAD.
+func caminhoReservadoAoDono(caminho string) bool {
+	c := strings.ToLower(strings.TrimPrefix(filepath.ToSlash(filepath.Clean(caminho)), "./"))
+	switch {
+	case c == "scripts/pr_guard.py", c == "internal/scaffold/templates/scripts/pr_guard.py.tmpl",
+		c == "sdd/memory/constitution.md", strings.HasPrefix(c, ".agents/rules/"),
+		strings.HasPrefix(c, ".claude/settings"), strings.Contains(c, "/.claude/settings"):
+		return true
+	}
+	return strings.Contains(c, "..")
 }
