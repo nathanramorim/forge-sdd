@@ -33,6 +33,8 @@ var (
 	ErrJuncaoPedido = errors.New("pedido de junção inválido")
 	// ErrNaoAncestral: um commit aprovado não está na integração.
 	ErrNaoAncestral = errors.New("um commit aprovado não está na integração")
+	// ErrConflitoDeJuncao: o merge na integração conflita; a esteira para e chama o dono (feat-126-09).
+	ErrConflitoDeJuncao = errors.New("conflito de merge na integração")
 )
 
 // GitIntegracao é o git que a integração usa; injetável nos testes (TST-04). Nenhum método recebe
@@ -407,7 +409,7 @@ func (g GitReal) MesclarSemFF(destino, origemSHA, mensagem string) (string, erro
 	saida, code, err := g.run(nil, "merge-tree", "--write-tree", atual, origemSHA)
 	if err != nil {
 		if code == 1 {
-			return "", fmt.Errorf("conflito ao juntar %s em %s: a esteira para e chama o dono", curtoSHA(origemSHA), destino)
+			return "", fmt.Errorf("%w: ao juntar %s em %s a esteira para e chama o dono", ErrConflitoDeJuncao, curtoSHA(origemSHA), destino)
 		}
 		return "", err
 	}
