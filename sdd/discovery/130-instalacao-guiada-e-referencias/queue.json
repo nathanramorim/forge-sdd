@@ -1,0 +1,96 @@
+{
+  "feature_id": "",
+  "branch": "",
+  "escrito_por": "5.4.0-beta",
+  "spec_status": "reviewed",
+  "updated_at": "2026-12-06T22:45:45Z",
+  "items": [
+    {
+      "task_id": "feat-130-01",
+      "title": "feat-130-01: forge-dev e sandbox para testar a instalação no PC",
+      "spec_path": "sdd/discovery/130-instalacao-guiada-e-referencias/features/feat-130-01-forge-dev-e-sandbox.md",
+      "status": "queued",
+      "rules": [
+        "TST-02",
+        "TST-03",
+        "SEG-02",
+        "SEG-03",
+        "COD-05"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-130-02",
+      "title": "feat-130-02: o assistente do init em páginas, com logo e resumo antes de gravar",
+      "spec_path": "sdd/discovery/130-instalacao-guiada-e-referencias/features/feat-130-02-assistente-do-init-em-paginas.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-130-01"
+      ],
+      "rules": [
+        "ARQ-01",
+        "ARQ-05",
+        "DUP-01",
+        "COD-05",
+        "TST-03",
+        "TST-04"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-130-03",
+      "title": "feat-130-03: o \"Iniciar esteira\" com textos simples",
+      "spec_path": "sdd/discovery/130-instalacao-guiada-e-referencias/features/feat-130-03-iniciar-esteira-com-textos-simples.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-130-01"
+      ],
+      "rules": [
+        "COD-05",
+        "TST-03",
+        "TST-04"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-130-04",
+      "title": "feat-130-04: detectar a organização do projeto (internal/workspace)",
+      "spec_path": "sdd/discovery/130-instalacao-guiada-e-referencias/features/feat-130-04-detectar-organizacao-do-projeto.md",
+      "status": "queued",
+      "rules": [
+        "ARQ-02",
+        "ARQ-11",
+        "DUP-01",
+        "SEG-01",
+        "FLX-05",
+        "TST-03"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-130-05",
+      "title": "feat-130-05: a pergunta da organização e o harness por projeto",
+      "spec_path": "sdd/discovery/130-instalacao-guiada-e-referencias/features/feat-130-05-pergunta-da-organizacao.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-130-02",
+        "feat-130-04"
+      ],
+      "rules": [
+        "ARQ-01",
+        "ARQ-10",
+        "SEG-01",
+        "SEG-02",
+        "SEG-03",
+        "TST-03",
+        "TST-04"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    }
+  ]
+}
