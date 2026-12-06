@@ -146,3 +146,34 @@ func TestLiveFallback(t *testing.T) {
 		assert.Contains(t, outTmux, "forge-ctl")
 	}
 }
+
+// TestUpAvisaPerfilCopilotEditado: o forge up mostra o aviso do perfil copilot editado pela mesma
+// função do preflight do menu (131-03), sem gravar forge.json.
+func TestUpAvisaPerfilCopilotEditado(t *testing.T) {
+	editado := func(c *config.ForgeConfig) {
+		c.CLI = config.CLICopilot
+		p := c.CLIProfiles[config.CLICopilot]
+		p.Args = []string{"-p", "{prompt}", "-n", "{name}", "--no-ask-user", "--log-dir", "logs", config.MarkerPermissions}
+		c.CLIProfiles[config.CLICopilot] = p
+	}
+	dir := pipelineDir(t, editado)
+	before, _ := os.ReadFile(filepath.Join(dir, ".forge", "config", "forge.json"))
+	resetWorkerFlags()
+	out, err := runRoot(t, "up", "--dir", dir, "--dry-run", "--terminal", "native")
+	require.NoError(t, err)
+	cfg, _, err := config.LoadForgeConfig(dir)
+	require.NoError(t, err)
+	avisos := pipeline.AvisosPerfilDelegado(cfg)
+	require.NotEmpty(t, avisos)
+	assert.Contains(t, out, pipeline.FormatPreflight(avisos), "o mesmo aviso do preflight")
+	assert.Contains(t, out, "--no-custom-instructions")
+	after, _ := os.ReadFile(filepath.Join(dir, ".forge", "config", "forge.json"))
+	assert.Equal(t, string(before), string(after), "o perfil editado não é regravado")
+
+	// Conforme: o perfil padrão do copilot não gera aviso.
+	dir = pipelineDir(t, func(c *config.ForgeConfig) { c.CLI = config.CLICopilot })
+	resetWorkerFlags()
+	out, err = runRoot(t, "up", "--dir", dir, "--dry-run", "--terminal", "native")
+	require.NoError(t, err)
+	assert.NotContains(t, out, "foi editado")
+}

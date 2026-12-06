@@ -1,0 +1,32 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/131-copilot-de-ponta-a-ponta/features/feat-131-03-perfil-copilot-com-flags-confirmadas.md",
+  "phase": "feat-131-03",
+  "agent_path": [
+    "lider",
+    "builder"
+  ],
+  "tokens_input": 7569,
+  "tokens_output": 19634,
+  "turns": 70,
+  "duration_seconds": 3000,
+  "criterio_atendido": true,
+  "model": "",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "internal/config/forge_profiles.go",
+    "internal/config/forge.go",
+    "internal/pipeline/launcher.go",
+    "internal/pipeline/preflight.go",
+    "internal/pipeline/agentstate.go",
+    "cmd/forge-sdd/up.go",
+    "internal/scaffold/templates/.agents/skills/sdd-concepcao/SKILL.md.tmpl",
+    ".agents/skills/sdd-concepcao/SKILL.md"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.4.0-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}
