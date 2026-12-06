@@ -6,27 +6,66 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
-### Em preparação para a 5.3.7: O PR Final Chega Revisado e Pronto para o Dono (feat-126-10)
+### Versão 5.4.0 — A Esteira Anda Sozinha e Só o Dono Mescla (Beta)
 
-O PR final da esteira fluida deixa de ser só um rascunho aberto: ele só sai do draft depois que o HEAD final foi revisado.
+Compatível com a 5.0.0 e inclui tudo da 5.3.6-beta. O orquestrador do chat passa a rotear por uma tabela, guardar o que delegou, conferir a entrega antes de chegar a você e segurar trabalho novo quando há coisa demais esperando por você; um condutor em segundo plano faz a fila andar e, no modo `no-fim`, leva as tasks até um único PR final em draft, revisado. Aprovar uma spec passa a ser você mesclar o PR na principal, e nenhum agente mescla na principal sem a sua liberação. Chegam também os módulos externos opcionais (instalar, autorizar, rodar, diagnosticar e receber eventos), o `forge estimar` com a faixa de tokens por papel e por feature e a régua que mede o próprio erro, e o fatiamento vertical no `/split-features`, no plano e no Reviewer (iniciativas 126, 109, 110 e 120).
 
-*   **Revisão do HEAD final.** O parecer precisa ser `conforme`, de entrega e do mesmo `head_sha` que o GitHub informa para o PR. Commit novo invalida o parecer e pede outra revisão. A checagem local roda o `forge gate` numa worktree descartável do HEAD. Violação ou CI vermelho abrem um fix por HEAD, qualquer que seja o motivo.
-*   **Corpo do PR.** Uma linha por task, com parecer, HEAD aprovado e PR da task; onda com mais de 7 tasks é recusada.
-*   **Aviso e merge.** CI verde avisa o dono uma vez por HEAD. Nenhum agente mescla o PR final: depois do merge do dono a esteira reconcilia a fila e se encerra.
+**Orquestrador e condutor: a esteira anda sozinha e só o dono mescla (iniciativa 126)**
 
-### Em preparação para a 5.3.7: A Esteira Para e Chama o Dono só Quando Precisa (feat-126-09)
+*O Orquestrador do Chat Roteia pela Tabela (feat-126-01).*
 
-A esteira não entrega erro em cadeia: ela para em três situações, avisa o dono com o motivo e um menu de opções, e segura só o que depende do problema.
+*   **Tabela de roteamento.** `forge pipeline rota --intencao <x> [--json]` mostra o papel, o modo, o isolamento e o portão de cada intenção (`discovery`, `conferencia-spec`, `implementar`, `conferencia-entrega`, `corrigir`, `arquivar`, `migrar`, `status`). Intenção fora da tabela, ou papel ausente de `.claude/agents/`, sai com erro e nada é executado.
+*   **Spec termina no merge do dono.** A rota de spec acaba no PR em draft e na Conferência 1; não há [Seguir] nem mescla pelo agente ou pelo Forge.
+*   **Reference do orquestrador.** `sdd-operacao/references/orquestrador.md` traz o briefing, novo ou retomar, o portão da rota e o menu com a opção recomendada e "abrir pasta"; a rule `sdd-fluxo-e-portao` aponta para ela.
 
-*   **Teto.** Três passadas sem `conforme` (`reviewer.max_rework_attempts`), contando os jobs do Builder que falharam e o check vermelho do PR. A quarta não roda e o dono é avisado uma vez.
-*   **Escopo.** O Go detecta task fora do `plan.md`, manifesto de dependência alterado sem constar em `Dependências novas`, e spec, critério, Constituição ou ADR no diff sem previsão. A previsão vem da spec na principal, nunca da branch. Comando, flag ou configuração nova o Builder e o Reviewer declaram em `ampliacao` (tipo e evidência); a declaração é dado e não aprova nada. A task e as dependentes esperam o merge do dono, e só um fix novo que cite a task (ou a spec dela mudada na principal) libera; as independentes seguem.
-*   **Informação.** `precisa_do_dono` (declarado no `forge queue complete` ou no parecer), parecer em `duvida` e PR da task em conflito param a esteira. Permissão negada segue sendo relatada pelo orquestrador, nunca contornada; detectá-la pelo Go fica como seguimento. Limite de uso do provedor não chama o dono: o job espera e volta.
-*   **Retrabalho e fix.** Correção no PR de task ainda não integrada é retrabalho, dentro do teto e sem aprovação. Qualquer correção de task integrada, ou que amplie o escopo, é fix e pede o merge do dono.
-*   **Contratos.** O resultado do build e o parecer ganham `ampliacao` e `precisa_do_dono`; campo desconhecido continua recusado.
+*As Delegações do Orquestrador Sobrevivem ao /compact (feat-126-02).* O orquestrador do chat passa a gravar o que delegou, fora do git, e a listar de volta quando o chat é compactado ou reaberto. O comando é novo e não muda nada para quem não o usa.
 
-### Em preparação para a 5.3.7: Esteira Fluida até o PR Final (feat-126-08)
+*   **Gravar e listar.** `forge pipeline delegacao abrir|tentativa|fechar|listar --iniciativa <id>` guarda em `.forge/runtime/orquestrador/<iniciativa>.json` o papel, a rota, a worktree, as tentativas, o último portão e resultado e um resumo de até 300 caracteres. Nunca o relatório bruto do subagente.
+*   **Teto de tentativas.** A tentativa além de `reviewer.max_rework_attempts` (padrão 3), ou a reentrega sem fato novo (mesmo achado e mesmo diff), sai com código 3 e a mensagem "escale ao dono em menu", sem gravar.
+*   **Texto como dado.** O resumo é saneado (sem controles, sem bidi, com até 300 caracteres) antes de gravar e antes de imprimir, e sai entre aspas. A remoção de credenciais conhecidas é best-effort: não promete pegar toda credencial. Reformular o achado a cada volta não reseta o teto de tentativas. O comando não tem verbo que mescle, aprove ou marque pronto.
+*   **Estado seguro.** Gravação atômica e sob trava por iniciativa, recusa de link simbólico e de caminho fora de `.forge/runtime/`, e erro claro, sem sobrescrever, quando o arquivo está corrompido.
+*   **Reference do orquestrador.** Ganhou os passos "antes de pausar, grave" e "ao retomar, liste".
 
-Com a spec aprovada pelo dono, as tasks passam a andar sozinhas até um único PR final, em draft. O dono decide em dois pontos: o merge da spec e o merge do PR final.
+*A Entrega Só Chega ao Dono Verificada (feat-126-03).*
+
+*   **Conferidor único.** `forge pipeline verificar --ponto spec|entrega [--feature <sid>] [--veredito <arquivo>] [--json]` confere sem LLM seções, IDs de rule, ADRs vigentes, `status.md` até 1 KB e imagens dos diagramas. No ponto `entrega` confere também o `forge gate` com os critérios executados, o commit, a branch fora da principal e a fila da feature. Sai com 0 (conforme), 1 (pendência) ou 2 (uso inválido).
+*   **Sem VCS, sem chamada externa.** Com VCS `nenhum` o PR aparece como "n/a, sem VCS" e nem `gh` nem `az` são chamados. O veredito é lido como dado e precisa bater com o `head_sha` do HEAD.
+*   **Orquestrador.** A reference ganha o passo "verificar antes do menu": entrega reprovada volta ao subagente.
+*   **Mensagem da fila.** `forge queue complete` de uma task fora da fila aponta para `forge queue review --fora-da-fila --ponto spec|entrega`.
+*   **Sai o script.** `scripts/validar_entrega.py`, que só existia neste repositório e não tinha chamador, foi removido com o teste e as fixtures.
+
+*O WIP Humano Segura o Trabalho Novo (feat-126-04).* Quando há itens demais esperando o dono, o orquestrador para de abrir trabalho novo e pergunta em menu. O comando é novo e não muda nada para quem não o usa.
+
+*   **Contar o que espera o dono.** `forge pipeline wip [--json]` soma as tasks em `review_pending` (fora de `no-fim`), os PRs de spec e de fix sem merge, as paradas abertas (delegação que usou o teto de tentativas) e, em `no-fim`, o PR final. PR de task na integração não conta. O campo `WIP humano` (padrão 3) é lido da Constituição da branch principal, nunca da branch da feature, e é distinto de `builder.max_parallel_tasks`.
+*   **No limite, para.** Saída 3 no limite (`>=`), com o item mais antigo como recomendada, em ordem estável e com empate definido. Saída 1 quando não consegue ler (sem `gh`, sem rede, JSON inválido, arquivo corrompido ou gigante): nunca vira "zero pendências" e não libera trabalho novo. Com VCS `nenhum` nunca chama `gh` nem `az`; com `github` chama só `gh pr list` por argv e com prazo.
+*   **Valor inválido é recusado.** `0`, negativo e texto livre não viram o padrão. Abaixo de 3 ou `desligado` só vale depois do aviso de riscos aceito pelo dono em menu (`--registrar --aceitar-riscos`), que grava uma linha no `status.md` e só vale lida da principal, depois do merge. Nunca em `sem-humano`, sem terminal ou com `--yes`.
+*   **Texto como dado.** Títulos de PR e nomes saem saneados (sem controles, sem bidi), limitados e entre aspas, também no `--json`.
+*   **Reference do orquestrador.** Ganhou "antes de delegar, rode `wip`; no limite, menu com o item mais antigo como recomendada".
+
+*A Spec só Libera o Builder Quando o Dono Mescla (feat-126-05).* Aprovar uma spec ou um fix passa a ser o dono mesclar o PR na principal. Nenhuma linha numa branch, na `queue.json` ou num parecer libera o Builder.
+
+*   **Uma leitura só.** `forge dispatch`, o parecer da spec, o `/toca-ai` e `forge queue enqueue` leem a Aprovação da spec da branch principal (`origin/<base>`, ou a principal local com VCS `nenhum`), em qualquer `autonomy`. Sem a linha lá, o build não entra na fila e a mensagem diz que falta o merge do dono.
+*   **Modo avançado.** O parecer `conforme` do Reviewer é a Conferência 1 e não libera mais a fila; a `queue.json` antiga também deixou de aprovar.
+*   **Fix.** O fix só entra na fila com a linha dele no próprio arquivo, na principal; a feature do split dentro da iniciativa aprovada entra direto.
+*   **Textos.** `FLX-01` da Constituição e do template, as references de `/discovery`, `/novo-fix` e `/nova-feature`, o `/inbox` (que deixa de oferecer merge), o `.forge/LEIA-ME.md` e as rules de fluxo e de modos seguem o novo texto; as marcas `Aprovação da spec` e `Gate 1` já gravadas continuam valendo.
+
+*Nenhum Agente Mescla na Principal (feat-126-06).* Agora só o dono mescla na principal. O Líder e o Forge perderam todos os caminhos que mesclavam, com duas exceções estreitas, presas ao HEAD revisado.
+
+*   **A barreira fecha a principal.** O `pr_guard` recusa `gh pr merge` (com e sem número de PR), `az repos pr update --status completed`, `git push` para a principal (também com expansão, `git -C <dir>` e upstream na principal) e `git merge` com a principal em uso, e merge ou push depois de `git checkout`/`switch`/`cd` no mesmo comando, e fecha os atalhos: `gh api`, `gh alias`, `curl`, `git update-ref`, `git branch -f`, `xargs`, `find -exec` e `parallel`. Só o `git merge --ff-only origin/<principal>` continua livre, para atualizar a cópia local. Quando o guard não consegue ler a branch atual, recusa.
+*   **Exceção da spec inicial (`sem-humano`).** Com o modo `sem-humano` lido da principal, o aviso de riscos aceito (linha `Riscos do modo sem-humano aceitos pelo dono em AAAA-MM-DD` na Constituição da principal), a Conferência 1 `conforme` do HEAD (comentário do dono no próprio PR, linha `forge-parecer: ponto=spec veredito=conforme head=<sha>`) e um PR que só adiciona arquivos da spec inicial, ADR nova e métricas de sessão, a spec entra com `--merge --match-head-commit`. Ampliação, fix, código, ADR existente, release, hotfix e PR final ficam com o dono.
+*   **Liberação do dono por PR.** `forge liberar-merge <pr>` grava `.forge/state/merge-liberado.json` com o PR, o HEAD que o GitHub informa agora e uma prova HMAC feita com um segredo do dono guardado fora do projeto (`forge-sdd/segredo`, 0600); só roda em terminal interativo, depois de mostrar o PR, o HEAD e o resumo do parecer e de o dono digitar `liberar PR <n> HEAD <sha7>` no terminal de controle. A garantia real é o segredo, que o agente não lê (Read, Edit, Write, MultiEdit, NotebookEdit, Grep e Glob nele são recusados pelo hook), e o guard recusa qualquer comando que cite `liberar-merge` ou `hook spec-merge`. Só então o Líder mescla o PR de feature, com `--squash --match-head-commit`, Conferência `conforme` do mesmo HEAD e 3 checks verdes. A liberação vale uma mescla, 24 h, e cai se o HEAD mudar.
+*   **Mescla sem atalho.** O adaptador do GitHub exige método explícito e o HEAD revisado, e nunca usa `--admin`, `--auto` nem `--delete-branch`. Com VCS `nenhum` o adaptador recusa: o merge local é do dono. Saíram `VoltaSpecParaPrincipal`, `MesclaAutomaticaNoModoSemHumano` e `queue.MesclarPR`, que ninguém chamava. As instruções do Builder, a rule de modos e o guia de upgrade passam a dizer que só o dono mescla.
+*   **Consulta que falha recusa.** O `pr_guard` consulta o comando oculto `forge hook spec-merge`; sem o binário, com erro ou com resposta que ele não conhece, a mescla é recusada. Limite honesto: agente com a conta do dono aparece como o dono; a garantia forte continua sendo conta separada e proteção de branch.
+
+*O Condutor em Segundo Plano Faz a Fila Andar (feat-126-07).* Se o chat para, a fila não precisa parar: o comando novo `forge pipeline observar` sobe o worker do papel quando há trabalho e ninguém vivo para fazê-lo.
+
+*   **Sessão sob demanda.** A cada intervalo (padrão 60 s, mínimo 30 s) o condutor confere, por papel, se há job de iniciativa ativa e nenhum worker vivo e sobe `forge worker --role <papel> --once`. No máximo um worker por papel por projeto; job em `processing` com lease vivo conta como presença.
+*   **Só olha, não decide.** Não avança estado, não grava aprovação, não mescla e não marca PR pronto. `--dry-run` mostra o que subiria sem subir nem gravar. Só uma instância por projeto (trava em `.forge/runtime/condutor/condutor-observar.lock` (mais o `.guarda` ao lado)); Ctrl-C, SIGTERM e SIGHUP encerram limpo.
+*   **Só iniciativa aprovada.** O condutor e o worker só pegam job cuja iniciativa existe em `sdd/discovery` e está aprovada na principal, com o `spec_path` dentro dela e sem exceção por data (um job enfileirado à mão não passa). A aprovação vem só da principal, nunca do `forge.json` da árvore de trabalho.
+*   **Sem repetir falha.** Depois de 3 subidas do mesmo papel em 10 minutos o condutor para e manda olhar o log; a instância única usa lock com lease.
+*   **Antes de começar.** Sem branch principal o Forge para e pergunta ao dono; sem remoto com VCS `github` ele para; com VCS `nenhum` segue local. Com VCS `nenhum` ou `Módulos permitidos = nenhum` o condutor nunca chama `gh` nem `az`.
+
+*Esteira Fluida até o PR Final (feat-126-08).* Com a spec aprovada pelo dono, as tasks passam a andar sozinhas até um único PR final, em draft. O dono decide em dois pontos: o merge da spec e o merge do PR final.
 
 *   **Dois valores ligam a esteira.** Só com `Modo de revisão humana = no-fim` e `Início automático do Builder = local` na Constituição da principal, e a Aprovação da spec também na principal, o condutor avança. Com um só dos dois, ou com o valor só na árvore de trabalho, nada anda e nada é gravado. O `no-fim` não aprova spec: aprovar continua sendo o dono mesclar o PR.
 *   **Branch de integração.** `feat/<id>-<nome>-integracao` nasce da principal. Cada PR de task entra nela por commit de merge (`--merge --match-head-commit`, ou `--no-ff` sem VCS), nunca por squash nem rebase, e só com o HEAD que o parecer `conforme` aprovou. Se o HEAD mudou, o PR tem outra base ou o método é outro, a junção é recusada.
@@ -35,159 +74,58 @@ Com a spec aprovada pelo dono, as tasks passam a andar sozinhas até um único P
 *   **Estado no disco.** `.forge/runtime/esteira/<iniciativa>.json` guarda fase, onda, commit da aprovação, parada e o HEAD de cada task, com leitura estrita. Depois de uma queda, a esteira retoma sem mesclar duas vezes; estado corrompido não avança.
 *   **Guard.** O `pr_guard` aceita `gh pr merge --merge` com base na integração da própria iniciativa, só com parecer do HEAD e o modo `no-fim` na principal; o squash e qualquer outra base continuam recusados. Versão mínima para gravar `no-fim`: `5.4.0-beta`.
 
-### Em preparação para a 5.3.7: Nenhum Agente Mescla na Principal (feat-126-06)
+*A Esteira Para e Chama o Dono só Quando Precisa (feat-126-09).* A esteira não entrega erro em cadeia: ela para em três situações, avisa o dono com o motivo e um menu de opções, e segura só o que depende do problema.
 
-Agora só o dono mescla na principal. O Líder e o Forge perderam todos os caminhos que mesclavam, com duas exceções estreitas, presas ao HEAD revisado.
+*   **Teto.** Três passadas sem `conforme` (`reviewer.max_rework_attempts`), contando os jobs do Builder que falharam e o check vermelho do PR. A quarta não roda e o dono é avisado uma vez.
+*   **Escopo.** O Go detecta task fora do `plan.md`, manifesto de dependência alterado sem constar em `Dependências novas`, e spec, critério, Constituição ou ADR no diff sem previsão. A previsão vem da spec na principal, nunca da branch. Comando, flag ou configuração nova o Builder e o Reviewer declaram em `ampliacao` (tipo e evidência); a declaração é dado e não aprova nada. A task e as dependentes esperam o merge do dono, e só um fix novo que cite a task (ou a spec dela mudada na principal) libera; as independentes seguem.
+*   **Informação.** `precisa_do_dono` (declarado no `forge queue complete` ou no parecer), parecer em `duvida` e PR da task em conflito param a esteira. Permissão negada segue sendo relatada pelo orquestrador, nunca contornada; detectá-la pelo Go fica como seguimento. Limite de uso do provedor não chama o dono: o job espera e volta.
+*   **Retrabalho e fix.** Correção no PR de task ainda não integrada é retrabalho, dentro do teto e sem aprovação. Qualquer correção de task integrada, ou que amplie o escopo, é fix e pede o merge do dono.
+*   **Contratos.** O resultado do build e o parecer ganham `ampliacao` e `precisa_do_dono`; campo desconhecido continua recusado.
 
-*   **A barreira fecha a principal.** O `pr_guard` recusa `gh pr merge` (com e sem número de PR), `az repos pr update --status completed`, `git push` para a principal (também com expansão, `git -C <dir>` e upstream na principal) e `git merge` com a principal em uso, e merge ou push depois de `git checkout`/`switch`/`cd` no mesmo comando, e fecha os atalhos: `gh api`, `gh alias`, `curl`, `git update-ref`, `git branch -f`, `xargs`, `find -exec` e `parallel`. Só o `git merge --ff-only origin/<principal>` continua livre, para atualizar a cópia local. Quando o guard não consegue ler a branch atual, recusa.
-*   **Exceção da spec inicial (`sem-humano`).** Com o modo `sem-humano` lido da principal, o aviso de riscos aceito (linha `Riscos do modo sem-humano aceitos pelo dono em AAAA-MM-DD` na Constituição da principal), a Conferência 1 `conforme` do HEAD (comentário do dono no próprio PR, linha `forge-parecer: ponto=spec veredito=conforme head=<sha>`) e um PR que só adiciona arquivos da spec inicial, ADR nova e métricas de sessão, a spec entra com `--merge --match-head-commit`. Ampliação, fix, código, ADR existente, release, hotfix e PR final ficam com o dono.
-*   **Liberação do dono por PR.** `forge liberar-merge <pr>` grava `.forge/state/merge-liberado.json` com o PR, o HEAD que o GitHub informa agora e uma prova HMAC feita com um segredo do dono guardado fora do projeto (`forge-sdd/segredo`, 0600); só roda em terminal interativo, depois de mostrar o PR, o HEAD e o resumo do parecer e de o dono digitar `liberar PR <n> HEAD <sha7>` no terminal de controle. A garantia real é o segredo, que o agente não lê (Read, Edit, Write, MultiEdit, NotebookEdit, Grep e Glob nele são recusados pelo hook), e o guard recusa qualquer comando que cite `liberar-merge` ou `hook spec-merge`. Só então o Líder mescla o PR de feature, com `--squash --match-head-commit`, Conferência `conforme` do mesmo HEAD e 3 checks verdes. A liberação vale uma mescla, 24 h, e cai se o HEAD mudar.
-*   **Mescla sem atalho.** O adaptador do GitHub exige método explícito e o HEAD revisado, e nunca usa `--admin`, `--auto` nem `--delete-branch`. Com VCS `nenhum` o adaptador recusa: o merge local é do dono. Saíram `VoltaSpecParaPrincipal`, `MesclaAutomaticaNoModoSemHumano` e `queue.MesclarPR`, que ninguém chamava. As instruções do Builder, a rule de modos e o guia de upgrade passam a dizer que só o dono mescla.
-*   **Consulta que falha recusa.** O `pr_guard` consulta o comando oculto `forge hook spec-merge`; sem o binário, com erro ou com resposta que ele não conhece, a mescla é recusada. Limite honesto: agente com a conta do dono aparece como o dono; a garantia forte continua sendo conta separada e proteção de branch.
+*O PR Final Chega Revisado e Pronto para o Dono (feat-126-10).* O PR final da esteira fluida deixa de ser só um rascunho aberto: ele só sai do draft depois que o HEAD final foi revisado.
 
-### Em preparação para a 5.3.7: O `doctor` diz por que um módulo não roda (feat-109-04)
+*   **Revisão do HEAD final.** O parecer precisa ser `conforme`, de entrega e do mesmo `head_sha` que o GitHub informa para o PR. Commit novo invalida o parecer e pede outra revisão. A checagem local roda o `forge gate` numa worktree descartável do HEAD. Violação ou CI vermelho abrem um fix por HEAD, qualquer que seja o motivo.
+*   **Corpo do PR.** Uma linha por task, com parecer, HEAD aprovado e PR da task; onda com mais de 7 tasks é recusada.
+*   **Aviso e merge.** CI verde avisa o dono uma vez por HEAD. Nenhum agente mescla o PR final: depois do merge do dono a esteira reconcilia a fila e se encerra.
 
-Um módulo externo quebrado some do `forge --help` em silêncio. Agora o `forge doctor --harness` mostra o motivo. Sem módulo permitido na Constituição, a saída do `doctor` e o código de saída ficam idênticos.
+**Módulos externos: instalar, autorizar e rodar módulos opcionais com segurança (iniciativa 109)**
 
-*   **Qual condição falhou.** Para cada módulo permitido, o `doctor` lista nome, versão, contrato, hash curto e autorização, e diz qual das quatro condições faltou: nome na Constituição da principal, binário na pasta do usuário, hash igual ao autorizado ou contrato compatível. Cada problema vem com o comando que o dono roda para resolver.
-*   **Só aviso.** Módulo ausente, não autorizado, alterado ou incompatível é aviso, nunca falha: o código de saída 3 não depende de módulo. A principal é lida pela leitura única do gate, nunca da árvore de trabalho.
-*   **Capacidade `doctor` do módulo.** O módulo ativo que declara a capacidade soma as checagens dele, com prazo de 10 s por módulo e 30 s no total, e só quando o dono roda `forge doctor` na linha de comando; o MCP mostra só o estado, sem executar. Antes de rodar, o forge confere hashes e autorização de novo e passa o ambiente só por lista. Todo ID ganha o prefixo `modulo:<nome>:`, então o módulo não imita uma checagem do core, e o status dele nunca passa de aviso.
-*   **Saída de terceiro.** O texto do módulo é tratado como dado não confiável: saneado (sem ANSI, controles, bidi), com limite de tamanho e de linhas, e sempre marcado com a origem. Módulo que trava, imprime lixo ou não termina não trava nem quebra o `doctor`.
+*ADR da execução de módulos externos e linha de base byte a byte (feat-109-01).* Decide, antes de qualquer código, como o forge vai executar módulos opcionais de terceiros, e trava com goldens o que ele imprime hoje sem nenhum módulo. Nada muda para quem usa o forge.
 
-### Em preparação para a 5.3.7: O WIP Humano Segura o Trabalho Novo (feat-126-04)
+*   **ADR-0038.** Registra o contrato v1 (manifesto, eventos em JSON, só aditivo), a confiança por `sha256` com módulo só na pasta do usuário, a autorização do dono uma vez por versão (o modo sem humano não autoriza), o ambiente por lista e a quebra deliberada da lista fixa `git`/`gh`.
+*   **Constituição.** `modulo` entra na lista de comandos da `ARQ-06` (comando oculto, mas exposto).
+*   **Goldens sem módulo.** `forge --help`, `doctor --harness --json`, `status --compact`, o comando desconhecido e os códigos de saída ficam travados em `cmd/forge-sdd/testdata/sem-modulo`; só mudam com `-update`, depois de revisar a diferença.
 
-Quando há itens demais esperando o dono, o orquestrador para de abrir trabalho novo e pergunta em menu. O comando é novo e não muda nada para quem não o usa.
+*Instalar, Autorizar e Remover um Módulo com Segurança (feat-109-02).* Prepara a porta de entrada dos módulos opcionais, sem executar nenhum deles. Quem não instala módulo não vê diferença: o comando é oculto e o `--help` segue igual.
 
-*   **Contar o que espera o dono.** `forge pipeline wip [--json]` soma as tasks em `review_pending` (fora de `no-fim`), os PRs de spec e de fix sem merge, as paradas abertas (delegação que usou o teto de tentativas) e, em `no-fim`, o PR final. PR de task na integração não conta. O campo `WIP humano` (padrão 3) é lido da Constituição da branch principal, nunca da branch da feature, e é distinto de `builder.max_parallel_tasks`.
-*   **No limite, para.** Saída 3 no limite (`>=`), com o item mais antigo como recomendada, em ordem estável e com empate definido. Saída 1 quando não consegue ler (sem `gh`, sem rede, JSON inválido, arquivo corrompido ou gigante): nunca vira "zero pendências" e não libera trabalho novo. Com VCS `nenhum` nunca chama `gh` nem `az`; com `github` chama só `gh pr list` por argv e com prazo.
-*   **Valor inválido é recusado.** `0`, negativo e texto livre não viram o padrão. Abaixo de 3 ou `desligado` só vale depois do aviso de riscos aceito pelo dono em menu (`--registrar --aceitar-riscos`), que grava uma linha no `status.md` e só vale lida da principal, depois do merge. Nunca em `sem-humano`, sem terminal ou com `--yes`.
-*   **Texto como dado.** Títulos de PR e nomes saem saneados (sem controles, sem bidi), limitados e entre aspas, também no `--json`.
-*   **Reference do orquestrador.** Ganhou "antes de delegar, rode `wip`; no limite, menu com o item mais antigo como recomendada".
+*   **Instalar conferido.** `forge modulo instalar --de <arquivo|https> --sha256 <hash> [--dry-run]` só aceita o pacote cujo `sha256` bate, recusa caminho fora da pasta do módulo, `..`, link simbólico e módulo já instalado, e valida tudo antes de gravar. Nada é executado.
+*   **Autorização do dono.** `forge modulo aprovar <nome> <versão>` autoriza por menu, uma vez por versão, mostrando hashes e permissões declaradas. Sem terminal, com `--yes` ou no modo sem humano, não autoriza. Binário ou manifesto com hash diferente do registrado é recusado.
+*   **Listar e remover.** `forge modulo listar` mostra o que está instalado; `forge modulo remover <nome> [versão]` apaga só o que está registrado como módulo. A confiança fica em `confianca.json` na pasta do usuário, fora do projeto.
 
-### Em preparação para a 5.3.7: O Módulo Acompanha a Esteira com Eventos e uma Foto de Leitura (feat-109-05)
-
-Com um módulo autorizado, o forge o avisa do que a esteira fez e oferece uma foto do estado para ele se situar. Quem não lista módulo na Constituição não vê diferença: nenhuma leitura da pasta do usuário e nenhum processo.
-
-*   **Eventos v1, só os da lista.** `feature.estado_mudou`, `veredito.gravado`, `pr.aberto` e `pr.mesclado` saem em `queue next`, `complete`, `review`, `merged`, `reconcile` e `pipeline pr-opened`, depois da gravação. O módulo só recebe o que declara no manifesto; a simulação do `reconcile` nunca emite.
-*   **Só dado de formato fechado.** O envelope leva versão, id, instante e campos de uma lista fechada, sem caminho, texto livre, spec, parecer, credencial nem ambiente; valor fora do formato derruba o evento.
-*   **Nunca atrasa a fila.** O módulo é conferido de novo antes de rodar, com ambiente só por lista, e tem prazo curto de 2 s por evento e 3 s por comando; depois do primeiro erro ou estouro o resto do comando não emite mais. Lento, com erro ou recusado, é ignorado em silêncio e o comando do forge sai igual.
-*   **`forge modulo contexto --json`.** Foto de leitura com iniciativas (ativa, backlog ou entregue), estado e PR por feature, `wip_humano`, `modo` e `max_parallel_tasks`. Não grava nada, não segue link simbólico, tem limite de tamanho e trata o que lê como dado não confiável.
-
-### Em preparação para a 5.3.7: `forge estimar --calibracao` mede o erro da régua (feat-110-04)
-
-A régua de tokens passa a medir o próprio erro: compara o que a estimativa congelada previu com o que as sessões reais gastaram. Quem não usa o comando só vê uma linha a mais no fim da saída de `forge estimar`.
-
-*   **Erro por feature.** `forge estimar --calibracao` lê os `estimativa.md` congelados de `sdd/discovery/*` e `sdd/archive/discovery/*`, soma o real de cada feature (builder+reviewer, ou fix) e mostra o n avaliado, o erro mediano (`|real − estimado| / real`) e as 5 maiores diferenças; `--json` dá o mesmo. Só lê: nenhum arquivo é criado ou alterado.
-*   **Só medição real conta.** Feature que só tem sessões estimadas aparece como `sem medição real` e fica fora do erro; real e estimado nunca se misturam. O que ficou de fora (sem sessões, real incompleto, nome repetido ambíguo, arquivo ilegível ou recusado) é contado e mostrado.
-*   **Rótulo da régua.** `calibrando` até 14 features avaliadas; a partir de 15, `calibrada` se o erro mediano é de até 40 %, senão `fora da meta (erro mediano N %)`. `forge estimar` e `forge estimar <iniciativa>` mostram o rótulo na última linha. A meta é revisável.
-*   **Arquivos como dado.** Nome e texto vindos de arquivo passam pela sanitização antes de chegar ao terminal; a leitura tem limite de tamanho e de iniciativas e recusa link simbólico, inclusive nas sessões de `sdd/.metrics`.
-
-### Em preparação para a 5.3.7: `forge estimar <iniciativa>` estima cada feature e a Discovery e o `/implementar` mostram
-
-Antes de aprovar a spec e antes de começar cada feature, dá para ver quanto ela deve consumir de tokens (feat-110-03). Quem não usa o comando não vê diferença.
-
-*   **Estimativa por feature.** `forge estimar <iniciativa>` lê as specs, usa o `Tamanho` e a faixa de builder+reviewer das features já concluídas do mesmo tamanho (n de 5 em diante); sem amostra do tamanho, cai na faixa do papel, com a nota; sem nada, diz `sem estimativa` e deixa a feature fora da soma, contando quantas ficaram de fora.
-*   **Total honesto.** A soma é `soma simples das faixas, não é intervalo de confiança`; medição real e estimada ficam em totais separados e nunca se somam. A saída mostra a definição de token, o método do percentil e o que foi descartado.
-*   **`estimativa.md`.** O comando grava `sdd/discovery/<id>-<nome>/estimativa.md` de forma atômica, só dentro da iniciativa; `--dry-run` só imprime, `--congelar` carimba a do Gate 1 e uma congelada só é regravada com `--forcar`. Nada do texto da spec entra no arquivo, só nomes saneados e números.
-*   **Onde aparece.** A Discovery roda o comando antes do menu final e o `/implementar` mostra a faixa de cada feature na pergunta.
-
-### Em preparação para a 5.3.7: As Delegações do Orquestrador Sobrevivem ao /compact (feat-126-02)
-
-O orquestrador do chat passa a gravar o que delegou, fora do git, e a listar de volta quando o chat é compactado ou reaberto. O comando é novo e não muda nada para quem não o usa.
-
-*   **Gravar e listar.** `forge pipeline delegacao abrir|tentativa|fechar|listar --iniciativa <id>` guarda em `.forge/runtime/orquestrador/<iniciativa>.json` o papel, a rota, a worktree, as tentativas, o último portão e resultado e um resumo de até 300 caracteres. Nunca o relatório bruto do subagente.
-*   **Teto de tentativas.** A tentativa além de `reviewer.max_rework_attempts` (padrão 3), ou a reentrega sem fato novo (mesmo achado e mesmo diff), sai com código 3 e a mensagem "escale ao dono em menu", sem gravar.
-*   **Texto como dado.** O resumo é saneado (sem controles, sem bidi, com até 300 caracteres) antes de gravar e antes de imprimir, e sai entre aspas. A remoção de credenciais conhecidas é best-effort: não promete pegar toda credencial. Reformular o achado a cada volta não reseta o teto de tentativas. O comando não tem verbo que mescle, aprove ou marque pronto.
-*   **Estado seguro.** Gravação atômica e sob trava por iniciativa, recusa de link simbólico e de caminho fora de `.forge/runtime/`, e erro claro, sem sobrescrever, quando o arquivo está corrompido.
-*   **Reference do orquestrador.** Ganhou os passos "antes de pausar, grave" e "ao retomar, liste".
-
-### Em preparação para a 5.3.7: O Condutor em Segundo Plano Faz a Fila Andar (feat-126-07)
-
-Se o chat para, a fila não precisa parar: o comando novo `forge pipeline observar` sobe o worker do papel quando há trabalho e ninguém vivo para fazê-lo.
-
-*   **Sessão sob demanda.** A cada intervalo (padrão 60 s, mínimo 30 s) o condutor confere, por papel, se há job de iniciativa ativa e nenhum worker vivo e sobe `forge worker --role <papel> --once`. No máximo um worker por papel por projeto; job em `processing` com lease vivo conta como presença.
-*   **Só olha, não decide.** Não avança estado, não grava aprovação, não mescla e não marca PR pronto. `--dry-run` mostra o que subiria sem subir nem gravar. Só uma instância por projeto (trava em `.forge/runtime/condutor/condutor-observar.lock` (mais o `.guarda` ao lado)); Ctrl-C, SIGTERM e SIGHUP encerram limpo.
-*   **Só iniciativa aprovada.** O condutor e o worker só pegam job cuja iniciativa existe em `sdd/discovery` e está aprovada na principal, com o `spec_path` dentro dela e sem exceção por data (um job enfileirado à mão não passa). A aprovação vem só da principal, nunca do `forge.json` da árvore de trabalho.
-*   **Sem repetir falha.** Depois de 3 subidas do mesmo papel em 10 minutos o condutor para e manda olhar o log; a instância única usa lock com lease.
-*   **Antes de começar.** Sem branch principal o Forge para e pergunta ao dono; sem remoto com VCS `github` ele para; com VCS `nenhum` segue local. Com VCS `nenhum` ou `Módulos permitidos = nenhum` o condutor nunca chama `gh` nem `az`.
-
-### Em preparação para a 5.3.7: A Spec só Libera o Builder Quando o Dono Mescla (feat-126-05)
-
-Aprovar uma spec ou um fix passa a ser o dono mesclar o PR na principal. Nenhuma linha numa branch, na `queue.json` ou num parecer libera o Builder.
-
-*   **Uma leitura só.** `forge dispatch`, o parecer da spec, o `/toca-ai` e `forge queue enqueue` leem a Aprovação da spec da branch principal (`origin/<base>`, ou a principal local com VCS `nenhum`), em qualquer `autonomy`. Sem a linha lá, o build não entra na fila e a mensagem diz que falta o merge do dono.
-*   **Modo avançado.** O parecer `conforme` do Reviewer é a Conferência 1 e não libera mais a fila; a `queue.json` antiga também deixou de aprovar.
-*   **Fix.** O fix só entra na fila com a linha dele no próprio arquivo, na principal; a feature do split dentro da iniciativa aprovada entra direto.
-*   **Textos.** `FLX-01` da Constituição e do template, as references de `/discovery`, `/novo-fix` e `/nova-feature`, o `/inbox` (que deixa de oferecer merge), o `.forge/LEIA-ME.md` e as rules de fluxo e de modos seguem o novo texto; as marcas `Aprovação da spec` e `Gate 1` já gravadas continuam valendo.
-
-### Em preparação para a 5.3.7: forge <módulo> Roda o Módulo Autorizado (feat-109-03)
-
-Fecha o ciclo dos módulos opcionais: com o módulo instalado e autorizado, `forge <módulo> ...` o executa. Quem não lista módulo na Constituição não paga nada: nenhuma leitura da pasta do usuário, nenhum processo e o `--help` segue igual.
+*`forge <módulo>` Roda o Módulo Autorizado (feat-109-03).* Fecha o ciclo dos módulos opcionais: com o módulo instalado e autorizado, `forge <módulo> ...` o executa. Quem não lista módulo na Constituição não paga nada: nenhuma leitura da pasta do usuário, nenhum processo e o `--help` segue igual.
 
 *   **Quatro travas juntas.** O módulo só roda com o nome na Constituição da branch base, o binário na pasta do usuário, o hash igual ao autorizado (conferido de novo imediatamente antes de executar) e o contrato compatível. Módulo ausente, quebrado ou incompatível é ignorado em silêncio.
 *   **Ambiente só por lista.** O módulo recebe `PATH`, `HOME`, `LANG`, `TERM`, as variáveis `FORGE_*` e o `GH_TOKEN` apenas se declarado; nenhum outro segredo do seu ambiente chega a ele. Os argumentos passam sem interpretação, com o seu terminal.
 *   **Seção "Módulos" no `--help`.** Só aparece com pelo menos um módulo pronto.
 *   **Instalação mais dura.** O download recusa endereço interno (loopback, rede privada, link-local e IPv4 mapeado em IPv6) no momento da conexão, inclusive depois de redirecionamento ou DNS; nomes reservados do Windows e nomes que só diferem na caixa são recusados no manifesto e no pacote.
 
-### Em preparação para a 5.3.7: Instalar, Autorizar e Remover um Módulo com Segurança (feat-109-02)
+*O `doctor` diz por que um módulo não roda (feat-109-04).* Um módulo externo quebrado some do `forge --help` em silêncio. Agora o `forge doctor --harness` mostra o motivo. Sem módulo permitido na Constituição, a saída do `doctor` e o código de saída ficam idênticos.
 
-Prepara a porta de entrada dos módulos opcionais, sem executar nenhum deles. Quem não instala módulo não vê diferença: o comando é oculto e o `--help` segue igual.
+*   **Qual condição falhou.** Para cada módulo permitido, o `doctor` lista nome, versão, contrato, hash curto e autorização, e diz qual das quatro condições faltou: nome na Constituição da principal, binário na pasta do usuário, hash igual ao autorizado ou contrato compatível. Cada problema vem com o comando que o dono roda para resolver.
+*   **Só aviso.** Módulo ausente, não autorizado, alterado ou incompatível é aviso, nunca falha: o código de saída 3 não depende de módulo. A principal é lida pela leitura única do gate, nunca da árvore de trabalho.
+*   **Capacidade `doctor` do módulo.** O módulo ativo que declara a capacidade soma as checagens dele, com prazo de 10 s por módulo e 30 s no total, e só quando o dono roda `forge doctor` na linha de comando; o MCP mostra só o estado, sem executar. Antes de rodar, o forge confere hashes e autorização de novo e passa o ambiente só por lista. Todo ID ganha o prefixo `modulo:<nome>:`, então o módulo não imita uma checagem do core, e o status dele nunca passa de aviso.
+*   **Saída de terceiro.** O texto do módulo é tratado como dado não confiável: saneado (sem ANSI, controles, bidi), com limite de tamanho e de linhas, e sempre marcado com a origem. Módulo que trava, imprime lixo ou não termina não trava nem quebra o `doctor`.
 
-*   **Instalar conferido.** `forge modulo instalar --de <arquivo|https> --sha256 <hash> [--dry-run]` só aceita o pacote cujo `sha256` bate, recusa caminho fora da pasta do módulo, `..`, link simbólico e módulo já instalado, e valida tudo antes de gravar. Nada é executado.
-*   **Autorização do dono.** `forge modulo aprovar <nome> <versão>` autoriza por menu, uma vez por versão, mostrando hashes e permissões declaradas. Sem terminal, com `--yes` ou no modo sem humano, não autoriza. Binário ou manifesto com hash diferente do registrado é recusado.
-*   **Listar e remover.** `forge modulo listar` mostra o que está instalado; `forge modulo remover <nome> [versão]` apaga só o que está registrado como módulo. A confiança fica em `confianca.json` na pasta do usuário, fora do projeto.
+*O Módulo Acompanha a Esteira com Eventos e uma Foto de Leitura (feat-109-05).* Com um módulo autorizado, o forge o avisa do que a esteira fez e oferece uma foto do estado para ele se situar. Quem não lista módulo na Constituição não vê diferença: nenhuma leitura da pasta do usuário e nenhum processo.
 
-### Em preparação para a 5.3.7: `forge estimar` mostra a faixa de tokens por papel
+*   **Eventos v1, só os da lista.** `feature.estado_mudou`, `veredito.gravado`, `pr.aberto` e `pr.mesclado` saem em `queue next`, `complete`, `review`, `merged`, `reconcile` e `pipeline pr-opened`, depois da gravação. O módulo só recebe o que declara no manifesto; a simulação do `reconcile` nunca emite.
+*   **Só dado de formato fechado.** O envelope leva versão, id, instante e campos de uma lista fechada, sem caminho, texto livre, spec, parecer, credencial nem ambiente; valor fora do formato derruba o evento.
+*   **Nunca atrasa a fila.** O módulo é conferido de novo antes de rodar, com ambiente só por lista, e tem prazo curto de 2 s por evento e 3 s por comando; depois do primeiro erro ou estouro o resto do comando não emite mais. Lento, com erro ou recusado, é ignorado em silêncio e o comando do forge sai igual.
+*   **`forge modulo contexto --json`.** Foto de leitura com iniciativas (ativa, backlog ou entregue), estado e PR por feature, `wip_humano`, `modo` e `max_parallel_tasks`. Não grava nada, não segue link simbólico, tem limite de tamanho e trata o que lê como dado não confiável.
 
-O comando novo `forge estimar`, só de leitura, diz quanto uma sessão de cada papel (discovery, builder, reviewer e fix) costuma custar, sem inventar número quando a amostra é pequena (feat-110-02).
+**`forge estimar`: quanto cada sessão e cada feature devem gastar de tokens (iniciativa 110)**
 
-*   **Rótulo pelo n.** Com n abaixo de 5 a linha é "sem estimativa" e mostra só os valores observados; de 5 a 14 é "amostra pequena" (mediana e mín–máx); a partir de 15 traz a mediana e a faixa p25–p75. O modelo mais usado só aparece com n a partir de 5 e sessões aprovadas.
-*   **Real e estimado separados.** As duas medições ficam em linhas próprias e nunca são somadas; a linha estimada leva o aviso "estimado pelo forge (bytes), não medido".
-*   **Saída honesta.** Sempre traz a definição de token (entrada+saída, com o cache em coluna própria quando houver), as datas da amostra e quantas sessões foram descartadas (resumo do archive, tokens zerados, valores inválidos e sem papel). `--json` dá a mesma informação.
-*   **Entrada não confiável.** JSON malformado ou com campo faltando em `sdd/.metrics` é ignorado sem derrubar o comando.
-*   **Golden do `--help`.** `forge --help` passa a listar o `estimar`; a classificação de sessão (`ClassificarSessao`) saiu de `cmd/` para `internal/monitor`.
-
-### Em preparação para a 5.3.7: A Entrega Só Chega ao Dono Verificada (feat-126-03)
-
-*   **Conferidor único.** `forge pipeline verificar --ponto spec|entrega [--feature <sid>] [--veredito <arquivo>] [--json]` confere sem LLM seções, IDs de rule, ADRs vigentes, `status.md` até 1 KB e imagens dos diagramas. No ponto `entrega` confere também o `forge gate` com os critérios executados, o commit, a branch fora da principal e a fila da feature. Sai com 0 (conforme), 1 (pendência) ou 2 (uso inválido).
-*   **Sem VCS, sem chamada externa.** Com VCS `nenhum` o PR aparece como "n/a, sem VCS" e nem `gh` nem `az` são chamados. O veredito é lido como dado e precisa bater com o `head_sha` do HEAD.
-*   **Orquestrador.** A reference ganha o passo "verificar antes do menu": entrega reprovada volta ao subagente.
-*   **Mensagem da fila.** `forge queue complete` de uma task fora da fila aponta para `forge queue review --fora-da-fila --ponto spec|entrega`.
-*   **Sai o script.** `scripts/validar_entrega.py`, que só existia neste repositório e não tinha chamador, foi removido com o teste e as fixtures.
-
-### Em preparação para a 5.3.7: o split-features fatia por comportamento, não por camada
-
-O passo 4 do `/split-features` passa a exigir que cada feature seja uma fatia vertical: entrega um comportamento observável, valida sozinha e entra sozinha na branch base. A ordem de baixo para cima vale só dentro da feature, e as duas guias de `docs/` mudam junto (feat-120-01).
-
-### Em preparação para a 5.3.7: o Reviewer confere o acoplamento de implantação (S-08)
-
-O Reviewer passa a verificar se uma feature só funciona quando outra, ainda não mesclada, sobe junto (feat-120-03).
-
-*   **S-08 nas cinco listas.** A verificação entra no `sdd-governanca/SKILL.md`, no `pr-review.md`, no `revisar.md`, no agente `governance` do Claude e no chatmode do Copilot, citando `FLX-03`. Sem evidência literal no diff, o achado vira `duvida`.
-*   **Contrato do parecer igual.** `verificacao` segue texto livre; `veredito.md` e o parser não mudam.
-*   **SKILL.md alinhado ao modelo.** O arquivo do repositório fica idêntico ao `.tmpl` e dentro dos 2048 bytes do `P-24`.
-
-### Em preparação para a 5.3.7: ADR da execução de módulos externos e linha de base byte a byte
-
-Decide, antes de qualquer código, como o forge vai executar módulos opcionais de terceiros, e trava com goldens o que ele imprime hoje sem nenhum módulo. Nada muda para quem usa o forge (feat-109-01).
-
-*   **ADR-0038.** Registra o contrato v1 (manifesto, eventos em JSON, só aditivo), a confiança por `sha256` com módulo só na pasta do usuário, a autorização do dono uma vez por versão (o modo sem humano não autoriza), o ambiente por lista e a quebra deliberada da lista fixa `git`/`gh`.
-*   **Constituição.** `modulo` entra na lista de comandos da `ARQ-06` (comando oculto, mas exposto).
-*   **Goldens sem módulo.** `forge --help`, `doctor --harness --json`, `status --compact`, o comando desconhecido e os códigos de saída ficam travados em `cmd/forge-sdd/testdata/sem-modulo`; só mudam com `-update`, depois de revisar a diferença.
-
-### Em preparação para a 5.3.7: O Orquestrador do Chat Roteia pela Tabela (feat-126-01)
-
-*   **Tabela de roteamento.** `forge pipeline rota --intencao <x> [--json]` mostra o papel, o modo, o isolamento e o portão de cada intenção (`discovery`, `conferencia-spec`, `implementar`, `conferencia-entrega`, `corrigir`, `arquivar`, `migrar`, `status`). Intenção fora da tabela, ou papel ausente de `.claude/agents/`, sai com erro e nada é executado.
-*   **Spec termina no merge do dono.** A rota de spec acaba no PR em draft e na Conferência 1; não há [Seguir] nem mescla pelo agente ou pelo Forge.
-*   **Reference do orquestrador.** `sdd-operacao/references/orquestrador.md` traz o briefing, novo ou retomar, o portão da rota e o menu com a opção recomendada e "abrir pasta"; a rule `sdd-fluxo-e-portao` aponta para ela.
-
-### Em preparação para a 5.3.7: o plano ganha as fatias e a validação
-
-Ao planejar, o plano passa a ter a seção `Fatias e validação`: a fatia piloto, de baixo risco, vem primeiro, e cada fatia diz como é validada e como é revertida. Em migração de legado, o Strangler desvia por roteador, gateway ou feature flag uma fatia pequena (um fluxo ou endpoint), valida em produção e repete até aposentar o legado; construir o novo inteiro e virar a chave fica proibido. O plano aponta o critério de fatia do `/split-features` sem copiá-lo e troca a "única branch" por uma branch e um PR por feature, como manda a ADR-0022 (feat-120-02).
-
-### Em preparação para a 5.3.7: a sessão interativa grava os tokens reais, lidos da transcrição do Claude Code
-
-O `forge session record` ganha a flag `--transcricao <arquivo|auto>`: a Discovery, o `/nova-feature`, o `/novo-fix` e o `/implementar` em modo chat deixam de gravar só estimativa por bytes e passam a gravar `medicao: real` (feat-110-01).
+*A sessão interativa grava os tokens reais, lidos da transcrição do Claude Code (feat-110-01).* O `forge session record` ganha a flag `--transcricao <arquivo|auto>`: a Discovery, o `/nova-feature`, o `/novo-fix` e o `/implementar` em modo chat deixam de gravar só estimativa por bytes e passam a gravar `medicao: real`.
 
 *   **Só contadores.** Lê da transcrição local (`~/.claude/projects/<projeto>/<sessão>.jsonl`) apenas `usage` (entrada, saída e cache) e `model`, mais o `uuid` do registro. Nenhum texto da conversa é guardado, impresso nem gravado.
 *   **`auto`.** Procura a transcrição mais recente da pasta do projeto. Soma também a pasta de subagentes da sessão; se ela não existir, avisa uma vez.
@@ -195,6 +133,45 @@ O `forge session record` ganha a flag `--transcricao <arquivo|auto>`: a Discover
 *   **Flags à mão vencem.** `--tokens-input`, `--tokens-output`, os de cache e `--model` passados à mão valem mais que a transcrição.
 *   **Nunca bloqueia.** Arquivo ausente, ilegível ou sem `usage`: grava estimado, avisa `transcrição não lida (<motivo>); tokens estimados` e sai com código 0.
 *   **Caminho confinado.** Caminho que, com os links simbólicos resolvidos, fica fora de `~/.claude/projects/` é recusado com erro.
+
+*`forge estimar` mostra a faixa de tokens por papel (feat-110-02).* O comando novo `forge estimar`, só de leitura, diz quanto uma sessão de cada papel (discovery, builder, reviewer e fix) costuma custar, sem inventar número quando a amostra é pequena.
+
+*   **Rótulo pelo n.** Com n abaixo de 5 a linha é "sem estimativa" e mostra só os valores observados; de 5 a 14 é "amostra pequena" (mediana e mín–máx); a partir de 15 traz a mediana e a faixa p25–p75. O modelo mais usado só aparece com n a partir de 5 e sessões aprovadas.
+*   **Real e estimado separados.** As duas medições ficam em linhas próprias e nunca são somadas; a linha estimada leva o aviso "estimado pelo forge (bytes), não medido".
+*   **Saída honesta.** Sempre traz a definição de token (entrada+saída, com o cache em coluna própria quando houver), as datas da amostra e quantas sessões foram descartadas (resumo do archive, tokens zerados, valores inválidos e sem papel). `--json` dá a mesma informação.
+*   **Entrada não confiável.** JSON malformado ou com campo faltando em `sdd/.metrics` é ignorado sem derrubar o comando.
+*   **Golden do `--help`.** `forge --help` passa a listar o `estimar`; a classificação de sessão (`ClassificarSessao`) saiu de `cmd/` para `internal/monitor`.
+
+*`forge estimar <iniciativa>` estima cada feature e a Discovery e o `/implementar` mostram (feat-110-03).* Antes de aprovar a spec e antes de começar cada feature, dá para ver quanto ela deve consumir de tokens. Quem não usa o comando não vê diferença.
+
+*   **Estimativa por feature.** `forge estimar <iniciativa>` lê as specs, usa o `Tamanho` e a faixa de builder+reviewer das features já concluídas do mesmo tamanho (n de 5 em diante); sem amostra do tamanho, cai na faixa do papel, com a nota; sem nada, diz `sem estimativa` e deixa a feature fora da soma, contando quantas ficaram de fora.
+*   **Total honesto.** A soma é `soma simples das faixas, não é intervalo de confiança`; medição real e estimada ficam em totais separados e nunca se somam. A saída mostra a definição de token, o método do percentil e o que foi descartado.
+*   **`estimativa.md`.** O comando grava `sdd/discovery/<id>-<nome>/estimativa.md` de forma atômica, só dentro da iniciativa; `--dry-run` só imprime, `--congelar` carimba a do Gate 1 e uma congelada só é regravada com `--forcar`. Nada do texto da spec entra no arquivo, só nomes saneados e números.
+*   **Onde aparece.** A Discovery roda o comando antes do menu final e o `/implementar` mostra a faixa de cada feature na pergunta.
+
+*`forge estimar --calibracao` mede o erro da régua (feat-110-04).* A régua de tokens passa a medir o próprio erro: compara o que a estimativa congelada previu com o que as sessões reais gastaram. Quem não usa o comando só vê uma linha a mais no fim da saída de `forge estimar`.
+
+*   **Erro por feature.** `forge estimar --calibracao` lê os `estimativa.md` congelados de `sdd/discovery/*` e `sdd/archive/discovery/*`, soma o real de cada feature (builder+reviewer, ou fix) e mostra o n avaliado, o erro mediano (`|real − estimado| / real`) e as 5 maiores diferenças; `--json` dá o mesmo. Só lê: nenhum arquivo é criado ou alterado.
+*   **Só medição real conta.** Feature que só tem sessões estimadas aparece como `sem medição real` e fica fora do erro; real e estimado nunca se misturam. O que ficou de fora (sem sessões, real incompleto, nome repetido ambíguo, arquivo ilegível ou recusado) é contado e mostrado.
+*   **Rótulo da régua.** `calibrando` até 14 features avaliadas; a partir de 15, `calibrada` se o erro mediano é de até 40 %, senão `fora da meta (erro mediano N %)`. `forge estimar` e `forge estimar <iniciativa>` mostram o rótulo na última linha. A meta é revisável.
+*   **Arquivos como dado.** Nome e texto vindos de arquivo passam pela sanitização antes de chegar ao terminal; a leitura tem limite de tamanho e de iniciativas e recusa link simbólico, inclusive nas sessões de `sdd/.metrics`.
+
+**Fatiamento vertical e Strangler: cada feature é uma fatia que entra sozinha (iniciativa 120)**
+
+*   **O `/split-features` fatia por comportamento, não por camada (feat-120-01).** O passo 4 do `/split-features` passa a exigir que cada feature seja uma fatia vertical: entrega um comportamento observável, valida sozinha e entra sozinha na branch base. A ordem de baixo para cima vale só dentro da feature, e as duas guias de `docs/` mudam junto.
+*   **O plano ganha as fatias e a validação (feat-120-02).** Ao planejar, o plano passa a ter a seção `Fatias e validação`: a fatia piloto, de baixo risco, vem primeiro, e cada fatia diz como é validada e como é revertida. Em migração de legado, o Strangler desvia por roteador, gateway ou feature flag uma fatia pequena (um fluxo ou endpoint), valida em produção e repete até aposentar o legado; construir o novo inteiro e virar a chave fica proibido. O plano aponta o critério de fatia do `/split-features` sem copiá-lo e troca a "única branch" por uma branch e um PR por feature, como manda a ADR-0022.
+
+*O Reviewer confere o acoplamento de implantação (S-08) (feat-120-03).* O Reviewer passa a verificar se uma feature só funciona quando outra, ainda não mesclada, sobe junto.
+
+*   **S-08 nas cinco listas.** A verificação entra no `sdd-governanca/SKILL.md`, no `pr-review.md`, no `revisar.md`, no agente `governance` do Claude e no chatmode do Copilot, citando `FLX-03`. Sem evidência literal no diff, o achado vira `duvida`.
+*   **Contrato do parecer igual.** `verificacao` segue texto livre; `veredito.md` e o parser não mudam.
+*   **SKILL.md alinhado ao modelo.** O arquivo do repositório fica idêntico ao `.tmpl` e dentro dos 2048 bytes do `P-24`.
+
+**Avisos antes de atualizar:** siga a seção `## 5.4.0-beta` do [guia de atualização](https://github.com/nathanramorim/forge-sdd/blob/main/docs/atualizar.md). Em resumo:
+
+*   **Aprovar a spec agora é mesclar o PR dela na principal.** Spec ou fix aprovado só numa branch, na `queue.json` ou num parecer não libera mais o Builder: mescle o PR da spec antes de implementar.
+*   **Nenhum agente mescla na principal.** A barreira de PR (`pr_guard`) recusa `gh pr merge`, push e merge na principal vindos do agente. Para o agente mesclar um PR de feature, libere com `forge liberar-merge <pr>` no seu terminal; a liberação vale uma mescla, 24 h, e cai se o HEAD mudar.
+*   **O modo `no-fim` exige a 5.4.0-beta.** Binário antigo recusa o valor e não avisa: atualize antes de gravar `Modo de revisão humana = no-fim`.
 
 ### Versão 5.3.6 — O Status Já Vem Atualizado (Beta)
 
