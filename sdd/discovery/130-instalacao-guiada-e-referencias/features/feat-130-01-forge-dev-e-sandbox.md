@@ -61,6 +61,15 @@ go vet ./... && go test ./... -count=1
 
 **Teste negativo obrigatório (`TST-03`):** `TestSandboxNaoEscreveForaDoTmp` falha se algum cenário ou o `--limpar` tocar caminho fora de `$TMPDIR/forge-sandbox/`; `TestForgeDevNaoSubstituiForge` falha se o script gravar em `PATH`, no prefixo do npm ou fora de `.forge-dev/`.
 
+## Contrato para quem reusa (131-04, 130-02, 130-03)
+
+Nomes e comportamento estáveis; mudar exige atualizar quem consome.
+
+- `scripts/forge-dev.sh`: sem argumentos; grava só `.forge-dev/bin/forge-dev`; primeira linha da saída contém "binário de teste".
+- `scripts/sandbox-instalacao.sh <cenário|todos> [--sem-interacao] [--limpar]`: pasta do projeto de cada cenário em `$TMPDIR/forge-sandbox/um-projeto`, `.../monorepo`, `.../varios-repositorios` e `.../referencias/projeto` (referências em `.../referencias/refs/{padroes-go,design-node,sem-acesso}`). Saída por cenário: `pasta: <dir>` e `comando: cd "<dir>" && "<bin>" init .`.
+- `--sem-interacao` roda `<bin> init . --yes` na pasta (log em `$TMPDIR/forge-sandbox/<cenário>.init.log`); `FORGE_DEV=<binário>` troca o `<bin>` (padrão `.forge-dev/bin/forge-dev`).
+- `--limpar` sozinho apaga `$TMPDIR/forge-sandbox/`; com cenário, só a pasta dele. Saída diferente de 0 com "recusado:" quando o sandbox fica dentro do repositório, é link simbólico ou falta o binário.
+
 ## Fica para depois
 
 Roteiro com referências tipadas de verdade: onda 3 (130-06, 130-07).

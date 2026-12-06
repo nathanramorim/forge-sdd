@@ -6,6 +6,12 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
+### Em preparação para a 5.4.1: forge-dev e Sandbox para Testar a Instalação no PC (feat-130-01)
+
+*   **Binário de teste separado.** `scripts/forge-dev.sh` compila a versão do repositório em `.forge-dev/bin/forge-dev` (pasta ignorada pelo git). A primeira linha avisa que é binário de teste; o `forge` instalado pelo npm não é tocado.
+*   **Cenários prontos de instalação.** `scripts/sandbox-instalacao.sh <um-projeto|monorepo|varios-repositorios|referencias|todos>` monta os cenários em `$TMPDIR/forge-sandbox/` e imprime a pasta e o comando. O `referencias` traz dois repositórios locais de tipos diferentes e um sem acesso. `--sem-interacao` roda `forge-dev init . --yes` em cada cenário e `--limpar` apaga só o sandbox.
+*   **Nada fora do sandbox.** O script recusa rodar com o sandbox dentro do repositório do forge ou atrás de um link simbólico.
+
 ### Em preparação para a 5.4.1: O Perfil do Copilot CLI com Flags Confirmadas (feat-131-03)
 
 *   **Worker do Copilot com saída estruturada.** O perfil `copilot` passa a rodar `copilot -p {prompt} -n {name} --no-ask-user --no-custom-instructions --output-format json {permissions} {model} {effort}`, com as flags confirmadas na referência oficial do `@github/copilot` 1.0.121. Sem `--agent` por enquanto (fica para a 131-07).
