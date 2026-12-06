@@ -97,6 +97,23 @@ func DepsReaisDaEsteira(dir string) (DepsEsteira, error) {
 		VCS:       ad,
 		Ampliacao: AmpliacaoReal(ad, git, lerDaPrincipal),
 		Fila:      FilaDaIniciativa,
+		// Revisão do HEAD final (feat-126-10). O parecer vem do registro gravado na árvore (limite da ADR-0027).
+		ParecerFinal:  ParecerDoHEAD,
+		PedirRevisao:  PedirRevisaoDoPRFinal(cfg.Principal, ad),
+		ChecagemLocal: ChecagemLocalReal(git, cfg.Principal, nil, nil),
+		AbrirFix:      AbrirFixReal(cfg.Principal, ad),
+		AvisarPronto: func(d string, n notify.Notification) error {
+			ncfg, err := config.LoadNotificationsConfig(d)
+			if err != nil {
+				return err
+			}
+			_, err = notify.Dispatch(d, ncfg, n, notify.Deps{})
+			return err
+		},
+		Reconciliar: func(d, ini string) error {
+			_, err := queue.Reconciliar(d, queue.OpcoesReconciliar{Iniciativa: ini, Adaptador: ad})
+			return err
+		},
 		Avisar: func(d string, p notify.Parada) error {
 			n, ok := notify.NovaParada(p)
 			if !ok {

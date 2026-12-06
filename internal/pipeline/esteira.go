@@ -70,14 +70,17 @@ type TaskDaEsteira struct {
 
 // EstadoEsteira é o arquivo de estado de uma iniciativa.
 type EstadoEsteira struct {
-	Schema     int                      `json:"schema"`
-	Iniciativa string                   `json:"iniciativa"`
-	Fase       string                   `json:"fase"`
-	Onda       int                      `json:"onda"`
-	Aprovacao  string                   `json:"aprovacao"`
-	Integracao string                   `json:"integracao"`
-	Parada     string                   `json:"parada,omitempty"`
-	PRFinal    int                      `json:"pr_final,omitempty"`
+	Schema     int    `json:"schema"`
+	Iniciativa string `json:"iniciativa"`
+	Fase       string `json:"fase"`
+	Onda       int    `json:"onda"`
+	Aprovacao  string `json:"aprovacao"`
+	Integracao string `json:"integracao"`
+	Parada     string `json:"parada,omitempty"`
+	PRFinal    int    `json:"pr_final,omitempty"`
+	// Avisado é o último aviso ou fix do PR final, preso ao HEAD (`<motivo>:<head_sha>`): commit novo
+	// no PR final reabre a decisão e o mesmo HEAD não repete o aviso.
+	Avisado    string                   `json:"avisado,omitempty"`
 	Atualizado string                   `json:"atualizado,omitempty"`
 	Tasks      map[string]TaskDaEsteira `json:"tasks"`
 }
@@ -144,7 +147,7 @@ func (e *EstadoEsteira) validar(iniciativa string) error {
 		return errors.New("o estado é de outra iniciativa")
 	}
 	switch e.Fase {
-	case FaseConstruindo, FaseIntegrando, FasePRFinal, FaseAguardandoMerge:
+	case FaseConstruindo, FaseIntegrando, FasePRFinal, FaseAguardandoMerge, FaseEncerrada:
 	default:
 		return fmt.Errorf("fase %q desconhecida", LimparTextoDelegacao(e.Fase, 30))
 	}
@@ -152,6 +155,9 @@ func (e *EstadoEsteira) validar(iniciativa string) error {
 	case SemParada, ParadaTentativas, ParadaEscopo, ParadaInformacao:
 	default:
 		return fmt.Errorf("parada %q desconhecida", LimparTextoDelegacao(e.Parada, 30))
+	}
+	if e.Avisado != "" && (!finalAvisadoRe.MatchString(e.Avisado) || e.PRFinal <= 0) {
+		return errors.New("aviso do PR final inválido")
 	}
 	if e.Onda < 0 || e.Onda > maxOndaDaEsteira || e.PRFinal < 0 {
 		return errors.New("onda ou PR final fora da faixa")
