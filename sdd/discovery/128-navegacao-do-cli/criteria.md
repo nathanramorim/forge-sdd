@@ -224,7 +224,7 @@ grep -q 'Outro' internal/scaffold/templates/.agents/skills/sdd-concepcao/referen
 grep -q -- '--listar-opcoes' internal/scaffold/templates/.agents/skills/sdd-concepcao/references/constitution.md.tmpl
 grep -q -- '--listar-opcoes' .agents/skills/sdd-concepcao/references/constitution.md
 
-# negativo: prompt com --non-interactive não abre; comando visível sem grupo reprova; atalho sem rótulo reprova; gesto → sem confirmação não grava; init sem confirmar não grava; opção sem harness não aparece (só via "Outro"); "Outro" sem nome reprova
+# negativo: prompt com --non-interactive não abre; comando visível sem grupo reprova; atalho sem rótulo reprova; gesto → sem confirmação não grava; opção sem harness não aparece (só via "Outro")
 go test ./internal/survey -list '^TestPromptNaoAbreComNonInteractive$' | grep -x TestPromptNaoAbreComNonInteractive >/dev/null
 go test ./internal/survey -run '^TestPromptNaoAbreComNonInteractive$' -count=1
 go test ./cmd/forge-sdd -list '^TestTodoComandoVisivelTemGrupo$' | grep -x TestTodoComandoVisivelTemGrupo >/dev/null
@@ -233,17 +233,13 @@ go test ./internal/survey -list '^TestAtalhoSemRotuloReprova$' | grep -x TestAta
 go test ./internal/survey -run '^TestAtalhoSemRotuloReprova$' -count=1
 go test ./cmd/forge-sdd -list '^TestGestoSemConfirmacaoNaoGrava$' | grep -x TestGestoSemConfirmacaoNaoGrava >/dev/null
 go test ./cmd/forge-sdd -run '^TestGestoSemConfirmacaoNaoGrava$' -count=1
-go test ./cmd/forge-sdd -list '^TestInitInterativoNaoGravaSemConfirmar$' | grep -x TestInitInterativoNaoGravaSemConfirmar >/dev/null
-go test ./cmd/forge-sdd -run '^TestInitInterativoNaoGravaSemConfirmar$' -count=1
 go test ./internal/catalogo -list '^TestOpcaoSemHarnessNaoAparece$' | grep -x TestOpcaoSemHarnessNaoAparece >/dev/null
 go test ./internal/catalogo -run '^TestOpcaoSemHarnessNaoAparece$' -count=1
-go test ./internal/survey -list '^TestEscolhaOutroSemNomeReprova$' | grep -x TestEscolhaOutroSemNomeReprova >/dev/null
-go test ./internal/survey -run '^TestEscolhaOutroSemNomeReprova$' -count=1
 
 # todos
 go vet ./... && go test ./... -count=1
 ```
 
-- **O que cada teste negativo prova (`TST-03`):** `TestPromptNaoAbreComNonInteractive` usa um formulário falso que reprova se `Run` for chamado; `TestTodoComandoVisivelTemGrupo` percorre `rootCmd.Commands()` e falha em comando visível sem `GroupID`; `TestAtalhoSemRotuloReprova` declara na árvore um atalho sem rótulo e confere que o navegador recusa a tela; `TestGestoSemConfirmacaoNaoGrava` envia → no menu principal, responde "Não" à confirmação da ADR-0013 e confere que `forge.json` não mudou; `TestOpcaoSemHarnessNaoAparece` monta um catálogo de teste com uma opção cujo documento não está no `embed.FS` (e confere `rust` e `mongo` no catálogo real) e verifica que nenhuma aparece em `Opcoes`, mas `Validar("rust")` devolve `outro:rust`; `TestEscolhaOutroSemNomeReprova` escolhe "Outro" com nome vazio e espera o erro de validação; `TestInitInterativoNaoGravaSemConfirmar` responde "Não" ao plano e confere `t.TempDir()` vazio (`TST-04`).
+- **O que cada teste negativo prova (`TST-03`):** `TestPromptNaoAbreComNonInteractive` usa um formulário falso que reprova se `Run` for chamado; `TestTodoComandoVisivelTemGrupo` percorre `rootCmd.Commands()` e falha em comando visível sem `GroupID`; `TestAtalhoSemRotuloReprova` declara na árvore um atalho sem rótulo e confere que o navegador recusa a tela; `TestGestoSemConfirmacaoNaoGrava` envia → no menu principal, responde "Não" à confirmação da ADR-0013 e confere que `forge.json` não mudou; `TestOpcaoSemHarnessNaoAparece` monta um catálogo de teste com uma opção cujo documento não está no `embed.FS` (e confere `rust` e `mongo` no catálogo real) e verifica que nenhuma aparece em `Opcoes`, mas `Validar("rust")` devolve `outro:rust`. (Os negativos da antiga 128-11 e 128-17 foram para a 130: `TestInitCancelarNoResumoNaoGrava` e `TestOutroPedeNome`.)
 - **Peso do binário:** 20.533.000 bytes = 17.855.202 (5.3.1-beta, darwin/arm64, medido em 30/11/2026) + 15%. Em outra plataforma, o Builder mede a base antes do `go get` e aplica os mesmos 15%.
 - **Prova manual (dono):** `forge` num projeto instalado mostra o próximo passo no topo e o rodapé "→ modo avançado · ← modo normal"; → pede a confirmação e liga; `forge init` num diretório vazio lista só stacks do catálogo mais "Outro", e ao escolher Node.js + PostgreSQL mostra Prisma, Drizzle ou Kysely atrás de repositório; Esc sobe um nível em qualquer tela e Ctrl+C sai; a fila troca de aba com ← → e volta à mesma linha; `FORGE_ACESSIVEL=1 forge` pergunta linha a linha; `CI=true forge init` falha com código 3 e cita `--yes`.
