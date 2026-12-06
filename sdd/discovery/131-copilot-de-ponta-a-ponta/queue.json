@@ -1,0 +1,85 @@
+{
+  "feature_id": "",
+  "branch": "",
+  "escrito_por": "5.3.6-beta",
+  "spec_status": "reviewed",
+  "updated_at": "2026-12-06T21:32:59Z",
+  "items": [
+    {
+      "task_id": "feat-131-01",
+      "title": "feat-131-01: os agentes do VS Code no formato atual",
+      "spec_path": "sdd/discovery/131-copilot-de-ponta-a-ponta/features/feat-131-01-agentes-vscode-no-formato-atual.md",
+      "status": "queued",
+      "rules": [
+        "ARQ-03",
+        "ARQ-11",
+        "DUP-01",
+        "SEG-02",
+        "COD-04",
+        "TST-02",
+        "TST-03"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-131-02",
+      "title": "feat-131-02: os prompts apontam o agente do papel e as instruções viram ponteiro",
+      "spec_path": "sdd/discovery/131-copilot-de-ponta-a-ponta/features/feat-131-02-prompts-apontam-o-agente-do-papel.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-131-01"
+      ],
+      "rules": [
+        "ARQ-01",
+        "ARQ-03",
+        "DUP-01",
+        "SEG-02",
+        "COD-05",
+        "TST-02",
+        "TST-03"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-131-03",
+      "title": "feat-131-03: o perfil do Copilot CLI com flags confirmadas",
+      "spec_path": "sdd/discovery/131-copilot-de-ponta-a-ponta/features/feat-131-03-perfil-copilot-com-flags-confirmadas.md",
+      "status": "queued",
+      "rules": [
+        "ARQ-01",
+        "ARQ-05",
+        "DUP-01",
+        "SEG-01",
+        "SEG-03",
+        "SEG-04",
+        "COD-04",
+        "TST-02",
+        "TST-03",
+        "TST-04"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    },
+    {
+      "task_id": "feat-131-04",
+      "title": "feat-131-04: o roteiro real do Copilot no PC",
+      "spec_path": "sdd/discovery/131-copilot-de-ponta-a-ponta/features/feat-131-04-roteiro-real-do-copilot.md",
+      "status": "queued",
+      "depends_on": [
+        "feat-131-03"
+      ],
+      "rules": [
+        "SEG-02",
+        "SEG-03",
+        "SEG-04",
+        "SEG-05",
+        "TST-03",
+        "TST-04"
+      ],
+      "skills_used": [],
+      "attempts": 0
+    }
+  ]
+}

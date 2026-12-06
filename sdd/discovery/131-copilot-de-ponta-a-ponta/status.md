@@ -1,8 +1,8 @@
 # Status: 131-copilot-de-ponta-a-ponta
 
-**Status:** spec para revisão (spec-para-revisao), revisada após a Conferência 1, a diretriz de menos tokens e a nova D9; construção não autorizada.
-**Próximo passo:** o dono mescla o PR; depois `/split-features`.
-**Aprovação da spec:** aprovada (vale com o merge deste PR pelo dono).
-**Plano:** 6 tasks (131-01, 02, 03, 04, 05 humana, 07). 131-06 (JSONL no painel e tokens reais) adiada até a 131-05 mostrar tokens no JSONL.
-**Depende de:** 130-01 (`forge-dev` e sandbox) só para o roteiro real; sem ela, binário em `$TMPDIR`.
-**Decisões (dono, 06/12/2026):** D1 a D10 aprovadas como recomendado.
+**Status:** fatiada (split-features, 06/12/2026); construção não iniciada.
+**Aprovação da spec:** aprovada (spec mesclada em 8838910; D1 a D10 aprovadas pelo dono em 06/12/2026).
+**Features:** onda 1: 131-01, 131-02 (depende da 01); onda 2: 131-03; onda 3: 131-04 (depende da 03), 131-05 humana (depende da 04), 131-07 (depende da 05). 131-06 adiada até a 131-05 mostrar tokens no JSONL.
+**Fila:** 131-01 a 131-04. A 131-05 é do dono, fora da fila; a 131-07 entra depois dela (o resultado decide o `--agent`).
+**Próximo passo:** o dono aprova a quebra e mescla este PR; depois, despachar a onda 1.
+**Depende de:** 130-01 só para o roteiro real; sem ela, binário em `$TMPDIR`. A 132 rebaseia sobre a 131 (`launcher.go`, `up.go`, `worker-job.md`).
