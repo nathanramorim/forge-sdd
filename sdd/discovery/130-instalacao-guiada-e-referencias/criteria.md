@@ -7,7 +7,7 @@
 - **ADR-0025:** escrita só dentro do projeto aberto; `WriteFileSafe`, recusa de link simbólico; o "hub" dela (ancestral com `sdd/.sddrc`) é reaproveitado como a pasta de cima em vários repositórios.
 - **ADR-0018:** gravação segura (`checkSafeTarget`, `WriteFileSafe`) nos destinos novos. O resumo antes de gravar vem do `--dry-run` (`ARQ-05`) e da RN-2.
 - **ADR-0026:** tmux é opção; só os títulos exibidos mudam, não os nomes de sessão (`forge-discovery` etc. seguem identificadores).
-- **ADR-0039 (rascunho da 128), D-8 e D-11:** escolha só com harness e origem do catálogo; aqui a origem vira lista tipada.
+- **ADR-0039 (rascunho da 128), D-8 e D-11:** escolha só com harness e origem do catálogo; esta iniciativa **substitui em parte** as duas (ver ADR-0040 rascunho): a origem vira lista tipada e, com a D1, banco, arquitetura, backend e frontend saem do `init` interativo.
 - **128 (mesclada em 06/12/2026):** tasks 128-11, 128-17, 128-20 e 128-21 passam a esta iniciativa (ver `discovery.md`).
 - **ADR nova (rascunho nesta pasta, número na Aprovação):** organização do projeto e referências tipadas.
 - **IDs:** `ARQ-01`, `ARQ-02`, `ARQ-05`, `ARQ-06`, `ARQ-10`, `ARQ-11`, `DUP-01`, `DUP-02`, `SEG-01` a `SEG-05`, `SEG-08`, `FLX-05`, `FLX-08`, `COD-03`, `COD-05`, `TST-01` a `TST-05`.
@@ -21,17 +21,18 @@
 | Hub com `sdd/.sddrc` | `internal/scaffold/instalar_skill.go:72` | `DisponivelViaHub` | **reusar** | pasta de cima em vários repositórios |
 | Títulos do tmux | `internal/pipeline/tmux.go` (`titles`, `statusRightHints`) | títulos com nome da sessão e dicas em mistura de idiomas | **estender** | só texto exibido (ADR-0026) |
 | Pergunta do "Iniciar esteira" | `cmd/forge-sdd/menu.go` (`startSessions`, `reconfigure`) | "Abrir com o salvo (…)?" e checagem | **estender** | textos simples; mesma lógica |
-| Catálogo e origem | `sdd/discovery/128-navegacao-do-cli` (128-16, 128-20) | `internal/catalogo` planejado | **reusar** | referências tipadas entram nele |
-| Destinos de subprojeto | `internal/scaffold/instalar_skill.go:43-45` | `ListarDestinosInstalacao` (filhos diretos com `sdd/.sddrc`) | **reusar** | base da detecção de subprojetos já com forge |
-| Manifestos de dependência | `internal/pipeline/ampliacao.go:36-37` | `manifestosDeDependencia` (go.mod, package.json, pyproject.toml, .csproj) | **estender** | vira a fonte única de manifestos para a detecção (`DUP-01`) |
+| Catálogo e origem | `sdd/discovery/128-navegacao-do-cli` (128-16; a ex-128-20 virou a 130-06) | `internal/catalogo` planejado | **reusar** | referências tipadas entram nele |
+| Destinos de subprojeto | `internal/scaffold/instalar_skill.go:43-45` | `ListarDestinosInstalacao` (filhos diretos com `sdd/.sddrc`) | **estender** | passa a usar `workspace.Subprojetos` (dependência `scaffold → workspace`); `workspace` não importa `scaffold` |
+| Manifestos de dependência | `internal/pipeline/ampliacao.go:35-37` | `manifestosDeDependencia` (não exportada) | **estender** | a lista muda para `workspace.Manifestos()` (pacote folha, sem import interno) e o `pipeline` passa a importá-la: dependência `pipeline → workspace`, sem ciclo (`ARQ-02`) |
 | Detectar organização | busca por `monorepo`/`multirepo` em `internal/` e `cmd/` | não achei | **criar** | `internal/workspace` |
 | Binário de teste local | `scripts/` | só `ci-local.sh` | **criar** | `forge-dev.sh` e `sandbox-instalacao.sh` |
 
 ## Dependências novas
 Nenhuma (`SEG-07`): stdlib e o huh v0.3 já presente.
 
-## Critérios de aceitação
+## Critérios de Aceitação Executáveis
 ```bash
+set -o pipefail
 # 130-01 forge-dev e sandbox: binário separado, cenários prontos, nada fora do TMPDIR
 scripts/forge-dev.sh && test -x .forge-dev/bin/forge-dev && git check-ignore -q .forge-dev
 go test ./scripts -run '^(TestSandboxCriaCenarios|TestSandboxNaoEscreveForaDoTmp|TestForgeDevNaoSubstituiForge)$' -count=1
@@ -54,9 +55,9 @@ go test ./cmd/forge-sdd ./internal/scaffold -run '^(TestInitPerguntaOrganizacaoC
 go test ./internal/catalogo -run '^(TestReferenciasTipadasDestinoPorTipo|TestReferenciaSemAcessoSegueComAsOutras|TestReferenciaSemIndiceCopiaMdAteOTeto|TestReferenciaNaoVazaCredencial|TestReferenciaRecusaCaminhoPerigoso|TestOrigemLeIndexJSON|TestOrigemJSONPorReferenciaSemCredencial|TestCodigoSemIndiceVaiParaEmbutido)$' -count=1
 
 # 130-07 init/update com referências; cada sessão lê só o seu tipo; doctor
-go test ./cmd/forge-sdd ./internal/doctor ./internal/scaffold -run '^(TestInitAdicionaVariasReferencias|TestUpdateTrocaCommitSoComConfirmacao|TestSkillsApontamOTipoCerto|TestDoctorListaReferencias|TestEnderecoPrivadoFicaForaDoGit|TestInitSemReferenciaNaoUsaRede|TestDoctorMostraOrigemDoCatalogo|TestListaDoAssistenteVemDoCatalogo|TestOutroPedeNome|TestDestinoDeOrigemPrivadaNoGitignore|TestDestinosNovosPreservamEdicao)$' -count=1
+go test ./cmd/forge-sdd ./internal/doctor ./internal/scaffold -run '^(TestInitAdicionaVariasReferencias|TestUpdateTrocaCommitSoComConfirmacao|TestSkillsApontamOTipoCerto|TestDoctorListaReferencias|TestEnderecoPrivadoFicaForaDoGit|TestInitSemReferenciaNaoUsaRede|TestDoctorMostraOrigemDoCatalogo|TestListaDoAssistenteVemDoCatalogo|TestOutroPedeNome|TestDestinoDeOrigemPrivadaNoGitignore|TestDestinosNovosPreservamEdicao|TestInitPerguntaReferenciasAntesDaLinguagem|TestFlagSemDocumentosNaoInstalaCatalogo)$' -count=1
 
-# negativo
+# negativo: a detecção nunca impõe a organização
 go test ./internal/workspace -list '^TestDeteccaoNuncaImpoe$' | grep -x TestDeteccaoNuncaImpoe >/dev/null
 go test ./internal/workspace -run '^TestDeteccaoNuncaImpoe$' -count=1
 

@@ -2,7 +2,7 @@
 
 - **Status:** `proposto` (iniciativa 130; vira `aprovado` com a Aprovação da spec e é movido para `sdd/spec/adr/` na task 130-04; 0039 está reservada para a 128; confirmar o próximo livre ao mover)
 - **Regras afetadas:** `DUP-01` (conceito novo `internal/workspace`), `SEG-01` a `SEG-05`, `FLX-08`. Nenhum ID criado ou removido.
-- **Relação:** estende a ADR-0025 (o hub vira a pasta de cima; destinos novos ficam dentro do projeto aberto, nunca nos repositórios filhos, mantendo a D-3). **Substitui em parte** o rascunho ADR-0039 da 128: na D-8, banco, arquitetura, backend e frontend saem do `init` interativo e ficam na `/constitution` e nas flags (D1 da 130, se aprovada); na D-11, a origem vira lista tipada, e só o tipo `codigo` sem índice cai no embutido (os outros tipos copiam `.md` até o teto).
+- **Relação:** estende a ADR-0025 na decisão 5 ("o Go não faz rede"): o clone por `git` em subprocesso depende da D-11 do rascunho ADR-0039 aprovada; e **restringe** a decisão 3 em vários repositórios (o forge grava só na pasta de cima, nunca nos repositórios filhos; o hub vira essa pasta). **Substitui em parte** o rascunho ADR-0039 da 128: na D-8, banco, arquitetura, backend e frontend saem do `init` interativo e ficam na `/constitution` e nas flags (D1 da 130, se aprovada); na D-11, a origem vira lista tipada, e só o tipo `codigo` sem índice cai no embutido (os outros tipos copiam `.md` até o teto).
 
 ## Contexto
 O `init` não sabe se a pasta é um projeto, um monorepo ou vários repositórios, e aceita uma só origem de catálogo, sem papel. Empresas mantêm referências separadas: governança, boas práticas de código, negócio e o projeto em andamento.

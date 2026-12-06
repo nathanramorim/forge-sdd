@@ -218,7 +218,9 @@ grep -q 'internal/catalogo' sdd/spec/concepts.md
 go test ./internal/scaffold -run '^(TestInitInstalaArsenalDaEscolha|TestDryRunListaArsenalSemGravar|TestUpdateReinstalaArsenalComBackup|TestArquivoEditadoDoArsenalFicaEGeraNovoMd|TestStackMdRegistraCamadaDeDados)$' -count=1
 
 # 128-19 flags pelo catálogo, --listar-opcoes e /constitution
-go test ./cmd/forge-sdd -run '^(TestInitListarOpcoesJSON|TestInitListarOpcoesNaoGrava|TestFlagForaDoCatalogoViraOutroComAviso)$' -count=1
+go test ./cmd/forge-sdd -run '^(TestInitListarOpcoesJSON|TestInitListarOpcoesNaoGrava|TestFlagForaDoCatalogoViraOutroComAviso|TestListarOpcoesJSONTemConectorDoBanco|TestFlagOutroSemNomeReprova)$' -count=1
+go test ./internal/config -run '^TestSddrcCamposOpcionaisArquiteturaBackendFrontend$' -count=1
+grep -q 'Outro' internal/scaffold/templates/.agents/skills/sdd-concepcao/references/constitution.md.tmpl
 grep -q -- '--listar-opcoes' internal/scaffold/templates/.agents/skills/sdd-concepcao/references/constitution.md.tmpl
 grep -q -- '--listar-opcoes' .agents/skills/sdd-concepcao/references/constitution.md
 

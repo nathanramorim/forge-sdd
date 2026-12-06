@@ -47,7 +47,7 @@ Esta iniciativa **assume** da 128 as tasks 128-11 (init em páginas e resumo), 1
 ## Riscos
 - **Detecção errada** (pasta de exemplos parecendo projeto): a pessoa sempre confirma; teto de 2 níveis.
 - **Promessa de "orquestrar vários repositórios"** maior que a entrega: o resumo diz "prepara cada repositório"; esteira multi-repositório é D3.
-- **Referências grandes ou sem índice:** teto por referência; sem `index.json`, copia só `.md` até o teto e avisa.
+- **Referências grandes ou sem índice:** teto por referência; sem `index.json`, o tipo `codigo` cai no embutido e os outros tipos copiam só `.md` até o teto e avisa.
 - **`forge-dev` confundido com o `forge`:** nome diferente, pasta ignorada pelo git e aviso na primeira linha da saída.
 - **Shift+Tab no huh v0.3:** confirmado na Conferência 1 (a v0.3.0 tem a tecla "back").
 - **`git init` na pasta de cima** com repositórios dentro gera aviso de repositório embutido: os filhos vão para o `.gitignore` (D4).
