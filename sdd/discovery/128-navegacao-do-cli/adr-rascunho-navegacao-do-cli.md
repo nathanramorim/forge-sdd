@@ -1,7 +1,7 @@
-# ADR-0037 (rascunho): Navegação do CLI, huh v1 e escolha guiada pelo harness
+# ADR-0039 (rascunho): Navegação do CLI, huh v1 e escolha guiada pelo harness
 
 - **Data:** 2026-11-30 (ajustada em 2026-12-01 com o [Ajustar] do dono)
-- **Status:** `proposto` (rascunho da iniciativa 128; vira `aprovado` com a Aprovação da spec e é movido para `sdd/spec/adr/` na task 128-09; número 0037 porque a 0036 já é `gh-no-lugar-do-mcp-git`)
+- **Status:** `proposto` (rascunho da iniciativa 128; vira `aprovado` com a Aprovação da spec e é movido para `sdd/spec/adr/` na task 128-09; número 0039 (a 0036, 0037 e 0038 já existem em `sdd/spec/adr/`))
 - **Regras afetadas (IDs da constitution):** `ARQ-03` (catálogo do arsenal em `embed.FS`), `ARQ-04` (cumprido: bibliotecas Go puras e conteúdo embutido), `ARQ-06` (códigos de saída e `--non-interactive` passam a ser contrato da ajuda), `DUP-01`, `SEG-07`, `FLX-05`, `GOV-01` (nenhum ID criado ou removido)
 - **Substitui em parte:** `D3` de `sdd/spec/decisions.md` (huh v0.3 vira huh v1.0.1); ADR-0011, opção 3 (a fila deixa de ser "huh com abas por item" e vira modelo bubbletea, sem TUI completa própria); ADR-0005 D-7 permanece.
 - **Autor / Responsável:** Líder (discovery 128)
@@ -15,7 +15,7 @@ A navegação do `forge` não segue o arsenal do dono (`principios/construcao-de
 3. **charm.land v2 (huh v2.0.3, bubbletea v2.2.0):** linha nova, exige `go` 1.25.8 a 1.26 e reescrita maior.
 4. **TUI própria só com bubbletea:** recusada pela ADR-0011 e por `DUP-03`.
 
-Para a lista de stacks: (a) manter a lista fixa no código; (b) **catálogo embutido do arsenal, só opções com harness mais "Outro" (escolhida)**; (c) baixar o arsenal da rede no `init` (recusada: o `init` funciona sem rede e `ARQ-04`).
+Para a lista de stacks: (a) manter a lista fixa no código; (b) **catálogo embutido do arsenal, só opções com harness mais "Outro" (escolhida)**; (c) baixar o arsenal da rede sempre no `init` (recusada: o `init` funciona sem rede); (d) **referência externa opcional**, só quando a pessoa a informa, por `git` em subprocesso (aceita, D-11; estende a ADR-0025, que fixa o clone fora do Go).
 
 ## Decisão
 - **D-1 Ferramenta.** `github.com/charmbracelet/huh` v1.0.1; `bubbletea` v1.3.x como dependência direta; `cobra` v1.9.1 mantido. `internal/survey` continua o único pacote que importa `charmbracelet` (`DUP-01`).
@@ -33,3 +33,4 @@ Para a lista de stacks: (a) manter a lista fixa no código; (b) **catálogo embu
 - **Positivas:** navegação previsível e igual em toda tela; automação sem travar em prompt; formulário testável sem TTY (`TST-04`); acessibilidade básica; ajuda que se lê.
 - **Negativas / Trade-offs:** mínimo de Go sobe para 1.23; binário pode crescer (teto de 15% no critério); ← → mudam de sentido por tela (modo no menu principal, aba na fila), mitigado pelo rodapé; dois códigos de saída novos; conteúdo do arsenal no binário exige licença explícita (D6 da spec) e um passo de sincronização a cada atualização do arsenal.
 - **Ações de acompanhamento:** atualizar `D3` em `decisions.md` e a linha da stack em `brief`/`stack.md` na task 128-09; reavaliar charm.land v2 quando o projeto adotar Go 1.26; registrar `internal/catalogo` em `concepts.md` e `modules.md` na task 128-16.
+- **D-11 Origem do catálogo (fusão com a antiga 129).** `init` e `update` perguntam a origem antes das escolhas: embutido (padrão), repositório de referência (URL ou pasta) ou nenhum. A referência é opcional e só ela usa rede: `internal/catalogo` roda `git` por `os/exec`, argumentos explícitos (`SEG-03`), clone raso com teto de tamanho, com as credenciais que a pessoa já tem; nenhuma é guardada (`SEG-04`). Estende a ADR-0025 (o clone passa a poder ser feito pelo Go quando a pessoa pede); `ARQ-04` segue cumprida (`git` já é pré-requisito do forge). Sem acesso: aviso "peça acesso" e continua com o embutido, código 0. Endereço privado só em `.forge/config/`.

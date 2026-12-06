@@ -11,7 +11,7 @@
 - **ADR-0010:** o nome na ajuda é `forge`.
 - **ADR-0034 (aceita com o merge da 126):** o `up` vai abrir orquestrador e condutor; a árvore trata "Iniciar esteira" como folha, sem depender de quantas janelas abrem.
 - **fix-97-02 (`feat-97-04` a `feat-97-08`):** "Abrir com o salvo", worktrees uma vez, tmux silencioso e "Limpar worktrees ociosos". Já na `main` (5.3.2-beta); não é reimplementado.
-- **ADR-0036 (gh no lugar do MCP do git):** ocupa o número 0036; a ADR desta iniciativa é a 0037.
+- **ADR-0036 (gh no lugar do MCP do git):** ocupa o número 0036; a ADR desta iniciativa é a 0039 (a 0037 e a 0038 também já foram usadas).
 - **ADR-0018 e `ARQ-03`/`ARQ-05`:** o catálogo entra por `embed.FS`; `--dry-run` e `--listar-opcoes` não gravam nada.
 - **D2 e D3 de `sdd/spec/decisions.md`:** cobra v1.9.1 mantido; huh sobe de v0.3 para v1.0.1 com a ADR proposta (`adr-rascunho-navegacao-do-cli.md`, `FLX-05`, `SEG-07`).
 - **IDs:** `ARQ-01`, `ARQ-02`, `ARQ-03` (catálogo em `embed.FS`), `ARQ-04` (bibliotecas Go puras, sem CGO, sem programa externo em runtime), `ARQ-06` (contrato de códigos de saída e flags na ajuda), `DUP-01`, `DUP-03`, `DUP-04` (rótulos e grupos com definição única), `ARQ-05`, `ARQ-10`, `COD-04`, `COD-05`, `SEG-05`, `SEG-07`, `SEG-08`, `TST-01` a `TST-05`, `FLX-05`.
@@ -55,7 +55,7 @@ Nenhuma família nova. Muda a versão de uma dependência direta e promove uma i
 
 Licença MIT em toda a família; sem script de instalação; sem telemetria (`governanca/criterios-avaliacao-lib` do arsenal).
 
-**Onda 5:** nenhum módulo Go novo. Entra conteúdo de terceiro no binário: cerca de 137 KB de markdown do arsenal (commit `ccdfc92`, teto de 256 KB). O arsenal não tem arquivo de licença; embutir num binário MIT exige a decisão D6 antes da 128-15. Sem segredo: o arsenal já reprova segredo aparente no próprio lint (`DOC09`), e o sincronizador recusa arquivo fora da lista fechada (`SEG-05`).
+**Onda 5:** nenhum módulo Go novo; `internal/catalogo` também é o dono da origem do catálogo (embutido, referência externa, acesso e leitura do `index.json`), sem pacote paralelo (`DUP-01`). Entra conteúdo de terceiro no binário: cerca de 137 KB de markdown do arsenal (commit `ccdfc92`, teto de 256 KB). O arsenal não tem arquivo de licença; embutir num binário MIT exige a decisão D6 antes da 128-15. Sem segredo: o arsenal já reprova segredo aparente no próprio lint (`DOC09`), e o sincronizador recusa arquivo fora da lista fechada (`SEG-05`).
 
 ## Rules e IDs da Constituição Aplicáveis
 | Rule | IDs |
@@ -87,7 +87,7 @@ Container(survey, "internal/survey", "Go + huh v1 + bubbletea v1", "teclas, modo
 Container(pipeline, "internal/pipeline", "Go", "FormatRichDashboard, Preflight")
 Container(queue, "internal/queue", "Go", "queue.json")
 Container(config, "internal/config", "Go", "forge.json e .sddrc (stack, banco, backend, frontend, arquitetura)")
-Container(catalogo, "internal/catalogo", "Go + embed.FS", "arsenal embutido, catalogo.json, opções, documentos e conectores")
+Container(catalogo, "internal/catalogo", "Go + embed.FS + git (subprocesso)", "origem (embutido ou referência), index.json, catalogo.json, opções, documentos e conectores")
 Container(scaffold, "internal/scaffold", "Go + embed.FS", "templates do harness e instalação em .agents/arsenal/")
 Rel(cmd, survey, "abre telas e prompts")
 Rel(survey, catalogo, "lista opções e conector")
@@ -209,11 +209,17 @@ test "$(du -sk internal/catalogo/arsenal | cut -f1)" -le 256
 go test ./internal/catalogo -run '^(TestCatalogoDocsExistemNoEmbed|TestCatalogoConfereHashDaOrigem|TestCatalogoLibSugeridaCitadaNoArsenal|TestCatalogoBancoInstalaCamadaDeDados)$' -count=1
 grep -q 'internal/catalogo' sdd/spec/concepts.md
 
+# 128-20 origem externa: contrato do index.json, acesso, clone raso só quando a pessoa informa a origem, sem credencial
+go test ./internal/catalogo -run '^(TestOrigemLeIndexJSON|TestOrigemSemIndiceVaiParaEmbutido|TestOrigemSemAcessoNaoFalha|TestOrigemRecusaCaminhoPerigoso|TestOrigemNaoVazaCredencial)$' -count=1
+
+# 128-21 pergunta da origem no init e no update, flags, endereço privado fora do git, doctor com origem e commit
+go test ./cmd/forge-sdd ./internal/survey ./internal/doctor -run '^(TestInitPerguntaOrigemAntesDaStack|TestInitSemReferenciaNaoUsaRede|TestEnderecoPrivadoFicaForaDoGit|TestUpdateTrocaCommitSoComConfirmacao|TestDoctorMostraOrigemDoCatalogo)$' -count=1
+
 # 128-17 escolha guiada no init interativo: só o catálogo, "Outro" pede nome, banco mostra conector da stack
 go test ./internal/survey -run '^(TestEscolhaGuiadaListaSoOCatalogo|TestEscolhaOutroPedeNome|TestBancoMostraConectorDaStack)$' -count=1
 
 # 128-18 instalação dos documentos escolhidos; dry-run só lista; update reinstala com backup; stack.md com a camada de dados
-go test ./internal/scaffold -run '^(TestInitInstalaArsenalDaEscolha|TestDryRunListaArsenalSemGravar|TestUpdateReinstalaArsenalComBackup|TestStackMdRegistraCamadaDeDados)$' -count=1
+go test ./internal/scaffold -run '^(TestInitInstalaArsenalDaEscolha|TestDryRunListaArsenalSemGravar|TestUpdateReinstalaArsenalComBackup|TestArquivoEditadoDoArsenalFicaEGeraNovoMd|TestStackMdRegistraCamadaDeDados)$' -count=1
 
 # 128-19 flags pelo catálogo, --listar-opcoes e /constitution
 go test ./cmd/forge-sdd -run '^(TestInitListarOpcoesJSON|TestInitListarOpcoesNaoGrava|TestFlagForaDoCatalogoViraOutroComAviso)$' -count=1
