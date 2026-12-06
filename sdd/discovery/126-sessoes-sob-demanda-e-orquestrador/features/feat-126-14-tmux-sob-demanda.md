@@ -46,16 +46,6 @@ Rules: `sdd-seguranca`, `sdd-reuso-e-duplicacao`, `sdd-codigo-e-testes`.
 
 ## Critérios de Aceitação Executáveis
 
-```bash
-set -o pipefail
-go build ./...
-go test ./internal/pipeline -list 'TestTmuxSobDemandaSemDuplicar' | grep -F 'TestTmuxSobDemandaSemDuplicar'
-go test ./internal/monitor -list 'TestPsNaoAtribuiProcessoDeOutroProjeto' | grep -F 'TestPsNaoAtribuiProcessoDeOutroProjeto'
-go test ./internal/pipeline -run 'TestTmux' -count=1
-go test ./internal/monitor -run 'TestPs' -count=1
-# negativo: processo de outra raiz não é atribuído
-go test ./internal/monitor -run 'TestPsNaoAtribuiProcessoDeOutroProjeto' -count=1
-go vet ./... && go test ./... -count=1
-```
+Bloco executável retirado: a feature foi substituída ou foi ao backlog pela spec 132. Os testes estão mapeados em `../criteria.md`, seção "Substituídas pela 132".
 
 **Teste negativo obrigatório (`TST-03`):** `TestTmuxSobDemandaSemDuplicar` falha se um painel existente for criado de novo, ou se, sem tmux, algo além das janelas for tentado. `TestPsNaoAtribuiProcessoDeOutroProjeto` falha se um processo de `/x/proj-2` for contado em `/x/proj`.

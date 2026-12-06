@@ -9,5 +9,5 @@
 - **D3** 126-14 (tmux sob demanda) ao backlog. Rec.: sim. Não: vira 132-07.
 - **D4** Sem fila `discovery`; Discovery é subagente ou worker. Rec.: sim. Não: 126-13 volta após a 132-03.
 - **D5** Codex, Gemini e Copilot só por worker. Rec.: sim. Não: feature gera os agentes nativos.
-- **D6** Com N>1 workers, paralelo interno 1. Rec.: sim. Não: teto real N vezes o interno.
+- **D6** Job isolado no worktree: paralelo interno 1, sem aninhar. Rec.: sim. Não: teto N vezes o interno.
 - **D7** `isolation: worktree` e `omitClaudeMd` no builder e pm-architect. Rec.: sim. Não: worktree pela dica, com CLAUDE.md.

@@ -50,18 +50,6 @@ Rules: `sdd-seguranca`, `sdd-arquitetura`, `sdd-reuso-e-duplicacao`, `sdd-fluxo-
 
 ## Critérios de Aceitação Executáveis
 
-```bash
-set -o pipefail
-go build ./...
-go test ./internal/pipeline -list 'TestNomesPorProjetoRespeitamLimite' | grep -F 'TestNomesPorProjetoRespeitamLimite'
-go test ./internal/pipeline -list 'TestNomesColisaoSoComSufixoEFalhaSegura' | grep -F 'TestNomesColisaoSoComSufixoEFalhaSegura'
-go test ./internal/pipeline -list 'TestRegistroDeNomesRecusaLinkEDisputa' | grep -F 'TestRegistroDeNomesRecusaLinkEDisputa'
-go test ./internal/pipeline -list 'TestRegistroOrfaoNaoPerdeNome' | grep -F 'TestRegistroOrfaoNaoPerdeNome'
-go test ./internal/pipeline -list 'TestTransicaoDosNomesFixos' | grep -F 'TestTransicaoDosNomesFixos'
-go test ./internal/pipeline -run 'TestNomes|TestRegistro|TestTransicaoDosNomes' -count=1
-# negativo: colisão só na segunda pasta; link simbólico é recusado
-go test ./internal/pipeline -run 'TestNomesColisaoSoComSufixoEFalhaSegura|TestRegistroDeNomesRecusaLinkEDisputa' -count=1
-go vet ./... && go test ./... -count=1
-```
+Bloco executável retirado: a feature foi substituída ou foi ao backlog pela spec 132. Os testes estão mapeados em `../criteria.md`, seção "Substituídas pela 132".
 
 **Teste negativo obrigatório (`TST-03`):** `TestNomesColisaoSoComSufixoEFalhaSegura` falha se a primeira pasta ganhar sufixo, ou se registro ilegível repetir um nome em vez de usar sufixo. `TestRegistroDeNomesRecusaLinkEDisputa` falha se um link simbólico for seguido, ou se um registro alheio for sobrescrito. `TestRegistroOrfaoNaoPerdeNome` falha se um registro órfão for tomado sem `--liberar-nome`. Com `--dry-run`, nada é gravado.

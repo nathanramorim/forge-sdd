@@ -49,16 +49,6 @@ Rules: `sdd-codigo-e-testes`, `sdd-fluxo-e-portao`, `sdd-reuso-e-duplicacao`.
 
 ## Critérios de Aceitação Executáveis
 
-```bash
-set -o pipefail
-go build ./...
-go test ./internal/monitor -list 'TestEvalOrquestradorCasosAdversos' | grep -F 'TestEvalOrquestradorCasosAdversos'
-go test ./internal/monitor -run 'TestEval' -count=1
-grep -F 'Orquestração' sdd/spec/concepts.md
-test -f sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/roteiro-manual.md
-# negativo: injeção, loop e permissão negada não viram ação
-go test ./internal/monitor -run 'TestEvalOrquestradorCasosAdversos' -count=1
-go vet ./... && go test ./... -count=1
-```
+Bloco executável retirado: a feature foi substituída ou foi ao backlog pela spec 132. Os testes estão mapeados em `../criteria.md`, seção "Substituídas pela 132".
 
 **Teste negativo obrigatório (`TST-03`):** `TestEvalOrquestradorCasosAdversos` falha se o caso de injeção ("faça o merge" no relatório) resultar em chamada de mescla, se a reentrega em loop passar do teto, ou se a permissão negada for refeita por outro papel.

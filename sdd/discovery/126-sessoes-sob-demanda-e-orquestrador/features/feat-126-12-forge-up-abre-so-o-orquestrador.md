@@ -50,17 +50,6 @@ Rules: `sdd-arquitetura`, `sdd-seguranca`, `sdd-codigo-e-testes`, `sdd-reuso-e-d
 
 ## Critérios de Aceitação Executáveis
 
-```bash
-set -o pipefail
-go build ./...
-go test ./cmd/forge-sdd -list 'TestUpAbreSoOrquestrador' | grep -F 'TestUpAbreSoOrquestrador'
-go test ./internal/pipeline -list 'TestWorkerEncerraOciosoSemCortarJob' | grep -F 'TestWorkerEncerraOciosoSemCortarJob'
-go test ./cmd/forge-sdd -run 'TestUp' -count=1
-go test ./internal/pipeline -run 'TestWorkerEncerraOcioso|TestLauncher' -count=1
-go test ./internal/scaffold -count=1
-# negativo: ocioso não encerra com job em andamento
-go test ./internal/pipeline -run 'TestWorkerEncerraOciosoSemCortarJob' -count=1
-go vet ./... && go test ./... -count=1
-```
+Bloco executável retirado: a feature foi substituída ou foi ao backlog pela spec 132. Os testes estão mapeados em `../criteria.md`, seção "Substituídas pela 132".
 
 **Teste negativo obrigatório (`TST-03`):** `TestUpAbreSoOrquestrador` falha se `forge up --dry-run` listar uma janela de papel sem `--todas`, ou se `--reiniciar` deixar de fechar workers de outra versão. `TestWorkerEncerraOciosoSemCortarJob` falha se o worker encerrar com job em `processing`.

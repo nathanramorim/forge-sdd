@@ -58,17 +58,6 @@ Rules: `sdd-seguranca`, `sdd-fluxo-e-portao`, `sdd-reuso-e-duplicacao`, `sdd-cod
 
 ## Critérios de Aceitação Executáveis
 
-```bash
-set -o pipefail
-go build ./...
-go test ./internal/pipeline -list 'TestConcepcaoPerguntaVoltaAoDonoERecusaContratoInvalido' | grep -F 'TestConcepcaoPerguntaVoltaAoDonoERecusaContratoInvalido'
-go test ./internal/pipeline -list 'TestUmEscritorPorWorktree' | grep -F 'TestUmEscritorPorWorktree'
-go test ./internal/pipeline -list 'TestOrquestradorNaoAlcancaOutroProjeto' | grep -F 'TestOrquestradorNaoAlcancaOutroProjeto'
-go test ./internal/pipeline -run 'TestConcepcaoPergunta|TestUmEscritor|TestOrquestradorNaoAlcanca' -count=1
-go test ./internal/bus -count=1
-# negativo: segundo escritor e outro projeto são recusados
-go test ./internal/pipeline -run 'TestUmEscritorPorWorktree|TestOrquestradorNaoAlcancaOutroProjeto' -count=1
-go vet ./... && go test ./... -count=1
-```
+Bloco executável retirado: a feature foi substituída ou foi ao backlog pela spec 132. Os testes estão mapeados em `../criteria.md`, seção "Substituídas pela 132".
 
 **Teste negativo obrigatório (`TST-03`):** `TestConcepcaoPerguntaVoltaAoDonoERecusaContratoInvalido` falha se resultado com campo desconhecido for aceito. `TestUmEscritorPorWorktree` falha se o segundo escritor no mesmo worktree for aceito. `TestOrquestradorNaoAlcancaOutroProjeto` falha se um destino, registro ou job de outra raiz for usado.

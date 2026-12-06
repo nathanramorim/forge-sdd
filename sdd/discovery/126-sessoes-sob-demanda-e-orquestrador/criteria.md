@@ -35,15 +35,15 @@ Reescrito em 02/12/2026 com a proposta do PR #384 (aprovada em 02/12/2026). Base
 **Estados da iniciativa na esteira:** `spec`, `aguardando_aprovacao`, `construindo`, `integrando`, `pr_final`, `aguardando_merge`, `entregue`. `parada(motivo)` é sobreposta, com motivo `tentativas`, `escopo` ou `informacao`.
 
 **Contratos:**
-- Resultado do job de concepção: `status` (`pronto`, `precisa_do_dono`, `falhou`), `perguntas[]` (texto e opções), `arquivos[]`.
+- ~~Resultado do job de concepção: `status` (`pronto`, `precisa_do_dono`, `falhou`), `perguntas[]` (texto e opções), `arquivos[]`.~~ (backlog com a fila `discovery`, 126-13; spec 132 D4)
 - Os jobs de build e review ganham `precisa_do_dono`. O resultado do build e o parecer ganham `ampliacao` (tipo e evidência), validado no `harness`.
 - Todo JSON lido (estado, resultado, veredito) recusa campo desconhecido (`SEG-01`).
 
-**Comandos:** `forge pipeline rota`, `delegacao`, `verificar`, `wip`, `observar [--dry-run]`, `sessoes [--liberar-nome]`, `pedir`, `responder` (só responde a perguntas; não aprova nem mescla); `forge up` (abre orquestrador e condutor; `--todas`; `--reiniciar` mantido; `--dry-run`); `forge worker --ocioso <duração>`; `forge hook spec-merge` (oculto, consultado pelo `pr_guard`).
+**Comandos:** `forge pipeline rota`, `delegacao`, `verificar`, `wip`, `observar [--dry-run]`; ~~`sessoes [--liberar-nome]`~~ (backlog, 126-11), ~~`pedir`, `responder`~~ (backlog, 126-13); `forge up` (abre orquestrador e condutor; `--todas`; `--reiniciar` mantido; `--dry-run`) → 132-05; ~~`forge worker --ocioso <duração>`~~ (sai com a 126-12); `forge hook spec-merge` (oculto, consultado pelo `pr_guard`).
 
 ## Executores do orquestrador
 - **Subagente no chat** (padrão, etapas A a C): o chat roteia pela tabela, delega em worktree isolado e roda `verificar` antes do menu. Já funciona como instrução desde a 5.3.3 (`.agents/rules/sdd-fluxo-e-portao.md:11`); as features 01 a 04 dão contrato a isso.
-- **Sessão** (etapa D): o condutor abre a janela do papel quando há job (ADR-0034). Se a decisão 2 for aprovada, a feat-126-01 registra na ADR-0034 que o subagente é o executor padrão.
+- ~~**Sessão** (etapa D): o condutor abre a janela do papel quando há job (ADR-0034).~~ Etapa D substituída pela spec 132: workers em segundo plano, cada escritor no seu worktree (132-03, 132-04). Se a decisão 2 for aprovada, a feat-126-01 registra na ADR-0034 que o subagente é o executor padrão.
 - O orquestrador não escreve arquivo versionado, não aprova, não marca PR pronto e não mescla (ADR-0034 D-3). Quem avança estados é o Go (ADR-0004).
 
 ## Aprovação pelo merge (feat-126-05 e feat-126-06)
@@ -122,9 +122,9 @@ A regra mora numa função de `internal/pipeline`, que lê o modo só por `inter
 | Conferidor sem LLM | `scripts/validar_entrega.py:9-10` (PR #170) | só no repositório, sem chamador | **substituir** pelo Go (03) | `ARQ-04`, `COD-04` |
 | Campos de modo | `internal/vcs/modos.go:24,28,177,208` | `WIP humano` e `Início automático` lidos, sem consumidor | **reusar** (04, 08); acrescentar `no-fim` | `DUP-06` |
 | Presença de workers | `internal/monitor/workers.go:60,75,234` (PR #367) | registro com PID e versão | **reusar**; sem `.forge/runtime/sessoes/` | `DUP-01` |
-| `forge up` e versão | `cmd/forge-sdd/up.go:75`, `versao_up.go:18` (PR #368) | `--reiniciar` e recusa de outra versão | **manter** (12) | `DUP-01` |
-| Nome por projeto | `tmux.go:16,21`; `runner.go:19` (`sessionNameRe`) | só a sessão tmux | **estender** (11) | `DUP-04` |
-| Lock | `internal/harness/lock.go`, ADR-0037 (PR #350) | lock com guarda do kernel | **reusar** (02, 13) | `DUP-01` |
+| `forge up` e versão | `cmd/forge-sdd/up.go:75`, `versao_up.go:18` (PR #368) | `--reiniciar` e recusa de outra versão | **manter** (~~12~~ → 132-05) | `DUP-01` |
+| Nome por projeto | `tmux.go:16,21`; `runner.go:19` (`sessionNameRe`) | só a sessão tmux | ~~**estender** (11)~~ backlog (spec 132 D2) | `DUP-04` |
+| Lock | `internal/harness/lock.go`, ADR-0037 (PR #350) | lock com guarda do kernel | **reusar** (02; ~~13~~ → 132-03) | `DUP-01` |
 | Onda e dependência | `onda.go:46,95` | só `merged` libera; `ContinuarPorOnda` sem chamador | **estender** (08) | `DUP-01` |
 | Split | `split.go:167` | enfileira dentro do plano | **reusar** (08, 09) | `DUP-01` |
 | Marcador | `gate/aprovacao.go:77` | lê a árvore de trabalho | **estender**: ler da principal (05) | `DUP-01` |
@@ -133,8 +133,8 @@ A regra mora numa função de `internal/pipeline`, que lê o modo só por `inter
 | Parecer fora da fila | `queue/registro.go:62`, `cmd/forge-sdd/queue.go:330` (PR #329) | pronto | **reusar**; dica na mensagem de `queue/queue.go:534` (03) | `DUP-01` |
 | Saneamento | `notify.Sanitize` (`notify.go:122`) | pronto | **reusar** (02, 09) | `SEG-08` |
 | Reconciliação | PRs #376, #377, #378 | status e archive | **reusar** (10) | `DUP-01` |
-| Avaliação | `internal/monitor/eval.go` | `forge eval` | **estender** (15) | `DUP-01` |
-| Agente `lider` | `.claude/agents/lider.md`, `launcher.go:125` | sessão de topo do `forge up` | chat: **não reusar** (01); janela: **estender** (12) | `DUP-03` |
+| Avaliação | `internal/monitor/eval.go` | `forge eval` | **estender** (~~15~~ → 132-06) | `DUP-01` |
+| Agente `lider` | `.claude/agents/lider.md`, `launcher.go:125` | sessão de topo do `forge up` | chat: **não reusar** (01); janela: ~~**estender** (12)~~ → 132-05 | `DUP-03` |
 | 6.0 beta | `claude/project-thread-kv01c3` | worker sem janela, worktree efêmero | não reusar agora | fora da base |
 
 ## Dependências novas
