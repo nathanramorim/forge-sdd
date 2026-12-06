@@ -5,7 +5,7 @@
 
 ## Decisões do projeto aplicadas
 - **ADR-0025:** escrita só dentro do projeto aberto; `WriteFileSafe`, recusa de link simbólico; o "hub" dela (ancestral com `sdd/.sddrc`) é reaproveitado como a pasta de cima em vários repositórios.
-- **ADR-0018:** gravação segura; resumo antes de gravar.
+- **ADR-0018:** gravação segura (`checkSafeTarget`, `WriteFileSafe`) nos destinos novos. O resumo antes de gravar vem do `--dry-run` (`ARQ-05`) e da RN-2.
 - **ADR-0026:** tmux é opção; só os títulos exibidos mudam, não os nomes de sessão (`forge-discovery` etc. seguem identificadores).
 - **ADR-0039 (rascunho da 128), D-8 e D-11:** escolha só com harness e origem do catálogo; aqui a origem vira lista tipada.
 - **128 (mesclada em 06/12/2026):** tasks 128-11, 128-17, 128-20 e 128-21 passam a esta iniciativa (ver `discovery.md`).
@@ -22,6 +22,8 @@
 | Títulos do tmux | `internal/pipeline/tmux.go` (`titles`, `statusRightHints`) | títulos com nome da sessão e dicas em mistura de idiomas | **estender** | só texto exibido (ADR-0026) |
 | Pergunta do "Iniciar esteira" | `cmd/forge-sdd/menu.go` (`startSessions`, `reconfigure`) | "Abrir com o salvo (…)?" e checagem | **estender** | textos simples; mesma lógica |
 | Catálogo e origem | `sdd/discovery/128-navegacao-do-cli` (128-16, 128-20) | `internal/catalogo` planejado | **reusar** | referências tipadas entram nele |
+| Destinos de subprojeto | `internal/scaffold/instalar_skill.go:43-45` | `ListarDestinosInstalacao` (filhos diretos com `sdd/.sddrc`) | **reusar** | base da detecção de subprojetos já com forge |
+| Manifestos de dependência | `internal/pipeline/ampliacao.go:36-37` | `manifestosDeDependencia` (go.mod, package.json, pyproject.toml, .csproj) | **estender** | vira a fonte única de manifestos para a detecção (`DUP-01`) |
 | Detectar organização | busca por `monorepo`/`multirepo` em `internal/` e `cmd/` | não achei | **criar** | `internal/workspace` |
 | Binário de teste local | `scripts/` | só `ci-local.sh` | **criar** | `forge-dev.sh` e `sandbox-instalacao.sh` |
 
@@ -46,13 +48,13 @@ go test ./internal/workspace -run '^(TestDetectaUmProjeto|TestDetectaMonorepo|Te
 grep -q 'internal/workspace' sdd/spec/concepts.md
 
 # 130-05 pergunta da organização e harness por projeto
-go test ./cmd/forge-sdd ./internal/scaffold -run '^(TestInitPerguntaOrganizacaoComDetectado|TestMonorepoListaProjetosNoStackMd|TestVariosRepositoriosInstalaNaPastaDeCima|TestPastaDeCimaSemGitOfereceGitInit)$' -count=1
+go test ./cmd/forge-sdd ./internal/scaffold -run '^(TestInitPerguntaOrganizacaoComDetectado|TestMonorepoListaProjetosNoStackMd|TestVariosRepositoriosInstalaNaPastaDeCima|TestNaoGravaDentroDosRepositoriosFilhos|TestPastaDeCimaSemGitOfereceGitInit)$' -count=1
 
 # 130-06 referências tipadas no catálogo
-go test ./internal/catalogo -run '^(TestReferenciasTipadasDestinoPorTipo|TestReferenciaSemAcessoSegueComAsOutras|TestReferenciaSemIndiceCopiaMdAteOTeto|TestReferenciaNaoVazaCredencial|TestReferenciaRecusaCaminhoPerigoso)$' -count=1
+go test ./internal/catalogo -run '^(TestReferenciasTipadasDestinoPorTipo|TestReferenciaSemAcessoSegueComAsOutras|TestReferenciaSemIndiceCopiaMdAteOTeto|TestReferenciaNaoVazaCredencial|TestReferenciaRecusaCaminhoPerigoso|TestOrigemLeIndexJSON|TestOrigemJSONPorReferenciaSemCredencial|TestCodigoSemIndiceVaiParaEmbutido)$' -count=1
 
 # 130-07 init/update com referências; cada sessão lê só o seu tipo; doctor
-go test ./cmd/forge-sdd ./internal/doctor ./internal/scaffold -run '^(TestInitAdicionaVariasReferencias|TestUpdateTrocaCommitSoComConfirmacao|TestSkillsApontamOTipoCerto|TestDoctorListaReferencias)$' -count=1
+go test ./cmd/forge-sdd ./internal/doctor ./internal/scaffold -run '^(TestInitAdicionaVariasReferencias|TestUpdateTrocaCommitSoComConfirmacao|TestSkillsApontamOTipoCerto|TestDoctorListaReferencias|TestEnderecoPrivadoFicaForaDoGit|TestInitSemReferenciaNaoUsaRede|TestDoctorMostraOrigemDoCatalogo|TestListaDoAssistenteVemDoCatalogo|TestOutroPedeNome|TestDestinoDeOrigemPrivadaNoGitignore|TestDestinosNovosPreservamEdicao)$' -count=1
 
 # negativo
 go test ./internal/workspace -list '^TestDeteccaoNuncaImpoe$' | grep -x TestDeteccaoNuncaImpoe >/dev/null

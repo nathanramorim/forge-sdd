@@ -21,7 +21,7 @@ O `init` de hoje é um formulário único de 7 perguntas, com termos técnicos (
 2. **Nome:** vem da pasta.
 3. **Organização:** o forge detecta e marca "detectado": *um projeto*, *monorepo* (lista os projetos achados) ou *vários repositórios* (lista os repositórios git achados). A pessoa confirma ou troca.
 4. **Repositórios de referência:** "Não, usar o padrão do forge" ou uma lista; cada item tem tipo (Boas práticas de código, Governança e segurança, Negócio, Projeto em andamento) e link; "+ Adicionar outro". Sem acesso: aviso e segue com os outros.
-5. **Linguagem (principal):** só as que o forge traz com guia, mais "Outra linguagem (sem guia pronto)". Em monorepo e vários repositórios, cada projeto recebe o guia da linguagem detectada nele.
+5. **Linguagem (principal):** só as que o forge traz com guia, mais "Outra linguagem (sem guia pronto)". Em monorepo e vários repositórios, o guia de cada linguagem detectada é instalado uma vez, na raiz ou na pasta de cima.
 6. **Assistente de IA:** um ou mais.
 7. **Resumo** do que será criado e onde; "Instalar". 8. **Pronto:** um único próximo passo (`/constitution`).
 - **Iniciar esteira:** resumo do salvo com "Abrir" ou "Mudar algo"; 3 perguntas simples; checagem em frases; painéis Conversa, Construção e Revisão; barra do tmux em pt-BR.
@@ -49,11 +49,13 @@ Esta iniciativa **assume** da 128 as tasks 128-11 (init em páginas e resumo), 1
 - **Promessa de "orquestrar vários repositórios"** maior que a entrega: o resumo diz "prepara cada repositório"; esteira multi-repositório é D3.
 - **Referências grandes ou sem índice:** teto por referência; sem `index.json`, copia só `.md` até o teto e avisa.
 - **`forge-dev` confundido com o `forge`:** nome diferente, pasta ignorada pelo git e aviso na primeira linha da saída.
-- **Shift+Tab no huh v0.3:** a confirmar no `go doc` da versão (128-11 já o previa); sem ele, a página tem a opção "← Voltar".
+- **Shift+Tab no huh v0.3:** confirmado na Conferência 1 (a v0.3.0 tem a tecla "back").
+- **`git init` na pasta de cima** com repositórios dentro gera aviso de repositório embutido: os filhos vão para o `.gitignore` (D4).
 
 ## Decisões para a Aprovação da spec
 - **D1** Banco, arquitetura, backend e frontend (a página "Projeto" da antiga 128-17) saem do assistente e vão para a `/constitution`, que já pergunta isso; a camada de dados continua fundamento (RN-10 da 128). As flags `--db` (e as da 128-19) ficam. Recomendação: sim, para o leigo responder só o que sabe na instalação.
 - **D2** Destinos por tipo de referência: Código → `.agents/arsenal/`; Governança → `.agents/referencias/governanca/`; Negócio → `sdd/referencias/negocio/`; Projeto em andamento → `sdd/referencias/projeto/`. Recomendação: sim.
 - **D3** Esteira em vários repositórios (branch e PR por repositório) fica para iniciativa própria. Recomendação: sim.
-- **D4** Monorepo: uma `sdd/` na raiz, com `stack.md` listando os projetos e a linguagem de cada um, sem `sdd/` por projeto. Vários repositórios: o forge fica na pasta de cima (precisa ser um repositório git; se não for, o assistente oferece `git init`). Recomendação: sim.
+- **D4** Monorepo: uma `sdd/` na raiz, com `stack.md` listando os projetos e a linguagem de cada um, sem `sdd/` por projeto. Vários repositórios: o forge grava só na pasta de cima, nunca dentro dos repositórios filhos (ADR-0025 D-3); o `stack.md` lista cada repositório e a linguagem dele. A pasta de cima precisa ser um repositório git; se não for, o assistente oferece `git init` e põe cada filho no `.gitignore` (evita o aviso de repositório embutido). Recomendação: sim.
 - **D5** Nome do binário de teste: `forge-dev`. Recomendação: sim.
+- **D6** Conteúdo de referência privada copiado para o projeto vai para o `.gitignore` (só o `ORIGEM.json` é versionado); referência pública é versionada. Recomendação: sim, para não vazar conteúdo privado no repositório do projeto.
