@@ -45,7 +45,8 @@ go test ./cmd/forge-sdd -run '^(TestInitResumoAntesDeGravar|TestInitCancelarNoRe
 go test ./internal/pipeline -run '^(TestTitulosDosPaineisSimples|TestNomesDeSessaoNaoMudam|TestBarraDoTmuxEmPortugues)$' -count=1
 
 # 130-04 detecção da organização
-go test ./internal/workspace -run '^(TestDetectaUmProjeto|TestDetectaMonorepo|TestDetectaVariosRepositorios|TestIgnoraNodeModulesEOcultas|TestNaoSaiDaPasta|TestLimiteDeDoisNiveis)$' -count=1
+go test ./internal/workspace -run '^(TestDetectaUmProjeto|TestDetectaMonorepo|TestDetectaVariosRepositorios|TestDetectaDotnetPorCsproj|TestIgnoraNodeModulesEOcultas|TestNaoSaiDaPasta|TestLimiteDeDoisNiveis)$' -count=1
+go test ./internal/pipeline -run '^TestAmpliacaoReconheceManifestoPorExtensao$' -count=1
 grep -q 'internal/workspace' sdd/spec/concepts.md
 
 # 130-05 pergunta da organização e harness por projeto
@@ -68,7 +69,7 @@ scripts/sandbox-instalacao.sh todos --sem-interacao
 go vet ./... && go test ./... -count=1
 ```
 
-**Roteiro manual no PC (RN-9):** `scripts/forge-dev.sh`; `scripts/sandbox-instalacao.sh monorepo` (imprime a pasta criada e o comando); entrar na pasta e rodar `forge-dev init`; repetir com `um-projeto`, `varios-repositorios` e `referencias` (2 repositórios locais de tipos diferentes e 1 sem acesso). `scripts/sandbox-instalacao.sh --limpar` apaga tudo. O `forge` do npm não é tocado.
+**Roteiro manual no PC (RN-9):** `scripts/forge-dev.sh`; `scripts/sandbox-instalacao.sh monorepo` (imprime a pasta criada e o comando); entrar na pasta e rodar `forge-dev init`; repetir com `um-projeto`, `varios-repositorios` e `referencias`; com a D1 recusada, conferir também a página "Projeto" (banco mostra o conector da stack) (2 repositórios locais de tipos diferentes e 1 sem acesso). `scripts/sandbox-instalacao.sh --limpar` apaga tudo. O `forge` do npm não é tocado.
 
 ## Diagramas
 ```mermaid

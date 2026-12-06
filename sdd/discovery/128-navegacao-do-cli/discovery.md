@@ -72,7 +72,7 @@ forge  (sem TTY ou --non-interactive: ajuda curta, código 0)
 └─ Menu principal  [Forge > ]  topo = próximo passo pelo estado
    ├─ Começar
    │  ├─ Instalar / Atualizar o Forge ......... init | update (formulário em páginas + plano + confirmar)
-   │  │    └─ página "Projeto": Stack · Arquitetura · Backend · Frontend · Banco
+   │  │    └─ página "Projeto": Stack · Arquitetura · Backend · Frontend · Banco  (assistente agora da 130; com a D1 da 130, essas escolhas ficam nas flags e na /constitution)
    │  │         (só opções do catálogo + "Outro: <nome>"; banco mostra conector e libs da stack)
    │  ├─ Alinhar o projeto (/constitution) .... só no estado rascunho
    │  └─ Iniciar esteira ...................... "Abrir com o salvo?" [Abrir | Reconfigurar]  (feat-97-05)
@@ -133,7 +133,7 @@ Fonte: `/Users/nathanamorim/git/arsenal-ia`, commit `ccdfc92`, lido via `INDEX.m
 - **RN-6** Códigos de saída estáveis e na ajuda: 0 sucesso, 1 erro, 2 requisito faltando, 3 resposta necessária, 130 cancelado.
 - **RN-7** O menu continua chamando o `RunE` do subcomando (ADR-0005 D-7); nenhuma regra nova mora na tela.
 - **RN-8** Modo acessível (`FORGE_ACESSIVEL=1` ou `--acessivel`) troca as telas por perguntas linha a linha; `NO_COLOR` tira a cor.
-- **RN-9** Escolha guiada pelo harness: no `init` interativo, nas flags do `init` e no `/constitution`, as opções de stack, arquitetura, backend, frontend e banco vêm **só** do catálogo da origem escolhida (embutido por padrão); opção sem documento no catálogo não aparece. Toda lista termina em "Outro", que pede o nome e grava `outro:<nome>` marcado como "sem harness no forge". Valor de flag fora do catálogo (ex.: `--stack rust`, `--db mongo`) vira "Outro" com aviso, sem quebrar scripts.
+- **RN-9** Escolha guiada pelo harness: no `init` interativo, nas flags do `init` e no `/constitution`, as opções de stack, arquitetura, backend, frontend e banco vêm **só** do catálogo da origem escolhida (embutido por padrão); opção sem documento no catálogo não aparece. Toda lista termina em "Outro", que pede o nome e grava `outro:<nome>` marcado como "sem harness no forge". Valor de flag fora do catálogo (ex.: `--stack rust`, `--db mongo`) vira "Outro" com aviso, sem quebrar scripts. (Atualização 06/12/2026: o assistente interativo do `init` é da 130; aqui ficam as flags e a `/constitution`.)
 - **RN-10** Camada de dados é fundamento e substituível: escolher banco instala `principios/clean-architecture.md` e grava no `sdd/spec/stack.md` do projeto a regra "o domínio fala com o banco por uma porta com nome de negócio; cada banco é um adaptador; trocar o banco é escrever outro adaptador e mudar a configuração, sem tocar caso de uso". O banco escolhido define o conector e as libs sugeridas **para a stack escolhida**, e só sugere lib citada no arsenal embutido; sem citação, a célula diz "sem sugestão no arsenal; especifique".
 - **RN-12** Origem escolhida: o catálogo vem do embutido (padrão), de um repositório de referência informado pela pessoa ou de nenhum; a pergunta vem antes das escolhas de stack e a falta de acesso nunca falha a instalação (código 0, segue com o embutido). (Atualização 06/12/2026: implementada pela 130; "nenhum" só pela flag `--sem-documentos`.)
 - **RN-13** Referência externa: contrato do `index.json` do arsenal, só leitura, sem credencial guardada, endereço privado fora do git, origem e commit gravados em `ORIGEM.json`; atualização só com confirmação.
