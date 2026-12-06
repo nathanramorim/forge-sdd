@@ -1,6 +1,6 @@
 # Status: 132-orquestrador-delega-a-subagentes
 
-**Status:** spec-para-revisao. PR em draft; nenhum código.
+**Status:** spec-para-revisao (após a Conferência 1). PR em draft; nenhum código.
 **Próximo passo:** Conferência 1; depois o dono mescla e roda `/split-features`.
 
 ## A confirmar (dono)
@@ -10,4 +10,4 @@
 - **D4** Sem fila `discovery`; Discovery é subagente ou worker. Rec.: sim. Não: 126-13 volta após a 132-03.
 - **D5** Codex, Gemini e Copilot só por worker. Rec.: sim. Não: feature gera os agentes nativos.
 - **D6** Com N>1 workers, paralelo interno 1. Rec.: sim. Não: teto real N vezes o interno.
-- **D7** `isolation: worktree` no builder e no pm-architect. Rec.: sim. Não: worktree pela dica.
+- **D7** `isolation: worktree` e `omitClaudeMd` no builder e pm-architect. Rec.: sim. Não: worktree pela dica, com CLAUDE.md.

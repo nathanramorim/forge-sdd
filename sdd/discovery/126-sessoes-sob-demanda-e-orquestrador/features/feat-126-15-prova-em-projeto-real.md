@@ -2,7 +2,7 @@
 
 **Iniciativa:** 126-sessoes-sob-demanda-e-orquestrador
 **Origem:** 107-10 e 107-11; 126 (antigas feat-126-17 e feat-126-18)
-**Status:** aprovada em 02/12/2026; fora da fila até reavaliar depois da feat-126-10 (decisão 5)
+**Status:** **substituída pela 132-06** (spec 132); testes mapeados em `criteria.md`, "Substituídas pela 132". Vale com o merge da spec 132; o conteúdo abaixo fica como histórico e não vai à fila.
 **Tamanho:** M
 **Depende de:** feat-126-10 (e feat-126-13, se a etapa das janelas for feita)
 

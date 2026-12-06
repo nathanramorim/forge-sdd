@@ -1,11 +1,11 @@
 # Critérios: 126 sessões sob demanda e orquestrador (absorve a 107)
 
-Reescrito em 02/12/2026 com a proposta do PR #384 (aprovada em 02/12/2026). Base: `discovery.md` (seções "Sobreposição com a 107" e "Reuse Check"), `plan.md` (fatiamento vertical) e `features/feat-126-01` a `feat-126-15`. A 126 absorve a 107 (decisão 1, aprovada em 02/12/2026): o roteamento, as delegações, o verificador, a entrada não confiável, o WIP humano e a avaliação vêm de lá. Ordem: chat (01 a 04), portão (05 e 06), esteira (07 a 10), janelas (11 a 14) e fecho (15).
+Reescrito em 02/12/2026 com a proposta do PR #384 (aprovada em 02/12/2026). Base: `discovery.md` (seções "Sobreposição com a 107" e "Reuse Check"), `plan.md` (fatiamento vertical) e `features/feat-126-01` a `feat-126-15`. A 126 absorve a 107 (decisão 1, aprovada em 02/12/2026): o roteamento, as delegações, o verificador, a entrada não confiável, o WIP humano e a avaliação vêm de lá. Ordem: chat (01 a 04), portão (05 e 06), esteira (07 a 10), janelas (11 a 14) e fecho (15). **As 11 a 15 foram substituídas pela spec 132 ou foram ao backlog** (seção "Substituídas pela 132").
 
 ## Restrições (Constitution)
 - A spec e todo fix continuam aprovados pelo humano antes do código. A forma é o dono mesclar o PR na principal; a única exceção é o `sem-humano`, só para a spec inicial e ADR nova. Isso muda o texto de `FLX-01` (ADR-0035), aplicado na feat-126-05.
 - `FLX-02` e a Regra 15 mudam só em `no-fim` (ADR-0035), aplicados na feat-126-08.
-- `SEG-02` passa a admitir pasta do usuário prevista em ADR aceita ou spec aprovada (ADR-0034), aplicado na feat-126-11.
+- ~~`SEG-02` passa a admitir pasta do usuário prevista em ADR aceita ou spec aprovada (ADR-0034), aplicado na feat-126-11.~~ Sai com a 126-11 (backlog, spec 132 D2): `SEG-02` não muda.
 - Todo texto da Constituição entra no PR da feature, com a aplicação registrada na ADR no mesmo PR (`GOV-01`). Constituição de projeto existente não é reescrita (ADR-0028).
 - `ARQ-06` não muda: nada de subcomando raiz novo. O que é novo entra sob `forge pipeline`, `forge hook` (oculto) e como flag de `up` e `worker`.
 - `ARQ-04`: só biblioteca padrão. Por isso o verificador é em Go, não um script (feat-126-03).
@@ -27,10 +27,10 @@ Reescrito em 02/12/2026 com a proposta do PR #384 (aprovada em 02/12/2026). Base
 | Integração | 08, 10 | `internal/pipeline/integracao.go` sobre `internal/vcs` | branch `feat/<id>-<nome>-integracao` e PR final |
 | Paradas e ampliação | 09 | `internal/pipeline/ampliacao.go`, `internal/harness` | motivo da parada no estado da esteira |
 | Modos | 04, 08 | `internal/vcs/modos.go` | valor `no-fim` em `Modo de revisão humana` |
-| Identidade | 11 | `internal/pipeline/identidade.go`; `forge pipeline sessoes` | registro por usuário `<os.UserConfigDir>/forge-sdd/sessoes/<slug>.json` (raiz do projeto) |
-| Abertura e ociosidade | 12, 14 | `launcher.go`, `tmux.go`, `worker.go`, `internal/config` | `sessoes.ocioso_minutos` no `forge.json` |
-| Fila da Discovery | 13 | `internal/bus` (papel `discovery`, job `concepcao`); `forge pipeline pedir` e `responder` | job, perguntas e respostas no barramento |
-| Avaliação | 15 | `internal/monitor/eval.go` | nenhum |
+| Identidade | 11 (backlog, spec 132) | — | — |
+| Abertura | 12 → 132-05; 14 (backlog) | `launcher.go`, `up.go` (pela 132-05) | nenhum; ociosidade sai |
+| Fila da Discovery | 13 (backlog, spec 132 D4); worktree do escritor → 132-03 | — | — |
+| Avaliação | 15 → 132-06 | `internal/monitor/eval.go` | nenhum |
 
 **Estados da iniciativa na esteira:** `spec`, `aguardando_aprovacao`, `construindo`, `integrando`, `pr_final`, `aguardando_merge`, `entregue`. `parada(motivo)` é sobreposta, com motivo `tentativas`, `escopo` ou `informacao`.
 
@@ -99,7 +99,7 @@ A regra mora numa função de `internal/pipeline`, que lê o modo só por `inter
 ## Decisões do projeto aplicadas
 - **ADR-0004:** o Go decide ordem, limites, estados e retorno; o barramento em arquivos continua sendo o único canal entre sessões.
 - **ADR-0005:** `CLIFor` e perfis por papel continuam o único ponto de escolha do agente; o orquestrador é mais um papel.
-- **ADR-0006 e 0008:** valem quando o tmux está ativo; painéis criados sob demanda (feat-126-14).
+- **ADR-0006 e 0008:** valem quando o tmux está ativo; painéis sob demanda saem com a feat-126-14 (backlog, spec 132).
 - **ADR-0007:** a Discovery segue iniciando por `forge brief`.
 - **ADR-0013:** substituída em parte (D-1, D-4 e D-6) pela ADR-0035.
 - **ADR-0015 e 0016:** modo chat intacto (`RunChat` não muda); reuso do lock por arquivo.
@@ -240,8 +240,8 @@ sequenceDiagram
 7. Sem `no-fim` e `local`, o condutor sobe workers para jobs pedidos e não avança estados (07).
 8. Com `no-fim` e `local`, uma iniciativa de duas ondas chega ao PR final sem pergunta, com executor e VCS falsos; nenhuma chamada de merge tem a principal como destino (08, 10).
 9. Teto, ampliação de escopo e falta de informação param e chamam o dono; o fix segura só a task afetada e as dependentes (09).
-10. Etapa D: `forge up --dry-run` mostra só o orquestrador e o condutor; com `--todas`, as quatro sessões. Projeto `Meu Projeto` gera `meu-projeto-builder`; uma segunda pasta com o mesmo nome gera `meu-projeto-<6 hex>-builder` (11, 12).
-11. Transição: `--name forge-builder` continua aceito; job com lease de nome antigo conta como presença; o inbox antigo continua lido (11, 13).
+10. ~~Etapa D (11, 12).~~ Substituído pelo critério 6 da spec 132: `forge up --dry-run` mostra só o orquestrador e o condutor; com `--todas`, as três sessões de hoje. Nomes por projeto vão ao backlog.
+11. ~~Transição de nomes (11, 13).~~ Sai: os nomes não mudam (126-11 ao backlog).
 
 ## Critérios de Aceitação Executáveis
 Os nomes de teste são o contrato que as features criam, um bloco por feature. Antes da implementação a checagem estática passa e a execução falha de propósito nas linhas `go test -list`.
@@ -331,34 +331,7 @@ go test ./internal/pipeline -list 'TestPRFinalExigeRevisaoDoHEAD' | grep -F 'Tes
 go test ./internal/pipeline -list 'TestEsteiraFluidaDuasOndasAtePRFinal' | grep -F 'TestEsteiraFluidaDuasOndasAtePRFinal'
 # negativo: PR final com parecer antigo ou violação não sai do draft
 go test ./internal/pipeline -run 'TestPRFinalExigeRevisaoDoHEAD' -count=1
-# feat-126-11: janelas e processos com o nome do projeto
-go test ./internal/pipeline -list 'TestNomesPorProjetoRespeitamLimite' | grep -F 'TestNomesPorProjetoRespeitamLimite'
-go test ./internal/pipeline -list 'TestNomesColisaoSoComSufixoEFalhaSegura' | grep -F 'TestNomesColisaoSoComSufixoEFalhaSegura'
-go test ./internal/pipeline -list 'TestRegistroDeNomesRecusaLinkEDisputa' | grep -F 'TestRegistroDeNomesRecusaLinkEDisputa'
-go test ./internal/pipeline -list 'TestRegistroOrfaoNaoPerdeNome' | grep -F 'TestRegistroOrfaoNaoPerdeNome'
-go test ./internal/pipeline -list 'TestTransicaoDosNomesFixos' | grep -F 'TestTransicaoDosNomesFixos'
-# negativo: colisão só na segunda pasta; link simbólico é recusado
-go test ./internal/pipeline -run 'TestNomesColisaoSoComSufixoEFalhaSegura|TestRegistroDeNomesRecusaLinkEDisputa' -count=1
-# feat-126-12: `forge up` abre só o orquestrador; as janelas dos papéis sobem com o trabalho
-go test ./cmd/forge-sdd -list 'TestUpAbreSoOrquestrador' | grep -F 'TestUpAbreSoOrquestrador'
-go test ./internal/pipeline -list 'TestWorkerEncerraOciosoSemCortarJob' | grep -F 'TestWorkerEncerraOciosoSemCortarJob'
-# negativo: ocioso não encerra com job em andamento
-go test ./internal/pipeline -run 'TestWorkerEncerraOciosoSemCortarJob' -count=1
-# feat-126-13: a Discovery roda em sessão própria e pergunta pelo orquestrador
-go test ./internal/pipeline -list 'TestConcepcaoPerguntaVoltaAoDonoERecusaContratoInvalido' | grep -F 'TestConcepcaoPerguntaVoltaAoDonoERecusaContratoInvalido'
-go test ./internal/pipeline -list 'TestUmEscritorPorWorktree' | grep -F 'TestUmEscritorPorWorktree'
-go test ./internal/pipeline -list 'TestOrquestradorNaoAlcancaOutroProjeto' | grep -F 'TestOrquestradorNaoAlcancaOutroProjeto'
-# negativo: segundo escritor e outro projeto são recusados
-go test ./internal/pipeline -run 'TestUmEscritorPorWorktree|TestOrquestradorNaoAlcancaOutroProjeto' -count=1
-# feat-126-14: no tmux, os painéis também sobem com o trabalho
-go test ./internal/pipeline -list 'TestTmuxSobDemandaSemDuplicar' | grep -F 'TestTmuxSobDemandaSemDuplicar'
-go test ./internal/monitor -list 'TestPsNaoAtribuiProcessoDeOutroProjeto' | grep -F 'TestPsNaoAtribuiProcessoDeOutroProjeto'
-# negativo: processo de outra raiz não é atribuído
-go test ./internal/monitor -run 'TestPsNaoAtribuiProcessoDeOutroProjeto' -count=1
-# feat-126-15: prova em projeto real, avaliação e documentação final
-go test ./internal/monitor -list 'TestEvalOrquestradorCasosAdversos' | grep -F 'TestEvalOrquestradorCasosAdversos'
-# negativo: injeção, loop e permissão negada não viram ação
-go test ./internal/monitor -run 'TestEvalOrquestradorCasosAdversos' -count=1
+# feat-126-11 a feat-126-15: substituídas pela spec 132 ou no backlog; os testes estão mapeados em "Substituídas pela 132"
 go run ./cmd/forge-sdd gate --spec sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/criteria.md --criterios --mode bloqueio
 ```
 
@@ -371,7 +344,7 @@ go run ./cmd/forge-sdd gate --spec sdd/discovery/126-sessoes-sob-demanda-e-orque
 | WIP humano (sete testes, incluindo a fonte de pendências) | feat-126-04 |
 | Observador: `TestObservarRecusaComInicioAutomaticoDesligado` sai; no lugar, `TestCondutorAbreSessoesSemAvancarEsteira` | feat-126-07 |
 | Início automático (dois testes) | feat-126-08 |
-| Casos de avaliação da 107 | feat-126-15 (`TestEvalOrquestradorCasosAdversos`) |
+| Casos de avaliação da 107 | ~~feat-126-15~~ → 132-06 (`TestEvalOrquestradorCasosAdversos`, mesmo nome) |
 
 ## Fora do escopo
 - Reescrever o laço do modo chat (`RunChat`) ou o barramento; remover o modo tmux.
@@ -385,4 +358,18 @@ go run ./cmd/forge-sdd gate --spec sdd/discovery/126-sessoes-sob-demanda-e-orque
 - MCP por papel (backlog proposto, decisão 4 do PR #384); `TestMCPPorPapel` vai com ele.
 
 ### Verificação manual (não automatizável aqui)
-Esteira com CLI de agente real em um projeto de teste (feat-126-15). Etapa D: abertura real das janelas em macOS, Linux, WSL e Windows; painéis tmux sob demanda; notificação com o orquestrador ocioso.
+~~Esteira com CLI de agente real em um projeto de teste (feat-126-15). Etapa D: janelas, painéis tmux sob demanda, orquestrador ocioso.~~ Passa ao `roteiro-manual.md` da spec 132 (132-06), sem janelas de papel nem painéis.
+
+## Substituídas pela 132
+Vale com o merge da spec 132 (`sdd/discovery/132-orquestrador-delega-a-subagentes/`). Cada teste das 126-11 a 126-15 tem um dono ou foi ao backlog.
+
+| Teste da 126 | Feature | Destino |
+|---|---|---|
+| `TestNomesPorProjetoRespeitamLimite`, `TestNomesColisaoSoComSufixoEFalhaSegura`, `TestRegistroDeNomesRecusaLinkEDisputa`, `TestRegistroOrfaoNaoPerdeNome`, `TestTransicaoDosNomesFixos` | 126-11 | backlog (spec 132 D2), com o texto novo de `SEG-02` |
+| `TestUpAbreSoOrquestrador` | 126-12 | 132-05 `TestUpAbreSoOrquestradorECondutor` |
+| `TestWorkerEncerraOciosoSemCortarJob` | 126-12 | sai: o worker `--once` já termina sozinho; ociosidade no backlog |
+| `TestConcepcaoPerguntaVoltaAoDonoERecusaContratoInvalido` | 126-13 | backlog com a fila `discovery` (spec 132 D4); a pergunta volta pelo `precisa_do_dono` da 126-09 |
+| `TestUmEscritorPorWorktree`, `TestOrquestradorNaoAlcancaOutroProjeto` | 126-13 | 132-03, mesmos nomes |
+| `TestTmuxSobDemandaSemDuplicar`, `TestPsNaoAtribuiProcessoDeOutroProjeto` | 126-14 | backlog (spec 132 D3) |
+| `TestEvalOrquestradorCasosAdversos` (casos da 107: injeção, loop, permissão negada) | 126-15 | 132-06, mesmo nome, com casos de paralelo |
+| Verificação manual (janelas e painéis) | 126-15 | `roteiro-manual.md` da 132-06, sem janelas nem painéis |

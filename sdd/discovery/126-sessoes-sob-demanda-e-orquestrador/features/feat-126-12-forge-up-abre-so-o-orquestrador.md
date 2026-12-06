@@ -2,7 +2,7 @@
 
 **Iniciativa:** 126-sessoes-sob-demanda-e-orquestrador
 **Origem:** 126 pedidos 1 e 3, RN-1, RN-2, RN-3, ADR-0034 D-1 e D-2; antigas feat-126-03, feat-126-04 e feat-126-09
-**Status:** aprovada em 02/12/2026; fora da fila até reavaliar depois da feat-126-10 (decisão 5)
+**Status:** **substituída pela 132-05** (spec 132); testes mapeados em `criteria.md`, "Substituídas pela 132". Vale com o merge da spec 132; o conteúdo abaixo fica como histórico e não vai à fila.
 **Tamanho:** M
 **Depende de:** feat-126-07, feat-126-11
 
