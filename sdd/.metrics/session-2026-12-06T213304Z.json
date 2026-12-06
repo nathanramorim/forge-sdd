@@ -1,0 +1,24 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/131-copilot-de-ponta-a-ponta/features/",
+  "agent_path": null,
+  "tokens_input": 4000,
+  "tokens_output": 4917,
+  "turns": 0,
+  "duration_seconds": 0,
+  "criterio_atendido": true,
+  "model": "",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "sdd/discovery/131-copilot-de-ponta-a-ponta/features/",
+    "sdd/discovery/131-copilot-de-ponta-a-ponta/queue.json",
+    "sdd/discovery/131-copilot-de-ponta-a-ponta/status.md",
+    "sdd/discovery/131-copilot-de-ponta-a-ponta/discovery.md"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.3.6-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}
