@@ -17,6 +17,24 @@ O que fazer, versão por versão, para atualizar o forge num projeto que já usa
 
 Depois, faça os passos da versão de destino e de todas as versões entre a sua e ela, da mais antiga para a mais nova.
 
+## 5.4.0-beta
+
+**Depois de atualizar, em cada projeto:**
+
+- **Atualize os arquivos do forge** (rules, references do orquestrador, barreira de PR e Constituição): veja a prévia e depois grave.
+  ```bash
+  forge update --dry-run
+  forge update
+  forge doctor --harness
+  ```
+- **Mescle o PR das specs que ainda estão só numa branch.** A partir desta versão, o Builder só começa com a Aprovação da spec na branch principal: spec ou fix aprovado numa branch, na `queue.json` ou num parecer não entra mais na fila.
+
+**Cuidados:**
+
+- **Nenhum agente mescla na principal.** A barreira de PR recusa `gh pr merge`, push e merge na principal vindos do agente. Mescle você, ou libere um PR de feature para o agente com `forge liberar-merge <pr>` no seu terminal (vale uma mescla, por 24 h, e cai se o HEAD mudar).
+- **Modo `no-fim` (esteira fluida):** só grave `Modo de revisão humana = no-fim` (com `Início automático do Builder = local`) depois de atualizar; um binário anterior à 5.4.0-beta recusa o valor sem avisar. O valor só vale lido da principal, depois do merge.
+- **Módulos externos são opcionais:** sem módulo na Constituição, nada muda no `--help`, no `doctor` nem nos comandos.
+
 ## 5.3.6-beta
 
 **Depois de atualizar, em cada projeto:**

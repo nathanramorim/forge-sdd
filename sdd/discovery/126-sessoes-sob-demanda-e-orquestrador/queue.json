@@ -1,15 +1,15 @@
 {
   "feature_id": "",
   "branch": "",
-  "escrito_por": "5.3.6-beta",
+  "escrito_por": "5.4.0-beta",
   "spec_status": "reviewed",
-  "updated_at": "2026-12-02T08:47:42Z",
+  "updated_at": "2026-12-06T21:57:19Z",
   "items": [
     {
       "task_id": "feat-126-01",
       "title": "feat-126-01: o orquestrador do chat roteia pela tabela",
       "spec_path": "sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/features/feat-126-01-orquestrador-no-chat-roteia.md",
-      "status": "queued",
+      "status": "merged",
       "rules": [
         "ARQ-01",
         "ARQ-02",
@@ -27,13 +27,15 @@
         "GOV-01"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 385,
+      "merged_at": "2026-12-02T09:54:52Z"
     },
     {
       "task_id": "feat-126-03",
       "title": "feat-126-03: a entrega só chega ao dono verificada",
       "spec_path": "sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/features/feat-126-03-entrega-verificada-antes-do-menu.md",
-      "status": "queued",
+      "status": "merged",
       "rules": [
         "ARQ-01",
         "ARQ-04",
@@ -49,13 +51,15 @@
         "TST-03"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 392,
+      "merged_at": "2026-12-02T10:50:00Z"
     },
     {
       "task_id": "feat-126-05",
       "title": "feat-126-05: a spec só libera o Builder quando o dono mescla",
       "spec_path": "sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/features/feat-126-05-spec-so-libera-com-merge-do-dono.md",
-      "status": "queued",
+      "status": "merged",
       "rules": [
         "FLX-01",
         "FLX-06",
@@ -69,13 +73,15 @@
         "TST-03"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 394,
+      "merged_at": "2026-12-02T11:00:12Z"
     },
     {
       "task_id": "feat-126-02",
       "title": "feat-126-02: as delegações sobrevivem ao /compact",
       "spec_path": "sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/features/feat-126-02-delegacoes-sobrevivem-ao-compact.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-126-01"
       ],
@@ -95,13 +101,15 @@
         "TST-03"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 397,
+      "merged_at": "2026-12-02T11:35:02Z"
     },
     {
       "task_id": "feat-126-06",
       "title": "feat-126-06: nenhum agente mescla na principal, salvo a exceção `sem-humano`",
       "spec_path": "sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/features/feat-126-06-nenhum-agente-mescla-na-principal.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-126-05"
       ],
@@ -119,13 +127,15 @@
         "TST-03"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 404,
+      "merged_at": "2026-12-03T02:24:05Z"
     },
     {
       "task_id": "feat-126-07",
       "title": "feat-126-07: o condutor em segundo plano faz a fila andar",
       "spec_path": "sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/features/feat-126-07-condutor-em-segundo-plano.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-126-05"
       ],
@@ -146,13 +156,15 @@
         "TST-04"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 398,
+      "merged_at": "2026-12-02T23:27:26Z"
     },
     {
       "task_id": "feat-126-04",
       "title": "feat-126-04: o WIP humano segura o trabalho novo",
       "spec_path": "sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/features/feat-126-04-wip-humano.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-126-02"
       ],
@@ -169,13 +181,15 @@
         "TST-03"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 402,
+      "merged_at": "2026-12-02T23:21:07Z"
     },
     {
       "task_id": "feat-126-08",
       "title": "feat-126-08: esteira fluida, as tasks entram na integração sem pergunta",
       "spec_path": "sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/features/feat-126-08-esteira-fluida-ate-o-pr-final.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-126-04",
         "feat-126-06",
@@ -198,13 +212,15 @@
         "TST-04"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 405,
+      "merged_at": "2026-12-03T10:16:22Z"
     },
     {
       "task_id": "feat-126-09",
       "title": "feat-126-09: a esteira para e chama o dono só quando precisa",
       "spec_path": "sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/features/feat-126-09-paradas-da-esteira.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-126-08"
       ],
@@ -220,13 +236,15 @@
         "TST-03"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 406,
+      "merged_at": "2026-12-06T11:12:56Z"
     },
     {
       "task_id": "feat-126-10",
       "title": "feat-126-10: o PR final chega revisado e pronto para o dono",
       "spec_path": "sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/features/feat-126-10-pr-final-revisado.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-126-09"
       ],
@@ -240,7 +258,9 @@
         "TST-03"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 407,
+      "merged_at": "2026-12-06T19:44:48Z"
     }
   ]
 }
