@@ -6,6 +6,16 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
+### Em preparação para a 5.3.7: A Esteira Para e Chama o Dono só Quando Precisa (feat-126-09)
+
+A esteira não entrega erro em cadeia: ela para em três situações, avisa o dono com o motivo e um menu de opções, e segura só o que depende do problema.
+
+*   **Teto.** Três passadas sem `conforme` (`reviewer.max_rework_attempts`), contando os jobs do Builder que falharam e o check vermelho do PR. A quarta não roda e o dono é avisado uma vez.
+*   **Escopo.** O Go detecta task fora do `plan.md`, manifesto de dependência alterado sem constar em `Dependências novas`, e spec, critério, Constituição ou ADR no diff sem previsão. A previsão vem da spec na principal, nunca da branch. Comando, flag ou configuração nova o Builder e o Reviewer declaram em `ampliacao` (tipo e evidência); a declaração é dado e não aprova nada. A task e as dependentes esperam o merge do dono, e só um fix novo que cite a task (ou a spec dela mudada na principal) libera; as independentes seguem.
+*   **Informação.** `precisa_do_dono` (declarado no `forge queue complete` ou no parecer), parecer em `duvida` e PR da task em conflito param a esteira. Permissão negada segue sendo relatada pelo orquestrador, nunca contornada; detectá-la pelo Go fica como seguimento. Limite de uso do provedor não chama o dono: o job espera e volta.
+*   **Retrabalho e fix.** Correção no PR de task ainda não integrada é retrabalho, dentro do teto e sem aprovação. Qualquer correção de task integrada, ou que amplie o escopo, é fix e pede o merge do dono.
+*   **Contratos.** O resultado do build e o parecer ganham `ampliacao` e `precisa_do_dono`; campo desconhecido continua recusado.
+
 ### Em preparação para a 5.3.7: Esteira Fluida até o PR Final (feat-126-08)
 
 Com a spec aprovada pelo dono, as tasks passam a andar sozinhas até um único PR final, em draft. O dono decide em dois pontos: o merge da spec e o merge do PR final.
