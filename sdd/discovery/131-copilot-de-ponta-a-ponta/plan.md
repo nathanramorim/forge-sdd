@@ -11,7 +11,7 @@ Menor impacto primeiro: a onda 1 só troca templates do VS Code e encurta instru
 ## Onda 2: perfil do CLI com flags confirmadas
 | Task | O que entrega | Arquivos | Depende de | Rules e IDs |
 |---|---|---|---|---|
-| 131-03 | perfil `copilot`: `Args` = `-p {prompt} -n {name} --no-ask-user --no-custom-instructions --output-format json {permissions} {model} {effort}`; `InteractiveArgs` com `--no-custom-instructions` (D5, D9; sem `--agent`, D4); `modelEffortByCommand["copilot"]` com `--model` e `--effort` (`low` a `max`) (D6); **migração do `forge.json`:** `Profile()` troca o perfil `copilot` gravado idêntico ao padrão antigo pelo novo e só avisa quando foi editado (mesmo caminho do gemini em `forge_profiles.go:184-193`); dica de login e de instalação com Node 22+ (D8) | `internal/config/forge_profiles.go`, `internal/pipeline/agentstate.go`, `internal/pipeline/preflight.go` e testes | nenhuma | `SEG-01`, `SEG-03`, `TST-03`, `TST-04` |
+| 131-03 | perfil `copilot`: `Args` = `-p {prompt} -n {name} --no-ask-user --no-custom-instructions --output-format json {permissions} {model} {effort}` (D5, D9; sem `--agent`, D4); `InteractiveArgs` sem a flag (sessão do dono); `config.DelegatedArgs(cli)` (tabela única: `copilot` → `--no-custom-instructions`) que `interactiveLineForRole` acrescenta fora da Discovery (sessões de papel do modo `live`); a `sdd-concepcao` ganha só o que falta do ciclo (branch/`main`, `status.md`, `context7`), cabendo em 2.048 bytes; `modelEffortByCommand["copilot"]` com `--model` e `--effort` (`low` a `max`) (D6); **migração do `forge.json`:** no caminho de normalização de `LoadForgeConfig` (`forge.go:238-266`), o perfil `copilot` idêntico ao padrão antigo vira o novo; o editado fica e o preflight avisa; dica de login e de instalação com Node 22+ (D8) | `internal/config/forge_profiles.go`, `internal/config/forge.go`, `internal/pipeline/launcher.go`, `internal/pipeline/agentstate.go`, `internal/pipeline/preflight.go`, `internal/scaffold/templates/.agents/skills/sdd-concepcao/SKILL.md.tmpl`, goldens e testes | nenhuma | `SEG-01`, `SEG-03`, `DUP-01`, `TST-03`, `TST-04` |
 
 ## Onda 3: prova real, `--agent` e "A CONFIRMAR"
 | Task | O que entrega | Arquivos | Depende de | Rules e IDs |
@@ -25,7 +25,7 @@ Menor impacto primeiro: a onda 1 só troca templates do VS Code e encurta instru
 - **131-05 é humana** (login e conta do dono); a esteira não a reivindica. Se o `--agent` falhar no teste, a 131-07 sai sem ele (D4 "se não").
 - **Antes de qualquer beta:** roteiro real verde (RN-5). Publicar é do dono.
 - **Release:** onda 1 cabe numa beta sozinha; onda 2 em outra; onda 3 fecha com a 131-07.
-- **Reversão:** `git revert` do PR da task; o perfil `copilot` gravado idêntico ao novo padrão volta ao antigo pelo mesmo caminho de migração.
+- **Reversão:** `git revert` do PR da task. O binário antigo não conhece o padrão novo, então não migra de volta: o perfil `copilot` já gravado no `forge.json` segue funcionando nele (as flags são do CLI e os marcadores `{model}` e `{effort}` já existem); quem quiser o argv antigo edita `cli_profiles.copilot` à mão.
 
 ## Fora / depois
 - **131-06 (adiada):** painel lendo o JSONL do Copilot, tokens reais na telemetria e regex de login ausente e limite de uso com as mensagens reais. Só entra se a 131-05 confirmar que o JSONL traz tokens. Ponto de extensão: `internal/monitor/usage.go` (`ParseJobUsage`, `ReadJobUsage`, chamados em `cmd/forge-sdd/worker.go:100`), decisão **estender**; o painel em `internal/pipeline/liveview.go` (`summarizeEvent`).

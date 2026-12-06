@@ -4,13 +4,13 @@
 **Enxuto** (`ARQ-11`): nenhum pacote novo. Templates do VS Code ficam em `internal/scaffold` (dono do scaffold); o perfil do CLI em `internal/config` (dono de `forge.json` e de `CLIProfile`, `sdd/spec/concepts.md`); o painel, a telemetria e as detecções em `internal/pipeline` e `internal/monitor`. `cmd/forge-sdd` só liga flags (`ARQ-01`). O roteiro real é um script em `scripts/`, fora do binário.
 
 ## Decisões do projeto aplicadas
-- **ADR-0005:** perfis por sessão e tabela de flags por CLI. A linha do `copilot` muda (sem instruções do projeto, saída JSON, modelo e esforço; `--agent` depois da 131-05); a mudança vai numa ADR curta que a substitui em parte (`FLX-05`; rascunho na 131-07, número na Aprovação).
+- **ADR-0005:** perfis por sessão e tabela de flags por CLI. A linha do `copilot` muda (papéis delegados sem instruções do projeto, saída JSON, modelo e esforço; `--agent` depois da 131-05); a mudança vai numa ADR curta que a substitui em parte (`FLX-05`; rascunho na 131-07, número na Aprovação).
 - **ADR-0014 D-5:** sem escolha de modelo ou esforço, o argv fica idêntico; `{model}` e `{effort}` expandem em zero argumentos.
 - **ADR-0008 D-5:** `reset_command` do Copilot segue `/clear`.
 - **ADR-0026:** tmux é opção; o roteiro real roda com e sem tmux.
 - **ADR-0018 e ADR-0025:** gravação segura e só dentro do projeto; arquivos editados pela pessoa são preservados (`shouldPreserve`).
 - **130 (spec mesclada no PR #418; 130-01 não construída):** o roteiro real reusa `scripts/forge-dev.sh` e `scripts/sandbox-instalacao.sh um-projeto` quando a 130-01 estiver na principal; antes disso, usa o caminho alternativo abaixo.
-- **Perfis gravados:** `forge.json` grava `cli_profiles` (`internal/config/forge.go:193`) e `Profile()` lê o gravado primeiro (`forge_profiles.go:173`). Migração: perfil `copilot` gravado idêntico ao padrão antigo é trocado pelo novo; editado só recebe aviso (precedente do gemini, `forge_profiles.go:184-193`).
+- **Perfis gravados:** `forge.json` grava `cli_profiles` (`internal/config/forge.go:193`) e `Profile()` lê o gravado primeiro (`forge_profiles.go:173`). Migração: o perfil `copilot` gravado idêntico ao padrão antigo é trocado pelo novo no mesmo caminho de normalização do gemini (`LoadForgeConfig`, `forge.go:238-266`, que persiste; `forge update` passa por ele via `MigrateLegacyProfiles`, `scaffold.go:157`). O perfil editado nunca é sobrescrito; `Profile()` não tem por onde avisar, então o aviso sai no preflight (`internal/pipeline/preflight.go`, junto do aviso de marcador de modelo), que o `forge up` e o menu mostram em "Checagem antes de abrir": perfil `copilot` sem `--no-custom-instructions` em `args`.
 - **IDs:** `ARQ-01`, `ARQ-05`, `ARQ-11`, `DUP-01`, `DUP-02`, `SEG-01`, `SEG-02`, `SEG-03`, `SEG-07`, `SEG-08`, `FLX-01`, `FLX-05`, `COD-05`, `TST-01` a `TST-05`.
 
 ## O que já existe
@@ -23,6 +23,8 @@
 | Instruções do Copilot | `templates/.github/copilot-instructions.md.tmpl` (1.379 bytes, mesmo ciclo do `CLAUDE.md`) | cita `.github/chatmodes/` | **estender** | vira ponteiro de até 400 bytes para `AGENTS.md` (D10) |
 | `AGENTS.md` gerado | `internal/scaffold/instrucao.go` (`instrucaoAgentFiles`, `IsGeneratedInstrucao`) | gerado só para `openai`; arquivo da pessoa nunca é sobrescrito | **reusar** | entra também na lista do `copilot`; sem marcador, o ponteiro não é usado (RN-7) |
 | Perfil do CLI | `internal/config/forge_profiles.go` (`defaultProfiles`, `PermissionArgs`, `Profile`) | `copilot -p {prompt} -n {name} --no-ask-user {permissions}` | **estender** | D5, D6, D9 na 131-03; D4 na 131-07; RN-2 |
+| Sessão do dono e sessões de papel | `internal/pipeline/launcher.go:93` (`interactiveLineForRole`) | já separa a Discovery (prompt) dos outros papéis (permissões) | **estender** | acrescenta `config.DelegatedArgs(cli)` fora da Discovery (D9) |
+| Ciclo da Discovery | `templates/.agents/skills/sdd-concepcao/SKILL.md.tmpl` (2.041 de 2.048 bytes) | tem `forge brief`, status, lições, `forge session record`; falta branch/`main`, `status.md` e `context7` | **estender** | só o que falta, encurtando a regra 1 para caber (D9) |
 | Modelo e esforço por CLI | `forge_profiles.go` (`modelEffortByCommand`) | só `claude`, `agy`, `gemini` | **estender** | entrada `copilot` com `--model` e `--effort` |
 | Painel vivo | `internal/pipeline/liveview.go` (`summarizeEvent`) | lê claude, gemini e codex; ignora tipo desconhecido | **estender (depois)** | antiga 131-06, adiada |
 | Login e limite | `internal/pipeline/agentstate.go` (`HintForCLI`), `usagelimit.go` | dica `gh auth login`; regex genérica | **estender** | dica na 131-03 (D8); regex com mensagens reais fica para depois |
@@ -47,12 +49,13 @@ go test ./internal/scaffold -run '^(TestPromptsApontamAgenteDoPapel|TestConstitu
 test "$(ls internal/scaffold/templates/.github/prompts/*.prompt.md.tmpl | wc -l)" -eq 17
 go test ./cmd/forge-sdd -run '^TestDoctorCopilotConfereAgents$' -count=1
 
-# 131-03 perfil do CLI com flags confirmadas (sem --agent); worker sem instruções do projeto; migração do forge.json
-go test ./internal/config -run '^(TestPerfilCopilotSemInstrucoesDoProjeto|TestPerfilCopilotSaidaJSON|TestPerfilCopilotSemAgenteAntesDoTeste|TestCopilotModeloEEsforco|TestCopilotSemEscolhaArgvIgual|TestMigraPerfilCopilotPadraoAntigo|TestAvisaPerfilCopilotEditado)$' -count=1
-go test ./internal/pipeline -run '^(TestHintCopilotLogin|TestPreflightCopilotNode22)$' -count=1
+# 131-03 perfil do CLI com flags confirmadas (sem --agent); papéis delegados sem instruções do projeto; migração do forge.json
+go test ./internal/config -run '^(TestPerfilCopilotDelegadoSemInstrucoes|TestPerfilCopilotSaidaJSON|TestPerfilCopilotSemAgenteAntesDoTeste|TestCopilotModeloEEsforco|TestCopilotSemEscolhaArgvIgual|TestMigraPerfilCopilotPadraoAntigo|TestPreservaPerfilCopilotEditado)$' -count=1
+go test ./internal/pipeline -run '^(TestCopilotSessaoDoDonoComInstrucoes|TestPreflightAvisaPerfilCopilotEditado|TestHintCopilotLogin|TestPreflightCopilotNode22)$' -count=1
+go test ./internal/scaffold -run '^TestPapelDelegadoCobreOCiclo$' -count=1
 
 # negativo: perfil copilot editado pela pessoa não é sobrescrito pela migração
-go test ./internal/config -list '^TestAvisaPerfilCopilotEditado$' | grep -x TestAvisaPerfilCopilotEditado >/dev/null
+go test ./internal/config -list '^TestPreservaPerfilCopilotEditado$' | grep -x TestPreservaPerfilCopilotEditado >/dev/null
 
 # 131-04 roteiro real (sem rede no go test; o script só valida a montagem)
 bash -n scripts/copilot-e2e.sh
@@ -70,7 +73,7 @@ go vet ./... && go test ./... -count=1
 - **Sem a 130:** `go build -o "$TMPDIR/forge-copilot" ./cmd/forge-sdd`; `scripts/copilot-e2e.sh --forge "$TMPDIR/forge-copilot"` (o script cria o projeto em `mktemp -d`, roda `init --yes --agent copilot`, uma spec mínima e `up --builder copilot --reviewer copilot`).
 - O script grava a versão do `copilot`, o JSONL bruto do worker e as linhas de login e limite em `$TMPDIR/forge-copilot-e2e/`; o dono revisa e copia as amostras saneadas para `internal/pipeline/testdata/copilot/` (131-05) e anota se o JSONL traz tokens (decide a 131-06). Testa também `copilot -p ... --agent builder` à mão (decide o `--agent` da 131-07). No VS Code: abrir o projeto, conferir que o seletor lista os agentes e que `/implementar` abre no Builder.
 
-**Testes nomeados das decisões:** D9 = `TestPerfilCopilotSemInstrucoesDoProjeto` (`--no-custom-instructions` em `Args` e `InteractiveArgs`); D10 = `TestCopilotInstructionsPonteiroCurto` (arquivo gerado com até 400 bytes e citando `AGENTS.md`); "A CONFIRMAR" = `TestPerfilCopilotForaDoAConfirmar` (lê o comentário de `defaultProfiles` com `go/parser` e falha se o parágrafo "A CONFIRMAR" citar `copilot`, em qualquer ordem ou quebra de linha).
+**Testes nomeados das decisões:** D9 = `TestPerfilCopilotDelegadoSemInstrucoes` (`--no-custom-instructions` em `Args`, ausente de `InteractiveArgs`; `DelegatedArgs("copilot")` devolve a flag e as outras CLIs nada), `TestCopilotSessaoDoDonoComInstrucoes` (a linha da Discovery sai sem a flag; a do Builder e a do Reviewer no modo `live` saem com ela) e `TestPapelDelegadoCobreOCiclo` (a `sdd-concepcao` cita `forge brief`, `main`, `status.md`, `forge session record` e `context7`; `worker-job.md` cita `main`; a skill fica em até 2.048 bytes); migração = `TestPreservaPerfilCopilotEditado` (o editado não é trocado) e `TestPreflightAvisaPerfilCopilotEditado` (o preflight avisa perfil `copilot` sem a flag em `args`); D10 = `TestCopilotInstructionsPonteiroCurto` (arquivo gerado com até 400 bytes e citando `AGENTS.md`); "A CONFIRMAR" = `TestPerfilCopilotForaDoAConfirmar` (lê o comentário de `defaultProfiles` com `go/parser` e falha se o parágrafo "A CONFIRMAR" citar `copilot`, em qualquer ordem ou quebra de linha).
 
 ## Diagramas
 ```mermaid
