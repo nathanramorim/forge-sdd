@@ -35,7 +35,14 @@ recusa() {
 tmp="$(cd "${TMPDIR:-/tmp}" && pwd -P)"
 base="$tmp/forge-sandbox"
 case "$base/" in "$raiz"/*) recusa "$base fica dentro do repositório do forge ($raiz)" ;; esac
-[ -L "$base" ] && recusa "$base é link simbólico"
+case "$raiz/" in "$base"/*) recusa "o repositório do forge ($raiz) fica dentro de $base" ;; esac
+# confere_base exige $base sem link simbólico e do próprio usuário (outro usuário pode plantá-la em /tmp).
+confere_base() {
+	[ -L "$base" ] && recusa "$base é link simbólico"
+	[ -e "$base" ] && [ ! -O "$base" ] && recusa "$base não pertence ao usuário atual"
+	return 0
+}
+confere_base
 
 # apagar remove uma pasta do sandbox; nunca segue link nem sai de $base.
 apagar() {
@@ -82,6 +89,7 @@ monta() {
 	local c="$1" d="$base/$1" projeto="$base/$1"
 	apagar "$d"
 	mkdir -p "$base"
+	confere_base
 	case "$c" in
 	um-projeto) repo "$d" "README.md=# um-projeto" "go.mod=module exemplo" ;;
 	monorepo) repo "$d" "README.md=# monorepo" 'apps/web/package.json={"name":"web"}' "apps/api/go.mod=module api" ;;
@@ -103,6 +111,7 @@ monta() {
 	[ "$c" = referencias ] && echo "  referências: $d/refs/padroes-go (Go), $d/refs/design-node (Node), $d/refs/sem-acesso (sem acesso)"
 	echo "  comando: cd \"$projeto\" && \"$bin\" init ."
 	if [ "$sem_interacao" = 1 ]; then
+		[ -L "$d.init.log" ] && recusa "$d.init.log é link simbólico"
 		(cd "$projeto" && "$bin" init . --yes) >"$d.init.log" 2>&1 || recusa "init . --yes falhou em $c; veja $d.init.log"
 		echo "  init . --yes: ok"
 	fi

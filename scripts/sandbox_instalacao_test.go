@@ -56,6 +56,19 @@ func forgeDevFalso(t *testing.T, dir string) (bin, log string) {
 	return bin, log
 }
 
+// copiaSandbox põe uma cópia do sandbox-instalacao.sh em repo/scripts, simulando o repositório do forge.
+func copiaSandbox(t *testing.T, repo string) {
+	t.Helper()
+	sh, err := os.ReadFile(filepath.Join(scriptsDir(t), "sandbox-instalacao.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = os.MkdirAll(filepath.Join(repo, "scripts"), 0o755)
+	if err := os.WriteFile(filepath.Join(repo, "scripts", "sandbox-instalacao.sh"), sh, 0o755); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func scriptsDir(t *testing.T) string {
 	t.Helper()
 	dir, err := os.Getwd()
@@ -197,18 +210,62 @@ func TestSandboxNaoEscreveForaDoTmp(t *testing.T) {
 
 	t.Run("recusa TMPDIR dentro do repositorio do forge", func(t *testing.T) {
 		repo := filepath.Join(raiz, "repo")
-		sh, err := os.ReadFile(filepath.Join(scriptsDir(t), "sandbox-instalacao.sh"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		_ = os.MkdirAll(filepath.Join(repo, "scripts"), 0o755)
-		_ = os.WriteFile(filepath.Join(repo, "scripts", "sandbox-instalacao.sh"), sh, 0o755)
+		copiaSandbox(t, repo)
 		out, err := rodaSandbox(t, filepath.Join(repo, "scripts"), repo, bin, "um-projeto")
 		if err == nil || !strings.Contains(out, "dentro do repositório") {
 			t.Errorf("TMPDIR no repositório deveria recusar: %v %s", err, out)
 		}
 		if _, err := os.Stat(filepath.Join(repo, "forge-sandbox")); err == nil {
 			t.Error("o sandbox gravou dentro do repositório do forge")
+		}
+	})
+
+	t.Run("recusa repositorio dentro do sandbox", func(t *testing.T) {
+		base := filepath.Join(tmp, "forge-sandbox")
+		repo := filepath.Join(base, "repo")
+		copiaSandbox(t, repo)
+		defer os.RemoveAll(base)
+		for _, args := range [][]string{{"--limpar"}, {"um-projeto"}} {
+			out, err := rodaSandbox(t, filepath.Join(repo, "scripts"), tmp, bin, args...)
+			if err == nil || !strings.Contains(out, "recusado:") {
+				t.Errorf("%v com o repositório dentro do sandbox deveria recusar: %v %s", args, err, out)
+			}
+		}
+		if _, err := os.Stat(filepath.Join(repo, "scripts", "sandbox-instalacao.sh")); err != nil {
+			t.Error("o --limpar apagou o repositório do forge")
+		}
+	})
+
+	t.Run("recusa log do init como link simbolico", func(t *testing.T) {
+		base := filepath.Join(tmp, "forge-sandbox")
+		_ = os.MkdirAll(base, 0o755)
+		defer os.RemoveAll(base)
+		alvo := filepath.Join(fora, "sentinela")
+		if err := os.Symlink(alvo, filepath.Join(base, "um-projeto.init.log")); err != nil {
+			t.Fatal(err)
+		}
+		out, err := rodaSandbox(t, scriptsDir(t), tmp, bin, "um-projeto", "--sem-interacao")
+		if err == nil || !strings.Contains(out, "recusado:") {
+			t.Errorf("log como link deveria recusar: %v %s", err, out)
+		}
+		if b, _ := os.ReadFile(alvo); string(b) != "intacto" {
+			t.Errorf("o log seguiu o link e sobrescreveu um arquivo de fora: %q", b)
+		}
+	})
+
+	t.Run("recusa sandbox de outro dono", func(t *testing.T) {
+		if os.Geteuid() != 0 {
+			t.Skip("simular outro dono exige root (chown)")
+		}
+		base := filepath.Join(tmp, "forge-sandbox")
+		_ = os.MkdirAll(base, 0o755)
+		defer os.RemoveAll(base)
+		if err := os.Chown(base, 65534, 65534); err != nil {
+			t.Skip("chown indisponível:", err)
+		}
+		out, err := rodaSandbox(t, scriptsDir(t), tmp, bin, "um-projeto")
+		if err == nil || !strings.Contains(out, "não pertence") {
+			t.Errorf("sandbox de outro dono deveria recusar: %v %s", err, out)
 		}
 	})
 

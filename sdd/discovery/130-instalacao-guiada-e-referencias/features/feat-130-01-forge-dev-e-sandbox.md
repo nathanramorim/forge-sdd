@@ -8,7 +8,7 @@
 
 ## Objetivo
 
-O dono não tem como experimentar uma versão no próprio PC sem mexer no `forge` do npm. Esta feature entrega `scripts/forge-dev.sh`, que compila o binário de teste em `.forge-dev/bin/forge-dev` (pasta no `.gitignore`; a primeira linha da saída avisa "binário de teste"), e `scripts/sandbox-instalacao.sh <um-projeto|monorepo|varios-repositorios|referencias|todos> [--sem-interacao] [--limpar]`, que monta os cenários em `$TMPDIR/forge-sandbox/` (repositórios de referência locais de tipos diferentes e um sem acesso), imprime a pasta e o comando, e com `--sem-interacao` roda `forge-dev init --yes` em cada um.
+O dono não tem como experimentar uma versão no próprio PC sem mexer no `forge` do npm. Esta feature entrega `scripts/forge-dev.sh`, que compila o binário de teste em `.forge-dev/bin/forge-dev` (pasta no `.gitignore`; a primeira linha da saída avisa "binário de teste"), e `scripts/sandbox-instalacao.sh <um-projeto|monorepo|varios-repositorios|referencias|todos> [--sem-interacao] [--limpar]`, que monta os cenários em `$TMPDIR/forge-sandbox/` (repositórios de referência locais de tipos diferentes e um sem acesso), imprime a pasta e o comando, e com `--sem-interacao` roda `forge-dev init . --yes` em cada um (sem o `.`, o `init` criaria `./meu-projeto`).
 
 ## Modelo do módulo
 
@@ -18,7 +18,7 @@ O dono não tem como experimentar uma versão no próprio PC sem mexer no `forge
 
 | Arquivo | Mudança |
 |---|---|
-| `scripts/forge-dev.sh` (novo) | `go build -o .forge-dev/bin/forge-dev ./cmd/forge-sdd`; nunca escreve fora de `.forge-dev/` |
+| `scripts/forge-dev.sh` (novo) | `go build -o .forge-dev/bin/forge-dev ./cmd/forge-sdd`; nunca escreve fora de `.forge-dev/` (exceto o cache do Go) |
 | `scripts/sandbox-instalacao.sh` (novo) | cenários em `$TMPDIR/forge-sandbox/<cenário>/`; `--limpar` apaga só essa pasta; recusa rodar dentro do repositório do forge |
 | `.gitignore` | `.forge-dev/` |
 | `scripts/sandbox_instalacao_test.go` (novo) | testes nomeados abaixo |
@@ -67,8 +67,8 @@ Nomes e comportamento estáveis; mudar exige atualizar quem consome.
 
 - `scripts/forge-dev.sh`: sem argumentos; grava só `.forge-dev/bin/forge-dev`; primeira linha da saída contém "binário de teste".
 - `scripts/sandbox-instalacao.sh <cenário|todos> [--sem-interacao] [--limpar]`: pasta do projeto de cada cenário em `$TMPDIR/forge-sandbox/um-projeto`, `.../monorepo`, `.../varios-repositorios` e `.../referencias/projeto` (referências em `.../referencias/refs/{padroes-go,design-node,sem-acesso}`). Saída por cenário: `pasta: <dir>` e `comando: cd "<dir>" && "<bin>" init .`.
-- `--sem-interacao` roda `<bin> init . --yes` na pasta (log em `$TMPDIR/forge-sandbox/<cenário>.init.log`); `FORGE_DEV=<binário>` troca o `<bin>` (padrão `.forge-dev/bin/forge-dev`).
-- `--limpar` sozinho apaga `$TMPDIR/forge-sandbox/`; com cenário, só a pasta dele. Saída diferente de 0 com "recusado:" quando o sandbox fica dentro do repositório, é link simbólico ou falta o binário.
+- `--sem-interacao` roda `<bin> init . --yes` na pasta (log em `$TMPDIR/forge-sandbox/<cenário>.init.log`); `FORGE_DEV=<binário>` só troca o `<bin>` rodado dentro do sandbox (padrão `.forge-dev/bin/forge-dev`).
+- `--limpar` sozinho apaga `$TMPDIR/forge-sandbox/`; com cenário, só a pasta dele. Saída diferente de 0 com "recusado:" quando o sandbox e o repositório estão um dentro do outro, quando o sandbox, o cenário ou o log do init é link simbólico, quando o sandbox é de outro usuário ou quando falta o binário.
 
 ## Fica para depois
 
