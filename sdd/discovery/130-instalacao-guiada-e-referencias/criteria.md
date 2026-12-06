@@ -39,6 +39,8 @@ go test ./scripts -run '^(TestSandboxCriaCenarios|TestSandboxNaoEscreveForaDoTmp
 
 # 130-02 assistente em páginas: logo, resumo antes de gravar, perguntas técnicas fora, stack só com guia
 go test ./internal/survey -run '^(TestAssistenteUmaPerguntaPorPagina|TestLogoSomeSemTTYENoColor|TestStackSoComGuiaMaisOutra|TestTelemetriaNomenclaturaIdiomaForaDoAssistente)$' -count=1
+# só se a D1 for recusada (página "Projeto" na 130-02; com a D1 aprovada, o mesmo comportamento é provado pela 128-19 em TestListarOpcoesJSONTemConectorDoBanco)
+# go test ./internal/survey -run '^(TestPaginaProjetoComD1Recusada|TestBancoMostraConectorDaStack)$' -count=1
 go test ./cmd/forge-sdd -run '^(TestInitResumoAntesDeGravar|TestInitCancelarNoResumoNaoGrava|TestInitYesSemPerguntas)$' -count=1
 
 # 130-03 esteira com textos simples; nomes de sessão intactos
@@ -69,7 +71,7 @@ scripts/sandbox-instalacao.sh todos --sem-interacao
 go vet ./... && go test ./... -count=1
 ```
 
-**Roteiro manual no PC (RN-9):** `scripts/forge-dev.sh`; `scripts/sandbox-instalacao.sh monorepo` (imprime a pasta criada e o comando); entrar na pasta e rodar `forge-dev init`; repetir com `um-projeto`, `varios-repositorios` e `referencias`; com a D1 recusada, conferir também a página "Projeto" (banco mostra o conector da stack) (2 repositórios locais de tipos diferentes e 1 sem acesso). `scripts/sandbox-instalacao.sh --limpar` apaga tudo. O `forge` do npm não é tocado.
+**Roteiro manual no PC (RN-9):** `scripts/forge-dev.sh`; `scripts/sandbox-instalacao.sh monorepo` (imprime a pasta criada e o comando); entrar na pasta e rodar `forge-dev init`; repetir com `um-projeto`, `varios-repositorios` e `referencias` (2 repositórios locais de tipos diferentes e 1 sem acesso); com a D1 recusada, conferir também a página "Projeto" (banco mostra o conector da stack). `scripts/sandbox-instalacao.sh --limpar` apaga tudo. O `forge` do npm não é tocado.
 
 ## Diagramas
 ```mermaid

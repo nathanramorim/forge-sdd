@@ -8,7 +8,7 @@
 - **Escopo com duas leituras ("o forge orquestra vários repositórios"):** esta iniciativa **detecta, registra e prepara** cada projeto ou repositório. Abrir branch e PR em vários repositórios pela esteira é outra iniciativa (D3).
 
 ## Problema
-O `init` de hoje é um formulário único de 7 perguntas, com termos técnicos (telemetria, convenção), opções sem harness (Rust, MongoDB), grava sem mostrar o resumo e não diz o próximo passo. Não sabe se a pasta é um projeto, um monorepo ou um conjunto de repositórios. Aceita no máximo uma origem de catálogo (128-20), sem papel. O "Iniciar esteira" usa nomes internos (Discovery, Builder, Reviewer) e a barra do tmux em mistura de idiomas. E não há um jeito padronizado de o dono experimentar uma versão no próprio PC sem mexer no `forge` instalado pelo npm.
+O `init` de hoje é um formulário único de 7 perguntas, com termos técnicos (telemetria, convenção), opções sem harness (Rust, MongoDB), grava sem mostrar o resumo e não diz o próximo passo. Não sabe se a pasta é um projeto, um monorepo ou um conjunto de repositórios. A 128 previa no máximo uma origem de catálogo (ex-128-20, agora 130-06), sem papel. O "Iniciar esteira" usa nomes internos (Discovery, Builder, Reviewer) e a barra do tmux em mistura de idiomas. E não há um jeito padronizado de o dono experimentar uma versão no próprio PC sem mexer no `forge` instalado pelo npm.
 
 ## Para quem
 1. Leigo ou dev júnior instalando pela primeira vez.

@@ -42,7 +42,7 @@ Paralelismo: 128-04 corre junto com 128-01; 128-02 e 128-03 em sequência (mesmo
 | 128-13 | painel vivo como modelo bubbletea (tick de 2 s; `q`/Esc sai; `f` abre a fila); render por função vinda de `pipeline.FormatRichDashboard`; `--once` e sem TTY seguem iguais | `internal/survey/painel.go`, `internal/pipeline/status_live.go`, `cmd/forge-sdd/status.go` e testes | 128-12 | `ARQ-02`, `TST-03`; `sdd-arquitetura` |
 | 128-14 | remoção do código substituído: ANSI manual de `status_live.go` e `queue.go`, itens "⇄ Trocar Aba"; `go mod tidy`. O gesto ← → do menu principal **fica** (D2) | `internal/pipeline/status_live.go`, `cmd/forge-sdd/queue.go`, `go.mod` | 128-13 | `COD-04`, `TST-05`; `sdd-codigo-e-testes` |
 
-## Onda 5: catálogo de harness e escolha guiada (contexto delimitado `internal/catalogo`)
+## Onda 5: catálogo de harness e escolha guiada pelas flags e `/constitution` (contexto delimitado `internal/catalogo`)
 Sem dependência nova de módulo (`SEG-07`): `git` por subprocesso com argumentos explícitos (`SEG-03`) e `encoding/json`. Conteúdo do arsenal `ccdfc92` embutido via `embed.FS` (`ARQ-03`); referência externa opcional (fusão com a antiga 129, D8). Ordem: embutido primeiro (128-15, 128-16, 128-18 e 128-19); a origem externa e o assistente do `init` foram para a 130 (130-02, 130-06 e 130-07). Pode começar depois da onda 1.
 
 | Task | O que entrega | Arquivos | Depende de | Rules e IDs |

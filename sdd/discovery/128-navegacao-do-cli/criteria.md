@@ -1,7 +1,7 @@
 # Critérios: 128 Navegação do CLI
 
 ## Modelo do módulo
-**Enxuto** (`ARQ-11`): estende dois donos que já existem (`concepts.md`, linhas "Menu do `forge`" e "Fila com Drill-Down"). `internal/survey` é o único pacote que importa `charmbracelet` e passa a ter o contrato de teclas, o detector de modo de interação, o motor de navegação (pilha com trilha e cursor) e os dois modelos bubbletea (fila e painel vivo). `cmd/forge-sdd` declara a árvore do menu como dados e só liga cada folha ao `RunE` do subcomando (`ARQ-01`, ADR-0005 D-7). O render do painel continua em `internal/pipeline` (`FormatRichDashboard`) e entra no `survey` como função, sem import novo (`ARQ-02`). Ondas 1 a 4: nenhum pacote novo. Onda 5: **um pacote novo, `internal/catalogo`**, porque "catálogo de harness" é conceito novo e precisa de casa única (`DUP-01`): guarda o `embed.FS` do arsenal e o `catalogo.json`, e responde opções, documentos e conectores; `internal/survey` (lista) e `internal/scaffold` (instalação) só o consultam, e ele não importa ninguém (`ARQ-02`). Nenhum subcomando de topo novo (`ARQ-06`): a listagem é a flag `forge init --listar-opcoes`.
+**Enxuto** (`ARQ-11`): estende dois donos que já existem (`concepts.md`, linhas "Menu do `forge`" e "Fila com Drill-Down"). `internal/survey` é o único pacote que importa `charmbracelet` e passa a ter o contrato de teclas, o detector de modo de interação, o motor de navegação (pilha com trilha e cursor) e os dois modelos bubbletea (fila e painel vivo). `cmd/forge-sdd` declara a árvore do menu como dados e só liga cada folha ao `RunE` do subcomando (`ARQ-01`, ADR-0005 D-7). O render do painel continua em `internal/pipeline` (`FormatRichDashboard`) e entra no `survey` como função, sem import novo (`ARQ-02`). Ondas 1 a 4: nenhum pacote novo. Onda 5: **um pacote novo, `internal/catalogo`**, porque "catálogo de harness" é conceito novo e precisa de casa única (`DUP-01`): guarda o `embed.FS` do arsenal e o `catalogo.json`, e responde opções, documentos e conectores; `cmd/forge-sdd` (flags e `--listar-opcoes`) e `internal/scaffold` (instalação) só o consultam; o assistente interativo em `internal/survey` passa a consultá-lo na 130-07, e ele não importa ninguém (`ARQ-02`). Nenhum subcomando de topo novo (`ARQ-06`): a listagem é a flag `forge init --listar-opcoes`.
 
 ## Decisões do projeto aplicadas
 - **ADR-0005 (aprovada):** o menu é a porta de entrada e executa o `RunE` (D-7); sem TTY imprime a ajuda curta e sai com 0. Esta iniciativa mantém as duas coisas.
@@ -21,7 +21,7 @@
 |---|---|---|---|---|
 | Seletor, confirmação e pausa | `internal/survey/select.go:30-72` | `SelectOne`, `ConfirmYesNo`, `Pause` com `menuKeyMap` | **estender** | recebem o construtor único de formulário e o detector de modo |
 | Mapa de teclas | `internal/survey/select.go:22-26` | `menuKeyMap`: Esc e Ctrl+C = voltar | **estender** | Ctrl+C passa a sair (D3); rodapé com as teclas |
-| Formulários do `init`, `update`, upgrade, multisseleção | `internal/survey/survey.go:12-253` | 5 `huh.NewForm` sem o mapa de teclas | **estender** | passam pelo construtor único; `init` vira páginas com plano |
+| Formulários do `init`, `update`, upgrade, multisseleção | `internal/survey/survey.go:12-253` | 5 `huh.NewForm` sem o mapa de teclas | **estender** | passam pelo construtor único; o `init` em páginas é da 130 (130-02) |
 | Gesto ← → | `internal/survey/gesture.go:17-78`, `cmd/forge-sdd/menu.go:381-409` | `SelectGesture` e `applyAutonomyGesture` (iniciativa 88) | **reusar** | o gesto fica (D2); vira atalho declarado da tela raiz com rótulo no rodapé; o item de Configurar chama o mesmo `applyAutonomyGesture` (`DUP-01`) |
 | Interface de prompt dos testes | `cmd/forge-sdd/menu.go:29-35` | `prompter` com fake nos testes | **estender** | ganha a pilha de navegação; fakes continuam valendo |
 | Detecção de TTY | `cmd/forge-sdd/menu.go:51-53` | `isInteractive` (variável injetável) | **estender** | vira `survey.ModoInteracao` (TTY, `--non-interactive`, `CI`, acessível) |
@@ -36,7 +36,7 @@
 | Painel vivo | `internal/pipeline/status_live.go:388-440` | laço ANSI, só Ctrl+C | **estender** | render fica; o laço vira modelo bubbletea em `survey` |
 | Fluxo "Iniciar esteira" | `sdd/discovery/97-finalizar-implementacoes-pendentes/features/feat-97-05-prompt-unico-e-atalho-do-menu.md` | "Abrir com o salvo", worktrees uma vez | **reusar** | pré-requisito, fora do escopo |
 | Skills e conceitos | `sdd/spec/concepts.md:26,37`, `.agents/skills/novo-subcomando-cli-sdd` | donos do menu e da fila; skill de subcomando | **reusar** | ondas 1 a 4 sem dono novo; flags novas seguem a skill |
-| Escolha de stack e banco | `internal/survey/survey.go:31-50`, `internal/config/config.go:44,164-165,196-200`, `cmd/forge-sdd/main.go:510-511` | listas fixas (Go, Node.js, Python, Rust, Outro; PostgreSQL, SQLite, MongoDB, Nenhum) e flags `--stack`/`--db` sem validação | **estender** | listas passam a vir do catálogo, com "Outro"; valores antigos fora do catálogo viram `outro:<nome>` (RN-9) |
+| Escolha de stack e banco | `internal/survey/survey.go:31-50`, `internal/config/config.go:44,164-165,196-200`, `cmd/forge-sdd/main.go:510-511` | listas fixas (Go, Node.js, Python, Rust, Outro; PostgreSQL, SQLite, MongoDB, Nenhum) e flags `--stack`/`--db` sem validação | **estender** | flags passam a validar pelo catálogo, com "Outro" (128-19); a lista interativa vem do catálogo na 130-07; valores antigos fora do catálogo viram `outro:<nome>` (RN-9) |
 | Templates embutidos | `internal/scaffold/scaffold.go:21-22` (`templatesFS`), `internal/scaffold/templates/` | harness SDD do forge renderizado com `text/template` | **reusar** a instalação, **não misturar** o conteúdo | o arsenal vai num `embed.FS` próprio, copiado sem render; `templates/` continua só com o harness do forge |
 | Rules de stack no arsenal | `/Users/nathanamorim/git/arsenal-ia` (`ccdfc92`): `stacks/`, `padroes-arquiteturais/`, `plataformas/`, `principios/` | 7 stacks, 4 padrões, 6 princípios, 4 plataformas com frontmatter e `index.json` | **reusar** (cópia sincronizada, sem edição) | fonte única fora do forge; o sincronizador e o teste de hash impedem divergência (`DUP-01`) |
 | `stack.md` do projeto | `internal/scaffold/templates/sdd/spec/stack.md.tmpl` | stack, versões e ferramentas | **estender** | ganha "Escolhas" e "Camada de dados" (RN-10) |
@@ -90,7 +90,7 @@ Container(config, "internal/config", "Go", "forge.json e .sddrc (stack, banco, b
 Container(catalogo, "internal/catalogo", "Go + embed.FS + git (subprocesso)", "origem (embutido ou referência), index.json, catalogo.json, opções, documentos e conectores")
 Container(scaffold, "internal/scaffold", "Go + embed.FS", "templates do harness e instalação em .agents/arsenal/")
 Rel(cmd, survey, "abre telas e prompts")
-Rel(survey, catalogo, "lista opções e conector")
+Rel(survey, catalogo, "lista opções e conector (130-07)")
 Rel(scaffold, catalogo, "pede os documentos da escolha")
 Rel(cmd, pipeline, "passa o render do painel como função")
 Rel(survey, queue, "lê a fila")
