@@ -15,7 +15,7 @@ A navegação do `forge` não segue o arsenal do dono (`principios/construcao-de
 3. **charm.land v2 (huh v2.0.3, bubbletea v2.2.0):** linha nova, exige `go` 1.25.8 a 1.26 e reescrita maior.
 4. **TUI própria só com bubbletea:** recusada pela ADR-0011 e por `DUP-03`.
 
-Para a lista de stacks: (a) manter a lista fixa no código; (b) **catálogo embutido do arsenal, só opções com harness mais "Outro" (escolhida)**; (c) baixar o arsenal da rede no `init` (recusada: o `init` funciona sem rede e `ARQ-04`).
+Para a lista de stacks: (a) manter a lista fixa no código; (b) **catálogo embutido do arsenal, só opções com harness mais "Outro" (escolhida)**; (c) baixar o arsenal da rede sempre no `init` (recusada: o `init` funciona sem rede); (d) **referência externa opcional**, só quando a pessoa a informa, por `git` em subprocesso (aceita, D-11; estende a ADR-0025, que fixa o clone fora do Go).
 
 ## Decisão
 - **D-1 Ferramenta.** `github.com/charmbracelet/huh` v1.0.1; `bubbletea` v1.3.x como dependência direta; `cobra` v1.9.1 mantido. `internal/survey` continua o único pacote que importa `charmbracelet` (`DUP-01`).
@@ -33,3 +33,4 @@ Para a lista de stacks: (a) manter a lista fixa no código; (b) **catálogo embu
 - **Positivas:** navegação previsível e igual em toda tela; automação sem travar em prompt; formulário testável sem TTY (`TST-04`); acessibilidade básica; ajuda que se lê.
 - **Negativas / Trade-offs:** mínimo de Go sobe para 1.23; binário pode crescer (teto de 15% no critério); ← → mudam de sentido por tela (modo no menu principal, aba na fila), mitigado pelo rodapé; dois códigos de saída novos; conteúdo do arsenal no binário exige licença explícita (D6 da spec) e um passo de sincronização a cada atualização do arsenal.
 - **Ações de acompanhamento:** atualizar `D3` em `decisions.md` e a linha da stack em `brief`/`stack.md` na task 128-09; reavaliar charm.land v2 quando o projeto adotar Go 1.26; registrar `internal/catalogo` em `concepts.md` e `modules.md` na task 128-16.
+- **D-11 Origem do catálogo (fusão com a antiga 129).** `init` e `update` perguntam a origem antes das escolhas: embutido (padrão), repositório de referência (URL ou pasta) ou nenhum. A referência é opcional e só ela usa rede: `internal/catalogo` roda `git` por `os/exec`, argumentos explícitos (`SEG-03`), clone raso com teto de tamanho, com as credenciais que a pessoa já tem; nenhuma é guardada (`SEG-04`). Estende a ADR-0025 (o clone passa a poder ser feito pelo Go quando a pessoa pede); `ARQ-04` segue cumprida (`git` já é pré-requisito do forge). Sem acesso: aviso "peça acesso" e continua com o embutido, código 0. Endereço privado só em `.forge/config/`.
