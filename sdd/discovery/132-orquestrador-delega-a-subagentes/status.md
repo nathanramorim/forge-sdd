@@ -1,9 +1,9 @@
 # Status: 132-orquestrador-delega-a-subagentes
 
-**Status:** spec-para-revisao. PR em draft; nenhum código.
-**Próximo passo:** Conferência 1; depois o dono mescla e roda `/split-features`.
+**Status:** spec-para-revisao; aprovada (vale com o merge do PR pelo dono).
+**Próximo passo:** o dono mescla; depois `/split-features`.
 
-## A confirmar (dono)
+## Decisões (dono, 06/12/2026: D1 a D8 aprovadas como recomendado)
 - **D1** Teto: `builder.max_parallel_tasks` vira teto total, padrão 2. Rec.: sim. Não: fica 3.
 - **D2** 126-11 (nomes) ao backlog. Rec.: sim. Não: vira 132-07 após a 132-05.
 - **D3** 126-14 (tmux sob demanda) ao backlog. Rec.: sim. Não: vira 132-07.
