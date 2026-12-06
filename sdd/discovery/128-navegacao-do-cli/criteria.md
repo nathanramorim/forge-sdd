@@ -11,7 +11,7 @@
 - **ADR-0010:** o nome na ajuda é `forge`.
 - **ADR-0034 (aceita com o merge da 126):** o `up` vai abrir orquestrador e condutor; a árvore trata "Iniciar esteira" como folha, sem depender de quantas janelas abrem.
 - **fix-97-02 (`feat-97-04` a `feat-97-08`):** "Abrir com o salvo", worktrees uma vez, tmux silencioso e "Limpar worktrees ociosos". Já na `main` (5.3.2-beta); não é reimplementado.
-- **ADR-0036 (gh no lugar do MCP do git):** ocupa o número 0036; a ADR desta iniciativa é a 0037.
+- **ADR-0036 (gh no lugar do MCP do git):** ocupa o número 0036; a ADR desta iniciativa é a 0039 (a 0037 e a 0038 também já foram usadas).
 - **ADR-0018 e `ARQ-03`/`ARQ-05`:** o catálogo entra por `embed.FS`; `--dry-run` e `--listar-opcoes` não gravam nada.
 - **D2 e D3 de `sdd/spec/decisions.md`:** cobra v1.9.1 mantido; huh sobe de v0.3 para v1.0.1 com a ADR proposta (`adr-rascunho-navegacao-do-cli.md`, `FLX-05`, `SEG-07`).
 - **IDs:** `ARQ-01`, `ARQ-02`, `ARQ-03` (catálogo em `embed.FS`), `ARQ-04` (bibliotecas Go puras, sem CGO, sem programa externo em runtime), `ARQ-06` (contrato de códigos de saída e flags na ajuda), `DUP-01`, `DUP-03`, `DUP-04` (rótulos e grupos com definição única), `ARQ-05`, `ARQ-10`, `COD-04`, `COD-05`, `SEG-05`, `SEG-07`, `SEG-08`, `TST-01` a `TST-05`, `FLX-05`.

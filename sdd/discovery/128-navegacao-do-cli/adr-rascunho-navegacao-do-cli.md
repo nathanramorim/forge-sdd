@@ -1,7 +1,7 @@
-# ADR-0037 (rascunho): Navegação do CLI, huh v1 e escolha guiada pelo harness
+# ADR-0039 (rascunho): Navegação do CLI, huh v1 e escolha guiada pelo harness
 
 - **Data:** 2026-11-30 (ajustada em 2026-12-01 com o [Ajustar] do dono)
-- **Status:** `proposto` (rascunho da iniciativa 128; vira `aprovado` com a Aprovação da spec e é movido para `sdd/spec/adr/` na task 128-09; número 0037 porque a 0036 já é `gh-no-lugar-do-mcp-git`)
+- **Status:** `proposto` (rascunho da iniciativa 128; vira `aprovado` com a Aprovação da spec e é movido para `sdd/spec/adr/` na task 128-09; número 0039 (a 0036, 0037 e 0038 já existem em `sdd/spec/adr/`))
 - **Regras afetadas (IDs da constitution):** `ARQ-03` (catálogo do arsenal em `embed.FS`), `ARQ-04` (cumprido: bibliotecas Go puras e conteúdo embutido), `ARQ-06` (códigos de saída e `--non-interactive` passam a ser contrato da ajuda), `DUP-01`, `SEG-07`, `FLX-05`, `GOV-01` (nenhum ID criado ou removido)
 - **Substitui em parte:** `D3` de `sdd/spec/decisions.md` (huh v0.3 vira huh v1.0.1); ADR-0011, opção 3 (a fila deixa de ser "huh com abas por item" e vira modelo bubbletea, sem TUI completa própria); ADR-0005 D-7 permanece.
 - **Autor / Responsável:** Líder (discovery 128)

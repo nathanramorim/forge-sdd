@@ -160,7 +160,7 @@ Fonte: `/Users/nathanamorim/git/arsenal-ia`, commit `ccdfc92`, lido via `INDEX.m
 - **D2** **Decidida pelo dono (01/12/2026):** o gesto ← → fica no menu principal e aparece no rodapé ("→ modo avançado · ← modo normal"); "Modo avançado" também vira item de Configurar; ambos com a confirmação da ADR-0013 ao ligar.
 - **D3** Ctrl+C sai do `forge` de qualquer tela (hoje volta um nível)?
 - **D4** Códigos de saída 3 (resposta necessária) e 130 (cancelado)?
-- **D5** **Resolvida:** ADR-0037 (a 0036 já foi usada pelo `gh` no lugar do MCP do git).
+- **D5** **Resolvida:** ADR-0039 (0036, 0037 e 0038 já existem em `sdd/spec/adr/`; confirmar o próximo livre ao mover).
 - **D6** Licença do arsenal para embutir no binário MIT: pôr `LICENSE` no arsenal (MIT ou CC BY 4.0) ou registrar a permissão do autor no `ORIGEM.json`? Bloqueia só a onda 5.
 - **D8** **Fusão com a 129 (decidida pelo dono em 06/12/2026):** a antiga 129 vira a origem do catálogo na onda 5 (128-20 e 128-21); dono único `internal/catalogo`; a onda 5 deixa de ser "só embutido".
 - **D9** Harness instalado = só `.agents/arsenal/` nesta iniciativa; rules geradas em `.agents/rules/` ficam para outra. Referência informada pela pessoa não passa pela licença (D6): a licença vale só para o embutido.
