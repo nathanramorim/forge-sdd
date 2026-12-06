@@ -1,15 +1,15 @@
 {
   "feature_id": "",
   "branch": "",
-  "escrito_por": "5.3.6-beta",
+  "escrito_por": "5.4.0-beta",
   "spec_status": "reviewed",
-  "updated_at": "2026-12-02T08:47:18Z",
+  "updated_at": "2026-12-06T21:57:19Z",
   "items": [
     {
       "task_id": "feat-109-01",
       "title": "feat-109-01: ADR da execução de módulos e linha de base byte a byte",
       "spec_path": "sdd/discovery/109-modulos-externos/features/feat-109-01-adr-e-linha-de-base.md",
-      "status": "queued",
+      "status": "merged",
       "rules": [
         "FLX-05",
         "GOV-01",
@@ -21,13 +21,15 @@
         "COD-05"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 387,
+      "merged_at": "2026-12-02T09:49:10Z"
     },
     {
       "task_id": "feat-109-02",
       "title": "feat-109-02: instalar, autorizar e remover um módulo com segurança",
       "spec_path": "sdd/discovery/109-modulos-externos/features/feat-109-02-instalar-e-autorizar.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-109-01"
       ],
@@ -46,13 +48,15 @@
         "TST-04"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 391,
+      "merged_at": "2026-12-02T10:31:28Z"
     },
     {
       "task_id": "feat-109-03",
       "title": "feat-109-03: `forge \u003cmódulo\u003e` roda o módulo autorizado",
       "spec_path": "sdd/discovery/109-modulos-externos/features/feat-109-03-rodar-modulo-autorizado.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-109-02"
       ],
@@ -71,13 +75,15 @@
         "GOV-01"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 395,
+      "merged_at": "2026-12-02T11:29:45Z"
     },
     {
       "task_id": "feat-109-04",
       "title": "feat-109-04: o `doctor` diz por que um módulo não roda",
       "spec_path": "sdd/discovery/109-modulos-externos/features/feat-109-04-doctor-de-modulos.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-109-03"
       ],
@@ -91,13 +97,15 @@
         "TST-04"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 399,
+      "merged_at": "2026-12-02T12:32:33Z"
     },
     {
       "task_id": "feat-109-05",
       "title": "feat-109-05: o módulo acompanha a esteira (eventos e instantâneo)",
       "spec_path": "sdd/discovery/109-modulos-externos/features/feat-109-05-eventos-e-instantaneo.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-109-03"
       ],
@@ -112,7 +120,9 @@
         "TST-04"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 401,
+      "merged_at": "2026-12-02T12:22:16Z"
     }
   ]
 }
