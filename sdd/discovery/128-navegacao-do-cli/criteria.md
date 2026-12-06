@@ -185,8 +185,7 @@ go build -o "${TMPDIR:-/tmp}/forge-128" ./cmd/forge-sdd && test "$(wc -c < "${TM
 # 128-10 modo acessível e NO_COLOR
 go test ./internal/survey -run '^(TestModoAcessivelPorEnvEFlag|TestNoColorSemSequenciaDeCor)$' -count=1
 
-# 128-11 init interativo em páginas mostra o plano antes de gravar
-go test ./cmd/forge-sdd -run '^TestInitInterativoMostraPlanoAntesDeGravar$' -count=1
+# 128-11 movida para a 130 (ver sdd/discovery/130-instalacao-guiada-e-referencias/criteria.md)
 
 # 128-12 fila em bubbletea: ← → trocam de aba; Esc no detalhe volta à mesma linha; laço fora do cmd
 go test ./internal/survey -run '^(TestFilaSetasTrocamAba|TestFilaVoltarDoDetalheMantemLinha)$' -count=1
@@ -209,14 +208,11 @@ test "$(du -sk internal/catalogo/arsenal | cut -f1)" -le 256
 go test ./internal/catalogo -run '^(TestCatalogoDocsExistemNoEmbed|TestCatalogoConfereHashDaOrigem|TestCatalogoLibSugeridaCitadaNoArsenal|TestCatalogoBancoInstalaCamadaDeDados)$' -count=1
 grep -q 'internal/catalogo' sdd/spec/concepts.md
 
-# 128-20 origem externa: contrato do index.json, acesso, clone raso só quando a pessoa informa a origem, sem credencial
-go test ./internal/catalogo -run '^(TestOrigemLeIndexJSON|TestOrigemSemIndiceVaiParaEmbutido|TestOrigemSemAcessoNaoFalha|TestOrigemRecusaCaminhoPerigoso|TestOrigemNaoVazaCredencial)$' -count=1
+# 128-20 movida para a 130 (ver sdd/discovery/130-instalacao-guiada-e-referencias/criteria.md)
 
-# 128-21 pergunta da origem no init e no update, flags, endereço privado fora do git, doctor com origem e commit
-go test ./cmd/forge-sdd ./internal/survey ./internal/doctor -run '^(TestInitPerguntaOrigemAntesDaStack|TestInitSemReferenciaNaoUsaRede|TestEnderecoPrivadoFicaForaDoGit|TestUpdateTrocaCommitSoComConfirmacao|TestDoctorMostraOrigemDoCatalogo)$' -count=1
+# 128-21 movida para a 130 (ver sdd/discovery/130-instalacao-guiada-e-referencias/criteria.md)
 
-# 128-17 escolha guiada no init interativo: só o catálogo, "Outro" pede nome, banco mostra conector da stack
-go test ./internal/survey -run '^(TestEscolhaGuiadaListaSoOCatalogo|TestEscolhaOutroPedeNome|TestBancoMostraConectorDaStack)$' -count=1
+# 128-17 movida para a 130 (ver sdd/discovery/130-instalacao-guiada-e-referencias/criteria.md)
 
 # 128-18 instalação dos documentos escolhidos; dry-run só lista; update reinstala com backup; stack.md com a camada de dados
 go test ./internal/scaffold -run '^(TestInitInstalaArsenalDaEscolha|TestDryRunListaArsenalSemGravar|TestUpdateReinstalaArsenalComBackup|TestArquivoEditadoDoArsenalFicaEGeraNovoMd|TestStackMdRegistraCamadaDeDados)$' -count=1
