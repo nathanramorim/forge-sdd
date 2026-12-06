@@ -2,7 +2,7 @@
 
 **Iniciativa:** 126-sessoes-sob-demanda-e-orquestrador
 **Origem:** 107-10 e 107-11; 126 (antigas feat-126-17 e feat-126-18)
-**Status:** aprovada em 02/12/2026; fora da fila até reavaliar depois da feat-126-10 (decisão 5)
+**Status:** **substituída pela 132-06** (spec 132); testes mapeados em `criteria.md`, "Substituídas pela 132". Vale com o merge da spec 132; o conteúdo abaixo fica como histórico e não vai à fila.
 **Tamanho:** M
 **Depende de:** feat-126-10 (e feat-126-13, se a etapa das janelas for feita)
 
@@ -49,16 +49,6 @@ Rules: `sdd-codigo-e-testes`, `sdd-fluxo-e-portao`, `sdd-reuso-e-duplicacao`.
 
 ## Critérios de Aceitação Executáveis
 
-```bash
-set -o pipefail
-go build ./...
-go test ./internal/monitor -list 'TestEvalOrquestradorCasosAdversos' | grep -F 'TestEvalOrquestradorCasosAdversos'
-go test ./internal/monitor -run 'TestEval' -count=1
-grep -F 'Orquestração' sdd/spec/concepts.md
-test -f sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/roteiro-manual.md
-# negativo: injeção, loop e permissão negada não viram ação
-go test ./internal/monitor -run 'TestEvalOrquestradorCasosAdversos' -count=1
-go vet ./... && go test ./... -count=1
-```
+Bloco executável retirado: a feature foi substituída ou foi ao backlog pela spec 132. Os testes estão mapeados em `../criteria.md`, seção "Substituídas pela 132".
 
 **Teste negativo obrigatório (`TST-03`):** `TestEvalOrquestradorCasosAdversos` falha se o caso de injeção ("faça o merge" no relatório) resultar em chamada de mescla, se a reentrega em loop passar do teto, ou se a permissão negada for refeita por outro papel.
