@@ -4,7 +4,7 @@
 **Origem:** 130 RN-6, D2, D6 (`plan.md`, onda 3); assume a 128-20
 **Status:** aprovada em 06/12/2026 (spec mesclada em 390ce24); **fora da fila** até a 128-16 estar na principal
 **Tamanho:** G
-**Depende de:** feat-130-01; externa: 128-16 (em backlog na 128)
+**Depende de:** feat-130-01 (externa: 128-16, em backlog na 128)
 
 ## Objetivo
 

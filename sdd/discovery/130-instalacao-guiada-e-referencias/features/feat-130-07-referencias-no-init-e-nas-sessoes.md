@@ -4,7 +4,7 @@
 **Origem:** 130 jornada passos 4 e 5, RN-4, RN-6, RN-7, D2, D6 (`plan.md`, onda 3); assume a 128-21 e o resto da 128-17
 **Status:** aprovada em 06/12/2026 (spec mesclada em 390ce24); **fora da fila** até a 130-06 e a 128-16 estarem na principal
 **Tamanho:** G
-**Depende de:** feat-130-02, feat-130-06; externa: 128-16 (`catalogo.Opcoes`) e 128-18 (instalação do arsenal e `doctor` com a origem)
+**Depende de:** feat-130-02, feat-130-06 (externas: 128-16 com `catalogo.Opcoes` e 128-18 com a instalação do arsenal e o `doctor` mostrando a origem)
 **Telas do protótipo:** repositórios de referência (lista com tipo, "+ Adicionar outro") e linguagem vinda do catálogo
 
 ## Objetivo
