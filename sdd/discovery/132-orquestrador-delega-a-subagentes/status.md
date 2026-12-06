@@ -11,4 +11,4 @@
 - **D5** Codex, Gemini e Copilot só por worker. Rec.: sim. Não: feature gera os agentes nativos.
 - **D6** Job isolado no worktree: paralelo interno 1, sem aninhar. Rec.: sim. Não: teto N vezes o interno.
 - **D7** `isolation` e `omitClaudeMd` no builder e pm-architect. Rec.: sim. Não: dica, com CLAUDE.md.
-- **D8** Dispatch usa `BranchDaFeature` (já existe): paralelo na iniciativa. Rec.: sim. Não: só entre iniciativas.
+- **D8** Dispatch usa `BranchDaFeature`: paralelo na iniciativa. Rec.: sim. Não: só entre iniciativas, sem esse teste.
