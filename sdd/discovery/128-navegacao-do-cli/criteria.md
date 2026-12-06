@@ -1,7 +1,7 @@
 # Critérios: 128 Navegação do CLI
 
 ## Modelo do módulo
-**Enxuto** (`ARQ-11`): estende dois donos que já existem (`concepts.md`, linhas "Menu do `forge`" e "Fila com Drill-Down"). `internal/survey` é o único pacote que importa `charmbracelet` e passa a ter o contrato de teclas, o detector de modo de interação, o motor de navegação (pilha com trilha e cursor) e os dois modelos bubbletea (fila e painel vivo). `cmd/forge-sdd` declara a árvore do menu como dados e só liga cada folha ao `RunE` do subcomando (`ARQ-01`, ADR-0005 D-7). O render do painel continua em `internal/pipeline` (`FormatRichDashboard`) e entra no `survey` como função, sem import novo (`ARQ-02`). Ondas 1 a 4: nenhum pacote novo. Onda 5: **um pacote novo, `internal/catalogo`**, porque "catálogo de harness" é conceito novo e precisa de casa única (`DUP-01`): guarda o `embed.FS` do arsenal e o `catalogo.json`, e responde opções, documentos e conectores; `internal/survey` (lista) e `internal/scaffold` (instalação) só o consultam, e ele não importa ninguém (`ARQ-02`). Nenhum subcomando de topo novo (`ARQ-06`): a listagem é a flag `forge init --listar-opcoes`.
+**Enxuto** (`ARQ-11`): estende dois donos que já existem (`concepts.md`, linhas "Menu do `forge`" e "Fila com Drill-Down"). `internal/survey` é o único pacote que importa `charmbracelet` e passa a ter o contrato de teclas, o detector de modo de interação, o motor de navegação (pilha com trilha e cursor) e os dois modelos bubbletea (fila e painel vivo). `cmd/forge-sdd` declara a árvore do menu como dados e só liga cada folha ao `RunE` do subcomando (`ARQ-01`, ADR-0005 D-7). O render do painel continua em `internal/pipeline` (`FormatRichDashboard`) e entra no `survey` como função, sem import novo (`ARQ-02`). Ondas 1 a 4: nenhum pacote novo. Onda 5: **um pacote novo, `internal/catalogo`**, porque "catálogo de harness" é conceito novo e precisa de casa única (`DUP-01`): guarda o `embed.FS` do arsenal e o `catalogo.json`, e responde opções, documentos e conectores; `cmd/forge-sdd` (flags e `--listar-opcoes`) e `internal/scaffold` (instalação) só o consultam; o assistente interativo em `internal/survey` passa a consultá-lo na 130-07, e ele não importa ninguém (`ARQ-02`). Nenhum subcomando de topo novo (`ARQ-06`): a listagem é a flag `forge init --listar-opcoes`.
 
 ## Decisões do projeto aplicadas
 - **ADR-0005 (aprovada):** o menu é a porta de entrada e executa o `RunE` (D-7); sem TTY imprime a ajuda curta e sai com 0. Esta iniciativa mantém as duas coisas.
@@ -21,7 +21,7 @@
 |---|---|---|---|---|
 | Seletor, confirmação e pausa | `internal/survey/select.go:30-72` | `SelectOne`, `ConfirmYesNo`, `Pause` com `menuKeyMap` | **estender** | recebem o construtor único de formulário e o detector de modo |
 | Mapa de teclas | `internal/survey/select.go:22-26` | `menuKeyMap`: Esc e Ctrl+C = voltar | **estender** | Ctrl+C passa a sair (D3); rodapé com as teclas |
-| Formulários do `init`, `update`, upgrade, multisseleção | `internal/survey/survey.go:12-253` | 5 `huh.NewForm` sem o mapa de teclas | **estender** | passam pelo construtor único; `init` vira páginas com plano |
+| Formulários do `init`, `update`, upgrade, multisseleção | `internal/survey/survey.go:12-253` | 5 `huh.NewForm` sem o mapa de teclas | **estender** | passam pelo construtor único; o `init` em páginas é da 130 (130-02) |
 | Gesto ← → | `internal/survey/gesture.go:17-78`, `cmd/forge-sdd/menu.go:381-409` | `SelectGesture` e `applyAutonomyGesture` (iniciativa 88) | **reusar** | o gesto fica (D2); vira atalho declarado da tela raiz com rótulo no rodapé; o item de Configurar chama o mesmo `applyAutonomyGesture` (`DUP-01`) |
 | Interface de prompt dos testes | `cmd/forge-sdd/menu.go:29-35` | `prompter` com fake nos testes | **estender** | ganha a pilha de navegação; fakes continuam valendo |
 | Detecção de TTY | `cmd/forge-sdd/menu.go:51-53` | `isInteractive` (variável injetável) | **estender** | vira `survey.ModoInteracao` (TTY, `--non-interactive`, `CI`, acessível) |
@@ -36,7 +36,7 @@
 | Painel vivo | `internal/pipeline/status_live.go:388-440` | laço ANSI, só Ctrl+C | **estender** | render fica; o laço vira modelo bubbletea em `survey` |
 | Fluxo "Iniciar esteira" | `sdd/discovery/97-finalizar-implementacoes-pendentes/features/feat-97-05-prompt-unico-e-atalho-do-menu.md` | "Abrir com o salvo", worktrees uma vez | **reusar** | pré-requisito, fora do escopo |
 | Skills e conceitos | `sdd/spec/concepts.md:26,37`, `.agents/skills/novo-subcomando-cli-sdd` | donos do menu e da fila; skill de subcomando | **reusar** | ondas 1 a 4 sem dono novo; flags novas seguem a skill |
-| Escolha de stack e banco | `internal/survey/survey.go:31-50`, `internal/config/config.go:44,164-165,196-200`, `cmd/forge-sdd/main.go:510-511` | listas fixas (Go, Node.js, Python, Rust, Outro; PostgreSQL, SQLite, MongoDB, Nenhum) e flags `--stack`/`--db` sem validação | **estender** | listas passam a vir do catálogo, com "Outro"; valores antigos fora do catálogo viram `outro:<nome>` (RN-9) |
+| Escolha de stack e banco | `internal/survey/survey.go:31-50`, `internal/config/config.go:44,164-165,196-200`, `cmd/forge-sdd/main.go:510-511` | listas fixas (Go, Node.js, Python, Rust, Outro; PostgreSQL, SQLite, MongoDB, Nenhum) e flags `--stack`/`--db` sem validação | **estender** | flags passam a validar pelo catálogo, com "Outro" (128-19); a lista interativa vem do catálogo na 130-07; valores antigos fora do catálogo viram `outro:<nome>` (RN-9) |
 | Templates embutidos | `internal/scaffold/scaffold.go:21-22` (`templatesFS`), `internal/scaffold/templates/` | harness SDD do forge renderizado com `text/template` | **reusar** a instalação, **não misturar** o conteúdo | o arsenal vai num `embed.FS` próprio, copiado sem render; `templates/` continua só com o harness do forge |
 | Rules de stack no arsenal | `/Users/nathanamorim/git/arsenal-ia` (`ccdfc92`): `stacks/`, `padroes-arquiteturais/`, `plataformas/`, `principios/` | 7 stacks, 4 padrões, 6 princípios, 4 plataformas com frontmatter e `index.json` | **reusar** (cópia sincronizada, sem edição) | fonte única fora do forge; o sincronizador e o teste de hash impedem divergência (`DUP-01`) |
 | `stack.md` do projeto | `internal/scaffold/templates/sdd/spec/stack.md.tmpl` | stack, versões e ferramentas | **estender** | ganha "Escolhas" e "Camada de dados" (RN-10) |
@@ -90,7 +90,7 @@ Container(config, "internal/config", "Go", "forge.json e .sddrc (stack, banco, b
 Container(catalogo, "internal/catalogo", "Go + embed.FS + git (subprocesso)", "origem (embutido ou referência), index.json, catalogo.json, opções, documentos e conectores")
 Container(scaffold, "internal/scaffold", "Go + embed.FS", "templates do harness e instalação em .agents/arsenal/")
 Rel(cmd, survey, "abre telas e prompts")
-Rel(survey, catalogo, "lista opções e conector")
+Rel(survey, catalogo, "lista opções e conector (130-07)")
 Rel(scaffold, catalogo, "pede os documentos da escolha")
 Rel(cmd, pipeline, "passa o render do painel como função")
 Rel(survey, queue, "lê a fila")
@@ -185,8 +185,7 @@ go build -o "${TMPDIR:-/tmp}/forge-128" ./cmd/forge-sdd && test "$(wc -c < "${TM
 # 128-10 modo acessível e NO_COLOR
 go test ./internal/survey -run '^(TestModoAcessivelPorEnvEFlag|TestNoColorSemSequenciaDeCor)$' -count=1
 
-# 128-11 init interativo em páginas mostra o plano antes de gravar
-go test ./cmd/forge-sdd -run '^TestInitInterativoMostraPlanoAntesDeGravar$' -count=1
+# 128-11 movida para a 130 (ver sdd/discovery/130-instalacao-guiada-e-referencias/criteria.md)
 
 # 128-12 fila em bubbletea: ← → trocam de aba; Esc no detalhe volta à mesma linha; laço fora do cmd
 go test ./internal/survey -run '^(TestFilaSetasTrocamAba|TestFilaVoltarDoDetalheMantemLinha)$' -count=1
@@ -209,24 +208,23 @@ test "$(du -sk internal/catalogo/arsenal | cut -f1)" -le 256
 go test ./internal/catalogo -run '^(TestCatalogoDocsExistemNoEmbed|TestCatalogoConfereHashDaOrigem|TestCatalogoLibSugeridaCitadaNoArsenal|TestCatalogoBancoInstalaCamadaDeDados)$' -count=1
 grep -q 'internal/catalogo' sdd/spec/concepts.md
 
-# 128-20 origem externa: contrato do index.json, acesso, clone raso só quando a pessoa informa a origem, sem credencial
-go test ./internal/catalogo -run '^(TestOrigemLeIndexJSON|TestOrigemSemIndiceVaiParaEmbutido|TestOrigemSemAcessoNaoFalha|TestOrigemRecusaCaminhoPerigoso|TestOrigemNaoVazaCredencial)$' -count=1
+# 128-20 movida para a 130 (ver sdd/discovery/130-instalacao-guiada-e-referencias/criteria.md)
 
-# 128-21 pergunta da origem no init e no update, flags, endereço privado fora do git, doctor com origem e commit
-go test ./cmd/forge-sdd ./internal/survey ./internal/doctor -run '^(TestInitPerguntaOrigemAntesDaStack|TestInitSemReferenciaNaoUsaRede|TestEnderecoPrivadoFicaForaDoGit|TestUpdateTrocaCommitSoComConfirmacao|TestDoctorMostraOrigemDoCatalogo)$' -count=1
+# 128-21 movida para a 130 (ver sdd/discovery/130-instalacao-guiada-e-referencias/criteria.md)
 
-# 128-17 escolha guiada no init interativo: só o catálogo, "Outro" pede nome, banco mostra conector da stack
-go test ./internal/survey -run '^(TestEscolhaGuiadaListaSoOCatalogo|TestEscolhaOutroPedeNome|TestBancoMostraConectorDaStack)$' -count=1
+# 128-17 movida para a 130 (ver sdd/discovery/130-instalacao-guiada-e-referencias/criteria.md)
 
 # 128-18 instalação dos documentos escolhidos; dry-run só lista; update reinstala com backup; stack.md com a camada de dados
 go test ./internal/scaffold -run '^(TestInitInstalaArsenalDaEscolha|TestDryRunListaArsenalSemGravar|TestUpdateReinstalaArsenalComBackup|TestArquivoEditadoDoArsenalFicaEGeraNovoMd|TestStackMdRegistraCamadaDeDados)$' -count=1
 
 # 128-19 flags pelo catálogo, --listar-opcoes e /constitution
-go test ./cmd/forge-sdd -run '^(TestInitListarOpcoesJSON|TestInitListarOpcoesNaoGrava|TestFlagForaDoCatalogoViraOutroComAviso)$' -count=1
+go test ./cmd/forge-sdd -run '^(TestInitListarOpcoesJSON|TestInitListarOpcoesNaoGrava|TestFlagForaDoCatalogoViraOutroComAviso|TestListarOpcoesJSONTemConectorDoBanco|TestFlagOutroSemNomeReprova)$' -count=1
+go test ./internal/config -run '^TestSddrcCamposOpcionaisArquiteturaBackendFrontend$' -count=1
+grep -q 'Outro' internal/scaffold/templates/.agents/skills/sdd-concepcao/references/constitution.md.tmpl
 grep -q -- '--listar-opcoes' internal/scaffold/templates/.agents/skills/sdd-concepcao/references/constitution.md.tmpl
 grep -q -- '--listar-opcoes' .agents/skills/sdd-concepcao/references/constitution.md
 
-# negativo: prompt com --non-interactive não abre; comando visível sem grupo reprova; atalho sem rótulo reprova; gesto → sem confirmação não grava; init sem confirmar não grava; opção sem harness não aparece (só via "Outro"); "Outro" sem nome reprova
+# negativo: prompt com --non-interactive não abre; comando visível sem grupo reprova; atalho sem rótulo reprova; gesto → sem confirmação não grava; opção sem harness não aparece (só via "Outro")
 go test ./internal/survey -list '^TestPromptNaoAbreComNonInteractive$' | grep -x TestPromptNaoAbreComNonInteractive >/dev/null
 go test ./internal/survey -run '^TestPromptNaoAbreComNonInteractive$' -count=1
 go test ./cmd/forge-sdd -list '^TestTodoComandoVisivelTemGrupo$' | grep -x TestTodoComandoVisivelTemGrupo >/dev/null
@@ -235,17 +233,13 @@ go test ./internal/survey -list '^TestAtalhoSemRotuloReprova$' | grep -x TestAta
 go test ./internal/survey -run '^TestAtalhoSemRotuloReprova$' -count=1
 go test ./cmd/forge-sdd -list '^TestGestoSemConfirmacaoNaoGrava$' | grep -x TestGestoSemConfirmacaoNaoGrava >/dev/null
 go test ./cmd/forge-sdd -run '^TestGestoSemConfirmacaoNaoGrava$' -count=1
-go test ./cmd/forge-sdd -list '^TestInitInterativoNaoGravaSemConfirmar$' | grep -x TestInitInterativoNaoGravaSemConfirmar >/dev/null
-go test ./cmd/forge-sdd -run '^TestInitInterativoNaoGravaSemConfirmar$' -count=1
 go test ./internal/catalogo -list '^TestOpcaoSemHarnessNaoAparece$' | grep -x TestOpcaoSemHarnessNaoAparece >/dev/null
 go test ./internal/catalogo -run '^TestOpcaoSemHarnessNaoAparece$' -count=1
-go test ./internal/survey -list '^TestEscolhaOutroSemNomeReprova$' | grep -x TestEscolhaOutroSemNomeReprova >/dev/null
-go test ./internal/survey -run '^TestEscolhaOutroSemNomeReprova$' -count=1
 
 # todos
 go vet ./... && go test ./... -count=1
 ```
 
-- **O que cada teste negativo prova (`TST-03`):** `TestPromptNaoAbreComNonInteractive` usa um formulário falso que reprova se `Run` for chamado; `TestTodoComandoVisivelTemGrupo` percorre `rootCmd.Commands()` e falha em comando visível sem `GroupID`; `TestAtalhoSemRotuloReprova` declara na árvore um atalho sem rótulo e confere que o navegador recusa a tela; `TestGestoSemConfirmacaoNaoGrava` envia → no menu principal, responde "Não" à confirmação da ADR-0013 e confere que `forge.json` não mudou; `TestOpcaoSemHarnessNaoAparece` monta um catálogo de teste com uma opção cujo documento não está no `embed.FS` (e confere `rust` e `mongo` no catálogo real) e verifica que nenhuma aparece em `Opcoes`, mas `Validar("rust")` devolve `outro:rust`; `TestEscolhaOutroSemNomeReprova` escolhe "Outro" com nome vazio e espera o erro de validação; `TestInitInterativoNaoGravaSemConfirmar` responde "Não" ao plano e confere `t.TempDir()` vazio (`TST-04`).
+- **O que cada teste negativo prova (`TST-03`):** `TestPromptNaoAbreComNonInteractive` usa um formulário falso que reprova se `Run` for chamado; `TestTodoComandoVisivelTemGrupo` percorre `rootCmd.Commands()` e falha em comando visível sem `GroupID`; `TestAtalhoSemRotuloReprova` declara na árvore um atalho sem rótulo e confere que o navegador recusa a tela; `TestGestoSemConfirmacaoNaoGrava` envia → no menu principal, responde "Não" à confirmação da ADR-0013 e confere que `forge.json` não mudou; `TestOpcaoSemHarnessNaoAparece` monta um catálogo de teste com uma opção cujo documento não está no `embed.FS` (e confere `rust` e `mongo` no catálogo real) e verifica que nenhuma aparece em `Opcoes`, mas `Validar("rust")` devolve `outro:rust`. (Os negativos da antiga 128-11 e 128-17 foram para a 130: `TestInitCancelarNoResumoNaoGrava` e `TestOutroPedeNome`.)
 - **Peso do binário:** 20.533.000 bytes = 17.855.202 (5.3.1-beta, darwin/arm64, medido em 30/11/2026) + 15%. Em outra plataforma, o Builder mede a base antes do `go get` e aplica os mesmos 15%.
-- **Prova manual (dono):** `forge` num projeto instalado mostra o próximo passo no topo e o rodapé "→ modo avançado · ← modo normal"; → pede a confirmação e liga; `forge init` num diretório vazio lista só stacks do catálogo mais "Outro", e ao escolher Node.js + PostgreSQL mostra Prisma, Drizzle ou Kysely atrás de repositório; Esc sobe um nível em qualquer tela e Ctrl+C sai; a fila troca de aba com ← → e volta à mesma linha; `FORGE_ACESSIVEL=1 forge` pergunta linha a linha; `CI=true forge init` falha com código 3 e cita `--yes`.
+- **Prova manual (dono):** `forge` num projeto instalado mostra o próximo passo no topo e o rodapé "→ modo avançado · ← modo normal"; → pede a confirmação e liga; `forge init --listar-opcoes --json` mostra só opções do catálogo e, para Node.js + PostgreSQL, Prisma, Drizzle ou Kysely atrás de repositório (128-19); o assistente interativo do `init` tem prova própria na 130; Esc sobe um nível em qualquer tela e Ctrl+C sai; a fila troca de aba com ← → e volta à mesma linha; `FORGE_ACESSIVEL=1 forge` pergunta linha a linha; `CI=true forge init` falha com código 3 e cita `--yes`.

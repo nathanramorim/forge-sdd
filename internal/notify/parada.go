@@ -1,6 +1,21 @@
 package notify
 
-import "strings"
+import (
+	"strconv"
+	"strings"
+)
+
+// NovoPRFinalPronto avisa o dono de que o PR final saiu do draft com parecer conforme do HEAD e CI
+// verde: só falta o merge, que é dele (ADR-0035 D-4). Texto fixo; iniciativa e HEAD saneados.
+func NovoPRFinalPronto(iniciativa string, pr int, head string) Notification {
+	alvo := Sanitize(iniciativa, 100, false)
+	return Notification{
+		Type:    TypeInfo,
+		Title:   "PR final pronto para mesclar: " + alvo,
+		Message: "O PR final de " + alvo + " (#" + strconv.Itoa(pr) + ") tem parecer conforme do HEAD " + Sanitize(head, 7, false) + " e a CI verde. O merge é seu; nenhum agente mescla.",
+		Feature: alvo,
+	}
+}
 
 // Motivos de parada da esteira (feat-126-09, ADR-0035 D-6). O pacote não importa o pipeline: os
 // valores são os mesmos de `pipeline.Parada*` e a correspondência é conferida por teste.
