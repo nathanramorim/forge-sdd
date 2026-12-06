@@ -6,6 +6,14 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
+### Em preparação para a 5.4.1: O Perfil do Copilot CLI com Flags Confirmadas (feat-131-03)
+
+*   **Worker do Copilot com saída estruturada.** O perfil `copilot` passa a rodar `copilot -p {prompt} -n {name} --no-ask-user --no-custom-instructions --output-format json {permissions} {model} {effort}`, com as flags confirmadas na referência oficial do `@github/copilot` 1.0.121. Sem `--agent` por enquanto (fica para a 131-07).
+*   **Só a sessão do dono lê as instruções do projeto.** O worker e as sessões de Builder e Reviewer do modo `live` rodam com `--no-custom-instructions`; a Discovery aberta pelo `forge up` continua com as instruções. A skill `sdd-concepcao` ganhou o que faltava do ciclo: uma branch por iniciativa e nunca em `main`, o `status.md` atualizado e o `context7`.
+*   **Modelo e esforço no Copilot.** O Configurar aceita `--model` (inclusive `auto`) e `--effort` (`low` a `max`) para o Copilot; sem escolha, o comando fica igual.
+*   **Migração do `forge.json`.** O perfil `copilot` gravado igual ao padrão antigo vira o novo sozinho. O perfil que você editou nunca é sobrescrito: o menu e o `forge up` avisam quando ele não tem `--no-custom-instructions`.
+*   **Dicas certas de login e instalação.** Agente sem login sugere `copilot login` ou `COPILOT_GITHUB_TOKEN` (PAT fine-grained com "Copilot Requests"); a instalação lembra que o npm exige Node.js 22+.
+
 ### Versão 5.4.0 — A Esteira Anda Sozinha e Só o Dono Mescla (Beta)
 
 Compatível com a 5.0.0 e inclui tudo da 5.3.6-beta. O orquestrador do chat passa a rotear por uma tabela, guardar o que delegou, conferir a entrega antes de chegar a você e segurar trabalho novo quando há coisa demais esperando por você; um condutor em segundo plano faz a fila andar e, no modo `no-fim`, leva as tasks até um único PR final em draft, revisado. Aprovar uma spec passa a ser você mesclar o PR na principal, e nenhum agente mescla na principal sem a sua liberação. Chegam também os módulos externos opcionais (instalar, autorizar, rodar, diagnosticar e receber eventos), o `forge estimar` com a faixa de tokens por papel e por feature e a régua que mede o próprio erro, e o fatiamento vertical no `/split-features`, no plano e no Reviewer (iniciativas 126, 109, 110 e 120).

@@ -79,13 +79,20 @@
         "-n",
         "{name}",
         "--no-ask-user",
-        "{permissions}"
+        "--no-custom-instructions",
+        "--output-format",
+        "json",
+        "{permissions}",
+        "{model}",
+        "{effort}"
       ],
       "interactive_args": [
         "-i",
         "{prompt}",
         "-n",
-        "{name}"
+        "{name}",
+        "{model}",
+        "{effort}"
       ],
       "reset_command": "/clear"
     },

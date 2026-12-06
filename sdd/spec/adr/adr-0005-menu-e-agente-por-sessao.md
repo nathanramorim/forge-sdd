@@ -32,6 +32,8 @@ A 4.1.0-beta abria as três sessões com uma CLI só (`claude` ou `agy`), os com
 
 `-p` é o prompt em `claude`, `gemini` e `copilot`, mas perfil no `codex` (o modo não interativo dele é `codex exec`).
 
+- **Nota (feat-131-03, D5, D6 e D9 da 131 aprovadas em 06/12/2026):** a linha do `copilot` passa a ter worker `copilot -p {prompt} -n {name} --no-ask-user --no-custom-instructions --output-format json {permissions} {model} {effort}` e Discovery `copilot -i {prompt} -n {name} {model} {effort}`, com flags confirmadas na referência oficial do `@github/copilot` 1.0.121. Só a sessão do dono lê as instruções do projeto: as sessões de papel recebem `config.DelegatedArgs`. O `--agent` e a ADR curta que substitui esta linha ficam para a 131-07.
+
 ## Consequências
 
 - **Positivas:** o pipeline abre com o agente que cada pessoa tem, cada sessão pode usar um diferente, e `forge` vira a porta de entrada para os dois fluxos (pipeline ou estrutura padrão), sem decorar comando.

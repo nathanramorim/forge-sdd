@@ -157,9 +157,27 @@ var agentFiles = map[string]struct {
 }{
 	config.CLIClaude:  {[]string{"CLAUDE.md"}, "claude", "npm install -g @anthropic-ai/claude-code"},
 	config.CLIGemini:  {[]string{"GEMINI.md"}, "gemini", "npm install -g @google/antigravity-cli"},
-	config.CLICopilot: {[]string{".github/copilot-instructions.md", "AGENTS.md"}, "copilot", "npm install -g @github/copilot"},
+	config.CLICopilot: {[]string{".github/copilot-instructions.md", "AGENTS.md"}, "copilot", "npm install -g @github/copilot (exige Node.js 22+)"},
 	config.CLICodex:   {[]string{"AGENTS.md"}, "openai", "npm install -g @openai/codex"},
 	config.CLIAgy:     {[]string{"GEMINI.md", "AGENTS.md"}, "gemini", ""},
+}
+
+// AvisosPerfilDelegado lista os papéis delegados (Builder e Reviewer) cujo perfil gravado não traz
+// config.DelegatedArgs da CLI: o perfil editado pela pessoa não é migrado, e o papel carregaria as
+// instruções do projeto em cada task (131 D9). O preflight do menu e o forge up usam esta função.
+func AvisosPerfilDelegado(cfg config.ForgeConfig) []Item {
+	var items []Item
+	for _, role := range config.SessionRoles() {
+		cli := cfg.CLIFor(role)
+		if role == config.SessionRoleDiscovery || cfg.ProfileHasDelegatedArgs(cli) {
+			continue
+		}
+		flags := strings.Join(config.DelegatedArgs(cli), " ")
+		items = append(items, Item{Session: role, Agent: cli, Level: LevelWarn,
+			Message: fmt.Sprintf("o perfil de %s em forge.json foi editado e não tem %s: o papel %s carrega as instruções do projeto em cada task", cli, flags, role),
+			Action:  "adicione " + flags + " em cli_profiles." + cli + ".args"})
+	}
+	return items
 }
 
 // Preflight confere, antes de abrir as sessões, se cada agente escolhido tem a CLI no PATH, os
@@ -231,6 +249,8 @@ func Preflight(dir string, cfg config.ForgeConfig, env PreflightEnv) []Item {
 			}
 		}
 	}
+
+	items = append(items, AvisosPerfilDelegado(cfg)...)
 
 	if env.Git != nil {
 		items = append(items, ChecarPrincipalERemoto(dir, cfg.BaseBranch, env.Git)...)
