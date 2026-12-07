@@ -11,7 +11,7 @@
 
 <h3 align="center">Seu time de IA, com método.<br>Do plano ao PR, sem repetir instruções.</h3>
 
-<p align="center"><strong>Versão atual: 5.0.0 (estável) · prévia: 5.4.0-beta (<code>@beta</code>)</strong> · <a href="sdd/releases/history.md">veja as novidades</a> · <a href="docs/atualizar.md">como atualizar</a></p>
+<p align="center"><strong>Versão atual: 5.0.0 (estável) · prévia: 5.4.1-beta (<code>@beta</code>)</strong> · <a href="sdd/releases/history.md">veja as novidades</a> · <a href="docs/atualizar.md">como atualizar</a></p>
 
 <p align="center">
   <a href="https://forge-sdd.org">Site oficial</a> ·
@@ -205,6 +205,7 @@ A telemetria é opcional e fica no seu projeto. No modo `forge worker --raw`, a 
 
 | Versão | Novidades |
 |---|---|
+| **5.4.1-beta** | Prévia (`@beta`): o `forge init` virou um assistente em páginas, uma pergunta por tela, com resumo antes de gravar e a pergunta de como o projeto está organizado (um projeto, monorepo ou vários repositórios, com o detectado já marcado); o "Iniciar esteira" e o `forge doctor` falam em frases simples (Conversa, Construção e Revisão); o perfil do Copilot CLI usa flags confirmadas, com saída em JSON, modelo e esforço. Rode `forge update`; se você editou o perfil `copilot`, confira o aviso do `--no-custom-instructions`. |
 | **5.4.0-beta** | Prévia (`@beta`): a esteira anda sozinha e só o dono mescla (o orquestrador roteia pela tabela, guarda as delegações, confere a entrega e respeita o WIP humano; o condutor em segundo plano faz a fila andar e, no modo `no-fim`, leva as tasks até um PR final revisado); aprovar a spec é mesclar o PR dela; módulos externos opcionais; `forge estimar` com a faixa de tokens por papel e por feature; fatias verticais no split, no plano e no Reviewer. Rode `forge update` e mescle as specs aprovadas só em branch. |
 | **5.3.6-beta** | Prévia (`@beta`): o `forge status` já vem atualizado (reconcilia com o GitHub, separa o backlog e sugere o `/archive` das entregues); um critério só de "concluída"; reconciliação pelo título; `forge queue merged` aceita estado defasado; archive honesto no progress-log. |
 | **5.3.5-beta** | Prévia (`@beta`): uma versão do forge em todas as janelas (o `forge up` recusa janelas de outra versão e ganha `--reiniciar`; a fila recusa ser regravada por um forge mais antigo; o `forge doctor --harness` mostra a versão de cada worker); o `forge update` mostra o que rodar na versão nova; o release exige a seção da versão no guia de atualização. Feche as janelas antigas antes de atualizar. |
