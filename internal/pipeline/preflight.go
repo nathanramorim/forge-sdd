@@ -7,6 +7,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/forge-sdd/cli/internal/bus"
 	"github.com/forge-sdd/cli/internal/config"
@@ -302,22 +304,44 @@ func PreflightBlocked(items []Item) bool {
 	return false
 }
 
-// FormatPreflight resume os itens em linhas curtas para o terminal e para o menu.
+// FormatPreflight mostra cada item como uma frase, com o nome exibido da sessão (130-03): mesma
+// lista de itens e mesmo nível; o terminal, o menu e o doctor usam esta saída.
 func FormatPreflight(items []Item) string {
 	var b strings.Builder
 	for _, it := range items {
 		mark := map[string]string{LevelOK: "✓", LevelWarn: "!", LevelBlock: "✗"}[it.Level]
-		who := it.Session
+		who := RotuloDoPapel(it.Session)
 		if it.Agent != "" {
-			who += "/" + it.Agent
+			who += " (" + it.Agent + ")"
 		}
 		if who != "" {
 			who += ": "
 		}
-		fmt.Fprintf(&b, "  %s %s%s\n", mark, who, it.Message)
+		fmt.Fprintf(&b, "  %s %s%s\n", mark, who, frase(it.Message))
 		if it.Action != "" {
-			fmt.Fprintf(&b, "      → %s\n", it.Action)
+			fmt.Fprintf(&b, "      → O que fazer: %s\n", it.Action)
 		}
 	}
 	return b.String()
+}
+
+// comandosEmMinusculas são nomes de programa que abrem mensagens e ficam como são escritos.
+var comandosEmMinusculas = map[string]bool{"gh": true, "git": true, "tmux": true, "npm": true, "node": true}
+
+// frase começa a mensagem com maiúscula e a fecha com ponto. A primeira palavra só sobe para
+// maiúscula se for uma palavra comum (sem ponto, hífen ou barra, e não um nome de programa).
+func frase(msg string) string {
+	msg = strings.TrimSpace(msg)
+	if msg == "" {
+		return msg
+	}
+	palavra, _, _ := strings.Cut(msg, " ")
+	if !comandosEmMinusculas[palavra] && !strings.ContainsAny(palavra, "./-_") {
+		r, n := utf8.DecodeRuneInString(msg)
+		msg = string(unicode.ToUpper(r)) + msg[n:]
+	}
+	if !strings.HasSuffix(msg, ".") && !strings.HasSuffix(msg, "?") && !strings.HasSuffix(msg, "!") {
+		msg += "."
+	}
+	return msg
 }

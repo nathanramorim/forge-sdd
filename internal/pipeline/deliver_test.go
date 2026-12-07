@@ -844,8 +844,8 @@ func TestWorkerApprovalAlert(t *testing.T) {
 	require.NoError(t, SetApprovalAlert(dMock, "=sess:forge.1", "forge-builder", false))
 	titles := dMock.Titles()
 	require.Len(t, titles, 2)
-	assert.Contains(t, titles[0], "⚠️ APROVAÇÃO NECESSÁRIA ❯ forge-builder")
-	assert.Equal(t, "forge-builder", titles[1])
+	assert.Contains(t, titles[0], "⚠️ APROVAÇÃO NECESSÁRIA ❯ Construção")
+	assert.Equal(t, "Construção", titles[1], "o painel mostra o título exibido, não o nome da sessão")
 
 	// 3. Transição de status durante o ciclo do despachante
 	dir, job := setupProjectWithJob(t, layout.RoleBuilder)
@@ -907,7 +907,7 @@ func TestWorkerApprovalAlert(t *testing.T) {
 		if strings.Contains(pt, "APROVAÇÃO NECESSÁRIA") {
 			hadAlert = true
 		}
-		if pt == "forge-builder" {
+		if pt == "Construção" {
 			hadRestore = true
 		}
 	}

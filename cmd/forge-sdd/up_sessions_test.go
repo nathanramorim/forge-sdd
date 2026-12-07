@@ -115,7 +115,7 @@ func TestUp_Terminal(t *testing.T) {
 		require.NoError(t, err)
 		assert.Contains(t, out, "tmux new-session -d -s forge-")
 		assert.Contains(t, out, "split-window -h")
-		assert.Contains(t, out, "-T forge-reviewer")
+		assert.Contains(t, out, "-T Revisão")
 		assert.Contains(t, out, "[DRY-RUN] Nada foi aberto (sessão tmux forge-")
 	}
 }

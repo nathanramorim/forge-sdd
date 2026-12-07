@@ -129,3 +129,13 @@ func TestCalculateTaskTokenMetrics_ByStageAndTotal(t *testing.T) {
 	assert.Equal(t, 0, mQueued.ReviewerTokens)
 	assert.Equal(t, 5000, mQueued.TotalTokens)
 }
+
+// Os títulos exibidos dos painéis (130-03) ainda casam com o papel, para os tokens por processo.
+func TestNormalizeRoleComTitulosExibidos(t *testing.T) {
+	assert.Equal(t, layout.RoleDiscovery, NormalizeRole("Conversa │ 🪙 12k tok"))
+	assert.Equal(t, layout.RoleBuilder, NormalizeRole("Construção"))
+	assert.Equal(t, layout.RoleBuilder, NormalizeRole("forge-ctl (Controle da Construção)"))
+	assert.Equal(t, layout.RoleReviewer, NormalizeRole("Revisão"))
+	assert.Equal(t, layout.RoleReviewer, NormalizeRole("forge-ctl (Controle da Revisão)"))
+	assert.Equal(t, "", NormalizeRole("Painel qualquer"), "título sem papel não vira papel")
+}

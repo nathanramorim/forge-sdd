@@ -177,10 +177,10 @@ func menuComSalvo(t *testing.T, escolha string) (string, *scripted, *runLog, *in
 	comTTY(t)
 	n := multiSelectContado(t, func([]survey.MultiSelectOption) []string { return nil })
 	p := &scripted{selects: map[string][]string{
-		"Forge SDD":                  {valUp, "<esc>"},
-		"Abrir com o salvo":          {escolha},
-		"Agente da sessão":           {config.CLIClaude, config.CLIClaude, config.CLIClaude},
-		"Permissões do Builder e do": {config.PermissionProject},
+		"Forge SDD":                   {valUp, "<esc>"},
+		"Da última vez você escolheu": {escolha},
+		"Agente da sessão":            {config.CLIClaude, config.CLIClaude, config.CLIClaude},
+		"Permissões do Builder e do":  {config.PermissionProject},
 	}, confirms: []bool{true}}
 	env, rl, _ := menuFor(t, dir, p, allFound())
 	require.NoError(t, runMenu(env))
@@ -193,7 +193,14 @@ func TestMenuAbrirComSalvoPulaChooseAgents(t *testing.T) {
 	assert.NotContains(t, asked, "Agente da sessão")
 	assert.NotContains(t, asked, "Permissões do Builder")
 	assert.NotContains(t, asked, "Abrir agora?")
-	assert.Contains(t, asked, "Abrir com o salvo (discovery claude · builder codex · reviewer claude · permissões ")
+	assert.Contains(t, asked, "Da última vez você escolheu Conversa: claude · Construção: codex · Revisão: claude · permissões ")
+	assert.NotContains(t, asked, "Abrir com o salvo", "a pergunta antiga, com nomes internos, sumiu")
+	assert.NotContains(t, asked, "discovery claude", "o resumo não mostra o nome interno do papel")
+	for title, opts := range p.opts {
+		if strings.HasPrefix(title, "Da última vez você escolheu") {
+			assert.Equal(t, []menuOption{{Label: "Abrir", Value: "abrir"}, {Label: "Mudar algo", Value: "reconfigurar"}}, opts)
+		}
+	}
 	assert.Equal(t, [][]string{{"up", "--dir", dir, "--sem-limpeza"}}, rl.calls)
 	cfg, _, err := config.LoadForgeConfig(dir)
 	require.NoError(t, err)
@@ -212,8 +219,8 @@ func TestMenuAbrirComSalvoBloqueadoNaoAbre(t *testing.T) {
 		return "/usr/bin/" + n, nil
 	}
 	p := &scripted{selects: map[string][]string{
-		"Forge SDD":         {valUp, "<esc>"},
-		"Abrir com o salvo": {"abrir"},
+		"Forge SDD":                   {valUp, "<esc>"},
+		"Da última vez você escolheu": {"abrir"},
 	}}
 	env, rl, out := menuFor(t, dir, p, penv)
 	require.NoError(t, runMenu(env))
@@ -242,7 +249,7 @@ func TestMenuSemSalvoVaiParaReconfigurar(t *testing.T) {
 	}, confirms: []bool{true}}
 	env, rl, _ := menuFor(t, dir, p, allFound())
 	require.NoError(t, runMenu(env))
-	assert.Zero(t, countPrefix(p.asked, "Abrir com o salvo"), "primeira vez não oferece o salvo")
+	assert.Zero(t, countPrefix(p.asked, "Da última vez você escolheu"), "primeira vez não oferece o salvo")
 	assert.Equal(t, 3, countPrefix(p.asked, "Agente da sessão"))
 	assert.Equal(t, [][]string{{"up", "--dir", dir, "--sem-limpeza"}}, rl.calls)
 }

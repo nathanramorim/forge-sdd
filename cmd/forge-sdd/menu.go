@@ -390,7 +390,7 @@ func (e *menuEnv) choosePermissions(cfg config.ForgeConfig) (config.ForgeConfig,
 func summary(cfg config.ForgeConfig) string {
 	var parts []string
 	for _, role := range config.SessionRoles() {
-		parts = append(parts, role+" "+cfg.CLIFor(role))
+		parts = append(parts, pipeline.RotuloDoPapel(role)+": "+cfg.CLIFor(role))
 	}
 	return strings.Join(parts, " · ")
 }
@@ -431,9 +431,9 @@ func (e *menuEnv) startSessions(gesture string) {
 	checkStaleWorktrees(e.dir, e.out)
 	abrir := false
 	if len(cfg.Sessions) > 0 {
-		choice, err := e.p.Select("Abrir com o salvo ("+e.openLine(cfg)+")?", []menuOption{
+		choice, err := e.p.Select("Da última vez você escolheu "+e.openLine(cfg)+". Abrir assim?", []menuOption{
 			{Label: "Abrir", Value: "abrir"},
-			{Label: "Reconfigurar", Value: "reconfigurar"},
+			{Label: "Mudar algo", Value: "reconfigurar"},
 		}, "abrir")
 		if err != nil {
 			return
