@@ -1,6 +1,6 @@
 # ADR-0040 (rascunho): Organização do projeto e repositórios de referência tipados
 
-- **Status:** `proposto` (iniciativa 130; vira `aprovado` com a Aprovação da spec e é movido para `sdd/spec/adr/` na task 130-04; 0039 está reservada para a 128; confirmar o próximo livre ao mover)
+- **Status:** `proposto` (iniciativa 130; vira `aprovado` com a Aprovação da spec e é movido para `sdd/spec/adr/` quando a 130-06/07 entrar, porque cobre também a D-3 e a D-4 delas, que dependem da 128; o número ainda não está fixado: 0039 está reservada para a 128, e o próximo livre é confirmado ao mover)
 - **Regras afetadas:** `DUP-01` (conceito novo `internal/workspace`), `SEG-01` a `SEG-05`, `FLX-08`. Nenhum ID criado ou removido.
 - **Relação:** estende a ADR-0025 na decisão 5 ("o Go não faz rede"): o clone por `git` em subprocesso depende da D-11 do rascunho ADR-0039 aprovada; e **restringe** a decisão 3 em vários repositórios (o forge grava só na pasta de cima, nunca nos repositórios filhos; o hub vira essa pasta). **Substitui em parte** o rascunho ADR-0039 da 128: na D-8, banco, arquitetura, backend e frontend saem do `init` interativo e ficam na `/constitution` e nas flags (D1 da 130, aprovada em 06/12/2026); na D-11, a origem vira lista tipada, e só o tipo `codigo` sem índice cai no embutido (os outros tipos copiam `.md` até o teto).
 

@@ -22,9 +22,9 @@ func telasDoAssistente(t *testing.T, cfg *config.Config) (nomes []string, telas 
 func TestAssistenteUmaPerguntaPorPagina(t *testing.T) {
 	cfg := config.Defaults()
 	nomes, telas := telasDoAssistente(t, &cfg)
-	assert.Equal(t, []string{"boas-vindas", "nome", "linguagem", "assistente"}, nomes)
+	assert.Equal(t, []string{"boas-vindas", "nome", "organizacao", "linguagem", "assistente"}, nomes)
 
-	perguntas := []string{"Bem-vindo ao forge", "nome do projeto", "linguagem principal", "assistente de IA"}
+	perguntas := []string{"Bem-vindo ao forge", "nome do projeto", "está organizado", "linguagem principal", "assistente de IA"}
 	for i, tela := range telas {
 		assert.Contains(t, tela, perguntas[i], "página %s", nomes[i])
 		for j, outra := range perguntas {
@@ -121,4 +121,31 @@ func indice(lista []string, alvo string) int {
 		}
 	}
 	return -1
+}
+
+func TestPaginaOrganizacaoMarcaODetectado(t *testing.T) {
+	cfg := config.Defaults()
+	cfg.Organizacao = "varios-repositorios"
+	cfg.Projetos = []config.Projeto{{Pasta: "api", Linguagem: "go"}, {Pasta: "web", Linguagem: "node"}, {Pasta: "docs"}}
+	nomes, telas := telasDoAssistente(t, &cfg)
+	tela := telas[indice(nomes, "organizacao")]
+	assert.Contains(t, tela, "Vários repositórios: cada pasta tem o próprio git (detectado)")
+	assert.NotContains(t, tela, "Um projeto só (detectado)")
+	assert.Contains(t, tela, "api (Go), web (Node.js / TypeScript), docs", "mostra o que achou")
+	assert.Contains(t, tela, "submódulo", "explica que submódulo conta como outro repositório")
+	assert.Equal(t, "varios-repositorios", cfg.Organizacao, "a opção detectada já vem escolhida")
+	assert.Less(t, indice(nomes, "organizacao"), indice(nomes, "linguagem"), "organização vem antes da linguagem")
+
+	semDeteccao := config.Defaults()
+	_, telas = telasDoAssistente(t, &semDeteccao)
+	assert.Contains(t, strings.Join(telas, "\n"), "Não achei outros projetos")
+	assert.NotContains(t, strings.Join(telas, "\n"), "(detectado)", "sem detecção nada é marcado")
+	assert.Equal(t, "um-projeto", semDeteccao.Organizacao, "sem detecção o padrão é um projeto")
+
+	r := Resumo{Projeto: "loja", Pasta: "/x", Linguagem: "go", Organizacao: "varios-repositorios", Projetos: cfg.Projetos, GitInit: true}
+	texto := r.Texto()
+	assert.Contains(t, texto, "Organização: Vários repositórios")
+	assert.Contains(t, texto, "Projetos achados: api (Go)")
+	assert.Contains(t, texto, "Nada muda dentro dos repositórios.")
+	assert.Contains(t, texto, "git init")
 }
