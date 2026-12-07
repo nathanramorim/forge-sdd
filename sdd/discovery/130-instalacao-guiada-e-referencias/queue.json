@@ -3,13 +3,13 @@
   "branch": "",
   "escrito_por": "5.4.0-beta",
   "spec_status": "reviewed",
-  "updated_at": "2026-12-06T22:45:45Z",
+  "updated_at": "2026-12-07T01:27:17Z",
   "items": [
     {
       "task_id": "feat-130-01",
       "title": "feat-130-01: forge-dev e sandbox para testar a instalação no PC",
       "spec_path": "sdd/discovery/130-instalacao-guiada-e-referencias/features/feat-130-01-forge-dev-e-sandbox.md",
-      "status": "queued",
+      "status": "merged",
       "rules": [
         "TST-02",
         "TST-03",
@@ -18,13 +18,15 @@
         "COD-05"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 427,
+      "merged_at": "2026-12-06T23:52:33Z"
     },
     {
       "task_id": "feat-130-02",
       "title": "feat-130-02: o assistente do init em páginas, com logo e resumo antes de gravar",
       "spec_path": "sdd/discovery/130-instalacao-guiada-e-referencias/features/feat-130-02-assistente-do-init-em-paginas.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-130-01"
       ],
@@ -37,13 +39,15 @@
         "TST-04"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 429,
+      "merged_at": "2026-12-07T00:30:59Z"
     },
     {
       "task_id": "feat-130-03",
       "title": "feat-130-03: o \"Iniciar esteira\" com textos simples",
       "spec_path": "sdd/discovery/130-instalacao-guiada-e-referencias/features/feat-130-03-iniciar-esteira-com-textos-simples.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-130-01"
       ],
@@ -53,7 +57,9 @@
         "TST-04"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 430,
+      "merged_at": "2026-12-07T01:26:15Z"
     },
     {
       "task_id": "feat-130-04",
