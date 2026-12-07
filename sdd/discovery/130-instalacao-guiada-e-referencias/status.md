@@ -1,6 +1,6 @@
 # Status: 130-instalacao-guiada-e-referencias
 
-**Status:** em construção; 130-01 (forge-dev e sandbox) em PR draft, aguardando a Conferência 2.
+**Status:** em construção; 130-01 mesclada; 130-02 (assistente do init) em PR draft, aguardando a Conferência 2.
 **Aprovação da spec:** aprovada (spec em 390ce24; D1 a D6 aprovadas pelo dono em 06/12/2026).
 **Origem:** protótipo https://claude.ai/artifact/9dEQh3SWiaV2F4fhmRj6ig.
 **Features:** onda 1: 130-01, 130-02 e 130-03 (dependem da 01); onda 2: 130-04, 130-05 (depende da 02 e da 04); onda 3: 130-06, 130-07 (depende da 02 e da 06).

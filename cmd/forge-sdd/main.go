@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"github.com/mattn/go-isatty"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -139,53 +140,52 @@ func runInitFlow(cmd *cobra.Command, dirArg string) error {
 		}
 	}
 
-	var cfg config.Config
-	if yes {
-		cfg = config.FromFlags(cmd)
-		if f := cmd.Flags().Lookup("agent"); f != nil && f.Changed {
-			agents, err := config.ParseAgents(f.Value.String())
-			if err != nil {
-				return err
-			}
-			cfg.Agents = agents
+	cfg := config.FromFlags(cmd)
+	if f := cmd.Flags().Lookup("agent"); f != nil && f.Changed {
+		agents, err := config.ParseAgents(f.Value.String())
+		if err != nil {
+			return err
 		}
-		cfg.DryRun = dryRun
-
-		// Se o usuário passou um diretório (Caso A), usa esse diretório e ajusta o nome se nameFlag estiver vazia
-		if dirArg != "" {
-			if nameFlag == "" {
-				cfg.Project = defaultProjectName
-			}
-		} else {
-			// CASO B: Sem argumentos (automático via flags)
-			// Usa o nome do projeto para criar a subpasta correspondente
-			targetDir = "./" + cfg.Project
+		cfg.Agents = agents
+	}
+	// Caso A (diretório informado): o nome vem da pasta, a menos que --name diga outro.
+	if dirArg != "" && nameFlag == "" {
+		cfg.Project = defaultProjectName
+	}
+	if !yes {
+		// Modo interativo: o assistente em páginas pergunta só nome, linguagem e assistente de IA;
+		// telemetria, nomenclatura, idioma e banco seguem do padrão e das flags (130 RN-3 e D1).
+		var err error
+		cfg, err = perguntarInit(cfg)
+		if err != nil {
+			return fmt.Errorf("instalação cancelada; nada foi gravado: %w", err)
 		}
-	} else {
-		// Modo interativo
-		if dirArg != "" {
-			// Caso A (interativo): passa o nome padrão obtido do diretório
-			var err error
-			cfg, err = survey.Run(defaultProjectName)
-			if err != nil {
-				return fmt.Errorf("formulário cancelado: %w", err)
-			}
-			cfg.DryRun = dryRun
-		} else {
-			// Caso B (interativo): sem argumentos, coleta o nome do projeto
-			var err error
-			cfg, err = survey.Run("")
-			if err != nil {
-				return fmt.Errorf("formulário cancelado: %w", err)
-			}
-			cfg.DryRun = dryRun
-			// O diretório alvo será a subpasta com o nome do projeto
-			targetDir = "./" + cfg.Project
-		}
+	}
+	cfg.DryRun = dryRun
+	if dirArg == "" {
+		// Caso B (sem diretório): cria a subpasta com o nome do projeto.
+		targetDir = "./" + cfg.Project
 	}
 
 	if cfg.SddVersion == config.Defaults().SddVersion && version != "dev" {
 		cfg.SddVersion = version
+	}
+
+	ci, _ := cmd.Flags().GetBool("ci")
+	if !yes && !cfg.DryRun {
+		// Nada é gravado antes do "Instalar" (ADR-0018, 130 RN-2): o resumo vem do plano do --dry-run.
+		resumo, err := resumoDoInit(cfg, targetDir, ci)
+		if err != nil {
+			return err
+		}
+		instalar, err := confirmarResumo(resumo)
+		if err != nil {
+			return fmt.Errorf("instalação cancelada; nada foi gravado: %w", err)
+		}
+		if !instalar {
+			fmt.Fprintln(cmd.OutOrStdout(), "Instalação cancelada. Nada foi gravado.")
+			return nil
+		}
 	}
 
 	// Criar a pasta se ela não for o diretório atual e se não for dry-run
@@ -199,7 +199,7 @@ func runInitFlow(cmd *cobra.Command, dirArg string) error {
 	if err != nil {
 		return fmt.Errorf("scaffold falhou: %w", err)
 	}
-	if ci, _ := cmd.Flags().GetBool("ci"); ci {
+	if ci {
 		ciFiles, err := scaffold.RenderCI(cfg, targetDir)
 		if err != nil {
 			return fmt.Errorf("workflow forge-pronto falhou: %w", err)
@@ -207,12 +207,16 @@ func runInitFlow(cmd *cobra.Command, dirArg string) error {
 		created = append(created, ciFiles...)
 	}
 
-	printSummaryReport(cfg, targetDir, len(created))
-	if !cfg.DryRun {
-		printCheatSheet(cfg)
-		if tutorial {
-			printTutorialHint()
+	if !yes && !cfg.DryRun {
+		printPronto(cmd.OutOrStdout(), targetDir, len(created))
+	} else {
+		printSummaryReport(cfg, targetDir, len(created))
+		if !cfg.DryRun {
+			printCheatSheet(cfg)
 		}
+	}
+	if tutorial && !cfg.DryRun {
+		printTutorialHint()
 	}
 	conferirGh(cmd.ErrOrStderr(), targetDir, isInteractive() && !yes, cfg.DryRun)
 	return nil
@@ -452,6 +456,51 @@ func updateFlow(cmd *cobra.Command, targetDir string) error {
 		imprimirGuia(cmd.OutOrStdout(), projectVersion, targetVersion)
 	}
 	return nil
+}
+
+// perguntarInit e confirmarResumo são as telas do init interativo; variáveis para os testes.
+var (
+	perguntarInit   = survey.Run
+	confirmarResumo = survey.RunResumo
+)
+
+// resumoDoInit monta o resumo que o assistente mostra antes de gravar, a partir do mesmo plano do
+// --dry-run (scaffold.PlanoDoUpdate, que lista as raízes de scaffold.Run; DUP-01). Não grava nada.
+func resumoDoInit(cfg config.Config, targetDir string, ci bool) (survey.Resumo, error) {
+	itens, err := scaffold.PlanoDoUpdate(targetDir, cfg)
+	if err != nil {
+		return survey.Resumo{}, fmt.Errorf("plano da instalação: %w", err)
+	}
+	r := survey.Resumo{Projeto: cfg.Project, Pasta: pastaLegivel(targetDir), Linguagem: cfg.Stack, Assistentes: cfg.Agents}
+	for _, it := range itens {
+		switch it.Acao {
+		case scaffold.AcaoCriar:
+			r.Criar++
+		case scaffold.AcaoReescrever:
+			r.Atualizar++
+		default:
+			r.Manter++
+		}
+	}
+	if ci {
+		r.Criar++
+	}
+	return r, nil
+}
+
+// printPronto fecha o init interativo com um único próximo passo: a /constitution.
+func printPronto(w io.Writer, targetDir string, n int) {
+	pasta := pastaLegivel(targetDir)
+	fmt.Fprintf(w, "\nPronto! O forge foi instalado em %s (%d arquivos).\n", pasta, n)
+	fmt.Fprintf(w, "Próximo passo: abra o seu assistente de IA na pasta %s e rode /constitution.\n", pasta)
+}
+
+// pastaLegivel mostra o caminho completo da pasta ("." não diz nada a quem está começando).
+func pastaLegivel(targetDir string) string {
+	if abs, err := filepath.Abs(targetDir); err == nil {
+		return abs
+	}
+	return targetDir
 }
 
 // stdinIsTerminal é variável para os testes simularem terminal interativo ou ausência dele.
