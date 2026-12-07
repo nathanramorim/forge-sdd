@@ -1,0 +1,32 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/130-instalacao-guiada-e-referencias/features/feat-130-08-tema-e-componentes-visuais.md",
+  "agent_path": null,
+  "tokens_input": 12626,
+  "tokens_output": 12953,
+  "turns": 0,
+  "duration_seconds": 0,
+  "criterio_atendido": false,
+  "model": "",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "sdd/discovery/130-instalacao-guiada-e-referencias/features/feat-130-08-tema-e-componentes-visuais.md",
+    "sdd/discovery/130-instalacao-guiada-e-referencias/features/feat-130-09-menu-principal-simples.md",
+    "sdd/discovery/130-instalacao-guiada-e-referencias/features/feat-130-10-primeira-vez-da-esteira-e-paineis.md",
+    "sdd/discovery/130-instalacao-guiada-e-referencias/plan.md",
+    "sdd/discovery/130-instalacao-guiada-e-referencias/criteria.md",
+    "sdd/discovery/130-instalacao-guiada-e-referencias/status.md"
+  ],
+  "outcome": "blocked",
+  "sdd_version": "5.4.1-beta",
+  "medicao": "estimado",
+  "complexidade": null,
+  "spec": {
+    "tipo": "feature",
+    "iniciativa": "130-instalacao-guiada-e-referencias",
+    "bytes": 12626,
+    "secoes_obrigatorias": 6
+  }
+}
