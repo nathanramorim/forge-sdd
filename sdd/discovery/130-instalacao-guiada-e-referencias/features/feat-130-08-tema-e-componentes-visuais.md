@@ -32,7 +32,7 @@ Sem cor (`NO_COLOR`) ou sem TTY, os mesmos componentes saem em texto puro: marca
 | `internal/paleta/paleta.go` (novo, pacote folha) | tokens de cor do protótipo (D-12): `Acento #bd93f9`, `FundoSelecionado #221d33`, `FundoCartao #161922`, `BordaCartao #2c313d`, `Recomendado #f1fa8c`, `Ok #50fa7b`, `Aviso #f1fa8c`, `Erro #ff5555`, `Titulo #ffffff`, `Ajuda #a8adb9`, `Cinza #9aa0ad`, `CinzaFraco #7a8090`, `TextoBarra #14111f`; nenhuma cor literal fora dele |
 | `sdd/spec/concepts.md`, `sdd/spec/modules.md` | linha de "paleta do CLI" com dono `internal/paleta` |
 | `internal/survey/tema.go` (novo) | `Tema()`, `Teclas()`, `semCor()` (lê `NO_COLOR` e TTY por `telaAtual`, já existente) |
-| `internal/survey/escolha.go` (novo) | `Escolha`: campo que implementa `huh.Field` do huh v0.3 (D-1); `Option` ganha `Descricao` e `Recomendado` (zero value = comportamento de hoje) |
+| `internal/survey/escolha.go` (novo) | `Escolha`: embute um `*huh.Select[string]` e sobrescreve `Update` (devolvendo a si mesmo), `View` e os `With*` (D-1), para que Enter avance e conclua o formulário com o mecanismo do próprio huh v0.3; `Option` ganha `Descricao` e `Recomendado` (zero value = comportamento de hoje); `SelectOne` e `SelectGesture` passam a usá-lo sem perder o gesto ← → |
 | `internal/survey/componentes.go` (novo) | `Progresso`, `CaixaResumo`, `LinhaChecagem`, `Rodape` |
 | `internal/survey/survey.go`, `select.go`, `gesture.go`, `queue_drilldown.go`, `task_detail.go` | todos os `huh.NewForm` passam por `novoFormulario(...)`, que aplica `Tema()` e `Teclas()`; assistente do `init` usa `Escolha`, `Progresso` e `CaixaResumo` |
 | `internal/survey/testdata/*.golden` (novo) | goldens das telas em 100 colunas, sem cor e com cor |
@@ -40,14 +40,14 @@ Sem cor (`NO_COLOR`) ou sem TTY, os mesmos componentes saem em texto puro: marca
 
 ## Decisões do projeto aplicadas
 
-- **130 critério "survey é o único que importa charmbracelet":** mantido; `bubbletea`, `bubbles` e `lipgloss` já estão no `go.sum` (indiretas do huh v0.3) e passam a diretas em `go.mod` sem versão nova.
+- **130 critério "survey é o único que importa charmbracelet":** mantido; `bubbles` já é dependência direta (`go.mod:6`); `bubbletea` e `lipgloss` já estão no `go.sum` (indiretas do huh v0.3) e passam a diretas em `go.mod` sem versão nova.
 - **ADR-0005 / ADR-0026:** nenhum nome interno muda; só a aparência.
 - **130-02:** páginas, resumo antes de gravar e `--yes` sem perguntas seguem iguais; muda só o render.
 - **128 em backlog:** esta feature assume das tarefas da 128 apenas a ajuda de teclas em pt-BR e o rodapé de teclas (parte da 128-01), como a 128-11 já veio para a 130 (D-2). Esc/Ctrl+C, modo não interativo e huh v1 seguem na 128.
 
 ### Decisões do dono (07/12/2026)
 
-- **D-1 (seletor em cartões no huh v0.3): aprovada pelo dono em 07/12/2026.** O `Select` do huh v0.3.0 desenha cada opção numa linha só (`choicesView`: seletor + `option.Key`), com dois estilos (`SelectedOption`/`Option`); não tem descrição por opção, etiqueta, nem marcador `○` para as não selecionadas. Alternativas: (a) subir o huh (128-09, v1.0.1): troca de versão e `go 1.23`, ainda em backlog, e o `Select` do v1 também desenha uma linha por opção (conferir no context7 antes); (b) um componente próprio só para o seletor, que implementa a interface pública `huh.Field` do v0.3 (Init/Update/View/Focus/Blur/KeyBinds/WithTheme/…), entra nas mesmas páginas (`huh.NewGroup`) e usa só lipgloss e bubbletea que já estão no `go.sum`. **Decidido: (b), componente próprio**, sem dependência nova e sem esperar a 128; quando a 128-09 vier, o `Escolha` segue como campo.
+- **D-1 (seletor em cartões no huh v0.3): aprovada pelo dono em 07/12/2026.** O `Select` do huh v0.3.0 desenha cada opção numa linha só (`choicesView`: seletor + `option.Key`), com dois estilos (`SelectedOption`/`Option`); não tem descrição por opção, etiqueta, nem marcador `○` para as não selecionadas. Alternativas: (a) subir o huh (128-09, v1.0.1), em backlog; (b) componente próprio. **Decidido: (b), componente próprio.** Ajuste técnico após a Conferência 1 (dentro do que o dono aprovou): no huh v0.3.0 o avanço entre campos usa `nextFieldMsg`/`prevFieldMsg`, que não são exportados (`group.go:156-176`); um `huh.Field` escrito do zero fica parado depois do Enter. Por isso o `Escolha` **embute (ou delega a) um `*huh.Select[string]`**: o `Select` interno cuida de teclas, valor, Enter e avanço de campo; o `Escolha` sobrescreve `Update` (repassa a mensagem ao `Select` e devolve a si mesmo, não o `Select`), `View` (desenha os cartões a partir do cursor e das opções) e os `With*` (repassa ao `Select` e devolve o `Escolha`). Sem dependência nova; quando a 128-09 vier, o `Escolha` segue como campo. `TestEscolhaEnterConcluiFormulario` trava o comportamento.
 - **D-2 (fatia da 128 que vem para a 130): aprovada pelo dono em 07/12/2026.** Ajuda de teclas em pt-BR e rodapé (parte da 128-01) vêm para esta feature; o menu por intenção (128-06) vem para a 130-09. **Decidido:** registrar no `status.md` da 128 como a D10 fez, sem mexer no resto da 128.
 - **D-3 (casa da paleta): aprovada pelo dono em 07/12/2026.** Hoje nem `survey` importa `pipeline` nem o contrário (`go list -deps`); a barra do tmux (130-10) precisa das mesmas cores sem puxar o `charmbracelet` para o `pipeline`. **Decidido:** pacote folha `internal/paleta`, só constantes `string` e sem import, usado por `survey` e `pipeline` (`ARQ-02`, sem ciclo). Alternativa: constantes em `internal/survey` e o `pipeline` importando `survey` (traz o huh para o grafo do `pipeline`).
 - **D-12 (cores: protótipo ou design system do forge): aprovada pelo dono em 07/12/2026, roxo do protótipo.** O dono preferiu o roxo do protótipo ao design system do site (`site/src/styles/global.css`, acento `#4f8ef7`), que fica de fora do CLI. Tokens em `internal/paleta` (fonte única): acento `#bd93f9` (borda da opção selecionada, barra cheia do progresso, botão principal); cartão selecionado com fundo `#221d33`; cartão normal com fundo `#161922` e borda `#2c313d`; "recomendado" e ! em `#f1fa8c`; ✓ em `#50fa7b`; ✗ em `#ff5555`; título `#ffffff`; ajuda `#a8adb9`; cinzas secundários `#9aa0ad` e `#7a8090`; barra do tmux `#bd93f9` com texto `#14111f`. Trocar de paleta é mudar só esse arquivo e regenerar os goldens com cor; os goldens sem cor não dependem dela.
@@ -67,7 +67,7 @@ Sem cor (`NO_COLOR`) ou sem TTY, os mesmos componentes saem em texto puro: marca
 
 ## Dependências novas
 
-`Nenhuma` (`SEG-07`): `lipgloss v0.9.1`, `bubbletea v0.25.0` e `bubbles` já estão no `go.sum`; passam de indiretas a diretas no `go.mod`, mesma versão.
+`Nenhuma` (`SEG-07`): `bubbles` já é direta (`go.mod:6`); `lipgloss v0.9.1` e `bubbletea v0.25.0` já estão no `go.sum` e passam de indiretas a diretas no `go.mod`, mesma versão.
 
 ## Rules e IDs da Constituição Aplicáveis
 
@@ -82,11 +82,11 @@ set -o pipefail
 # tema numa fonte única; nenhuma cor literal fora da paleta
 go test ./internal/survey -run '^(TestTemaUsaOsTokensDaPaleta|TestCorSoNaPaleta|TestTodoFormularioUsaTemaETeclas)$' -count=1
 # seletor em cartões: marcador, etiqueta "recomendado", descrição recuada; progresso; caixa; checagem; rodapé
-go test ./internal/survey -run '^(TestEscolhaDesenhaCartaoMarcadorEtiquetaDescricao|TestEscolhaRecomendadaJaMarcada|TestProgressoPassoNDeM|TestCaixaResumoDuasColunas|TestLinhaChecagemSimbolos|TestRodapeBotoesETeclas)$' -count=1
+go test ./internal/survey -run '^(TestEscolhaDesenhaCartaoMarcadorEtiquetaDescricao|TestEscolhaRecomendadaJaMarcada|TestEscolhaEnterConcluiFormulario|TestProgressoPassoNDeM|TestCaixaResumoDuasColunas|TestLinhaChecagemSimbolos|TestRodapeBotoesETeclas)$' -count=1
 # teclas em pt-BR em todos os formulários
 go test ./internal/survey -run '^(TestTeclasEmPortugues|TestAjudaSemIngles)$' -count=1
 # goldens em 100 colunas, sem cor e com cor, de cada página do assistente do init
-go test ./internal/survey -run '^TestGoldenAssistente(SemCor|ComCor)$' -count=1
+go test ./internal/survey -run '^(TestGoldenAssistenteSemCor|TestGoldenAssistenteComCor)$' -count=1
 # fallback: NO_COLOR e sem TTY não emitem ANSI
 go test ./internal/survey -run '^(TestSemCorComNoColor|TestSemCorSemTTY)$' -count=1
 # init não interativo intacto (130-02)
@@ -97,6 +97,8 @@ go test ./internal/survey -list '^TestSemCorComNoColor$' | grep -x TestSemCorCom
 go test ./internal/survey -list '^TestAjudaSemIngles$' | grep -x TestAjudaSemIngles >/dev/null
 go vet ./... && go test ./... -count=1
 ```
+
+**`TestEscolhaEnterConcluiFormulario`:** num `huh.Form` com uma página `Escolha` e outra depois, ↓ e Enter concluem a página, avançam e, no fim, o formulário termina com o valor escolhido gravado; no `SelectGesture`, ← e → continuam devolvendo o gesto (`GestureLeft`/`GestureRight`).
 
 **Testes negativos obrigatórios (`TST-03`):** `TestSemCorComNoColor` falha se qualquer golden sem cor contiver `\x1b[`; `TestAjudaSemIngles` falha se a ajuda de qualquer formulário de `internal/survey` tiver texto em inglês; `TestCorSoNaPaleta` falha se aparecer cor literal (`#xxxxxx` ou `lipgloss.Color(`) em `internal/survey` ou `internal/pipeline` fora de `internal/paleta` (arquivos `_test.go` e `testdata/` à parte).
 

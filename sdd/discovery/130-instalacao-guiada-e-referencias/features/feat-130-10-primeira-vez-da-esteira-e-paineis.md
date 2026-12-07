@@ -17,7 +17,7 @@ Num projeto recém-instalado, "Iniciar esteira" pergunta "O pipeline ainda não 
    - **Passo 2 de 3 — "A IA pode agir sozinha?"** Ajuda: "Você pode mudar isso depois em Configurar." Opções: "Pedir minha confirmação" *(recomendado)* — "A IA pergunta antes de rodar comandos ou mudar arquivos." (`PermissionProject`); "Liberado" — "A IA trabalha sozinha. Use só em ambiente isolado." (`PermissionFull`). Com o modo avançado ligado, o passo 2 não aparece (regra de hoje).
    - **Passo 3 de 3 — "Onde abrir as sessões?"** Opções: "Numa janela só, dividida em 3 (tmux)" *(recomendado)* — "Tudo no mesmo terminal. Fica aberto mesmo se você fechar a janela." (`TerminalTmux`); "Em 3 janelas separadas" — "Uma janela do sistema para cada parte." (`TerminalAuto`). Sem tmux, a primeira opção mostra "(precisa instalar o tmux)" e a recomendada passa a ser a segunda; no Windows, só a segunda (regra de hoje de `chooseTerminal`).
 3. **"Checando antes de abrir"** com `survey.LinhaChecagem` sobre os mesmos itens de `pipeline.Preflight` e as frases de `FormatPreflight` (130-03): ✓ verde, ! amarelo, ✗ bloqueia como hoje; depois a caixa do resumo (`survey.CaixaResumo`: Conversa, Construção, Revisão, Permissões, Onde abrir) e o rodapé "← Voltar · Mudar algo · **Abrir agora**".
-4. **Painéis:** cada painel mostra, ao abrir, o que espera da pessoa. Conversa: "Olá! O que você quer construir? Digite /discovery e descreva a ideia em poucas linhas."; Construção: "Esperando uma tarefa aprovada. Quando a Conversa terminar a spec e você aprovar, eu começo aqui."; Revisão: "Esperando código para revisar. Cada entrega passa por mim antes de chegar para você aprovar." Vale para os dois modos de sessão.
+4. **Painéis:** cada painel mostra, ao abrir, o que espera da pessoa. Conversa: "Olá! O que você quer construir? Digite /discovery e descreva a ideia em poucas linhas."; Construção: "Esperando uma tarefa aprovada. Quando a Conversa terminar a spec e você aprovar, eu começo aqui."; Revisão: "Esperando código para revisar. Cada entrega passa por mim antes de chegar para você aprovar." Vale para os dois modos de sessão e para as duas formas de abrir: no tmux e em "Em 3 janelas separadas" (cada janela do sistema mostra a frase do seu papel antes do worker ou da CLI).
 5. **Barra do tmux:** fundo no acento e texto escuro, tokens de `internal/paleta` (130-08, D-12: `#bd93f9` com texto `#14111f`), explicando Ctrl+B em português: "Ctrl+B e setas: trocar de painel · Ctrl+B z: ampliar · Ctrl+B d: sair sem fechar · Ctrl+B q: tarefas". Reaproveita as dicas da 130-03 (`statusRightHints`), que ganham o "sair sem fechar".
 
 Não muda: `forge up` e as flags dele (`--discovery`, `--builder`, `--reviewer`, `--sem-limpeza`, `--reiniciar`…), `forge pipeline init` no terminal (mesma pergunta do gerenciador quando interativo e mesma saída, inclusive "Próximos passos"; scripts e CI), nomes de sessão e janela do tmux (`TestNomesDeSessaoNaoMudam`), o caminho "Abrir" com o salvo da 130-03 e o `forge.json` gerado com os padrões (mesmo conteúdo de hoje).
@@ -32,6 +32,7 @@ Não muda: `forge up` e as flags dele (`--discovery`, `--builder`, `--reviewer`,
 |---|---|
 | `cmd/forge-sdd/pipeline.go` (`runPipelineInit`) | extrai `ativarPipeline(dir, opcoes)` (perguntar card, imprimir próximos passos); o comando chama com as opções de hoje |
 | `cmd/forge-sdd/menu.go` (`loadPipeline`, `reconfigure`, `chooseAgents`, `choosePermissions`, `chooseTerminal`, `reportBlocked`) | ativação silenciosa; 3 passos com progresso; checagem, resumo e "Abrir agora" |
+| `internal/pipeline/launcher.go` (`SessionsFor`, `build`, :176-182) | a linha de cada janela do sistema imprime `MensagemDoPainel(papel)` antes do comando (Unix com `printf`, Windows com `echo`), mesma frase do tmux |
 | `internal/pipeline/tmux.go` | `MensagemDoPainel(papel)`; impressa no painel antes da CLI (modo ao vivo) e do worker (modo headless); `status-style`/`status-left` com a paleta; dica "Ctrl+B d: sair sem fechar" |
 | `internal/pipeline/preflight.go` | sem mudança de lógica; `FormatPreflight` expõe as frases por item para o `survey.LinhaChecagem` |
 | testes de `cmd/forge-sdd` e `internal/pipeline`; goldens em `cmd/forge-sdd/testdata/esteira-*.golden` | testes nomeados abaixo |
@@ -42,7 +43,6 @@ Não muda: `forge up` e as flags dele (`--discovery`, `--builder`, `--reviewer`,
 - **ADR-0013:** "Liberado" é `PermissionFull` com o mesmo aviso; o modo avançado e a confirmação de ambiente isolado não mudam.
 - **ADR-0026:** tmux é opção; nomes de sessão seguem identificadores.
 - **130-03:** reusa `RotuloDoPapel`, `TituloDoPainel`, `FormatPreflight` e o resumo do salvo.
-- **Colisão com a 131-03:** `preflight.go` (aqui só expõe as frases); quem mesclar depois rebaseia e roda `go test ./internal/pipeline`.
 
 ### Decisões do dono (07/12/2026)
 
@@ -51,6 +51,8 @@ Não muda: `forge up` e as flags dele (`--discovery`, `--builder`, `--reviewer`,
 - **D-10 (tmux e modo de sessão): aprovada pelo dono em 07/12/2026.** O protótipo mostra a Conversa já com o assistente aberto. **Decidido:** o passo 3 segue a regra de hoje de `chooseTerminal` (tmux mantém o modo salvo; janelas separadas desligam o modo ao vivo) e o modo ao vivo continua em Configurar; sem pergunta a mais.
 - **D-11 ("Mudar algo" com escolha por parte já salva): aprovada pelo dono em 07/12/2026.** **Decidido:** se o salvo tem assistentes diferentes, o passo 1 abre com "Escolher um por parte" marcado e cada parte com o salvo.
 
+- **D-13 (colisão com a 132-05): aprovada pelo dono em 07/12/2026.** A 130-10 entra antes da 132-05. Quando a 132-05 chegar, ela adapta este fluxo: as mensagens dos 3 painéis passam a valer também para o `--todas`, e o passo 3 "Onde abrir as sessões?" ganha a opção do orquestrador. Esta feature não antecipa nada da 132; a nota correspondente entra na 132 quando ela for dividida em features.
+
 ## O que já existe
 
 | Procurei | Onde | Achei | Decisão | Justificativa |
@@ -58,7 +60,8 @@ Não muda: `forge up` e as flags dele (`--discovery`, `--builder`, `--reviewer`,
 | Ativação pelo menu | `cmd/forge-sdd/menu.go:310` (`loadPipeline`) | pergunta e roda `pipeline init` | **estender** | silenciosa, mesma função de gravação |
 | Gravação do `forge.json` | `cmd/forge-sdd/pipeline.go:44` (`runPipelineInit`) | `DefaultForgeConfig`, `askCard`, "Próximos passos" | **estender** | `ativarPipeline` com opções; o comando segue igual (`DUP-01`) |
 | Agentes, permissões e onde abrir | `menu.go:341` (`chooseAgents`), `:378` (`choosePermissions`), `:609` (`chooseTerminal`) | três perguntas técnicas, uma por papel | **estender** | viram os passos 1, 2 e 3 |
-| Checagem em frases | `internal/pipeline/preflight.go:286` (`FormatPreflight`, 130-03) | frases por item | **reusar** | desenho com `LinhaChecagem` |
+| Checagem em frases | `internal/pipeline/preflight.go:309` (`FormatPreflight`, 130-03) | frases por item | **reusar** | desenho com `LinhaChecagem` |
+| Janelas separadas | `internal/pipeline/launcher.go:176-182` (`SessionsFor`, `build`) | título e comando por janela, sem mensagem | **estender** | mesma frase do painel do tmux |
 | Rótulos e títulos | `internal/pipeline/tmux.go:68` (`RotuloDoPapel`), `:77` (`TituloDoPainel`) | Conversa/Construção/Revisão | **reusar** | sem nome interno |
 | Barra do tmux | `internal/pipeline/tmux.go:142` (`statusRightHints`), `:185` (`status-left` verde `colour48`) | dicas em pt-BR, cor verde | **estender** | tokens da paleta (D-12 da 130-08) e "sair sem fechar" |
 | Componentes visuais | `internal/survey` (130-08) | `Escolha`, `Progresso`, `CaixaResumo`, `LinhaChecagem`, `Rodape` | **reusar** | sem estilo em `cmd/` |
@@ -86,7 +89,7 @@ go test ./cmd/forge-sdd -run '^(TestChecagemComSimbolosEFrases|TestAbrirAgoraGra
 # painéis e barra
 go test ./internal/pipeline -run '^(TestMensagemDoPainelPorPapel|TestMensagemAntesDaCLIEDoWorker|TestBarraDoTmuxNoAcentoComCtrlBEmPortugues|TestNomesDeSessaoNaoMudam)$' -count=1
 # goldens dos 3 passos e da checagem em 100 colunas
-go test ./cmd/forge-sdd -run '^TestGoldenEsteira(SemCor|ComCor)$' -count=1
+go test ./cmd/forge-sdd -run '^(TestGoldenEsteiraSemCor|TestGoldenEsteiraComCor)$' -count=1
 # forge pipeline init no terminal sem mudança (scripts e CI)
 go test ./cmd/forge-sdd -run '^(TestPipelineInitSaidaIgual|TestPipelineInitInterativoAindaPerguntaCard)$' -count=1
 # negativo: forge up com flags e sem TTY não pergunta nem muda o forge.json

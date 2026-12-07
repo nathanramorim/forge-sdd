@@ -80,9 +80,9 @@ set -o pipefail
 go test ./cmd/forge-sdd -run '^(TestMenuPrincipalItensSimples|TestMenuPrincipalCadaItemTemDescricao|TestMenuSemSettingsNemIngles|TestMenuRecomendadoPeloEstado|TestMaisOpcoesTemPainelDiagnosticoAjuda|TestConfigurarJuntaAsChaves)$' -count=1
 # preservado: ações chamam os mesmos subcomandos, gesto ← → e sem TTY
 go test ./cmd/forge-sdd -run '^(TestMenu_AcoesChamamOsMesmosSubcomandos|TestMenu_AcaoEMesmoResultadoDoSubcomando|TestRoot_SemTerminalImprimeAjudaSemPerguntar)$' -count=1
-go test ./cmd/forge-sdd -run '^TestMenu.*Autonom' -count=1
+go test ./cmd/forge-sdd -run '^(TestMenu_UpGesto_DireitaLiga|TestMenu_UpGesto_EsquerdaDesliga|TestMenu_Autonomy_SemConfirmacaoNaoGrava)$' -count=1
 # goldens do menu em 100 colunas
-go test ./cmd/forge-sdd -run '^TestGoldenMenuPrincipal(SemCor|ComCor)$' -count=1
+go test ./cmd/forge-sdd -run '^(TestGoldenMenuPrincipalSemCor|TestGoldenMenuPrincipalComCor)$' -count=1
 # negativo: nenhum rótulo do menu e dos submenus contém Settings, pipeline, headless, worktree, live, up, Doctor, Gate (palavra inteira, sem diferenciar maiúsculas)
 go test ./cmd/forge-sdd -list '^TestMenuSemSettingsNemIngles$' | grep -x TestMenuSemSettingsNemIngles >/dev/null
 # negativo: comandos e flags do cobra iguais aos da principal

@@ -59,14 +59,53 @@ go test ./internal/catalogo -run '^(TestReferenciasTipadasDestinoPorTipo|TestRef
 go test ./cmd/forge-sdd ./internal/doctor ./internal/scaffold -run '^(TestInitAdicionaVariasReferencias|TestUpdateTrocaCommitSoComConfirmacao|TestSkillsApontamOTipoCerto|TestDoctorListaReferencias|TestEnderecoPrivadoFicaForaDoGit|TestInitSemReferenciaNaoUsaRede|TestDoctorMostraOrigemDoCatalogo|TestListaDoAssistenteVemDoCatalogo|TestOutroPedeNome|TestDestinoDeOrigemPrivadaNoGitignore|TestDestinosNovosPreservamEdicao|TestInitPerguntaReferenciasAntesDaLinguagem|TestFlagSemDocumentosNaoInstalaCatalogo)$' -count=1
 
 # 130-08 tema e componentes visuais (onda 4)
-go test ./internal/survey -run '^(TestTemaUsaOsTokensDaPaleta|TestCorSoNaPaleta|TestTodoFormularioUsaTemaETeclas|TestEscolhaDesenhaCartaoMarcadorEtiquetaDescricao|TestProgressoPassoNDeM|TestCaixaResumoDuasColunas|TestTeclasEmPortugues|TestAjudaSemIngles|TestGoldenAssistenteSemCor|TestGoldenAssistenteComCor|TestSemCorComNoColor|TestSemCorSemTTY)$' -count=1
+# tema numa fonte única; nenhuma cor literal fora da paleta
+go test ./internal/survey -run '^(TestTemaUsaOsTokensDaPaleta|TestCorSoNaPaleta|TestTodoFormularioUsaTemaETeclas)$' -count=1
+# seletor em cartões: marcador, etiqueta "recomendado", descrição recuada; progresso; caixa; checagem; rodapé
+go test ./internal/survey -run '^(TestEscolhaDesenhaCartaoMarcadorEtiquetaDescricao|TestEscolhaRecomendadaJaMarcada|TestEscolhaEnterConcluiFormulario|TestProgressoPassoNDeM|TestCaixaResumoDuasColunas|TestLinhaChecagemSimbolos|TestRodapeBotoesETeclas)$' -count=1
+# teclas em pt-BR em todos os formulários
+go test ./internal/survey -run '^(TestTeclasEmPortugues|TestAjudaSemIngles)$' -count=1
+# goldens em 100 colunas, sem cor e com cor, de cada página do assistente do init
+go test ./internal/survey -run '^(TestGoldenAssistenteSemCor|TestGoldenAssistenteComCor)$' -count=1
+# fallback: NO_COLOR e sem TTY não emitem ANSI
+go test ./internal/survey -run '^(TestSemCorComNoColor|TestSemCorSemTTY)$' -count=1
+# init não interativo intacto (130-02)
+go test ./cmd/forge-sdd -run '^(TestInitYesSemPerguntas|TestInitResumoAntesDeGravar|TestInitCancelarNoResumoNaoGrava)$' -count=1
+# negativo: com NO_COLOR nenhuma tela tem sequência de escape
+go test ./internal/survey -list '^TestSemCorComNoColor$' | grep -x TestSemCorComNoColor >/dev/null
+# negativo: ajuda de teclas não contém "next", "up", "down", "filter", "toggle", "submit", "back"
+go test ./internal/survey -list '^TestAjudaSemIngles$' | grep -x TestAjudaSemIngles >/dev/null
 
-# 130-09 menu principal simples
-go test ./cmd/forge-sdd -run '^(TestMenuPrincipalItensSimples|TestMenuSemSettingsNemIngles|TestMaisOpcoesTemPainelDiagnosticoAjuda|TestConfigurarJuntaAsChaves|TestMenu_AcoesChamamOsMesmosSubcomandos|TestComandosEFlagsNaoMudam|TestGoldenMenuPrincipalSemCor)$' -count=1
+# 130-09 menu principal simples (onda 4)
+# menu simples: poucos itens, descrição em cada um, sem "Settings" nem inglês nem termo técnico
+go test ./cmd/forge-sdd -run '^(TestMenuPrincipalItensSimples|TestMenuPrincipalCadaItemTemDescricao|TestMenuSemSettingsNemIngles|TestMenuRecomendadoPeloEstado|TestMaisOpcoesTemPainelDiagnosticoAjuda|TestConfigurarJuntaAsChaves)$' -count=1
+# preservado: ações chamam os mesmos subcomandos, gesto ← → e sem TTY
+go test ./cmd/forge-sdd -run '^(TestMenu_AcoesChamamOsMesmosSubcomandos|TestMenu_AcaoEMesmoResultadoDoSubcomando|TestRoot_SemTerminalImprimeAjudaSemPerguntar)$' -count=1
+go test ./cmd/forge-sdd -run '^(TestMenu_UpGesto_DireitaLiga|TestMenu_UpGesto_EsquerdaDesliga|TestMenu_Autonomy_SemConfirmacaoNaoGrava)$' -count=1
+# goldens do menu em 100 colunas
+go test ./cmd/forge-sdd -run '^(TestGoldenMenuPrincipalSemCor|TestGoldenMenuPrincipalComCor)$' -count=1
+# negativo: nenhum rótulo do menu e dos submenus contém Settings, pipeline, headless, worktree, live, up, Doctor, Gate (palavra inteira, sem diferenciar maiúsculas)
+go test ./cmd/forge-sdd -list '^TestMenuSemSettingsNemIngles$' | grep -x TestMenuSemSettingsNemIngles >/dev/null
+# negativo: comandos e flags do cobra iguais aos da principal
+go test ./cmd/forge-sdd -list '^TestComandosEFlagsNaoMudam$' | grep -x TestComandosEFlagsNaoMudam >/dev/null
+go test ./cmd/forge-sdd -run '^TestComandosEFlagsNaoMudam$' -count=1
 
-# 130-10 primeira vez da esteira e painéis; forge up e pipeline init sem mudança
-go test ./cmd/forge-sdd -run '^(TestPrimeiraVezSemPerguntaDeAtivacao|TestPrimeiraVezForgeJSONIgualAoPadrao|TestEsteiraTresPassosComProgresso|TestChecagemComSimbolosEFrases|TestPipelineInitSaidaIgual|TestUpNaoInterativoSemMudanca|TestGoldenEsteiraSemCor)$' -count=1
-go test ./internal/pipeline -run '^(TestMensagemDoPainelPorPapel|TestBarraDoTmuxNoAcentoComCtrlBEmPortugues|TestNomesDeSessaoNaoMudam)$' -count=1
+# 130-10 primeira vez da esteira e painéis (onda 4)
+# primeira vez: sem a pergunta de ativação nem a do gerenciador; forge.json igual ao padrão de hoje
+go test ./cmd/forge-sdd -run '^(TestPrimeiraVezSemPerguntaDeAtivacao|TestPrimeiraVezSemPerguntaDoGerenciador|TestPrimeiraVezForgeJSONIgualAoPadrao|TestPrimeiraVezSemProximosPassosTecnicos)$' -count=1
+# 3 passos com progresso, recomendado marcado e descrição; escolha por parte; tmux ausente e Windows
+go test ./cmd/forge-sdd -run '^(TestEsteiraTresPassosComProgresso|TestEsteiraRecomendadoJaMarcado|TestEsteiraEscolherUmPorParte|TestEsteiraPermissoesMapeiamProjectEFull|TestEsteiraSemTmuxRecomendaJanelas|TestEsteiraWindowsSoJanelas|TestMudarAlgoAbreComOSalvo)$' -count=1
+# checagem e "Abrir agora"; bloqueio continua sem gravar
+go test ./cmd/forge-sdd -run '^(TestChecagemComSimbolosEFrases|TestAbrirAgoraGravaEAbre|TestMenu_BloqueioImpedeAbrirENaoGrava)$' -count=1
+# painéis e barra
+go test ./internal/pipeline -run '^(TestMensagemDoPainelPorPapel|TestMensagemAntesDaCLIEDoWorker|TestBarraDoTmuxNoAcentoComCtrlBEmPortugues|TestNomesDeSessaoNaoMudam)$' -count=1
+# goldens dos 3 passos e da checagem em 100 colunas
+go test ./cmd/forge-sdd -run '^(TestGoldenEsteiraSemCor|TestGoldenEsteiraComCor)$' -count=1
+# forge pipeline init no terminal sem mudança (scripts e CI)
+go test ./cmd/forge-sdd -run '^(TestPipelineInitSaidaIgual|TestPipelineInitInterativoAindaPerguntaCard)$' -count=1
+# negativo: forge up com flags e sem TTY não pergunta nem muda o forge.json
+go test ./cmd/forge-sdd -list '^TestUpNaoInterativoSemMudanca$' | grep -x TestUpNaoInterativoSemMudanca >/dev/null
+go test ./cmd/forge-sdd -run '^TestUpNaoInterativoSemMudanca$' -count=1
 
 # negativo: a detecção nunca impõe a organização
 go test ./internal/workspace -list '^TestDeteccaoNuncaImpoe$' | grep -x TestDeteccaoNuncaImpoe >/dev/null
