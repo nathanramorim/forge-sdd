@@ -1,10 +1,12 @@
 package pipeline
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/forge-sdd/cli/internal/harness"
 	"github.com/forge-sdd/cli/internal/queue"
+	"github.com/forge-sdd/cli/internal/workspace"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -123,4 +125,27 @@ func TestEstadoDaEsteiraRecusaRetencaoInvalida(t *testing.T) {
 	e := *est
 	e.Tasks = map[string]TaskDaEsteira{"feat-126-01": {Estado: estadoTaskPendente, Retida: RetidaPorFix, Liberada: RetidaPorFix, Tipo: harness.AmpliacaoComandoNovo, Vistos: []string{"a.md"}, Spec: "abc"}}
 	assert.NoError(t, e.validar(iniDemo))
+}
+
+// A lista de manifestos é a de workspace.Manifestos() (feat-130-04, DUP-01): cada padrão, inclusive
+// os por extensão (*.csproj e o novo *.sln), vira ampliação sem `Dependências novas`.
+func TestAmpliacaoReconheceManifestoPorExtensao(t *testing.T) {
+	var alterados []string
+	for _, m := range workspace.Manifestos() {
+		nome := strings.ReplaceAll(m.Padrao, "*", "App")
+		alterados = append(alterados, "src/"+strings.ToUpper(nome[:1])+nome[1:])
+	}
+	assert.Contains(t, alterados, "src/App.csproj")
+	assert.Contains(t, alterados, "src/App.sln")
+	got := DetectarAmpliacao(EntradaAmpliacao{SpecDaTask: specDemo, Alterados: alterados})
+	require.Len(t, got, len(alterados))
+	for _, a := range got {
+		assert.Equal(t, harness.AmpliacaoDependenciaNova, a.Tipo, a.Evidencia)
+	}
+	assert.Empty(t, DetectarAmpliacao(EntradaAmpliacao{SpecDaTask: specDemo, Alterados: alterados, Previsao: Previsao{DependenciasNovas: true}}))
+
+	// negativo: fonte .NET, cópia de manifesto e arquivo dentro de pasta com nome de manifesto
+	for _, p := range []string{"src/App.cs", "Loja.sln.bak", "src/App.csproj/leia.md", "requirements.in.txt"} {
+		assert.False(t, EhManifestoDeDependencia(p), p)
+	}
 }

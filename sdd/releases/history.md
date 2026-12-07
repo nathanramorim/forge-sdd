@@ -6,6 +6,12 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
+### Em preparação para a 5.4.1: O forge Reconhece a Organização do Projeto (feat-130-04)
+
+*   **Um projeto, monorepo ou vários repositórios.** O forge passa a reconhecer como a pasta está organizada: subpastas com manifesto (go.mod, package.json, pyproject.toml, .csproj…) formam um monorepo, e subpastas com `.git` próprio são vários repositórios. Para cada projeto, ele anota a pasta e a linguagem.
+*   **Só olha, nunca decide.** A busca fica dentro da pasta aberta, até 2 níveis, sem seguir link simbólico e sem entrar em `node_modules`, `vendor`, `.git` ou pastas ocultas. Nada é gravado: a pergunta "é isso mesmo?" chega ao `init` na próxima entrega.
+*   **.NET pela solução.** Arquivos `.sln` passam a contar como manifesto de dependências: alterá-los numa feature sem `Dependências novas` aparece como ampliação de escopo, como já acontecia com `.csproj`.
+
 ### Em preparação para a 5.4.1: O "Iniciar Esteira" com Textos Simples (feat-130-03)
 
 *   **Resumo do que você salvou.** O menu pergunta "Da última vez você escolheu Conversa: claude · Construção: codex · Revisão: claude · … Abrir assim?", com as opções "Abrir" e "Mudar algo".

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/forge-sdd/cli/internal/harness"
+	"github.com/forge-sdd/cli/internal/workspace"
 )
 
 // Detecção de ampliação de escopo pelo Go (feat-126-09, ADR-0004 e FLX-08): task fora do plano,
@@ -32,15 +33,7 @@ type EntradaAmpliacao struct {
 	Previsao  Previsao
 }
 
-var manifestosDeDependencia = map[string]bool{
-	"go.mod": true, "go.sum": true, "package.json": true, "package-lock.json": true, "pnpm-lock.yaml": true,
-	"yarn.lock": true, "requirements.txt": true, "pyproject.toml": true, "poetry.lock": true, "pipfile": true,
-	"pipfile.lock": true, "cargo.toml": true, "cargo.lock": true, "gemfile": true, "gemfile.lock": true,
-	"composer.json": true, "go.work": true, "go.work.sum": true, "setup.py": true, "setup.cfg": true, "uv.lock": true, "bun.lockb": true, "bun.lock": true, "composer.lock": true, "pom.xml": true, "build.gradle": true, "build.gradle.kts": true,
-}
-
 var (
-	reRequisitos  = regexp.MustCompile(`^requirements[-_a-z0-9]*\.txt$`)
 	reSpecDeTask  = regexp.MustCompile(`^sdd/discovery/[^/]+/features/[^/]+\.md$`)
 	reCriterios   = regexp.MustCompile(`^sdd/discovery/[^/]+/(criteria|plan|discovery)\.md$|^sdd/discovery/[^/]+/fixes/[^/]+\.md$`)
 	reADR         = regexp.MustCompile(`^sdd/spec/adr/[^/]+\.md$`)
@@ -54,10 +47,10 @@ func normalizarCaminho(p string) string {
 	return strings.ToLower(strings.TrimPrefix(path.Clean(p), "./"))
 }
 
-// EhManifestoDeDependencia diz se o caminho é um manifesto ou lockfile de dependências.
+// EhManifestoDeDependencia diz se o caminho é um manifesto ou lockfile de dependências; a lista é
+// de workspace.Manifestos() (DUP-01).
 func EhManifestoDeDependencia(p string) bool {
-	base := path.Base(normalizarCaminho(p))
-	return manifestosDeDependencia[base] || reRequisitos.MatchString(base) || path.Ext(base) == ".csproj"
+	return workspace.EhManifesto(path.Base(normalizarCaminho(p)))
 }
 
 // DetectarAmpliacao devolve cada ampliação do diff, em ordem estável e sem repetir (tipo, caminho).

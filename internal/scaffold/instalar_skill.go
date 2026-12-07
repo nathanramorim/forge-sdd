@@ -9,6 +9,7 @@ import (
 
 	"github.com/forge-sdd/cli/internal/layout"
 	"github.com/forge-sdd/cli/internal/skills"
+	"github.com/forge-sdd/cli/internal/workspace"
 )
 
 // Tipos instaláveis (ADR-0025): só mudam o prefixo e o arquivo-marca de "já instalado".
@@ -50,18 +51,17 @@ func ListarDestinosInstalacao(projetoAberto string) ([]string, error) {
 	if fi, err := os.Stat(raiz); err != nil || !fi.IsDir() {
 		return nil, fmt.Errorf("projeto aberto %q não é um diretório", projetoAberto)
 	}
-	entradas, err := os.ReadDir(raiz)
+	filhos, err := workspace.Subprojetos(raiz)
 	if err != nil {
 		return nil, err
 	}
-	var subs []string
-	for _, e := range entradas {
-		if e.IsDir() && temSddrc(filepath.Join(raiz, e.Name())) {
-			subs = append(subs, filepath.Join(raiz, e.Name()))
+	destinos := []string{raiz}
+	for _, f := range filhos {
+		if temSddrc(f) {
+			destinos = append(destinos, f)
 		}
 	}
-	sort.Strings(subs)
-	return append([]string{raiz}, subs...), nil
+	return destinos, nil
 }
 
 func instalado(dir, prefixo, marca, slug string) bool {
