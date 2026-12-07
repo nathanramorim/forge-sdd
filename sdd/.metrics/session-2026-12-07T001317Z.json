@@ -1,0 +1,31 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/130-instalacao-guiada-e-referencias/features/feat-130-02-assistente-do-init-em-paginas.md",
+  "phase": "feat-130-02",
+  "agent_path": [
+    "lider",
+    "builder"
+  ],
+  "tokens_input": 4342,
+  "tokens_output": 52874,
+  "turns": 70,
+  "duration_seconds": 3600,
+  "criterio_atendido": true,
+  "model": "",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "internal/survey/survey.go",
+    "internal/survey/assistente_test.go",
+    "cmd/forge-sdd/main.go",
+    "cmd/forge-sdd/init_assistente_test.go",
+    "go.mod",
+    "sdd/releases/history.md",
+    "sdd/discovery/130-instalacao-guiada-e-referencias/status.md"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.4.0-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}
