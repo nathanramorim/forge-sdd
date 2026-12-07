@@ -13,6 +13,14 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 *   **Painéis com nomes simples.** No tmux, os painéis se chamam Conversa, Construção e Revisão, e a janela de controle mostra "Controle da Construção" e "Controle da Revisão". A barra de baixo fica toda em português ("Ctrl+b q abre a fila", "Tokens: 118k (Conversa: 12k · Construção: 78k · Revisão: 28k)").
 *   **Nada muda por baixo.** Os nomes das sessões e das janelas do tmux (`forge-discovery`, `forge-builder`, `forge-reviewer`, `forge-ctl`), os papéis no `forge.json` e os comandos seguem iguais.
 
+### Em preparação para a 5.4.1: O Assistente do `init` em Páginas, com Resumo antes de Gravar (feat-130-02)
+
+*   **Uma pergunta por tela.** O `forge init` interativo virou um assistente: boas-vindas com a logo, nome do projeto (sugerido pela pasta), linguagem principal e assistente de IA. Enter avança e Shift+Tab volta.
+*   **Só linguagens com guia.** A lista mostra Node.js/TypeScript, Python, .NET e Go, mais "Outra linguagem". Rust e MongoDB saem da lista, mas seguem aceitos por `--stack` e `--db`.
+*   **Resumo antes de gravar.** Antes de qualquer arquivo, o assistente mostra o resumo com o mesmo plano do `--dry-run` (quantos arquivos serão criados, atualizados ou mantidos) e pergunta "Instalar" ou "Cancelar". Cancelar não grava nada, nem cria a pasta. No fim, um único próximo passo: rodar `/constitution`.
+*   **Menos perguntas técnicas.** Telemetria, convenção de nomenclatura, idioma e banco saem do assistente: ficam no padrão e seguem valendo pelas flags (`--no-telemetry`, `--naming-convention`, `--lang`, `--db`), agora também no modo interativo. `--yes` continua sem perguntas.
+*   **Logo que cabe.** Logo cheia com 60 colunas ou mais e só `forge` abaixo disso; sem cor com `NO_COLOR` e nunca sem terminal interativo.
+
 ### Em preparação para a 5.4.1: forge-dev e Sandbox para Testar a Instalação no PC (feat-130-01)
 
 *   **Binário de teste separado.** `scripts/forge-dev.sh` compila a versão do repositório em `.forge-dev/bin/forge-dev` (pasta ignorada pelo git). A primeira linha avisa que é binário de teste; o `forge` instalado pelo npm não é tocado.
