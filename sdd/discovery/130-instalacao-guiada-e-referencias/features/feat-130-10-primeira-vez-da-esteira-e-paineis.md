@@ -2,7 +2,7 @@
 
 **Iniciativa:** 130-instalacao-guiada-e-referencias
 **Origem:** decisão do dono em 07/12/2026 (toda a UX do CLI do protótipo antes de seguir); onda 4 do `plan.md`; completa a 130-03, que só tratou o resumo do salvo, a checagem e a barra
-**Status:** spec em revisão (PR draft)
+**Status:** aprovada pelo dono em 07/12/2026 (vale com o merge do PR #435); falta a Conferência 1
 **Tamanho:** M
 **Depende de:** feat-130-08
 **Telas do protótipo:** Iniciar esteira (primeira vez e "Mudar algo": passos 1 a 3, checagem, "Abrir agora"), painéis Conversa/Construção/Revisão e barra do tmux (canvas https://claude.ai/artifact/9dEQh3SWiaV2F4fhmRj6ig)
@@ -18,7 +18,7 @@ Num projeto recém-instalado, "Iniciar esteira" pergunta "O pipeline ainda não 
    - **Passo 3 de 3 — "Onde abrir as sessões?"** Opções: "Numa janela só, dividida em 3 (tmux)" *(recomendado)* — "Tudo no mesmo terminal. Fica aberto mesmo se você fechar a janela." (`TerminalTmux`); "Em 3 janelas separadas" — "Uma janela do sistema para cada parte." (`TerminalAuto`). Sem tmux, a primeira opção mostra "(precisa instalar o tmux)" e a recomendada passa a ser a segunda; no Windows, só a segunda (regra de hoje de `chooseTerminal`).
 3. **"Checando antes de abrir"** com `survey.LinhaChecagem` sobre os mesmos itens de `pipeline.Preflight` e as frases de `FormatPreflight` (130-03): ✓ verde, ! amarelo, ✗ bloqueia como hoje; depois a caixa do resumo (`survey.CaixaResumo`: Conversa, Construção, Revisão, Permissões, Onde abrir) e o rodapé "← Voltar · Mudar algo · **Abrir agora**".
 4. **Painéis:** cada painel mostra, ao abrir, o que espera da pessoa. Conversa: "Olá! O que você quer construir? Digite /discovery e descreva a ideia em poucas linhas."; Construção: "Esperando uma tarefa aprovada. Quando a Conversa terminar a spec e você aprovar, eu começo aqui."; Revisão: "Esperando código para revisar. Cada entrega passa por mim antes de chegar para você aprovar." Vale para os dois modos de sessão.
-5. **Barra do tmux:** fundo no acento e texto escuro, tokens de `internal/paleta` (130-08; pela D-12 recomendada, `#4f8ef7` com texto `#0d0f14`; no protótipo, roxo `#bd93f9` com `#14111f`), explicando Ctrl+B em português: "Ctrl+B e setas: trocar de painel · Ctrl+B z: ampliar · Ctrl+B d: sair sem fechar · Ctrl+B q: tarefas". Reaproveita as dicas da 130-03 (`statusRightHints`), que ganham o "sair sem fechar".
+5. **Barra do tmux:** fundo no acento e texto escuro, tokens de `internal/paleta` (130-08, D-12: `#bd93f9` com texto `#14111f`), explicando Ctrl+B em português: "Ctrl+B e setas: trocar de painel · Ctrl+B z: ampliar · Ctrl+B d: sair sem fechar · Ctrl+B q: tarefas". Reaproveita as dicas da 130-03 (`statusRightHints`), que ganham o "sair sem fechar".
 
 Não muda: `forge up` e as flags dele (`--discovery`, `--builder`, `--reviewer`, `--sem-limpeza`, `--reiniciar`…), `forge pipeline init` no terminal (mesma pergunta do gerenciador quando interativo e mesma saída, inclusive "Próximos passos"; scripts e CI), nomes de sessão e janela do tmux (`TestNomesDeSessaoNaoMudam`), o caminho "Abrir" com o salvo da 130-03 e o `forge.json` gerado com os padrões (mesmo conteúdo de hoje).
 
@@ -44,12 +44,12 @@ Não muda: `forge up` e as flags dele (`--discovery`, `--builder`, `--reviewer`,
 - **130-03:** reusa `RotuloDoPapel`, `TituloDoPainel`, `FormatPreflight` e o resumo do salvo.
 - **Colisão com a 131-03:** `preflight.go` (aqui só expõe as frases); quem mesclar depois rebaseia e roda `go test ./internal/pipeline`.
 
-### Decisões a confirmar pelo dono
+### Decisões do dono (07/12/2026)
 
-- **D-8 (gerenciador de projeto na primeira vez).** **Recomendação:** sai da primeira vez pelo menu (padrão "não", mesmo `forge.json` de hoje sem terminal) e fica em Configurar; `forge pipeline init` direto no terminal continua perguntando, para não mudar o que quem já usa conhece.
-- **D-9 (onde aparece o texto do painel).** No modo ao vivo a CLI do assistente ocupa o painel e pode limpar a tela. **Recomendação:** imprimir a frase antes de abrir a CLI e repeti-la, curta, na borda do painel ("Conversa · digite /discovery", "Construção · esperando tarefa", "Revisão · esperando código"); nunca injetar texto no assistente.
-- **D-10 (tmux e modo de sessão).** O protótipo mostra a Conversa já com o assistente aberto. **Recomendação:** o passo 3 segue a regra de hoje de `chooseTerminal` (tmux mantém o modo salvo; janelas separadas desligam o modo ao vivo) e o modo ao vivo continua em Configurar; sem pergunta a mais.
-- **D-11 ("Mudar algo" com escolha por parte já salva).** **Recomendação:** se o salvo tem assistentes diferentes, o passo 1 abre com "Escolher um por parte" marcado e cada parte com o salvo.
+- **D-8 (gerenciador de projeto na primeira vez): aprovada pelo dono em 07/12/2026.** **Decidido:** sai da primeira vez pelo menu (padrão "não", mesmo `forge.json` de hoje sem terminal) e fica em Configurar; `forge pipeline init` direto no terminal continua perguntando, para não mudar o que quem já usa conhece.
+- **D-9 (onde aparece o texto do painel): aprovada pelo dono em 07/12/2026.** No modo ao vivo a CLI do assistente ocupa o painel e pode limpar a tela. **Decidido:** imprimir a frase antes de abrir a CLI e repeti-la, curta, na borda do painel ("Conversa · digite /discovery", "Construção · esperando tarefa", "Revisão · esperando código"); nunca injetar texto no assistente.
+- **D-10 (tmux e modo de sessão): aprovada pelo dono em 07/12/2026.** O protótipo mostra a Conversa já com o assistente aberto. **Decidido:** o passo 3 segue a regra de hoje de `chooseTerminal` (tmux mantém o modo salvo; janelas separadas desligam o modo ao vivo) e o modo ao vivo continua em Configurar; sem pergunta a mais.
+- **D-11 ("Mudar algo" com escolha por parte já salva): aprovada pelo dono em 07/12/2026.** **Decidido:** se o salvo tem assistentes diferentes, o passo 1 abre com "Escolher um por parte" marcado e cada parte com o salvo.
 
 ## O que já existe
 

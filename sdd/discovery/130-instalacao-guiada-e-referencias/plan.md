@@ -28,7 +28,7 @@ Menor impacto primeiro (pedido do dono): a onda 1 só muda textos, ordem e pági
 | 130-09 | menu principal simples (poucos itens com descrição, "Mais opções", "Configurar" une Configurações e Settings), mesmos valores e subcomandos (assume a parte de rótulos da 128-06) | `cmd/forge-sdd/menu.go` e testes | 130-08 | `ARQ-01`, `DUP-01`, `COD-05`, `TST-03` |
 | 130-10 | primeira vez e "Mudar algo" do "Iniciar esteira" em 3 passos, ativação silenciosa, checagem com símbolos e "Abrir agora"; texto de cada painel e barra no acento com Ctrl+B em pt-BR | `cmd/forge-sdd/menu.go`, `cmd/forge-sdd/pipeline.go`, `internal/pipeline/tmux.go`, `internal/pipeline/preflight.go` e testes | 130-08 | `ARQ-01`, `DUP-01`, `TST-03`, `TST-04` |
 
-130-09 e 130-10 depois da 130-08; entre si mexem em blocos diferentes do `menu.go` (quem entrar depois rebaseia). Decisões D-1 a D-12 nas specs (D-12: cores do design system do forge), a confirmar pelo dono na Aprovação.
+130-09 e 130-10 depois da 130-08; entre si mexem em blocos diferentes do `menu.go` (quem entrar depois rebaseia). Decisões D-1 a D-12 nas specs, aprovadas pelo dono em 07/12/2026 (D-12: roxo do protótipo, não o DS do site).
 
 ## Fatias e validação
 - Cada task roda o trecho dela no bloco de `criteria.md` e o roteiro do sandbox que a afeta.

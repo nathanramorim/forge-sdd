@@ -2,7 +2,7 @@
 
 **Iniciativa:** 130-instalacao-guiada-e-referencias
 **Origem:** decisão do dono em 07/12/2026 (toda a UX do CLI do protótipo antes de seguir); onda 4 do `plan.md`; assume a parte de rótulos e agrupamento da 128-06 (D-2 da 130-08)
-**Status:** spec em revisão (PR draft)
+**Status:** aprovada pelo dono em 07/12/2026 (vale com o merge do PR #435); falta a Conferência 1
 **Tamanho:** M
 **Depende de:** feat-130-08
 **Telas do protótipo:** menu principal (canvas https://claude.ai/artifact/9dEQh3SWiaV2F4fhmRj6ig)
@@ -45,11 +45,11 @@ Preservado: os **valores** de cada ação e os subcomandos que elas chamam (`Tes
 - **130-08:** desenho, teclas e rodapé vêm do `survey`; nada de estilo em `cmd/`.
 - **128-06 (backlog):** esta feature assume os rótulos, a junção Configurar/Settings e o agrupamento; ficam na 128 o navegador em dados (128-05), o "próximo passo pelo estado" completo e a pausa de uma tecla.
 
-### Decisões a confirmar pelo dono
+### Decisões do dono (07/12/2026)
 
-- **D-5 (o que fica à vista e o que vai para "Mais opções").** **Recomendação:** à vista só o que a pessoa leiga usa no dia: Iniciar esteira, Ver como está, Tarefas e avisos, Configurar, Mais opções e Sair (mais Instalar/Alinhar quando for o caso); em "Mais opções": Painel ao vivo, Diagnóstico e Ajuda. Alternativa: Painel ao vivo à vista e "Tarefas e avisos" dentro de "Ver como está".
-- **D-6 (cabeçalho).** **Recomendação:** "forge · <projeto>" na primeira linha e, abaixo em cinza, o estado em palavras ("pronto para começar", "falta alinhar o projeto", "não instalado") e a branch; some o "(rascunho · branch: …)" técnico.
-- **D-7 (chaves do Settings dentro de Configurar).** **Recomendação:** uma seção "Avançado" no fim de Configurar com as chaves, cada uma com descrição curta; "Usa gerenciador de projeto" fica lá com padrão "não" (ver 130-10).
+- **D-5 (o que fica à vista e o que vai para "Mais opções"): aprovada pelo dono em 07/12/2026.** **Decidido:** à vista só o que a pessoa leiga usa no dia: Iniciar esteira, Ver como está, Tarefas e avisos, Configurar, Mais opções e Sair (mais Instalar/Alinhar quando for o caso); em "Mais opções": Painel ao vivo, Diagnóstico e Ajuda. Alternativa: Painel ao vivo à vista e "Tarefas e avisos" dentro de "Ver como está".
+- **D-6 (cabeçalho): aprovada pelo dono em 07/12/2026.** **Decidido:** "forge · <projeto>" na primeira linha e, abaixo em cinza, o estado em palavras ("pronto para começar", "falta alinhar o projeto", "não instalado") e a branch; some o "(rascunho · branch: …)" técnico.
+- **D-7 (chaves do Settings dentro de Configurar): aprovada pelo dono em 07/12/2026.** **Decidido:** uma seção "Avançado" no fim de Configurar com as chaves, cada uma com descrição curta; "Usa gerenciador de projeto" fica lá com padrão "não" (ver 130-10).
 
 ## O que já existe
 
