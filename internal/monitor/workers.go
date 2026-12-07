@@ -182,7 +182,7 @@ func ehBinarioForge(bin string) bool {
 }
 
 // workerDoComando reconhece o worker pelo comando, não pelo papel que o ps inferiu: o PID do
-// painel do forge up no tmux recebe o título do painel ("forge-ctl (forge-builder-ctl)") como
+// painel do forge up no tmux recebe o título do painel ("forge-ctl (Controle da Construção)") como
 // papel, e o shell faz exec no worker. O formato é <bin do forge> [args sem "-"] worker ...
 // --role builder|reviewer; devolve o papel e o caminho do binário (que pode ter espaços).
 func workerDoComando(command string) (papel, bin string, ok bool) {

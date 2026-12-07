@@ -191,9 +191,9 @@ func TestMenu_LembraAEscolha(t *testing.T) {
 		c.Sessions = map[string]string{config.SessionRoleBuilder: config.CLICodex, config.SessionRoleReviewer: config.CLIGemini}
 	})
 	p := &scripted{selects: map[string][]string{
-		"Forge SDD":         {valUp, "<esc>"},
-		"Abrir com o salvo": {"reconfigurar"},
-		"Agente da sessão":  {"<esc>"},
+		"Forge SDD":                   {valUp, "<esc>"},
+		"Da última vez você escolheu": {"reconfigurar"},
+		"Agente da sessão":            {"<esc>"},
 	}}
 	env, _, _ := menuFor(t, dir, p, allFound())
 	require.NoError(t, runMenu(env))
@@ -208,9 +208,9 @@ func TestMenu_LembraAEscolha(t *testing.T) {
 	}
 	// Esc na primeira pergunta cancela antes da segunda; a escolha do builder volta marcada na próxima vez.
 	p2 := &scripted{selects: map[string][]string{
-		"Forge SDD":         {valUp, "<esc>"},
-		"Abrir com o salvo": {"reconfigurar"},
-		"Agente da sessão":  {config.CLIClaude, "<esc>"},
+		"Forge SDD":                   {valUp, "<esc>"},
+		"Da última vez você escolheu": {"reconfigurar"},
+		"Agente da sessão":            {config.CLIClaude, "<esc>"},
 	}}
 	env2, _, _ := menuFor(t, dir, p2, allFound())
 	require.NoError(t, runMenu(env2))

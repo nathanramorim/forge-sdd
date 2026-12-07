@@ -257,7 +257,7 @@ func TestPreflightIncluiGitHubComVCSGithub(t *testing.T) {
 		assert.Equal(t, "rode você mesmo (o forge não roda): gh auth refresh -s workflow", wf.Action)
 		assert.NotNil(t, findItem(items, "github", LevelOK))
 		assert.True(t, PreflightBlocked(items))
-		assert.Contains(t, FormatPreflight(items), "✗ github: sem workflow")
+		assert.Contains(t, FormatPreflight(items), "✗ GitHub: Sem workflow.")
 	})
 
 	t.Run("outro VCS não confere o GitHub", func(t *testing.T) {
