@@ -21,6 +21,15 @@ Menor impacto primeiro (pedido do dono): a onda 1 só muda textos, ordem e pági
 | 130-06 | referências tipadas em `internal/catalogo` (assume a 128-20): lista de `{tipo, origem}`; destinos por tipo (D2); clone raso com `git` (argumentos explícitos, teto), sem credencial guardada; tipo `codigo` sem `index.json` segue com o embutido (D-11 da 128); demais tipos sem índice copiam `.md` até o teto; `ORIGEM.json` por referência (origem sem credencial, commit, data, sha256); lê o contrato do `index.json` (RN-13 da 128); sem acesso segue com as outras; linha de "referências" em `concepts.md` | `internal/catalogo/referencias*.go`, `sdd/spec/concepts.md` e testes | 128-16, 130-01 | `SEG-01`, `SEG-03`, `SEG-04`, `SEG-05`, `FLX-08`, `TST-03` |
 | 130-07 | ligação (assume a 128-21 e o resto da 128-17): troca a lista de linguagens do assistente por `catalogo.Opcoes("stack")` ("Outro" pede o nome); `internal/scaffold` grava cada destino com `WriteFileSafe` e `shouldPreserve` estendido aos destinos novos; origem privada põe o destino no `.gitignore` (D6); página de referências (antes da linguagem) com "+ Adicionar outro" e tipo por item; "nenhum documento" (nem catálogo) só pela flag `--sem-documentos`, fora do assistente; flags `--referencia tipo=url` (repetível) e `--sem-referencia`; endereço privado em `.forge/config/`; `update` troca commit só com confirmação; skills de cada sessão apontam o seu tipo (RN-7); `doctor` lista referências | `internal/survey/`, `cmd/forge-sdd/`, `internal/config/`, `internal/scaffold/`, `internal/scaffold/templates/.agents/skills/`, `.agents/skills/`, `internal/doctor/` e testes | 130-02, 130-06 | `ARQ-06`, `SEG-04`, `DUP-01`, `TST-04` |
 
+## Onda 4: toda a UX do CLI do protótipo (decisão do dono, 07/12/2026; huh v0.3)
+| Task | Entrega | Arquivos | Depende | IDs e rules |
+|---|---|---|---|---|
+| 130-08 | tema e componentes visuais numa fonte única (`internal/paleta`, `survey.Tema`, `survey.Teclas` em pt-BR, `Escolha` em cartões como `huh.Field`, `Progresso`, `CaixaResumo`, `LinhaChecagem`, `Rodape`), fallback sem cor com `NO_COLOR` e sem TTY, goldens em 100 colunas; aplicado ao assistente do `init` | `internal/paleta/`, `internal/survey/`, `sdd/spec/concepts.md`, `sdd/spec/modules.md` e testes | 130-02 | `ARQ-02`, `DUP-01`, `TST-03`, `TST-04` |
+| 130-09 | menu principal simples (poucos itens com descrição, "Mais opções", "Configurar" une Configurações e Settings), mesmos valores e subcomandos (assume a parte de rótulos da 128-06) | `cmd/forge-sdd/menu.go` e testes | 130-08 | `ARQ-01`, `DUP-01`, `COD-05`, `TST-03` |
+| 130-10 | primeira vez e "Mudar algo" do "Iniciar esteira" em 3 passos, ativação silenciosa, checagem com símbolos e "Abrir agora"; texto de cada painel e barra roxa com Ctrl+B em pt-BR | `cmd/forge-sdd/menu.go`, `cmd/forge-sdd/pipeline.go`, `internal/pipeline/tmux.go`, `internal/pipeline/preflight.go` e testes | 130-08 | `ARQ-01`, `DUP-01`, `TST-03`, `TST-04` |
+
+130-09 e 130-10 depois da 130-08; entre si mexem em blocos diferentes do `menu.go` (quem entrar depois rebaseia). Decisões D-1 a D-11 nas specs, a confirmar pelo dono na Aprovação.
+
 ## Fatias e validação
 - Cada task roda o trecho dela no bloco de `criteria.md` e o roteiro do sandbox que a afeta.
 - **Antes de qualquer beta:** `scripts/sandbox-instalacao.sh todos --sem-interacao` verde e o roteiro manual no PC feito pelo dono (RN-9). Publicar é do dono.
@@ -29,4 +38,4 @@ Menor impacto primeiro (pedido do dono): a onda 1 só muda textos, ordem e pági
 - **Fatias (split, 06/12/2026):** uma feature por task (`features/feat-130-NN-*.md`). Exceções à fatia vertical: 130-01 é só infraestrutura de teste (scripts) e 130-04 é domínio sem tela, cuja pergunta entra na 130-05.
 
 ## Fora do plano
-Esteira em vários repositórios (D3); huh v1 e teclas (128); menu por intenção (128-06); editar referências.
+Esteira em vários repositórios (D3); huh v1 e modo acessível (128-09, 128-10); navegador em dados e próximo passo completo (128-05, 128-06); editar referências.
