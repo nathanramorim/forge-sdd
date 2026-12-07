@@ -92,6 +92,9 @@ flowchart LR
 **Responsabilidade:** Portão Determinístico Camada A (`FLX-03`), `brief` (resumo e `--check` de prontidão) e `context` (contexto mínimo por task).
 - Checks `P-xx`: branch fora de `main` (`P-01`), spec existente (`P-02`), limite de linhas por arquivo (`P-03`), segredos (`P-13`), orçamento de `status.md` e memória (`P-21`), `go test` e `go vet` (`P-23`).
 
+### `internal/workspace`
+**Responsabilidade:** organização do projeto (130 RN-5): `Detectar` sugere um projeto, monorepo ou vários repositórios e lista projetos e linguagens, só lendo, até 2 níveis e sem seguir link simbólico. Fonte única dos manifestos de dependência (`Manifestos`, usado pela ampliação do `pipeline`) e dos filhos diretos (`Subprojetos`, usado pelo `scaffold`). Pacote folha, sem import interno (`ARQ-02`).
+
 ### `internal/config`
 **Responsabilidade:** `.sddrc`, `forge.json` (agente por sessão, perfis de CLI, níveis de permissão, notificações) e `LoadForgeConfig`.
 

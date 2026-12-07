@@ -66,6 +66,17 @@ go vet ./... && go test ./... -count=1
 
 **Teste negativo obrigatório (`TST-03`):** `TestNaoSaiDaPasta` falha se um link simbólico para fora for seguido; `TestDeteccaoNuncaImpoe` falha se `Detectar` gravar algo no disco ou decidir sem a confirmação de quem chama.
 
+## Contrato para quem reusa
+
+`import "github.com/forge-sdd/cli/internal/workspace"` (só lê; nunca grava):
+
+- `Detectar(pasta) (Deteccao, error)`: `Deteccao{Organizacao, Projetos []Projeto}`. Erro só para pasta vazia, inexistente, ilegível ou que não é pasta; subpasta ilegível é pulada.
+- `Organizacao`: `UmProjeto` (`"um-projeto"`), `Monorepo` (`"monorepo"`), `VariosRepositorios` (`"varios-repositorios"`), os valores para o `.sddrc`.
+- `Projeto{Pasta, Linguagem}`: `Pasta` relativa, com `/` (`"."` é a raiz, que só entra se tiver manifesto; em um projeto sem manifesto, vem `[{".", ""}]`). `Linguagem` usa os valores do assistente (`go`, `dotnet`, `python`, `node`) mais `rust`, `java`, `ruby` e `php`; vazia sem manifesto (equivale ao `other` do assistente). Ordem: raiz, depois por pasta.
+- Regras: até `NivelMaximo` (2) níveis; uma pasta com manifesto ou `.git` próprio é projeto e a busca não desce nela; algum `.git` próprio → vários repositórios; dois projetos ou mais → monorepo; senão, um projeto. Várias linguagens na mesma pasta: vale a ordem de `Manifestos()` (node por último).
+- `Manifestos() []Manifesto` (cópia; `Padrao`, `Linguagem`, `Corresponde(nome)`), `EhManifesto(nome)`, `LinguagemDoManifesto(nome)`: nome de arquivo sem pasta, sem diferença de caixa.
+- `Subprojetos(pasta) ([]string, error)`: filhos diretos que são pastas de verdade, caminho absoluto se a pasta for, em ordem; sem link simbólico e sem outro filtro.
+
 ## Fica para depois
 
 A pergunta e a gravação da organização: 130-05.
