@@ -17,6 +17,23 @@ O que fazer, versão por versão, para atualizar o forge num projeto que já usa
 
 Depois, faça os passos da versão de destino e de todas as versões entre a sua e ela, da mais antiga para a mais nova.
 
+## 5.4.1-beta
+
+**Depois de atualizar, em cada projeto:**
+
+- **Atualize os arquivos do forge** (skills, perfil do Copilot no `forge.json`): veja a prévia e depois grave.
+  ```bash
+  forge update --dry-run
+  forge update
+  forge doctor --harness
+  ```
+
+**Cuidados:**
+
+- **Perfil `copilot` editado por você não é migrado.** O perfil igual ao padrão antigo vira o novo sozinho; o que você editou fica como está, e o menu e o `forge up` avisam quando falta `--no-custom-instructions`. Acrescente a flag ao seu perfil se quiser que o worker não leia as instruções do projeto.
+- **O Copilot CLI pelo npm exige Node.js 22 ou mais novo.**
+- **O `forge init` interativo pergunta menos.** Rust e MongoDB saem da lista do assistente, e telemetria, nomenclatura, idioma e banco ficam no padrão; tudo segue valendo pelas flags (`--stack`, `--db`, `--no-telemetry`, `--naming-convention`, `--lang`). Projetos já instalados não mudam.
+
 ## 5.4.0-beta
 
 **Depois de atualizar, em cada projeto:**
