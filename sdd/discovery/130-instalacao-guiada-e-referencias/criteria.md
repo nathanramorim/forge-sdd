@@ -59,14 +59,14 @@ go test ./internal/catalogo -run '^(TestReferenciasTipadasDestinoPorTipo|TestRef
 go test ./cmd/forge-sdd ./internal/doctor ./internal/scaffold -run '^(TestInitAdicionaVariasReferencias|TestUpdateTrocaCommitSoComConfirmacao|TestSkillsApontamOTipoCerto|TestDoctorListaReferencias|TestEnderecoPrivadoFicaForaDoGit|TestInitSemReferenciaNaoUsaRede|TestDoctorMostraOrigemDoCatalogo|TestListaDoAssistenteVemDoCatalogo|TestOutroPedeNome|TestDestinoDeOrigemPrivadaNoGitignore|TestDestinosNovosPreservamEdicao|TestInitPerguntaReferenciasAntesDaLinguagem|TestFlagSemDocumentosNaoInstalaCatalogo)$' -count=1
 
 # 130-08 tema e componentes visuais (onda 4)
-go test ./internal/survey -run '^(TestTemaUsaAPaletaDoPrototipo|TestCorSoNaPaleta|TestTodoFormularioUsaTemaETeclas|TestEscolhaDesenhaCartaoMarcadorEtiquetaDescricao|TestProgressoPassoNDeM|TestCaixaResumoDuasColunas|TestTeclasEmPortugues|TestAjudaSemIngles|TestGoldenAssistenteSemCor|TestGoldenAssistenteComCor|TestSemCorComNoColor|TestSemCorSemTTY)$' -count=1
+go test ./internal/survey -run '^(TestTemaUsaOsTokensDaPaleta|TestCorSoNaPaleta|TestTodoFormularioUsaTemaETeclas|TestEscolhaDesenhaCartaoMarcadorEtiquetaDescricao|TestProgressoPassoNDeM|TestCaixaResumoDuasColunas|TestTeclasEmPortugues|TestAjudaSemIngles|TestGoldenAssistenteSemCor|TestGoldenAssistenteComCor|TestSemCorComNoColor|TestSemCorSemTTY)$' -count=1
 
 # 130-09 menu principal simples
 go test ./cmd/forge-sdd -run '^(TestMenuPrincipalItensSimples|TestMenuSemSettingsNemIngles|TestMaisOpcoesTemPainelDiagnosticoAjuda|TestConfigurarJuntaAsChaves|TestMenu_AcoesChamamOsMesmosSubcomandos|TestComandosEFlagsNaoMudam|TestGoldenMenuPrincipalSemCor)$' -count=1
 
 # 130-10 primeira vez da esteira e painéis; forge up e pipeline init sem mudança
 go test ./cmd/forge-sdd -run '^(TestPrimeiraVezSemPerguntaDeAtivacao|TestPrimeiraVezForgeJSONIgualAoPadrao|TestEsteiraTresPassosComProgresso|TestChecagemComSimbolosEFrases|TestPipelineInitSaidaIgual|TestUpNaoInterativoSemMudanca|TestGoldenEsteiraSemCor)$' -count=1
-go test ./internal/pipeline -run '^(TestMensagemDoPainelPorPapel|TestBarraDoTmuxRoxaComCtrlBEmPortugues|TestNomesDeSessaoNaoMudam)$' -count=1
+go test ./internal/pipeline -run '^(TestMensagemDoPainelPorPapel|TestBarraDoTmuxNoAcentoComCtrlBEmPortugues|TestNomesDeSessaoNaoMudam)$' -count=1
 
 # negativo: a detecção nunca impõe a organização
 go test ./internal/workspace -list '^TestDeteccaoNuncaImpoe$' | grep -x TestDeteccaoNuncaImpoe >/dev/null

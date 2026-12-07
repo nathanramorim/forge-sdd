@@ -1,9 +1,9 @@
 # Status: 130-instalacao-guiada-e-referencias
 
 **Status:** em construção; ondas 1 e 2 (130-01 a 130-05) mescladas. Sinal: `spec-para-revisao` (onda 4).
-**Aprovação da spec:** ondas 1 a 3 aprovadas (390ce24). Onda 4 (130-08 a 130-10, UX do protótipo, pedido do dono em 07/12/2026) em PR draft; D-1 a D-11 a confirmar.
+**Aprovação da spec:** ondas 1 a 3 aprovadas (390ce24). Onda 4 (130-08 a 130-10, UX do protótipo, pedido do dono em 07/12/2026) em PR draft; D-1 a D-12 a confirmar (D-12: cores do DS do forge no layout do protótipo).
 **Origem:** protótipo https://claude.ai/artifact/9dEQh3SWiaV2F4fhmRj6ig.
 **Features:** onda 3: 130-06, 130-07 (esperam a 128-16/18); onda 4: 130-08 (tema e componentes, init), 130-09 e 130-10 (dependem da 08).
 **Da 128:** 130-08 assume as teclas em pt-BR e o rodapé (parte da 128-01); 130-09 assume os rótulos da 128-06 (D-2).
 **Colisões:** 130-10 × 131-03 (`preflight.go`); 130-09 × 130-10 (`menu.go`, blocos diferentes).
-**Próximo passo:** dono confirma D-1 a D-11 e mescla a spec; depois enfileirar a onda 4.
+**Próximo passo:** dono confirma D-1 a D-12 e mescla a spec; depois enfileirar a onda 4.

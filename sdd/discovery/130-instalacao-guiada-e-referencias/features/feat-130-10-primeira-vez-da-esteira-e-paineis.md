@@ -18,7 +18,7 @@ Num projeto recém-instalado, "Iniciar esteira" pergunta "O pipeline ainda não 
    - **Passo 3 de 3 — "Onde abrir as sessões?"** Opções: "Numa janela só, dividida em 3 (tmux)" *(recomendado)* — "Tudo no mesmo terminal. Fica aberto mesmo se você fechar a janela." (`TerminalTmux`); "Em 3 janelas separadas" — "Uma janela do sistema para cada parte." (`TerminalAuto`). Sem tmux, a primeira opção mostra "(precisa instalar o tmux)" e a recomendada passa a ser a segunda; no Windows, só a segunda (regra de hoje de `chooseTerminal`).
 3. **"Checando antes de abrir"** com `survey.LinhaChecagem` sobre os mesmos itens de `pipeline.Preflight` e as frases de `FormatPreflight` (130-03): ✓ verde, ! amarelo, ✗ bloqueia como hoje; depois a caixa do resumo (`survey.CaixaResumo`: Conversa, Construção, Revisão, Permissões, Onde abrir) e o rodapé "← Voltar · Mudar algo · **Abrir agora**".
 4. **Painéis:** cada painel mostra, ao abrir, o que espera da pessoa. Conversa: "Olá! O que você quer construir? Digite /discovery e descreva a ideia em poucas linhas."; Construção: "Esperando uma tarefa aprovada. Quando a Conversa terminar a spec e você aprovar, eu começo aqui."; Revisão: "Esperando código para revisar. Cada entrega passa por mim antes de chegar para você aprovar." Vale para os dois modos de sessão.
-5. **Barra do tmux:** fundo roxo `#bd93f9` com texto escuro `#14111f` (cores de `internal/paleta`, 130-08), explicando Ctrl+B em português: "Ctrl+B e setas: trocar de painel · Ctrl+B z: ampliar · Ctrl+B d: sair sem fechar · Ctrl+B q: tarefas". Reaproveita as dicas da 130-03 (`statusRightHints`), que ganham o "sair sem fechar".
+5. **Barra do tmux:** fundo no acento e texto escuro, tokens de `internal/paleta` (130-08; pela D-12 recomendada, `#4f8ef7` com texto `#0d0f14`; no protótipo, roxo `#bd93f9` com `#14111f`), explicando Ctrl+B em português: "Ctrl+B e setas: trocar de painel · Ctrl+B z: ampliar · Ctrl+B d: sair sem fechar · Ctrl+B q: tarefas". Reaproveita as dicas da 130-03 (`statusRightHints`), que ganham o "sair sem fechar".
 
 Não muda: `forge up` e as flags dele (`--discovery`, `--builder`, `--reviewer`, `--sem-limpeza`, `--reiniciar`…), `forge pipeline init` no terminal (mesma pergunta do gerenciador quando interativo e mesma saída, inclusive "Próximos passos"; scripts e CI), nomes de sessão e janela do tmux (`TestNomesDeSessaoNaoMudam`), o caminho "Abrir" com o salvo da 130-03 e o `forge.json` gerado com os padrões (mesmo conteúdo de hoje).
 
@@ -60,7 +60,7 @@ Não muda: `forge up` e as flags dele (`--discovery`, `--builder`, `--reviewer`,
 | Agentes, permissões e onde abrir | `menu.go:341` (`chooseAgents`), `:378` (`choosePermissions`), `:609` (`chooseTerminal`) | três perguntas técnicas, uma por papel | **estender** | viram os passos 1, 2 e 3 |
 | Checagem em frases | `internal/pipeline/preflight.go:286` (`FormatPreflight`, 130-03) | frases por item | **reusar** | desenho com `LinhaChecagem` |
 | Rótulos e títulos | `internal/pipeline/tmux.go:68` (`RotuloDoPapel`), `:77` (`TituloDoPainel`) | Conversa/Construção/Revisão | **reusar** | sem nome interno |
-| Barra do tmux | `internal/pipeline/tmux.go:142` (`statusRightHints`), `:185` (`status-left` verde `colour48`) | dicas em pt-BR, cor verde | **estender** | paleta roxa e "sair sem fechar" |
+| Barra do tmux | `internal/pipeline/tmux.go:142` (`statusRightHints`), `:185` (`status-left` verde `colour48`) | dicas em pt-BR, cor verde | **estender** | tokens da paleta (D-12 da 130-08) e "sair sem fechar" |
 | Componentes visuais | `internal/survey` (130-08) | `Escolha`, `Progresso`, `CaixaResumo`, `LinhaChecagem`, `Rodape` | **reusar** | sem estilo em `cmd/` |
 
 ## Dependências novas
@@ -84,7 +84,7 @@ go test ./cmd/forge-sdd -run '^(TestEsteiraTresPassosComProgresso|TestEsteiraRec
 # checagem e "Abrir agora"; bloqueio continua sem gravar
 go test ./cmd/forge-sdd -run '^(TestChecagemComSimbolosEFrases|TestAbrirAgoraGravaEAbre|TestMenu_BloqueioImpedeAbrirENaoGrava)$' -count=1
 # painéis e barra
-go test ./internal/pipeline -run '^(TestMensagemDoPainelPorPapel|TestMensagemAntesDaCLIEDoWorker|TestBarraDoTmuxRoxaComCtrlBEmPortugues|TestNomesDeSessaoNaoMudam)$' -count=1
+go test ./internal/pipeline -run '^(TestMensagemDoPainelPorPapel|TestMensagemAntesDaCLIEDoWorker|TestBarraDoTmuxNoAcentoComCtrlBEmPortugues|TestNomesDeSessaoNaoMudam)$' -count=1
 # goldens dos 3 passos e da checagem em 100 colunas
 go test ./cmd/forge-sdd -run '^TestGoldenEsteira(SemCor|ComCor)$' -count=1
 # forge pipeline init no terminal sem mudança (scripts e CI)
