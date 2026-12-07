@@ -1,9 +1,9 @@
 {
   "feature_id": "",
   "branch": "",
-  "escrito_por": "5.3.6-beta",
+  "escrito_por": "5.4.0-beta",
   "spec_status": "reviewed",
-  "updated_at": "2026-12-06T21:32:59Z",
+  "updated_at": "2026-12-07T01:27:19Z",
   "items": [
     {
       "task_id": "feat-131-01",
@@ -46,7 +46,7 @@
       "task_id": "feat-131-03",
       "title": "feat-131-03: o perfil do Copilot CLI com flags confirmadas",
       "spec_path": "sdd/discovery/131-copilot-de-ponta-a-ponta/features/feat-131-03-perfil-copilot-com-flags-confirmadas.md",
-      "status": "queued",
+      "status": "merged",
       "rules": [
         "ARQ-01",
         "ARQ-05",
@@ -60,7 +60,9 @@
         "TST-04"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 425,
+      "merged_at": "2026-12-06T23:08:47Z"
     },
     {
       "task_id": "feat-131-04",
