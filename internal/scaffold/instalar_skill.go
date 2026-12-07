@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/forge-sdd/cli/internal/config"
 	"github.com/forge-sdd/cli/internal/layout"
 	"github.com/forge-sdd/cli/internal/skills"
 	"github.com/forge-sdd/cli/internal/workspace"
@@ -42,7 +43,9 @@ func temSddrc(dir string) bool {
 }
 
 // ListarDestinosInstalacao devolve o projeto aberto e, se houver, os subprojetos com forge
-// (filhos diretos com sdd/.sddrc), ordenados. Link simbólico nunca é destino.
+// (filhos diretos com sdd/.sddrc), ordenados. Link simbólico nunca é destino. Em vários
+// repositórios (`organizacao` no .sddrc), só a pasta de cima é destino: o forge nunca grava nos
+// repositórios filhos (130-05, restrição da decisão 3 da ADR-0025).
 func ListarDestinosInstalacao(projetoAberto string) ([]string, error) {
 	raiz, err := filepath.Abs(projetoAberto)
 	if err != nil {
@@ -50,6 +53,9 @@ func ListarDestinosInstalacao(projetoAberto string) ([]string, error) {
 	}
 	if fi, err := os.Stat(raiz); err != nil || !fi.IsDir() {
 		return nil, fmt.Errorf("projeto aberto %q não é um diretório", projetoAberto)
+	}
+	if rc, err := config.ReadSddrc(raiz); err == nil && rc.Organizacao == string(workspace.VariosRepositorios) {
+		return []string{raiz}, nil
 	}
 	filhos, err := workspace.Subprojetos(raiz)
 	if err != nil {

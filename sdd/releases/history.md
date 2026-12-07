@@ -6,6 +6,13 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
+### Em preparação para a 5.4.1: A Pergunta da Organização no `init` (feat-130-05)
+
+*   **"Como o projeto está organizado?"** O assistente do `forge init` ganha uma tela antes da linguagem: um projeto só, monorepo ou vários repositórios. A opção que o forge reconheceu vem marcada "(detectado)", com a lista das pastas achadas e a linguagem de cada uma; é só confirmar ou trocar. Com `--yes`, vale o que foi detectado, sem perguntar.
+*   **Gravado no projeto.** O `sdd/.sddrc` guarda `organizacao` e `projetos`, e o `sdd/spec/stack.md` ganha a tabela de projetos (monorepo, com uma `sdd/` só na raiz) ou de repositórios. Um `.sddrc` antigo, sem esses campos, continua valendo.
+*   **Vários repositórios: só a pasta de cima.** O forge grava só na pasta de cima e nunca dentro dos repositórios filhos: qualquer gravação numa subpasta com `.git` próprio é recusada, e a instalação de skills a partir da pasta de cima não usa os filhos como destino. Se a pasta de cima ainda não tem git, o assistente oferece rodar `git init` ali e pôr cada repositório no `.gitignore`.
+*   **Resumo antes de gravar.** O resumo do `init` mostra a organização, os projetos achados e, quando for o caso, o aviso do `git init`.
+
 ### Em preparação para a 5.4.1: O forge Reconhece a Organização do Projeto (feat-130-04)
 
 *   **Um projeto, monorepo ou vários repositórios.** O forge passa a reconhecer como a pasta está organizada: subpastas com manifesto (go.mod, package.json, pyproject.toml, .csproj…) formam um monorepo, e subpastas com `.git` próprio são vários repositórios. Para cada projeto, ele anota a pasta e a linguagem.

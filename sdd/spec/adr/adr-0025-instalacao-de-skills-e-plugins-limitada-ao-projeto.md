@@ -43,6 +43,10 @@ Linha atual (`sdd/memory/constitution.md`, linha 62): `... `gate`, `skills`, `go
 
 Texto aplicado: acrescentado antes de `(`modulo` chega na 109.)`, a oração "`skills`: ver ADR-0025." A lista de nomes de topo não muda. O contrato dos dois subcomandos novos (`skills destinos` e `skills instalar`, instalação opcional e limitada ao projeto aberto) fica nesta ADR, e não na Constituição: a Constituição tem teto de bytes (`MaxConstitutionSize`, P-24) e só cabe a remissão. O `FLX-02` e as demais regras não foram reescritos.
 
+## Nota da feat-130-05: restrição da decisão 3 em vários repositórios
+
+A iniciativa 130 (D4, aprovada em 06/12/2026; rascunho ADR-0040 D-2) **restringe** a decisão 3 quando o `.sddrc` do hub tem `"organizacao": "varios-repositorios"`: o hub é a pasta de cima, e só ela é destino (`ListarDestinosInstalacao` não lista os filhos, mesmo com `sdd/.sddrc` próprio). A herança de leitura por `DisponivelViaHub` segue igual. Além disso, `checkSafeTarget` recusa qualquer destino dentro de uma subpasta com `.git` próprio (repositório filho), em todo `WriteFileSafe`. Monorepo e um projeto seguem a decisão 3 como está.
+
 ## Consequências
 
 - **Positivas:** nada é gravado fora do projeto; sem duplicação entre hub e subprojetos; reuso de `WriteFileSafe` e `shouldPreserve`; política única para qualquer skill ou plugin futuro.

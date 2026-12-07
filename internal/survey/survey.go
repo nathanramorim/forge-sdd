@@ -7,6 +7,7 @@ import (
 
 	"github.com/charmbracelet/huh"
 	"github.com/forge-sdd/cli/internal/config"
+	"github.com/forge-sdd/cli/internal/workspace"
 	"github.com/mattn/go-isatty"
 	"golang.org/x/term"
 )
@@ -32,6 +33,62 @@ var opcoesAssistente = []Opcao{
 	{"Claude (Anthropic)", config.AgentClaude},
 	{"Gemini (Google)", config.AgentGemini},
 	{"Codex (OpenAI)", config.AgentOpenAI},
+}
+
+// opcoesOrganizacao são as três formas de organizar a pasta (130 RN-5); os valores são os de
+// internal/workspace, gravados no .sddrc.
+var opcoesOrganizacao = []Opcao{
+	{"Um projeto só", string(workspace.UmProjeto)},
+	{"Monorepo: vários projetos no mesmo repositório", string(workspace.Monorepo)},
+	{"Vários repositórios: cada pasta tem o próprio git", string(workspace.VariosRepositorios)},
+}
+
+// rotuloDetectado marca a opção que veio da detecção, para a pessoa só confirmar.
+const rotuloDetectado = " (detectado)"
+
+// listaDeProjetos escreve as pastas achadas e a linguagem de cada uma, em linguagem simples.
+func listaDeProjetos(projetos []config.Projeto) string {
+	var nomes []string
+	for _, p := range projetos {
+		if p.Pasta == "." {
+			continue
+		}
+		if p.Linguagem != "" {
+			nomes = append(nomes, fmt.Sprintf("%s (%s)", p.Pasta, rotulo(opcoesLinguagem, p.Linguagem)))
+		} else {
+			nomes = append(nomes, p.Pasta)
+		}
+	}
+	return strings.Join(nomes, ", ")
+}
+
+// paginaOrganizacao mostra o que a detecção achou e deixa a pessoa confirmar ou trocar.
+func paginaOrganizacao(cfg *config.Config) huh.Field {
+	detectado := cfg.Organizacao
+	if !config.OrganizacaoValida(detectado) {
+		detectado = ""
+		cfg.Organizacao = string(workspace.UmProjeto)
+	}
+	opcoes := make([]huh.Option[string], 0, len(opcoesOrganizacao))
+	for _, o := range opcoesOrganizacao {
+		r := o.Rotulo
+		if o.Valor == detectado {
+			r += rotuloDetectado
+		}
+		opcoes = append(opcoes, huh.NewOption(r, o.Valor))
+	}
+	desc := "Não achei outros projetos dentro desta pasta."
+	if lista := listaDeProjetos(cfg.Projetos); lista != "" {
+		desc = "Achei nesta pasta: " + lista + "."
+	}
+	desc += "\nPasta com git próprio (inclusive submódulo) conta como outro repositório." +
+		"\nCom vários repositórios, o forge fica só nesta pasta e nunca grava dentro deles." +
+		"\nConfira e troque se não for isso."
+	return huh.NewSelect[string]().
+		Title("Como o projeto está organizado?").
+		Description(desc).
+		Value(&cfg.Organizacao).
+		Options(opcoes...)
 }
 
 // pagina é uma tela do assistente: um nome estável (para os testes) e um único campo (130 RN-1).
@@ -89,10 +146,11 @@ func telaAtual() Tela {
 	return t
 }
 
-// paginas monta as telas do assistente, na ordem: boas-vindas, nome, linguagem e assistente de IA.
+// paginas monta as telas do assistente, na ordem: boas-vindas, nome, organização, linguagem e
+// assistente de IA. A organização já vem marcada com o que a detecção achou (cfg.Organizacao).
 // Telemetria, nomenclatura, idioma e banco não têm tela: ficam no padrão e nas flags (130 RN-3 e D1).
 func paginas(cfg *config.Config, logo string) []pagina {
-	boasVindas := "Vou fazer 3 perguntas rápidas e mostrar um resumo antes de gravar qualquer arquivo.\n\nEnter avança. Shift+Tab volta para a tela anterior."
+	boasVindas := "Vou fazer 4 perguntas rápidas e mostrar um resumo antes de gravar qualquer arquivo.\n\nEnter avança. Shift+Tab volta para a tela anterior."
 	if logo != "" {
 		boasVindas = logo + "\n\n" + boasVindas
 	}
@@ -116,6 +174,7 @@ func paginas(cfg *config.Config, logo string) []pagina {
 				}
 				return nil
 			})},
+		{"organizacao", paginaOrganizacao(cfg)},
 		{"linguagem", huh.NewSelect[string]().
 			Title("Qual é a linguagem principal do projeto?").
 			Description("Se a sua não estiver na lista, escolha Outra linguagem.").
@@ -156,9 +215,13 @@ type Resumo struct {
 	Pasta       string
 	Linguagem   string
 	Assistentes []string
-	Criar       int
-	Atualizar   int
-	Manter      int
+	Organizacao string
+	Projetos    []config.Projeto
+	// GitInit diz que a pasta de cima vai virar repositório git, com os filhos no .gitignore.
+	GitInit   bool
+	Criar     int
+	Atualizar int
+	Manter    int
 }
 
 func rotulo(opcoes []Opcao, valor string) string {
@@ -177,7 +240,20 @@ func (r Resumo) Texto() string {
 		nomes = append(nomes, rotulo(opcoesAssistente, a))
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "Projeto: %s\nPasta: %s\nLinguagem: %s\nAssistente de IA: %s\n\n", r.Projeto, r.Pasta, rotulo(opcoesLinguagem, r.Linguagem), strings.Join(nomes, ", "))
+	fmt.Fprintf(&b, "Projeto: %s\nPasta: %s\n", r.Projeto, r.Pasta)
+	if r.Organizacao != "" {
+		fmt.Fprintf(&b, "Organização: %s\n", rotulo(opcoesOrganizacao, r.Organizacao))
+		if lista := listaDeProjetos(r.Projetos); lista != "" && r.Organizacao != string(workspace.UmProjeto) {
+			fmt.Fprintf(&b, "Projetos achados: %s\n", lista)
+		}
+	}
+	fmt.Fprintf(&b, "Linguagem: %s\nAssistente de IA: %s\n\n", rotulo(opcoesLinguagem, r.Linguagem), strings.Join(nomes, ", "))
+	if r.Organizacao == string(workspace.VariosRepositorios) {
+		b.WriteString("Vou gravar só nesta pasta. Nada muda dentro dos repositórios.\n")
+	}
+	if r.GitInit {
+		b.WriteString("Vou rodar git init nesta pasta e pôr cada repositório no .gitignore.\n")
+	}
 	fmt.Fprintf(&b, "Vou criar %d arquivo(s).", r.Criar)
 	if r.Atualizar > 0 {
 		fmt.Fprintf(&b, "\nVou atualizar %d arquivo(s) que já existem.", r.Atualizar)
@@ -187,6 +263,13 @@ func (r Resumo) Texto() string {
 	}
 	b.WriteString("\n\nNada foi gravado ainda.")
 	return b.String()
+}
+
+// RunGitInit oferece o git init na pasta de cima de vários repositórios que ainda não é repositório.
+func RunGitInit() (bool, error) {
+	return confirmar("Esta pasta ainda não tem git",
+		"O forge fica nesta pasta de cima. Quer que eu rode git init aqui e ponha cada repositório no .gitignore? Nada muda dentro deles.",
+		"Sim, rodar git init", "Não, seguir sem git", true)
 }
 
 // RunResumo mostra o resumo e pergunta "Instalar" ou "Cancelar"; só "Instalar" devolve true.

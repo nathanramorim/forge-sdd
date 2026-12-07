@@ -152,8 +152,11 @@ func runInitFlow(cmd *cobra.Command, dirArg string) error {
 	if dirArg != "" && nameFlag == "" {
 		cfg.Project = defaultProjectName
 	}
+	// A organização vem da detecção (130-05): o assistente mostra marcada e a pessoa confirma ou
+	// troca; com --yes vale a detecção, sem perguntar.
+	cfg.DetectarOrganizacao(targetDir)
 	if !yes {
-		// Modo interativo: o assistente em páginas pergunta só nome, linguagem e assistente de IA;
+		// Modo interativo: o assistente em páginas pergunta só nome, organização, linguagem e assistente de IA;
 		// telemetria, nomenclatura, idioma e banco seguem do padrão e das flags (130 RN-3 e D1).
 		var err error
 		cfg, err = perguntarInit(cfg)
@@ -172,9 +175,17 @@ func runInitFlow(cmd *cobra.Command, dirArg string) error {
 	}
 
 	ci, _ := cmd.Flags().GetBool("ci")
+	// Vários repositórios com a pasta de cima sem git: o assistente oferece o git init (--yes aceita).
+	gitInit := !cfg.DryRun && scaffold.PrecisaGitInit(cfg, targetDir)
+	if gitInit && !yes {
+		var err error
+		if gitInit, err = perguntarGitInit(); err != nil {
+			return fmt.Errorf("instalação cancelada; nada foi gravado: %w", err)
+		}
+	}
 	if !yes && !cfg.DryRun {
 		// Nada é gravado antes do "Instalar" (ADR-0018, 130 RN-2): o resumo vem do plano do --dry-run.
-		resumo, err := resumoDoInit(cfg, targetDir, ci)
+		resumo, err := resumoDoInit(cfg, targetDir, ci, gitInit)
 		if err != nil {
 			return err
 		}
@@ -198,6 +209,11 @@ func runInitFlow(cmd *cobra.Command, dirArg string) error {
 	created, err := scaffold.Run(cfg, targetDir)
 	if err != nil {
 		return fmt.Errorf("scaffold falhou: %w", err)
+	}
+	if gitInit {
+		if _, err := scaffold.GitInitComFilhos(targetDir, cfg); err != nil {
+			return fmt.Errorf("git init na pasta de cima falhou: %w", err)
+		}
 	}
 	if ci {
 		ciFiles, err := scaffold.RenderCI(cfg, targetDir)
@@ -458,20 +474,23 @@ func updateFlow(cmd *cobra.Command, targetDir string) error {
 	return nil
 }
 
-// perguntarInit e confirmarResumo são as telas do init interativo; variáveis para os testes.
+// perguntarInit, perguntarGitInit e confirmarResumo são as telas do init interativo; variáveis para
+// os testes.
 var (
-	perguntarInit   = survey.Run
-	confirmarResumo = survey.RunResumo
+	perguntarInit    = survey.Run
+	perguntarGitInit = survey.RunGitInit
+	confirmarResumo  = survey.RunResumo
 )
 
 // resumoDoInit monta o resumo que o assistente mostra antes de gravar, a partir do mesmo plano do
 // --dry-run (scaffold.PlanoDoUpdate, que lista as raízes de scaffold.Run; DUP-01). Não grava nada.
-func resumoDoInit(cfg config.Config, targetDir string, ci bool) (survey.Resumo, error) {
+func resumoDoInit(cfg config.Config, targetDir string, ci, gitInit bool) (survey.Resumo, error) {
 	itens, err := scaffold.PlanoDoUpdate(targetDir, cfg)
 	if err != nil {
 		return survey.Resumo{}, fmt.Errorf("plano da instalação: %w", err)
 	}
-	r := survey.Resumo{Projeto: cfg.Project, Pasta: pastaLegivel(targetDir), Linguagem: cfg.Stack, Assistentes: cfg.Agents}
+	r := survey.Resumo{Projeto: cfg.Project, Pasta: pastaLegivel(targetDir), Linguagem: cfg.Stack, Assistentes: cfg.Agents,
+		Organizacao: cfg.Organizacao, Projetos: cfg.Projetos, GitInit: gitInit}
 	for _, it := range itens {
 		switch it.Acao {
 		case scaffold.AcaoCriar:
@@ -518,6 +537,9 @@ func printSummaryReport(cfg config.Config, targetDir string, fileCount int) {
 	fmt.Println("Resumo do Projeto:")
 	fmt.Printf("  • Nome:           %s\n", cfg.Project)
 	fmt.Printf("  • Diretório:      %s\n", targetDir)
+	if cfg.Organizacao != "" {
+		fmt.Printf("  • Organização:    %s (%d pasta(s) de projeto)\n", cfg.Organizacao, len(cfg.Filhos()))
+	}
 	fmt.Printf("  • Stack:          %s\n", cfg.Stack)
 	fmt.Printf("  • Banco de Dados: %s\n", cfg.DB)
 	fmt.Printf("  • Idioma:         %s\n", cfg.Lang)

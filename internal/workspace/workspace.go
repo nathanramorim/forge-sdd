@@ -124,8 +124,9 @@ func ignorada(nome string) bool {
 	return strings.HasPrefix(nome, ".") || nome == "node_modules" || nome == "vendor"
 }
 
-// temGitProprio aceita `.git` como pasta ou arquivo (worktree e submódulo); link simbólico não conta.
-func temGitProprio(dir string) bool {
+// TemGitProprio diz se a pasta tem `.git` próprio, como pasta ou arquivo (worktree e submódulo); link
+// simbólico não conta. É a mesma regra da detecção, reusada pelo scaffold para nunca gravar num filho.
+func TemGitProprio(dir string) bool {
 	fi, err := os.Lstat(filepath.Join(dir, ".git"))
 	return err == nil && (fi.IsDir() || fi.Mode().IsRegular())
 }
@@ -189,7 +190,7 @@ func Detectar(pasta string) (Deteccao, error) {
 			}
 			relSub := path.Join(rel, nome)
 			ling, temManifesto := linguagemDaPasta(sub)
-			if git := temGitProprio(sub); git || temManifesto {
+			if git := TemGitProprio(sub); git || temManifesto {
 				if git {
 					repos++
 				}
