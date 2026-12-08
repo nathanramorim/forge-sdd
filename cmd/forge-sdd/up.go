@@ -57,6 +57,10 @@ fechá-los à mão e sai com erro se algum continuar aberto.`,
 		if err != nil {
 			return err
 		}
+		out := cmd.OutOrStdout()
+		if avisos := pipeline.AvisosPerfilDelegado(cfg); len(avisos) > 0 {
+			fmt.Fprint(out, pipeline.FormatPreflight(avisos))
+		}
 		dry, _ := cmd.Flags().GetBool("dry-run")
 		if semLimpeza, _ := cmd.Flags().GetBool("sem-limpeza"); !dry && !semLimpeza {
 			checkStaleWorktrees(dir, cmd.OutOrStdout())
@@ -67,7 +71,6 @@ fechá-los à mão e sai com erro se algum continuar aberto.`,
 		}
 		env := newLaunchEnv(runtime.GOOS, abs, pipeline.ResolveBin())
 		termFlag, _ := cmd.Flags().GetString("terminal")
-		out := cmd.OutOrStdout()
 		decision, err := pipeline.DecideTerminal(termFlag, cfg, pipeline.TerminalPrompt{Env: env})
 		if err != nil {
 			return err

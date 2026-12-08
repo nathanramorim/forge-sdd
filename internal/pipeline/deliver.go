@@ -501,10 +501,12 @@ func DetectWaitingApproval(lines []string) bool {
 }
 
 // SetApprovalAlert atualiza o título do painel no tmux quando o worker demanda aprovação humana.
+// name é o nome da sessão (forge-builder); o painel mostra o título exibido (Construção).
 func SetApprovalAlert(d TmuxDeliverer, target string, name string, alert bool) error {
 	if d == nil {
 		return nil
 	}
+	name = TituloDoPainel(name)
 	title := name
 	if alert {
 		title = fmt.Sprintf("[ ⚠️ APROVAÇÃO NECESSÁRIA ❯ %s ]", name)

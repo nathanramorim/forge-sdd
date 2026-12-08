@@ -235,7 +235,7 @@ func LoadForgeConfig(dir string) (cfg ForgeConfig, found bool, err error) {
 		cfg.Live.ReadyQuietSeconds = 3
 	}
 
-	// Normaliza perfis de CLI legados (fix 78: gemini -> agy) e garante retrocompatibilidade
+	// Normaliza perfis de CLI legados (fix 78: gemini -> agy; 131-03: copilot padrão antigo) e garante retrocompatibilidade
 	changed := false
 	if cfg.CLIProfiles != nil {
 		if p, ok := cfg.CLIProfiles[CLIGemini]; ok && p.Command == "gemini" {
@@ -253,6 +253,9 @@ func LoadForgeConfig(dir string) (cfg ForgeConfig, found bool, err error) {
 				}
 				cfg.CLIProfiles[CLIAgy] = norm
 			}
+		}
+		if cfg.migrateCopilotProfile() {
+			changed = true
 		}
 	}
 

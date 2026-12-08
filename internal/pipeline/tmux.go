@@ -55,8 +55,44 @@ type TmuxPlan struct {
 	Attach  []string
 }
 
+// rotulosDosPapeis são os nomes exibidos de cada papel (130-03). Os papéis seguem os mesmos no
+// código, no forge.json e nos comandos (ADR-0005); só o que a pessoa lê muda.
+var rotulosDosPapeis = map[string]string{
+	config.SessionRoleDiscovery: "Conversa",
+	config.SessionRoleBuilder:   "Construção",
+	config.SessionRoleReviewer:  "Revisão",
+	"github":                    "GitHub",
+}
+
+// RotuloDoPapel devolve o nome exibido do papel (discovery → Conversa); papel desconhecido volta igual.
+func RotuloDoPapel(papel string) string {
+	if r, ok := rotulosDosPapeis[papel]; ok {
+		return r
+	}
+	return papel
+}
+
+// TituloDoPainel devolve o título exibido do painel de uma sessão (forge-builder → Construção). O
+// nome da sessão segue o identificador usado por tmux attach, select-window e workers (ADR-0026).
+func TituloDoPainel(sessao string) string {
+	switch sessao {
+	case SessionDiscovery:
+		return RotuloDoPapel(config.SessionRoleDiscovery)
+	case SessionBuilder:
+		return RotuloDoPapel(config.SessionRoleBuilder)
+	case SessionReviewer:
+		return RotuloDoPapel(config.SessionRoleReviewer)
+	}
+	return sessao
+}
+
+// tituloDeControle é o título exibido do despachante da sessão na janela forge-ctl.
+func tituloDeControle(sessao string) string {
+	return "Controle da " + TituloDoPainel(sessao)
+}
+
 // BuildTmuxPlan monta os três painéis: Discovery grande à esquerda, Builder e Reviewer empilhados
-// à direita, cada um com o nome da sessão no título.
+// à direita, cada um com o título exibido da sessão (Conversa, Construção e Revisão).
 func BuildTmuxPlan(env LaunchEnv, cfg config.ForgeConfig, insideTmux bool) (*TmuxPlan, error) {
 	if env.GOOS == "windows" {
 		return nil, fmt.Errorf("tmux não existe no Windows nativo")
@@ -88,29 +124,32 @@ func BuildTmuxPlan(env LaunchEnv, cfg config.ForgeConfig, insideTmux bool) (*Tmu
 		totalTokens = tokMetrics.TotalTokens
 	}
 
-	discTitle := SessionDiscovery
-	bldTitle := SessionBuilder
-	revTitle := SessionReviewer
+	discTitle := TituloDoPainel(SessionDiscovery)
+	bldTitle := TituloDoPainel(SessionBuilder)
+	revTitle := TituloDoPainel(SessionReviewer)
 	if discTokens > 0 {
-		discTitle = fmt.Sprintf("%s │ %s", SessionDiscovery, monitor.FormatTokenBadge(discTokens))
+		discTitle = fmt.Sprintf("%s │ %s", TituloDoPainel(SessionDiscovery), monitor.FormatTokenBadge(discTokens))
 	}
 	if bldTokens > 0 {
-		bldTitle = fmt.Sprintf("%s │ %s", SessionBuilder, monitor.FormatTokenBadge(bldTokens))
+		bldTitle = fmt.Sprintf("%s │ %s", TituloDoPainel(SessionBuilder), monitor.FormatTokenBadge(bldTokens))
 	}
 	if revTokens > 0 {
-		revTitle = fmt.Sprintf("%s │ %s", SessionReviewer, monitor.FormatTokenBadge(revTokens))
+		revTitle = fmt.Sprintf("%s │ %s", TituloDoPainel(SessionReviewer), monitor.FormatTokenBadge(revTokens))
 	}
 	titles := []string{discTitle, bldTitle, revTitle}
 
 	// Dicas rotativas de atalhos na barra inferior direita do tmux (alterna a cada atividade e destaca ao apertar Ctrl+b).
-	const statusRightHints = "#{?client_prefix,⌨️  [q] Fila/Detalhes · [Setas] Trocar Painel · [z] Tela Cheia/Voltar,#{?#{==:#{e|%|:#{t/f/%%S:client_activity},2},0},💡 Dica: Ctrl+b q abre Fila,💡 Dica: Ctrl+b Setas navega · Ctrl+b z tela cheia/voltar}}"
+	const statusRightHints = "#{?client_prefix,⌨️  [q] Fila · [setas] Trocar de painel · [z] Ampliar/voltar,#{?#{==:#{e|%|:#{t/f/%%S:client_activity},2},0},💡 Dica: Ctrl+b q abre a fila,💡 Dica: Ctrl+b e as setas trocam de painel · Ctrl+b z amplia/volta}}"
 	statusRight := statusRightHints
 	if totalTokens > 0 {
-		statusRight = fmt.Sprintf("%s │ Tokens Totais: %s (Disc: %s · Bld: %s · Rev: %s)",
+		statusRight = fmt.Sprintf("%s │ Tokens: %s (%s: %s · %s: %s · %s: %s)",
 			statusRightHints,
 			monitor.FormatTokensShort(totalTokens),
+			TituloDoPainel(SessionDiscovery),
 			monitor.FormatTokensShort(discTokens),
+			TituloDoPainel(SessionBuilder),
 			monitor.FormatTokensShort(bldTokens),
+			TituloDoPainel(SessionReviewer),
 			monitor.FormatTokensShort(revTokens),
 		)
 	}
@@ -131,15 +170,15 @@ func BuildTmuxPlan(env LaunchEnv, cfg config.ForgeConfig, insideTmux bool) (*Tmu
 		if err != nil {
 			return nil, err
 		}
-		discInner := fmt.Sprintf(`cd %s && printf '\033]0;%s\007' && %s`, shQuote(env.Dir), SessionDiscovery, discCLI)
-		bldInner := fmt.Sprintf(`cd %s && printf '\033]0;%s\007' && %s`, shQuote(env.Dir), SessionBuilder, builderCLI)
-		revInner := fmt.Sprintf(`cd %s && printf '\033]0;%s\007' && %s`, shQuote(env.Dir), SessionReviewer, revCLI)
+		discInner := fmt.Sprintf(`cd %s && printf '\033]0;%s\007' && %s`, shQuote(env.Dir), TituloDoPainel(SessionDiscovery), discCLI)
+		bldInner := fmt.Sprintf(`cd %s && printf '\033]0;%s\007' && %s`, shQuote(env.Dir), TituloDoPainel(SessionBuilder), builderCLI)
+		revInner := fmt.Sprintf(`cd %s && printf '\033]0;%s\007' && %s`, shQuote(env.Dir), TituloDoPainel(SessionReviewer), revCLI)
 
 		winCtl := exact + ":forge-ctl"
 		bldCtlCmd := fmt.Sprintf("%s worker --role builder --name %s --cli %s --deliver %s", shQuote(env.Bin), SessionBuilder, cfg.CLIFor(config.SessionRoleBuilder), shQuote(win+".1"))
-		bldCtlInner := fmt.Sprintf(`cd %s && printf '\033]0;%s\007' && %s`, shQuote(env.Dir), "forge-builder-ctl", bldCtlCmd)
+		bldCtlInner := fmt.Sprintf(`cd %s && printf '\033]0;%s\007' && %s`, shQuote(env.Dir), tituloDeControle(SessionBuilder), bldCtlCmd)
 		revCtlCmd := fmt.Sprintf("%s worker --role reviewer --name %s --cli %s --deliver %s", shQuote(env.Bin), SessionReviewer, cfg.CLIFor(config.SessionRoleReviewer), shQuote(win+".2"))
-		revCtlInner := fmt.Sprintf(`cd %s && printf '\033]0;%s\007' && %s`, shQuote(env.Dir), "forge-reviewer-ctl", revCtlCmd)
+		revCtlInner := fmt.Sprintf(`cd %s && printf '\033]0;%s\007' && %s`, shQuote(env.Dir), tituloDeControle(SessionReviewer), revCtlCmd)
 
 		plan.Create = [][]string{
 			{"tmux", "new-session", "-d", "-s", name, "-n", winName, "-c", env.Dir, exportBin + discInner},
@@ -164,8 +203,8 @@ func BuildTmuxPlan(env LaunchEnv, cfg config.ForgeConfig, insideTmux bool) (*Tmu
 			{"tmux", "set-window-option", "-t", winCtl, "pane-border-status", "top"},
 			{"tmux", "set-window-option", "-t", winCtl, "pane-border-format", borderFormat},
 			{"tmux", "set-window-option", "-t", winCtl, "automatic-rename", "off"},
-			{"tmux", "select-pane", "-t", winCtl + ".0", "-T", "forge-builder-ctl"},
-			{"tmux", "select-pane", "-t", winCtl + ".1", "-T", "forge-reviewer-ctl"},
+			{"tmux", "select-pane", "-t", winCtl + ".0", "-T", tituloDeControle(SessionBuilder)},
+			{"tmux", "select-pane", "-t", winCtl + ".1", "-T", tituloDeControle(SessionReviewer)},
 		}
 	} else {
 		plan.Create = [][]string{

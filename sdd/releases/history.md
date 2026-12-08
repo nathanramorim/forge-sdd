@@ -6,6 +6,61 @@ Para atualizar um projeto que já usa o forge, siga o [guia de atualização](ht
 
 ## Entregas
 
+### Versão 5.4.1 — O `init` Pergunta Uma Coisa por Vez e Reconhece a Organização do Projeto (Beta)
+
+Compatível com a 5.0.0 e inclui tudo da 5.4.0-beta. O `forge init` interativo vira um assistente em páginas, uma pergunta por tela, que reconhece se a pasta é um projeto só, um monorepo ou vários repositórios e mostra o resumo do que vai gravar antes de gravar. O "Iniciar esteira", o `forge doctor` e o tmux passam a falar em frases simples, e o perfil do Copilot CLI usa as flags confirmadas na referência oficial, com saída em JSON, modelo e esforço (iniciativas 130 e 131).
+
+**Instalação guiada: o `init` pergunta uma coisa por vez (iniciativa 130)**
+
+*O Assistente do `init` em Páginas, com Resumo antes de Gravar (feat-130-02).*
+
+*   **Uma pergunta por tela.** O `forge init` interativo virou um assistente: boas-vindas com a logo, nome do projeto (sugerido pela pasta), linguagem principal e assistente de IA. Enter avança e Shift+Tab volta.
+*   **Só linguagens com guia.** A lista mostra Node.js/TypeScript, Python, .NET e Go, mais "Outra linguagem". Rust e MongoDB saem da lista, mas seguem aceitos por `--stack` e `--db`.
+*   **Resumo antes de gravar.** Antes de qualquer arquivo, o assistente mostra o resumo com o mesmo plano do `--dry-run` (quantos arquivos serão criados, atualizados ou mantidos) e pergunta "Instalar" ou "Cancelar". Cancelar não grava nada, nem cria a pasta. No fim, um único próximo passo: rodar `/constitution`.
+*   **Menos perguntas técnicas.** Telemetria, convenção de nomenclatura, idioma e banco saem do assistente: ficam no padrão e seguem valendo pelas flags (`--no-telemetry`, `--naming-convention`, `--lang`, `--db`), agora também no modo interativo. `--yes` continua sem perguntas.
+*   **Logo que cabe.** Logo cheia com 60 colunas ou mais e só `forge` abaixo disso; sem cor com `NO_COLOR` e nunca sem terminal interativo.
+
+*O forge Reconhece a Organização do Projeto (feat-130-04).*
+
+*   **Um projeto, monorepo ou vários repositórios.** O forge passa a reconhecer como a pasta está organizada: subpastas com manifesto (go.mod, package.json, pyproject.toml, .csproj…) formam um monorepo, e subpastas com `.git` próprio são vários repositórios. Para cada projeto, ele anota a pasta e a linguagem.
+*   **Só olha, nunca decide.** A busca fica dentro da pasta aberta, até 2 níveis, sem seguir link simbólico e sem entrar em `node_modules`, `vendor`, `.git` ou pastas ocultas. Nada é gravado na detecção: quem confirma é o `init`, na pergunta da organização (feat-130-05).
+*   **.NET pela solução.** Arquivos `.sln` passam a contar como manifesto de dependências: alterá-los numa feature sem `Dependências novas` aparece como ampliação de escopo, como já acontecia com `.csproj`.
+
+*A Pergunta da Organização no `init` (feat-130-05).*
+
+*   **"Como o projeto está organizado?"** O assistente do `forge init` ganha uma tela antes da linguagem: um projeto só, monorepo ou vários repositórios. A opção que o forge reconheceu vem marcada "(detectado)", com a lista das pastas achadas e a linguagem de cada uma; é só confirmar ou trocar. Com `--yes`, vale o que foi detectado, sem perguntar.
+*   **Gravado no projeto.** O `sdd/.sddrc` guarda `organizacao` e `projetos`, e o `sdd/spec/stack.md` ganha a tabela de projetos (monorepo, com uma `sdd/` só na raiz) ou de repositórios. Um `.sddrc` antigo, sem esses campos, continua valendo.
+*   **Vários repositórios: só a pasta de cima.** O forge grava só na pasta de cima e nunca dentro dos repositórios filhos: qualquer gravação numa subpasta com `.git` próprio é recusada, e a instalação de skills a partir da pasta de cima não usa os filhos como destino. Se a pasta de cima ainda não tem git, o assistente oferece rodar `git init` ali e pôr cada repositório no `.gitignore`.
+*   **Resumo antes de gravar.** O resumo do `init` mostra a organização, os projetos achados e, quando for o caso, o aviso do `git init`.
+
+*O "Iniciar Esteira" com Textos Simples (feat-130-03).*
+
+*   **Resumo do que você salvou.** O menu pergunta "Da última vez você escolheu Conversa: claude · Construção: codex · Revisão: claude · … Abrir assim?", com as opções "Abrir" e "Mudar algo".
+*   **Checagem em frases.** Cada item da checagem antes de abrir (e do `forge doctor`) sai como uma frase, com o nome da sessão em português ("✓ GitHub: O token do gh tem o escopo workflow.") e a linha "→ O que fazer: …" quando há algo a fazer. Os itens e os bloqueios são os mesmos.
+*   **Painéis com nomes simples.** No tmux, os painéis se chamam Conversa, Construção e Revisão, e a janela de controle mostra "Controle da Construção" e "Controle da Revisão". A barra de baixo fica toda em português ("Ctrl+b q abre a fila", "Tokens: 118k (Conversa: 12k · Construção: 78k · Revisão: 28k)").
+*   **Nada muda por baixo.** Os nomes das sessões e das janelas do tmux (`forge-discovery`, `forge-builder`, `forge-reviewer`, `forge-ctl`), os papéis no `forge.json` e os comandos seguem iguais.
+
+*forge-dev e Sandbox para Testar a Instalação no PC (feat-130-01).*
+
+*   **Binário de teste separado.** `scripts/forge-dev.sh` compila a versão do repositório em `.forge-dev/bin/forge-dev` (pasta ignorada pelo git). A primeira linha avisa que é binário de teste; o `forge` instalado pelo npm não é tocado.
+*   **Cenários prontos de instalação.** `scripts/sandbox-instalacao.sh <um-projeto|monorepo|varios-repositorios|referencias|todos>` monta os cenários em `$TMPDIR/forge-sandbox/` e imprime a pasta e o comando. O `referencias` traz dois repositórios locais de tipos diferentes e um sem acesso. `--sem-interacao` roda `forge-dev init . --yes` em cada cenário e `--limpar` apaga só o sandbox.
+*   **Nada fora do sandbox.** O script recusa rodar com o sandbox dentro do repositório do forge ou atrás de um link simbólico.
+
+**Copilot CLI de ponta a ponta (iniciativa 131)**
+
+*O Perfil do Copilot CLI com Flags Confirmadas (feat-131-03).*
+
+*   **Worker do Copilot com saída estruturada.** O perfil `copilot` passa a rodar `copilot -p {prompt} -n {name} --no-ask-user --no-custom-instructions --output-format json {permissions} {model} {effort}`, com as flags confirmadas na referência oficial do `@github/copilot` 1.0.121. Sem `--agent` por enquanto (fica para a 131-07).
+*   **Só a sessão do dono lê as instruções do projeto.** O worker e as sessões de Builder e Reviewer do modo `live` rodam com `--no-custom-instructions`; a Discovery aberta pelo `forge up` continua com as instruções. A skill `sdd-concepcao` ganhou o que faltava do ciclo: uma branch por iniciativa e nunca em `main`, o `status.md` atualizado e o `context7`.
+*   **Modelo e esforço no Copilot.** O Configurar aceita `--model` (inclusive `auto`) e `--effort` (`low` a `max`) para o Copilot; sem escolha, o comando fica igual.
+*   **Migração do `forge.json`.** O perfil `copilot` gravado igual ao padrão antigo vira o novo sozinho. O perfil que você editou nunca é sobrescrito: o menu e o `forge up` avisam quando ele não tem `--no-custom-instructions`.
+*   **Dicas certas de login e instalação.** Agente sem login sugere `copilot login` ou `COPILOT_GITHUB_TOKEN` (PAT fine-grained com "Copilot Requests"); a instalação lembra que o npm exige Node.js 22+.
+
+**Avisos antes de atualizar:** siga a seção `## 5.4.1-beta` do [guia de atualização](https://github.com/nathanramorim/forge-sdd/blob/main/docs/atualizar.md). Em resumo:
+
+*   **Perfil `copilot` editado por você não é migrado.** O perfil igual ao padrão antigo vira o novo sozinho; o editado fica como está, e o menu e o `forge up` avisam quando falta `--no-custom-instructions`.
+*   **Rust e MongoDB saem da lista do assistente**, mas seguem aceitos por `--stack` e `--db`. Telemetria, nomenclatura, idioma e banco ficam no padrão e seguem valendo pelas flags.
+
 ### Versão 5.4.0 — A Esteira Anda Sozinha e Só o Dono Mescla (Beta)
 
 Compatível com a 5.0.0 e inclui tudo da 5.3.6-beta. O orquestrador do chat passa a rotear por uma tabela, guardar o que delegou, conferir a entrega antes de chegar a você e segurar trabalho novo quando há coisa demais esperando por você; um condutor em segundo plano faz a fila andar e, no modo `no-fim`, leva as tasks até um único PR final em draft, revisado. Aprovar uma spec passa a ser você mesclar o PR na principal, e nenhum agente mescla na principal sem a sua liberação. Chegam também os módulos externos opcionais (instalar, autorizar, rodar, diagnosticar e receber eventos), o `forge estimar` com a faixa de tokens por papel e por feature e a régua que mede o próprio erro, e o fatiamento vertical no `/split-features`, no plano e no Reviewer (iniciativas 126, 109, 110 e 120).

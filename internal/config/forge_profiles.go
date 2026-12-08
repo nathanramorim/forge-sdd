@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/forge-sdd/cli/internal/atomico"
@@ -72,7 +73,7 @@ var allowCommandRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,40}$`)
 // Cada perfil é escrito por inteiro: -p é o prompt em claude, gemini e copilot, mas é perfil no
 // codex (o modo não interativo dele é `codex exec`).
 // A CONFIRMAR (não executados de ponta a ponta): gemini, copilot, codex e agy. As flags de saída
-// estruturada (claude --output-format stream-json --verbose, gemini -o stream-json, codex --json)
+// estruturada (claude --output-format stream-json --verbose, copilot --output-format json, codex --json)
 // alimentam a visão limpa do worker; sem elas a visão cai no acompanhamento por git. O copilot não usa
 // --agent por padrão porque as pastas de agentes não foram confirmadas; o papel vai no prompt.
 func defaultProfiles() map[string]CLIProfile {
@@ -89,10 +90,12 @@ func defaultProfiles() map[string]CLIProfile {
 			InteractiveArgs: []string{"-i", "{prompt}", MarkerModel, MarkerEffort},
 			ResetCommand:    "/clear",
 		},
+		// copilot: flags do @github/copilot 1.0.121 na referência oficial (131 D5, D6, D9). O worker
+		// roda sem as instruções do projeto (DelegatedArgs); a sessão do dono (InteractiveArgs) as carrega.
 		CLICopilot: {
 			Command:         "copilot",
-			Args:            []string{"-p", "{prompt}", "-n", "{name}", "--no-ask-user", MarkerPermissions},
-			InteractiveArgs: []string{"-i", "{prompt}", "-n", "{name}"},
+			Args:            slices.Concat([]string{"-p", "{prompt}", "-n", "{name}", "--no-ask-user"}, DelegatedArgs(CLICopilot), []string{"--output-format", "json", MarkerPermissions, MarkerModel, MarkerEffort}),
+			InteractiveArgs: []string{"-i", "{prompt}", "-n", "{name}", MarkerModel, MarkerEffort},
 			ResetCommand:    "/clear",
 		},
 		CLICodex: {
@@ -109,6 +112,59 @@ func defaultProfiles() map[string]CLIProfile {
 			ResetCommand:    "/clear",
 		},
 	}
+}
+
+// copilotLegacyArgs e copilotLegacyInteractiveArgs são o perfil copilot padrão até a 5.4.0-beta: um
+// forge.json com eles idênticos migra para o padrão atual; o perfil editado fica (131-03).
+var (
+	copilotLegacyArgs            = []string{"-p", "{prompt}", "-n", "{name}", "--no-ask-user", MarkerPermissions}
+	copilotLegacyInteractiveArgs = []string{"-i", "{prompt}", "-n", "{name}"}
+)
+
+// DelegatedArgs são os argumentos que todo papel delegado (worker e sessão de papel aberta pelo
+// forge) leva para não carregar as instruções do projeto; só a sessão do dono as lê (131 D9, RN-7).
+// Tabela única (DUP-01): o perfil padrão, o launcher e o preflight partem dela.
+func DelegatedArgs(cli string) []string {
+	if cli == CLICopilot {
+		return []string{"--no-custom-instructions"}
+	}
+	return nil
+}
+
+// ProfileHasDelegatedArgs diz se os args do perfil gravado trazem DelegatedArgs(cli); vale true para
+// CLI sem argumento delegado ou sem perfil.
+func (c ForgeConfig) ProfileHasDelegatedArgs(cli string) bool {
+	profile, ok := c.Profile(cli)
+	if !ok {
+		return true
+	}
+	for _, a := range DelegatedArgs(cli) {
+		if !contains(profile.Args, a) {
+			return false
+		}
+	}
+	return true
+}
+
+// migrateCopilotProfile troca o perfil copilot gravado idêntico ao padrão antigo pelo atual, campo a
+// campo; um campo editado pela pessoa nunca é sobrescrito. Devolve true se mudou algo.
+func (c ForgeConfig) migrateCopilotProfile() bool {
+	p, ok := c.CLIProfiles[CLICopilot]
+	if !ok {
+		return false
+	}
+	def := defaultProfiles()[CLICopilot]
+	changed := false
+	if slices.Equal(p.Args, copilotLegacyArgs) {
+		p.Args, changed = def.Args, true
+	}
+	if slices.Equal(p.InteractiveArgs, copilotLegacyInteractiveArgs) {
+		p.InteractiveArgs, changed = def.InteractiveArgs, true
+	}
+	if changed {
+		c.CLIProfiles[CLICopilot] = p
+	}
+	return changed
 }
 
 // PermissionArgs traduz o nível de permissão em argumentos da CLI (tabela única, DUP-01). allow
@@ -252,8 +308,9 @@ func SaveForgeConfig(dir string, cfg ForgeConfig) error {
 }
 
 // ModelEffortFlags são as flags de modelo e esforço que cada CLI (pelo comando do perfil) aceita.
-// Confirmadas no `--help` do build: claude e agy (--model, --effort) e gemini (--model, sem esforço).
-// codex e copilot ficam de fora até a flag ser confirmada: só se emite flag que a CLI aceita.
+// Confirmadas no `--help` do build: claude e agy (--model, --effort) e gemini (--model, sem esforço);
+// copilot na referência oficial do @github/copilot 1.0.121 (131 D6). codex fica de fora até a flag
+// ser confirmada: só se emite flag que a CLI aceita.
 type ModelEffortFlags struct {
 	Model   string
 	Effort  string
@@ -261,9 +318,10 @@ type ModelEffortFlags struct {
 }
 
 var modelEffortByCommand = map[string]ModelEffortFlags{
-	"claude": {Model: "--model", Effort: "--effort", Efforts: []string{"low", "medium", "high", "xhigh", "max"}},
-	"agy":    {Model: "--model", Effort: "--effort", Efforts: []string{"low", "medium", "high", "xhigh", "max"}},
-	"gemini": {Model: "--model"},
+	"claude":  {Model: "--model", Effort: "--effort", Efforts: []string{"low", "medium", "high", "xhigh", "max"}},
+	"agy":     {Model: "--model", Effort: "--effort", Efforts: []string{"low", "medium", "high", "xhigh", "max"}},
+	"gemini":  {Model: "--model"},
+	"copilot": {Model: "--model", Effort: "--effort", Efforts: []string{"low", "medium", "high", "xhigh", "max"}},
 }
 
 var modelNameRe = regexp.MustCompile(`^[A-Za-z0-9._:-]{1,80}$`)

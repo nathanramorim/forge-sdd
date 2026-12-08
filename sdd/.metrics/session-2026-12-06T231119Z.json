@@ -1,0 +1,28 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/131-copilot-de-ponta-a-ponta/fixes/fix-131-08-dry-run-nao-grava-forge-json.md",
+  "agent_path": null,
+  "tokens_input": 14090,
+  "tokens_output": 3756,
+  "turns": 0,
+  "duration_seconds": 0,
+  "criterio_atendido": false,
+  "model": "",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "sdd/discovery/131-copilot-de-ponta-a-ponta/fixes/fix-131-08-dry-run-nao-grava-forge-json.md",
+    "sdd/discovery/131-copilot-de-ponta-a-ponta/status.md"
+  ],
+  "outcome": "blocked",
+  "sdd_version": "5.4.0-beta",
+  "medicao": "estimado",
+  "complexidade": null,
+  "spec": {
+    "tipo": "fix",
+    "iniciativa": "131-copilot-de-ponta-a-ponta",
+    "bytes": 14090,
+    "secoes_obrigatorias": 6
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/130-instalacao-guiada-e-referencias/features/feat-130-01-forge-dev-e-sandbox.md",
+  "phase": "feat-130-01",
+  "agent_path": [
+    "lider",
+    "builder"
+  ],
+  "tokens_input": 4641,
+  "tokens_output": 46239,
+  "turns": 30,
+  "duration_seconds": 1500,
+  "criterio_atendido": true,
+  "model": "",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "scripts/forge-dev.sh",
+    "scripts/sandbox-instalacao.sh",
+    "scripts/sandbox_instalacao_test.go",
+    ".gitignore",
+    "sdd/releases/history.md",
+    "sdd/discovery/130-instalacao-guiada-e-referencias/status.md",
+    "sdd/discovery/130-instalacao-guiada-e-referencias/features/feat-130-01-forge-dev-e-sandbox.md"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.4.0-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}

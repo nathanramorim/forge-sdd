@@ -10,6 +10,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/forge-sdd/cli/internal/workspace"
 )
 
 // inboxHookCommand é o comando que o hook da sessão Discovery executa a cada prompt.
@@ -293,8 +295,9 @@ func SyncClaudeIntegration(targetDir, version string, dryRun bool) (changed, war
 	return changed, warnings
 }
 
-// checkSafeTarget recusa (SEG-02) caminho que seja link simbólico ou não seja arquivo regular, e
-// diretório pai que seja link simbólico ou resolva para fora do projeto. Arquivo ou pai ausentes
+// checkSafeTarget recusa (SEG-02) caminho que seja link simbólico ou não seja arquivo regular,
+// diretório pai que seja link simbólico ou resolva para fora do projeto, e destino dentro de uma
+// subpasta com `.git` próprio (repositório filho). Arquivo ou pai ausentes
 // são aceitos (serão criados).
 func checkSafeTarget(targetDir, path string) error {
 	// Base única e absoluta: `init .`, `./x` e `a/../b` precisam comparar com o EvalSymlinks do projeto.
@@ -326,6 +329,11 @@ func checkSafeTarget(targetDir, path string) error {
 			}
 			if fi.Mode()&os.ModeSymlink != 0 || !fi.IsDir() {
 				return fmt.Errorf("%s é link simbólico ou não é diretório; recusado (SEG-02)", cur)
+			}
+			// Uma subpasta com `.git` próprio é outro repositório: o forge nunca grava dentro dele
+			// (130-05, ADR-0025 com a restrição da decisão 3).
+			if workspace.TemGitProprio(cur) {
+				return fmt.Errorf("%s é outro repositório git; o forge não grava dentro dele (SEG-02)", cur)
 			}
 		}
 		if real, err := filepath.EvalSymlinks(nearestExisting(dir)); err != nil || (real != root && !strings.HasPrefix(real, root+string(filepath.Separator))) {

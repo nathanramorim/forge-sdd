@@ -42,7 +42,7 @@ func TestTmux_PlanoExato(t *testing.T) {
 			titles = append(titles, step[5])
 		}
 	}
-	assert.Equal(t, []string{"forge-discovery", "forge-builder", "forge-reviewer"}, titles)
+	assert.Equal(t, []string{"Conversa", "Construção", "Revisão"}, titles)
 	assert.Equal(t, []string{"tmux", "select-pane", "-t", win + ".0"}, c[len(c)-1], "o foco termina na Discovery")
 	assert.Equal(t, []string{"tmux", "attach-session", "-t", "=" + name}, plan.Attach, "alvo exato: sem casar por prefixo com outra sessão")
 
@@ -403,17 +403,17 @@ func TestTmux_BordaBadgeDeTokensEStatusRight(t *testing.T) {
 		}
 
 		require.NotEmpty(t, titles)
-		assert.Contains(t, titles[0], "forge-discovery │ 🪙 12k tok")
-		assert.Contains(t, titles[1], "forge-builder │ 🪙 78k tok ⚠️")
-		assert.Contains(t, titles[2], "forge-reviewer │ 🪙 28k tok")
+		assert.Contains(t, titles[0], "Conversa │ 🪙 12k tok")
+		assert.Contains(t, titles[1], "Construção │ 🪙 78k tok ⚠️")
+		assert.Contains(t, titles[2], "Revisão │ 🪙 28k tok")
 
 		assert.True(t, foundStatusRight, "deve configurar status-right com dicas e resumo de tokens (modo %s)", mode)
 		assert.True(t, foundStatusRightLen, "deve configurar status-right-length=140 (modo %s)", mode)
-		assert.Contains(t, statusRightVal, "Ctrl+b q abre Fila")
-		assert.Contains(t, statusRightVal, "Tokens Totais: 118k")
-		assert.Contains(t, statusRightVal, "Disc: 12k")
-		assert.Contains(t, statusRightVal, "Bld: 78k")
-		assert.Contains(t, statusRightVal, "Rev: 28k")
+		assert.Contains(t, statusRightVal, "Ctrl+b q abre a fila")
+		assert.Contains(t, statusRightVal, "Tokens: 118k")
+		assert.Contains(t, statusRightVal, "Conversa: 12k")
+		assert.Contains(t, statusRightVal, "Construção: 78k")
+		assert.Contains(t, statusRightVal, "Revisão: 28k")
 	}
 }
 

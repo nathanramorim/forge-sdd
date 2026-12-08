@@ -96,7 +96,7 @@ func panesOf(t *testing.T, r isolatedTmux, session string) [][]string {
 func checkLayout(t *testing.T, rows [][]string) {
 	t.Helper()
 	require.Len(t, rows, 3, "três painéis")
-	for i, want := range []string{SessionDiscovery, SessionBuilder, SessionReviewer} {
+	for i, want := range []string{"Conversa", "Construção", "Revisão"} {
 		assert.Equal(t, strconv.Itoa(i), rows[i][0], "índice do painel %d (pane-base-index fixado em 0)", i)
 		assert.Equal(t, want, rows[i][1], "título do painel %d", i)
 	}
@@ -228,5 +228,5 @@ func TestTmuxReal_StatusRightComTokensNaoFalhaSetOption(t *testing.T) {
 	createdTokens, err := LaunchTmux(planTokens, rTokens)
 	require.NoError(t, err, "set-option status-right com tokens acumulados deve ser aceito pelo tmux real")
 	assert.True(t, createdTokens)
-	assert.Contains(t, rTokens.out(t, "show-options", "-t", planTokens.Session, "-v", "status-right"), "Tokens Totais: 12k")
+	assert.Contains(t, rTokens.out(t, "show-options", "-t", planTokens.Session, "-v", "status-right"), "Tokens: 12k")
 }
