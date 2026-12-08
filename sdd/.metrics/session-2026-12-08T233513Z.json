@@ -1,0 +1,27 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/131-copilot-de-ponta-a-ponta/features/feat-131-04-roteiro-real-do-copilot.md",
+  "phase": "feat-131-04",
+  "agent_path": [
+    "lider",
+    "builder",
+    "governance"
+  ],
+  "tokens_input": 3468,
+  "tokens_output": 3406,
+  "turns": 0,
+  "duration_seconds": 0,
+  "criterio_atendido": true,
+  "model": "",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "scripts/copilot-e2e.sh",
+    "scripts/copilot_e2e_test.go"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.4.1-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}
