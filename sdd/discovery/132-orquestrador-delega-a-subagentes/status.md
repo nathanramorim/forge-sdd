@@ -1,14 +1,8 @@
 # Status: 132-orquestrador-delega-a-subagentes
 
-**Status:** spec-para-revisao; aprovada (vale com o merge do PR pelo dono).
-**Próximo passo:** o dono mescla; depois `/split-features`.
-
-## Decisões (dono, 06/12/2026: D1–D8 sim)
-- **D1** Teto: `builder.max_parallel_tasks` vira teto total, padrão 2. Não: fica 3.
-- **D2** 126-11 (nomes) ao backlog. Não: vira 132-07 após a 132-05.
-- **D3** 126-14 (tmux sob demanda) ao backlog. Não: vira 132-07.
-- **D4** Sem fila `discovery`; Discovery é subagente ou worker. Não: 126-13 volta após a 132-03.
-- **D5** Codex, Gemini e Copilot só por worker. Não: feature gera os agentes nativos.
-- **D6** Job isolado no worktree: paralelo interno 1, sem aninhar. Não: teto N vezes o interno.
-- **D7** `isolation` e `omitClaudeMd` no builder e pm-architect. Não: dica, com CLAUDE.md.
-- **D8** Dispatch usa `BranchDaFeature`: paralelo na iniciativa. Não: só entre iniciativas, sem esse teste.
+**Status:** fatiada (`split-features`, 08/12/2026); construção não iniciada.
+**Aprovação da spec:** aprovada (spec mesclada em `d3012b8`; D1 a D8 aprovadas pelo dono em 06/12/2026).
+**Features:** onda 1: `132-01`, `132-02`, `132-03` (independentes); onda 2: `132-04` (depende da 03), `132-05` (depende da 04); onda 3: `132-06` (depende de 01 a 05).
+**Fila:** `feat-132-01` a `feat-132-06` (enfileiradas na aprovação deste split).
+**Próximo passo:** o dono mescla este PR do split; depois, despachar a onda 1 (`132-01`, `132-02`, `132-03`).
+**Colisões:** rebasear `132-03`/`132-05` sobre a `131` e coordenar `132-05` com a `130-10` (D-13).

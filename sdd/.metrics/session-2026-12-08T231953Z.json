@@ -1,0 +1,32 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/discovery/132-orquestrador-delega-a-subagentes/features/",
+  "phase": "132-split",
+  "agent_path": [
+    "lider",
+    "planner"
+  ],
+  "tokens_input": 4000,
+  "tokens_output": 7682,
+  "turns": 0,
+  "duration_seconds": 0,
+  "criterio_atendido": true,
+  "model": "",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "sdd/discovery/132-orquestrador-delega-a-subagentes/features/feat-132-01-briefing-minimo-e-agentes-isolados.md",
+    "sdd/discovery/132-orquestrador-delega-a-subagentes/features/feat-132-02-tokens-do-orquestrador-separados.md",
+    "sdd/discovery/132-orquestrador-delega-a-subagentes/features/feat-132-03-worker-escritor-em-worktree.md",
+    "sdd/discovery/132-orquestrador-delega-a-subagentes/features/feat-132-04-condutor-paralelo-com-teto.md",
+    "sdd/discovery/132-orquestrador-delega-a-subagentes/features/feat-132-05-forge-up-so-orquestrador-e-condutor.md",
+    "sdd/discovery/132-orquestrador-delega-a-subagentes/features/feat-132-06-avaliacao-adversa-e-prova-real.md",
+    "sdd/discovery/132-orquestrador-delega-a-subagentes/queue.json",
+    "sdd/discovery/132-orquestrador-delega-a-subagentes/status.md"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.4.1-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}
