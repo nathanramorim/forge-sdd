@@ -77,3 +77,8 @@ Restricoes: zero deps runtime (ARQ-03/04), sem emojis, UI em pt-BR.
 - 2026-12-02: Iniciativa 119-encerramento-automatico concluída e arquivada com sucesso.
 - 2026-12-02: Iniciativa 80-status-executivo-triplice-baixo-token concluída e arquivada com sucesso.
 - 2026-12-02: Iniciativa 97-finalizar-implementacoes-pendentes concluída e arquivada com sucesso.
+- 2026-12-08: Iniciativa 109-modulos-externos concluída e arquivada com sucesso.
+- 2026-12-08: Iniciativa 110-estimativa-de-tokens concluída e arquivada com sucesso.
+- 2026-12-08: Iniciativa 120-fatiamento-vertical-e-strangler concluída e arquivada com sucesso.
+- 2026-12-08: Iniciativa 124-regra-frontend-e-ux concluída e arquivada com sucesso.
+- 2026-12-08: Iniciativa 126-sessoes-sob-demanda-e-orquestrador concluída e arquivada com sucesso.

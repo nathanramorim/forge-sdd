@@ -3,7 +3,7 @@
 **Branch:** `fix/88-03-ask-user-e-seletor-obrigatorios`
 **Origem:** Iniciativa 88 (menu interativo), `.agents/skills/sdd-*/SKILL.md`, `cmd/forge-sdd/menu.go`
 **Tamanho:** `S`
-**Status:** `ready`
+**Status:** `done` (PR #91)
 
 ## Sintoma
 Quando um agente Claude (Discovery, Builder ou Reviewer) precisa fazer uma pergunta ao usuário, o componente interativo de seleção do Claude Code (`AskUserQuestion`) às vezes não aparece — a pergunta é feita como texto plano e o usuário precisa digitar a resposta. O mesmo vale para o forge CLI: em alguns fluxos o `huh` selector (setas + Enter) não é invocado e a pergunta é feita sem a UI visual. O comportamento deve ser consistente: **toda pergunta ao usuário usa o mecanismo interativo disponível** — `AskUserQuestion` para agentes Claude, seletor `huh` para o forge CLI.

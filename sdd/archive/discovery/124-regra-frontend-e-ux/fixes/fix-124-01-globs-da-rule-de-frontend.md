@@ -3,7 +3,7 @@
 **Branch deste ajuste:** `fix/124-01-globs-da-rule-de-frontend`; **da correção:** uma branch própria, a partir da principal
 **Origem:** iniciativa 124, feat-124-03 (pendência no `status.md`)
 **Tamanho:** `S`
-**Status:** `spec` aprovada pelo dono em 30/11/2026 (D1 a D3 = sim; D4 não se aplica); entra na 5.3.1-beta. Critérios reforçados depois, por parecer do Reviewer, sem mudar os `globs`
+**Status:** `done` (PR #330)
 
 ## Pré-condição
 

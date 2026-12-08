@@ -3,7 +3,7 @@
 **Branch:** `fix/88-01-teto-diario-nao-deve-parar-a-esteira` (a partir de `feat/88-modo-pipeline-avancado`; PR contra ela)
 **Origem:** Iniciativa 88, `feat-88-07` (`internal/pipeline/safeguards.go`, `internal/pipeline/worker.go`, `internal/config/forge.go`); visto na 4.9.0-beta
 **Tamanho:** `M`
-**Status:** `ready`
+**Status:** `done` (PR #85)
 
 ## Sintoma
 No projeto `reel-studio` (4.9.0-beta, modo avançado), chega a notificação "Esteira parada: teto diário de 30 jobs atingido (40 hoje). Remova a causa (ou o arquivo STOP) e rode forge up de novo." O modo existe para rodar por dias sem intervenção, e a parada exige que a pessoa volte e rode `forge up`.

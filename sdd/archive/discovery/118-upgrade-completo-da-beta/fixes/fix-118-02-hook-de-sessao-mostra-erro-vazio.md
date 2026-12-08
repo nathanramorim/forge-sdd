@@ -3,7 +3,7 @@
 **Branch da spec:** `fix/118-spec-guard-e-hook-de-sessao`; **da correção:** `fix/118-02-impl-doctor-harness-no-hook`, a partir da principal
 **Origem:** Iniciativa 118, `hub-busize` (23/11/2026): ao abrir o Claude Code logo após atualizar apareceu `SessionStart:startup hook failed — Error:` sem nenhum texto.
 **Tamanho:** `S`
-**Status:** `spec`
+**Status:** `done` (PR #279)
 
 ## Sintoma
 

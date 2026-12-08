@@ -3,7 +3,7 @@
 **Branch da spec:** `fix/118-spec-guard-e-hook-de-sessao`; **da correção:** `fix/118-01-impl-adocao-do-guard`, a partir da principal
 **Origem:** Iniciativa 118, teste da 5.2.1-beta no projeto `hub-busize` (23/11/2026); o dono notou que, sem atualizar o guard, o plano da 106 fica sem efeito.
 **Tamanho:** `M`
-**Status:** `spec`
+**Status:** `done` (PR #280)
 
 ## Sintoma
 

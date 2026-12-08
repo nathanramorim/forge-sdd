@@ -1,0 +1,22 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "sdd/archive/discovery/126-sessoes-sob-demanda-e-orquestrador/status.md",
+  "phase": "126-sessoes-sob-demanda-e-orquestrador",
+  "agent_path": [
+    "archive"
+  ],
+  "tokens_input": 0,
+  "tokens_output": 0,
+  "turns": 0,
+  "duration_seconds": 0,
+  "criterio_atendido": true,
+  "model": "",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": null,
+  "outcome": "approved",
+  "sdd_version": "5.4.1-beta",
+  "medicao": "resumo",
+  "complexidade": null
+}

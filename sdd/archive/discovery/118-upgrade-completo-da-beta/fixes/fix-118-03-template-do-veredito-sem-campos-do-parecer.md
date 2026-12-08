@@ -3,7 +3,7 @@
 **Branch:** `fix/118-03-template-do-veredito` (spec e correção no mesmo PR, por urgência, com aval do dono em 23/11/2026)
 **Origem:** Iniciativa 118, teste da 5.2.2-beta no `hub-busize`: o `update` trocou o `veredito.md` por uma versão sem os campos e o `forge doctor --harness` passou a falhar.
 **Tamanho:** `S`
-**Status:** `spec`
+**Status:** `done` (PR #282)
 
 ## Sintoma
 

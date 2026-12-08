@@ -3,7 +3,7 @@
 **Branch da spec:** `fix/113-07-limit-gh`; **da correção:** `fix/113-07-impl-limit-gh`, a partir da principal
 **Origem:** Iniciativa 113, observação do Reviewer da feat-113-03 (22/11/2026): "a janela de 30 itens do `gh` continua valendo para a primeira criação, sem evidência".
 **Tamanho:** `S`
-**Status:** `spec`
+**Status:** `done` (PR #254)
 
 ## Sintoma
 

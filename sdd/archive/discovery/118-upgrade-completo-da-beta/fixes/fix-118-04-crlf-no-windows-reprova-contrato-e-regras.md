@@ -3,7 +3,7 @@
 **Branch:** `claude/project-thread-wkj3hi` (linha 5.3) e `claude/project-thread-wkj3hi-6.0` (beta 6.0). Spec e correção no mesmo PR, com aval do dono em 27/11/2026, como no fix-118-03.
 **Origem:** Iniciativa 118, migração do `hub-busize` para o Windows (27/11/2026). Fecha os follow-ups "aviso falso tem versão nova" e "CRLF" do `status.md`.
 **Tamanho:** `S`
-**Status:** `implementado`
+**Status:** `done` (PR #298)
 
 ## Sintoma
 

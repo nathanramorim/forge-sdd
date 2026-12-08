@@ -4,7 +4,7 @@
 **Origem:** iniciativa 118, rules e `schema.json` no update (feat-118-04). Bloqueio de release.
 **Tamanho:** `S`
 **Depende de:** fix-124-01 (PR #319), que entra **antes**
-**Status:** `spec` aprovada pelo dono em 30/11/2026
+**Status:** `done` (PR #327)
 
 **Decisões do dono (30/11/2026):** reconhecer como intocada também a rule `sdd-*` igual a um texto publicado pelo forge; o reconhecimento vale **da 5.0 em diante**. Escopo: as rules `.agents/rules/sdd-*.md` **e** o `sdd/.metrics/schema.json`.
 

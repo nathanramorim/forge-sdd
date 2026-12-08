@@ -3,7 +3,7 @@
 **Branch:** `fix/88-02-tetos-desligados-por-padrao-no-settings` (empilhada sobre `fix/88-01-teto-diario-nao-deve-parar-a-esteira`, PR 85; PR contra ela até o 85 ser mesclado)
 **Origem:** Iniciativa 88, `feat-88-07` e `fix-88-01` (`internal/pipeline/safeguards.go`, `internal/config/forge.go`, `cmd/forge-sdd/menu.go`)
 **Tamanho:** `S`
-**Status:** `ready`
+**Status:** `done` (PR #86)
 
 ## Sintoma
 Decisão do dono do produto depois do `fix-88-01`: nenhum teto deve parar a esteira sem ele pedir. Hoje o modo avançado nasce com o teto de tokens por job (2.000.000) e o de tempo por job (60 min) ligados, e os dois encerram o worker ("Esteira parada").
