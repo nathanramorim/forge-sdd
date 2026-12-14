@@ -6,3 +6,4 @@ Aprovação da spec: aprovada em 02/12/2026, pelo dono ([Seguir] direto por AskU
 **Próximo passo:** construir a primeira onda (01, 03, 05).
 **A confirmar:** remedir as folgas de orçamento antes das features 01, 05 e 08.
 **Reavaliação (spec 132):** 11 e 14 ao backlog; 12, 13 e 15 trocadas por 132-05, 132-03 e 132-06 (vale com o merge da 132).
+**Fix:** fix-126-22 (linha que não aprova veta a Aprovação da spec), spec-para-revisao; vem do fix-125-01.

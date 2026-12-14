@@ -1,0 +1,22 @@
+{
+  "$schema": "forge-sdd/metrics/1.0",
+  "feature": "fix-126-22-marcador-que-nao-aprova-veta",
+  "agent_path": null,
+  "tokens_input": 6728,
+  "tokens_output": 1916,
+  "turns": 0,
+  "duration_seconds": 0,
+  "criterio_atendido": false,
+  "model": "",
+  "rework_lines": 0,
+  "context7_calls": 0,
+  "git_calls": 0,
+  "files_touched": [
+    "sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/fixes/fix-126-22-marcador-que-nao-aprova-veta.md",
+    "sdd/discovery/126-sessoes-sob-demanda-e-orquestrador/status.md"
+  ],
+  "outcome": "approved",
+  "sdd_version": "5.4.1-beta",
+  "medicao": "estimado",
+  "complexidade": null
+}
