@@ -1,5 +1,7 @@
 # Status: 143-tasks-fatias-por-historia
 
+Aprovação da spec: pendente
+
 **Status:** spec-para-revisao (rascunho, 2026-12-12).
 **Próximo passo:** o dono responde as decisões abaixo e mescla; depois `/split-features`.
 

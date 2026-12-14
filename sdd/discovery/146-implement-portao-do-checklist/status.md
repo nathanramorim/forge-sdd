@@ -1,5 +1,7 @@
 # Status: 146-implement-portao-do-checklist
 
+Aprovação da spec: pendente
+
 **Status:** spec-para-revisao (rascunho, 2026-12-12).
 **Próximo passo:** o dono responde as decisões abaixo e mescla; depois `/split-features`.
 
