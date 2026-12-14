@@ -34,11 +34,16 @@ Um projeto consumidor (forge 5.3.6-beta, projeto em 5.3.4-beta) relatou cinco at
 Com `--iniciativa <id>` (ou `FORGE_INICIATIVA`), `forge queue review <alvo> --fora-da-fila ... --head <sha>` aceita iniciativa **arquivada** quando ela não existe em `sdd/discovery`. Nesse caso grava em `sdd/archive/discovery/<id>/verdicts/`, com as mesmas recusas, a mesma trava e o mesmo contrato do fix-106-40.
 
 - A resolução para arquivada vale **só** em `iniciativaDoRegistro`. `ResolveInitiative` e os demais comandos não mudam.
+- **Guard do CLI (`cmd/forge-sdd/main.go`):** hoje `forge queue review` está em `requerIniciativa`, e o `PersistentPreRunE` recusa a iniciativa arquivada antes de o comando rodar. O guard passa a não chamar `layout.RequireInitiative` **só** em `queue review --fora-da-fila`; quem resolve e recusa nesse caso é `iniciativaDoRegistro`, que já devolve os erros de ambiguidade e de pasta inexistente. `queue review` sem `--fora-da-fila` e os outros comandos da lista seguem como hoje.
+- **Como achar a arquivada:** `layout` ganha a resolução do id explícito (`--iniciativa`, depois `FORGE_INICIATIVA`) para `sdd/archive/discovery/<id>`, usada só quando a pasta não existe em `sdd/discovery`. O id passa por `ValidInitiative` antes de virar caminho (`SEG-01`) e link simbólico é recusado. `pipeline.archivedDir` passa a usar a mesma função (`DUP-01`).
+- `recusarAlvoNaFila` passa a ler a `queue.json` da pasta dona já resolvida, ativa ou arquivada.
 - Sem `--iniciativa` nem env, a recusa continua. A mensagem passa a citar a arquivada: `... ou, no PR de arquivamento, --iniciativa <id da arquivada>`.
 - `pastasDeIniciativa` passa a listar também `sdd/archive/discovery/*`. A consulta de violação (G6) e `retirarConformes` (G8) enxergam o que foi gravado lá, com a mesma leitura tolerante.
 - O guard (script e template, iguais) lê também `sdd/archive/discovery/*/verdicts/*.json`. A regra continua a mesma: só vale `conforme` com `head_sha` do HEAD.
 
 **Por que esta opção:** dispensar `chore/archive` no guard custaria uma linha, mas abriria `ready` e `merge` para qualquer branch com esse nome. Seria um desvio por convenção de nome, que um agente também cria, e furaria a barreira da ADR-0022 e da ADR-0027. A opção escolhida estende duas listas que já existem (as pastas lidas pelo Go e o glob do guard) e uma resolução. Não cria comando, flag nem contrato.
+
+Os testes deste item passam pelo `rootCmd`, para provar o caminho que o usuário usa, e não só a função de `internal/queue`.
 
 ### Item 3: P-24 fora do diff não bloqueia o `pipeline pr` (corrige)
 
@@ -64,7 +69,7 @@ Com task não encontrada, a mensagem de `registro.go:160` traz o comando pronto:
 
 ## Modelo do módulo
 
-**Enxuto** (`ARQ-11`): nenhum pacote, estado, contrato, comando ou arquivo de configuração novo. Donos: `internal/queue` (registro do parecer), `internal/gate` (P-24), `internal/pipeline` (PR e arquivamento), o guard (leitor). `cmd/` não muda.
+**Enxuto** (`ARQ-11`): nenhum pacote, estado, contrato, comando ou arquivo de configuração novo. Donos: `internal/queue` (registro do parecer), `internal/gate` (P-24), `internal/pipeline` (PR e arquivamento), `internal/layout` (caminho da arquivada), o guard (leitor). Em `cmd/` muda só a condição do guard de iniciativa.
 
 ## Decisões do projeto aplicadas
 
@@ -79,7 +84,8 @@ Com task não encontrada, a mensagem de `registro.go:160` traz o comando pronto:
 | Procurei | Onde | Achei | Decisão | Justificativa |
 |---|---|---|---|---|
 | dona do `verdicts/` | `registro.go:280` `iniciativaDoRegistro` | só `sdd/discovery` | **estender** | um ponto, sem mexer em `ResolveInitiative` |
-| pasta arquivada | `layout.Archive`, `pipeline.archivedDir` (`archive.go:200`) | caminho pronto | **reusar** o layout | sem caminho novo |
+| guard de iniciativa do CLI | `cmd/forge-sdd/main.go` `requerIniciativa` e `PersistentPreRunE` | recusa a arquivada antes do comando | **estender** | exceção só para `--fora-da-fila` |
+| pasta arquivada | `layout.Archive`, `pipeline.archivedDir` (`archive.go:200`) | caminho montado só no `pipeline` | **mover** para o `layout` | `queue` não importa `pipeline` |
 | pastas lidas pela G6/G8 | `consulta.go:158` `pastasDeIniciativa` | só `sdd/discovery` | **estender** | uma casa (`DUP-01`) |
 | leitor do guard | `pr_guard.py:242` | um glob | **estender** | mesma validação |
 | diff da branch | `p29_instrucoes.go:26-40` | inline no P-29 | **extrair helper** e reusar no P-24 | `DUP-01` |
@@ -89,7 +95,7 @@ Com task não encontrada, a mensagem de `registro.go:160` traz o comando pronto:
 
 ## Arquivos que toca
 
-`internal/queue/registro.go`, `internal/queue/consulta.go`, `internal/queue/registro_test.go`, `internal/gate/gate.go`, `internal/gate/p29_instrucoes.go`, `internal/gate/p24_budget_test.go`, `internal/pipeline/pr.go`, `internal/pipeline/pr_test.go`, `internal/pipeline/archive.go`, `internal/pipeline/archive_test.go`, `scripts/pr_guard.py` e `internal/scaffold/templates/scripts/pr_guard.py.tmpl`, `scripts/pr_guard_test.go`, e `revisar.md` (repositório, template e golden).
+`cmd/forge-sdd/main.go`, `cmd/forge-sdd/queue_review_test.go`, `internal/layout/resolve.go`, `internal/queue/registro.go`, `internal/queue/consulta.go`, `internal/queue/registro_test.go`, `internal/gate/gate.go`, `internal/gate/p29_instrucoes.go`, `internal/gate/p24_budget_test.go`, `internal/pipeline/pr.go`, `internal/pipeline/pr_test.go`, `internal/pipeline/archive.go`, `internal/pipeline/archive_test.go`, `scripts/pr_guard.py` e `internal/scaffold/templates/scripts/pr_guard.py.tmpl`, `scripts/pr_guard_test.go`, e `revisar.md` (repositório, template e golden).
 
 Não toca: Constituição, ADRs, `ResolveInitiative`, `managedAdapterNames`, `forge gate` sem flag, o CI.
 
@@ -106,8 +112,8 @@ Nenhuma (`SEG-07`).
 
 ## Decisões para o dono
 
-- **D1 (item 1):** a iniciativa arquivada como dona do parecer (recomendada) ou o guard dispensar `chore/archive`. A segunda não é recomendada, porque é um desvio por nome de branch. **Aprovada pelo dono junto com a spec (14/12/2026): a iniciativa arquivada como dona do parecer.**
-- **D2 (fora do escopo):** tirar `orquestrador` de `managedAdapterNames`, já que o scaffold do Claude não gera `.claude/agents/orquestrador.md`, só o chatmode do Gemini. Isso resolveria também o CI do consumidor, mas muda o que conta como gerenciado. Fica para um fix próprio, se o dono quiser. **Aprovada pelo dono junto com a spec (14/12/2026): a posição da spec, fora do escopo deste fix; a lista não muda aqui.**
+- **D1 (item 1):** a iniciativa arquivada como dona do parecer (recomendada) ou o guard dispensar `chore/archive`. A segunda não é recomendada, porque é um desvio por nome de branch. **Aprovada pelo dono junto com a spec (14/12/2026, [registro no PR](https://github.com/nathanramorim/forge-sdd/pull/420#issuecomment-7687193545)): a iniciativa arquivada como dona do parecer.**
+- **D2 (fora do escopo):** tirar `orquestrador` de `managedAdapterNames`, já que o scaffold do Claude não gera `.claude/agents/orquestrador.md`, só os chatmodes do Copilot (`.github/chatmodes`) e do Gemini. Isso resolveria também o CI do consumidor, mas muda o que conta como gerenciado. Fica para um fix próprio, se o dono quiser. **Aprovada pelo dono junto com a spec (14/12/2026, [registro no PR](https://github.com/nathanramorim/forge-sdd/pull/420#issuecomment-7687193545)): a posição da spec, fora do escopo deste fix; a lista não muda aqui.**
 
 ## Rules e IDs da Constituição Aplicáveis
 
@@ -132,6 +138,10 @@ go test ./scripts -run "$G1" -count=1
 N1='^(TestRegistroSemIniciativaSegueRecusandoECitaArquivada|TestRegistroRecusaIniciativaInexistenteMesmoArquivada)$'
 [ "$(go test ./internal/queue -list "$N1" | grep -o '^Test' | wc -l)" -eq 2 ]
 go test ./internal/queue -run "$N1" -count=1
+# item 1 pela CLI: passa pelo PersistentPreRunE; sem --fora-da-fila o guard continua recusando
+C1='^(TestQueueReviewForaDaFilaEmIniciativaArquivada|TestQueueReviewNaFilaRecusaIniciativaArquivada|TestQueueReviewForaDaFilaRecusaIniciativaInexistente)$'
+[ "$(go test ./cmd/forge-sdd -list "$C1" | grep -o '^Test' | wc -l)" -eq 3 ]
+go test ./cmd/forge-sdd -run "$C1" -count=1
 # item 3: P-24 fora do diff só avisa no pipeline pr
 T3='^(TestP24ArquivoForaDoDiffSoAvisa|TestP24ArquivoTocadoPelaBranchReprova|TestP24SemMergeBaseSegueReprovando)$'
 [ "$(go test ./internal/gate -list "$T3" | grep -o '^Test' | wc -l)" -eq 3 ]
