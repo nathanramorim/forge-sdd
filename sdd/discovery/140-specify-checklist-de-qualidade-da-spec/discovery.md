@@ -34,7 +34,7 @@ O dono do projeto e os agentes que escrevem e revisam a spec.
 **Dentro:** marca de dúvida no modelo da spec com teto; checagem nova no `forge gate` para dúvida aberta e seção vazia.
 
 ## Fora / depois
-- Gerar um arquivo `checklists/requirements.md` como o Spec Kit (ver D2).
+- Gerar um arquivo `checklists/requirements.md` como o Spec Kit (decidido: a checagem fica no portão).
 - Branch criada por gancho: fica na 148.
 
 ## Riscos

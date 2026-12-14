@@ -1,6 +1,6 @@
 # Critérios: 143 cada fatia do plano é uma história com teste independente
 
-Base: `discovery.md` (RN-1 a RN-2) e `plan.md`. Base de comparação: Spec Kit 1.5.0 (`templates/commands/*.md`) e a `main` do forge-sdd no commit `ccfc970`.
+Base: `discovery.md` (RN-1 a RN-3) e `plan.md`. Base de comparação: Spec Kit 1.5.0 (`templates/commands/*.md`) e a `main` do forge-sdd no commit `ccfc970`.
 
 ## Restrições (Constitution)
 - `FLX-01`: nada é implementado sem a spec aprovada (merge do dono).
@@ -36,8 +36,9 @@ Nenhuma biblioteca nova (`SEG-07`).
 ## Critérios de Aceitação
 
 ### Comportamento
-- Fatia marcada `Paralela: sim` que depende de outra da mesma onda: o portão reprova.
-- Fatia sem teste independente: reprova.
+- Fatia marcada `Paralela: sim` que depende de outra da mesma onda: o portão avisa e passa.
+- Fatia sem teste independente: avisa e passa.
+- Plano aberto sem as colunas novas: avisa e passa.
 
 ## Critérios de Aceitação Executáveis
 Os nomes de teste são o contrato que as features criam. Antes da implementação, as linhas `go test -list` e `grep` falham de propósito.
@@ -45,8 +46,8 @@ Os nomes de teste são o contrato que as features criam. Antes da implementaçã
 set -o pipefail
 go build ./... && go vet ./...
 # 143-01: história e paralelo conferidos no plano
-go test ./internal/gate -list 'TestP26FatiaParalelaComDependenciaNaOndaReprova' | grep -F 'TestP26FatiaParalelaComDependenciaNaOndaReprova'
-go test ./internal/gate -list 'TestP26FatiaSemTesteIndependenteReprova' | grep -F 'TestP26FatiaSemTesteIndependenteReprova'
-# negativo: paralela com dependência reprova
-go test ./internal/gate -run 'TestP26FatiaParalelaComDependenciaNaOndaReprova' -count=1
+go test ./internal/gate -list 'TestP26FatiaParalelaComDependenciaNaOndaAvisa' | grep -F 'TestP26FatiaParalelaComDependenciaNaOndaAvisa'
+go test ./internal/gate -list 'TestP26FatiaSemTesteIndependenteAvisa' | grep -F 'TestP26FatiaSemTesteIndependenteAvisa'
+# negativo: paralela com dependência gera aviso, sem reprovar
+go test ./internal/gate -run 'TestP26FatiaParalelaComDependenciaNaOndaAvisa' -count=1
 ```

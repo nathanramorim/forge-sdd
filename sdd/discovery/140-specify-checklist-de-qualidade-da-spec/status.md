@@ -1,16 +1,14 @@
 # Status: 140-specify-checklist-de-qualidade-da-spec
 
-Aprovação da spec: pendente
+Aprovação da spec: aprovada (vale com o merge deste PR pelo dono)
 
-**Status:** spec-para-revisao (rascunho, 2026-12-12).
-**Próximo passo:** o dono responde as decisões abaixo e mescla; depois `/split-features`.
+**Status:** spec-para-revisao (2026-12-14).
+**Próximo passo:** o dono mescla o PR #439; depois `/split-features`.
 
-## A confirmar (dono)
-Cada item traz a recomendação. Sim aceita a recomendação; não fica com a alternativa.
+## Decisões do dono (2026-12-14)
 
-- **D1** Nome da marca: `[DÚVIDA: ...]`. Não: usar `[NEEDS CLARIFICATION]` como o Spec Kit.
-- **D2** Sem arquivo `checklists/requirements.md`; a checagem fica no portão. Não: gerar o arquivo também, como o Spec Kit.
-- **D3** Número do check: `P-31`. Não: o próximo livre na hora do PR.
+- D1: dúvida marcada como `[DÚVIDA: ...]`.
+- D2: checagem no portão, sem arquivo `checklists/requirements.md`.
+- D3: o check é o `P-31`.
 
-## Nota de numeração
-Os números 140 a 148 foram escolhidos de propósito acima do próximo ID (`forge next-id` deu 133 em 2026-12-12), para não colidir com os discoveries da onda 1 do roteiro de maturidade, que estavam sendo criados em outra sessão. Se o dono preferir, renumerar antes do merge.
+Numeração 140 a 148 escolhida acima do `forge next-id` (133) de 2026-12-12, para não colidir com outra sessão.

@@ -29,7 +29,7 @@ Base: `discovery.md` (RN-1 a RN-4) e `plan.md`. Base de comparação: Spec Kit 1
 | Procurei | Onde achei | Decisão |
 |---|---|---|
 | revisão da spec | `revisar.md`, ponto `spec` | reusar o registro do parecer |
-| severidade | `veredito.md` (alta, média, baixa) | reusar; ver D1 |
+| severidade | `veredito.md` (alta, média, baixa) | reusar, sem severidade nova |
 | leitura da iniciativa | `p26_plano.go` | reusar |
 
 ## Dependências novas

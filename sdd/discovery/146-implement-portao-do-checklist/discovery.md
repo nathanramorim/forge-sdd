@@ -25,7 +25,7 @@ O dono do projeto e os agentes que escrevem e revisam a spec.
 
 ## Regras de negócio
 - **RN-1** Com checklist da iniciativa com item aberto, a task não começa e o motivo aparece no status.
-- **RN-2** O dono pode seguir mesmo assim, e a decisão fica registrada.
+- **RN-2** O dono pode seguir mesmo assim, com uma linha no `status.md` da iniciativa. A linha só vale lida da `main`: escrita só na branch ou na árvore de trabalho não libera (decisão do dono, 2026-12-14).
 - **RN-3** Sem pasta `checklists/`, nada muda.
 
 ## Escopo

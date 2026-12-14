@@ -27,6 +27,7 @@ O dono do projeto e os agentes que escrevem e revisam a spec.
 ## Regras de negócio
 - **RN-1** Cada fatia do `plan.md` diz a história (quem ganha o quê) e o teste independente.
 - **RN-2** A tabela traz a coluna `Paralela` (sim ou não), conferida contra a coluna de dependência.
+- **RN-3** A conferência começa só avisando: não reprova o portão (decisão do dono, 2026-12-14).
 
 ## Escopo
 **Dentro:** colunas novas na tabela do plano e conferência no portão.

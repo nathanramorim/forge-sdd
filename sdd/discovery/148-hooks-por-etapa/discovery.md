@@ -30,16 +30,20 @@ O dono do projeto e os agentes que escrevem e revisam a spec.
 - **RN-3** Comando só vem do `forge.json` do projeto e roda com argv explícito, sem shell.
 - **RN-4** Gancho obrigatório que falha para a etapa; opcional só avisa.
 - **RN-5** `--dry-run` mostra o que rodaria sem rodar.
+- **RN-6** O forge só roda um comando do `forge.json` depois que o dono o autoriza naquela máquina (`forge hook autorizar`). A autorização fica fora do repositório e vale para o comando exato, na etapa e no projeto: mudou o comando, pede de novo. Sem autorização, o gancho obrigatório para a etapa e o opcional só avisa.
+- **RN-7** A primeira versão não traz ganchos padrão: o scaffold não declara nenhum.
 
 ## Escopo
-**Dentro:** contrato no `forge.json`, execução pelo `forge hook etapa`, chamada nos comandos, ganchos padrão no scaffold e o doctor mostrando quais estão ativos.
+**Dentro:** contrato no `forge.json`, execução pelo `forge hook etapa`, autorização por comando na máquina, chamada nos comandos e o doctor mostrando quais estão ativos e autorizados.
 
 ## Fora / depois
 - Extensões de terceiros instaladas por URL.
+- Ganchos padrão no scaffold.
 - Trocar os ganchos de evento do Claude que já existem.
 
 ## Riscos
 | Risco | Mitigação |
 |---|---|
-| O agente esquece de chamar o gancho | nas CLIs com ganchos nativos, o Claude chama também pelo `UserPromptSubmit`; o doctor mede quantas etapas tiveram gancho |
-| Comando malicioso no `forge.json` | só o dono edita; argv sem shell (`SEG-03`); o doctor lista os comandos |
+| **Risco conhecido:** nas etapas conduzidas por skill, o gancho depende de o agente chamar | aceito pelo dono em 2026-12-14; nas CLIs com ganchos nativos, o Claude chama também pelo `UserPromptSubmit`; o doctor mede quantas etapas tiveram gancho |
+| O agente autoriza o próprio gancho | o `pr_guard` recusa `forge hook autorizar` em sessão de agente, como faz com `liberar-merge`; vale só onde há gancho de ferramenta (Claude Code) |
+| Comando malicioso no `forge.json` | comando não roda sem autorização do dono na máquina (RN-6); argv sem shell (`SEG-03`); o doctor lista os comandos |

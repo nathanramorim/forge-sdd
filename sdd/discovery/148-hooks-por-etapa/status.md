@@ -1,16 +1,13 @@
 # Status: 148-hooks-por-etapa
 
-Aprovação da spec: pendente
+Aprovação da spec: aprovada (vale com o merge deste PR pelo dono)
 
-**Status:** spec-para-revisao (rascunho, 2026-12-12).
-**Próximo passo:** o dono responde as decisões abaixo e mescla; depois `/split-features`.
+**Status:** spec-para-revisao (2026-12-14).
+**Próximo passo:** o dono mescla o PR #439; depois `/split-features`.
 
-## A confirmar (dono)
-Cada item traz a recomendação. Sim aceita a recomendação; não fica com a alternativa.
+## Decisões do dono (2026-12-14)
 
-- **D1** Ganchos rodados pelo forge, chamados nos comandos (vale em qualquer CLI). Não: só ganchos de evento do Claude.
-- **D2** Padrões opcionais no scaffold. Não: nenhum padrão.
-- **D3** Etapas: discovery, plano, build, revisão, arquivamento. Não: uma lista maior.
-
-## Nota de numeração
-Os números 140 a 148 foram escolhidos de propósito acima do próximo ID (`forge next-id` deu 133 em 2026-12-12), para não colidir com os discoveries da onda 1 do roteiro de maturidade, que estavam sendo criados em outra sessão. Se o dono preferir, renumerar antes do merge.
+- D1: o forge roda os ganchos; cada comando do `forge.json` só roda depois que o dono o autoriza na máquina.
+- D2: sem ganchos padrão na primeira versão.
+- D3: discovery, plano, build, revisão e arquivamento.
+- Risco conhecido: em etapa conduzida por skill, o gancho depende do agente.

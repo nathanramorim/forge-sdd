@@ -34,7 +34,7 @@ O dono do projeto e os agentes que escrevem e revisam a spec.
 **Dentro:** duas seções novas no modelo da spec e na skill do planner; checagem no portão de que `## Contratos` existe quando a spec cita golden ou flag nova.
 
 ## Fora / depois
-- Arquivos separados `research.md`, `data-model.md` e `quickstart.md` (ver D1).
+- Arquivos separados `research.md`, `data-model.md` e `quickstart.md` (decidido: as seções moram no `criteria.md`).
 - Subagentes de pesquisa em paralelo, como o Spec Kit sugere.
 
 ## Riscos

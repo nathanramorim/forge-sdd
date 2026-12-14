@@ -39,4 +39,4 @@ O dono do projeto e os agentes que escrevem e revisam a spec.
 ## Riscos
 | Risco | Mitigação |
 |---|---|
-| Checklist vira papel | só gera quando o dono pede e só trava a construção pela 146 se ele quiser (D1 da 146) |
+| Checklist vira papel | só gera quando o dono pede e a trava da 146 só vale para iniciativa com checklist |

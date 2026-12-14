@@ -15,6 +15,7 @@ Base: `discovery.md` (RN-1 a RN-3) e `plan.md`. Base de comparação: Spec Kit 1
 | Peça | Feature | Onde |
 |---|---|---|
 | Portão do checklist | 146-01 | `internal/pipeline/onda.go` (`PodeComecar`), usando a contagem da 145-02 |
+| Leitura da liberação | 146-01 | `gate.ArquivoDaPrincipal` (`internal/gate/aprovacao_principal.go`) |
 | Passo no Builder | 146-01 | `sdd-build/SKILL.md` |
 
 ## Decisões do projeto aplicadas
@@ -27,6 +28,7 @@ Base: `discovery.md` (RN-1 a RN-3) e `plan.md`. Base de comparação: Spec Kit 1
 |---|---|---|
 | liberação de task | `PodeComecar` | estender |
 | contagem | 145-02 | reusar |
+| leitura da principal | `internal/gate/aprovacao_principal.go` | reusar |
 
 ## Dependências novas
 Nenhuma biblioteca nova (`SEG-07`).
@@ -38,7 +40,8 @@ Nenhuma biblioteca nova (`SEG-07`).
 
 ### Comportamento
 - Checklist com `- [ ]`: a task fica `aguardando checklist` no status.
-- Dono libera: segue e o registro mostra quem e quando.
+- Dono libera: a linha chega à `main`, a task segue e o registro mostra quem e quando.
+- Linha de liberação fora da `main`: a task continua barrada.
 - Sem checklist: igual a hoje.
 
 ## Critérios de Aceitação Executáveis
@@ -50,6 +53,9 @@ go build ./... && go vet ./...
 go test ./internal/pipeline -list 'TestPodeComecarBarraChecklistAberto' | grep -F 'TestPodeComecarBarraChecklistAberto'
 go test ./internal/pipeline -list 'TestPodeComecarSemChecklistIgualHoje' | grep -F 'TestPodeComecarSemChecklistIgualHoje'
 go test ./internal/pipeline -list 'TestLiberacaoDoDonoSegueComChecklistAberto' | grep -F 'TestLiberacaoDoDonoSegueComChecklistAberto'
+go test ./internal/pipeline -list 'TestLiberacaoForaDaPrincipalNaoVale' | grep -F 'TestLiberacaoForaDaPrincipalNaoVale'
+# negativo: linha de liberação fora da main não libera
+go test ./internal/pipeline -run 'TestLiberacaoForaDaPrincipalNaoVale' -count=1
 # negativo: checklist aberto barra
 go test ./internal/pipeline -run 'TestPodeComecarBarraChecklistAberto' -count=1
 ```
