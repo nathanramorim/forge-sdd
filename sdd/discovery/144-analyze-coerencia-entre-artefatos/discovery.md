@@ -40,5 +40,5 @@ O dono do projeto e os agentes que escrevem e revisam a spec.
 ## Riscos
 | Risco | Mitigação |
 |---|---|
-| RN sem ID não é achada | a 140 e a skill pedem `RN-x` em toda regra; sem ID vira achado |
+| RN sem ID não é achada | nem a 140 nem a skill de concepção pedem `RN-x` hoje; o mapa de cobertura trata regra sem ID como achado |
 | Mais um passo antes da aprovação | roda dentro da revisão da spec que já existe, sem sessão nova |

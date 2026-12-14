@@ -5,7 +5,7 @@ Fatias verticais, menor impacto primeiro. Até 7 tasks por onda. Os arquivos de 
 ## Fatias e validação
 | Onda | Task | O que o dono ganha | Tamanho | Depende de | Rules e IDs | Validação |
 |---|---|---|---|---|---|---|
-| 1 | 141-01 varredura por categoria e uma pergunta por vez | menos lacuna chega ao Builder | S | — | `DUP-10` |  |
+| 1 | 141-01 varredura por categoria e uma pergunta por vez | menos lacuna chega ao Builder | S | — | `DUP-10` | `grep` em `sdd/memory/clarify.md`: `clara, parcial ou faltando`, `## Esclarecimentos` e `no máximo 5` |
 | 1 | 141-02 comando /esclarecer | dá para esclarecer uma spec já escrita | S | 141-01 | `DUP-10`, `TST-02` | `TestScaffoldGeraComandoEsclarecer` |
 
 Paralelo: 02 depois da 01.
