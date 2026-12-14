@@ -3,7 +3,7 @@
 **Branch da spec:** `fix/106-42-parecer-do-arquivamento-e-p24-fora-do-diff`. **Correção:** uma branch por item do split, a partir da principal.
 **Origem:** iniciativa 106: barreira de PR (`scripts/pr_guard.py`, feat-106-14) e registro fora da fila (fix-106-40). Citadas: 104 (`forge pipeline pr` e o P-24 nele, ondas 2 e 3) e 69/v4.6.1 (P-24, `forge archive`).
 **Tamanho:** `S`.
-**Aprovação da spec:** pendente (vale com o merge deste PR pelo dono).
+**Aprovação da spec:** aprovada (vale com o merge deste PR pelo dono).
 **Próximo passo:** aguardando o dono priorizar (Conferência 1 e merge depois). Nada enfileirado.
 
 ## Sintoma
@@ -106,8 +106,8 @@ Nenhuma (`SEG-07`).
 
 ## Decisões para o dono
 
-- **D1 (item 1):** a iniciativa arquivada como dona do parecer (recomendada) ou o guard dispensar `chore/archive`. A segunda não é recomendada, porque é um desvio por nome de branch.
-- **D2 (fora do escopo):** tirar `orquestrador` de `managedAdapterNames`, já que o scaffold do Claude não gera `.claude/agents/orquestrador.md`, só o chatmode do Gemini. Isso resolveria também o CI do consumidor, mas muda o que conta como gerenciado. Fica para um fix próprio, se o dono quiser.
+- **D1 (item 1):** a iniciativa arquivada como dona do parecer (recomendada) ou o guard dispensar `chore/archive`. A segunda não é recomendada, porque é um desvio por nome de branch. **Aprovada pelo dono junto com a spec (14/12/2026): a iniciativa arquivada como dona do parecer.**
+- **D2 (fora do escopo):** tirar `orquestrador` de `managedAdapterNames`, já que o scaffold do Claude não gera `.claude/agents/orquestrador.md`, só o chatmode do Gemini. Isso resolveria também o CI do consumidor, mas muda o que conta como gerenciado. Fica para um fix próprio, se o dono quiser. **Aprovada pelo dono junto com a spec (14/12/2026): a posição da spec, fora do escopo deste fix; a lista não muda aqui.**
 
 ## Rules e IDs da Constituição Aplicáveis
 
