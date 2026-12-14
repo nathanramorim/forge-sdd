@@ -1,15 +1,15 @@
 {
   "feature_id": "",
   "branch": "",
-  "escrito_por": "5.3.6-beta",
+  "escrito_por": "5.4.0-beta",
   "spec_status": "reviewed",
-  "updated_at": "2026-12-02T08:47:58Z",
+  "updated_at": "2026-12-06T21:57:19Z",
   "items": [
     {
       "task_id": "feat-110-01-medicao-real-da-sessao-interativa",
       "title": "feat-110-01: a sessão interativa grava tokens reais, lidos da transcrição do Claude Code",
       "spec_path": "sdd/discovery/110-estimativa-de-tokens/features/feat-110-01-medicao-real-da-sessao-interativa.md",
-      "status": "queued",
+      "status": "merged",
       "rules": [
         "ARQ-01",
         "ARQ-04",
@@ -27,13 +27,15 @@
         "TST-04"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 388,
+      "merged_at": "2026-12-02T10:10:46Z"
     },
     {
       "task_id": "feat-110-02-regua-por-papel",
       "title": "feat-110-02: `forge estimar` mostra a faixa de tokens por papel",
       "spec_path": "sdd/discovery/110-estimativa-de-tokens/features/feat-110-02-regua-por-papel.md",
-      "status": "queued",
+      "status": "merged",
       "rules": [
         "ARQ-01",
         "ARQ-02",
@@ -51,13 +53,15 @@
         "TST-04"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 393,
+      "merged_at": "2026-12-02T10:39:15Z"
     },
     {
       "task_id": "feat-110-03",
       "title": "feat-110-03: `forge estimar \u003ciniciativa\u003e` grava a estimativa por feature e a Discovery e o `/implementar` mostram",
       "spec_path": "sdd/discovery/110-estimativa-de-tokens/features/feat-110-03-estimativa-da-iniciativa-e-das-features.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-110-02"
       ],
@@ -79,13 +83,15 @@
         "TST-04"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 396,
+      "merged_at": "2026-12-02T11:24:23Z"
     },
     {
       "task_id": "feat-110-04",
       "title": "feat-110-04: `forge estimar --calibracao` mede o erro da régua",
       "spec_path": "sdd/discovery/110-estimativa-de-tokens/features/feat-110-04-calibracao-estimado-versus-real.md",
-      "status": "queued",
+      "status": "merged",
       "depends_on": [
         "feat-110-03"
       ],
@@ -101,7 +107,9 @@
         "TST-04"
       ],
       "skills_used": [],
-      "attempts": 0
+      "attempts": 0,
+      "pr": 400,
+      "merged_at": "2026-12-02T12:05:48Z"
     }
   ]
 }

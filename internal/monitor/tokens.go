@@ -63,11 +63,11 @@ func EstimateTokensFromBytes(byteCount int) int {
 func NormalizeRole(name string) string {
 	s := strings.ToLower(strings.TrimSpace(name))
 	switch {
-	case strings.Contains(s, "builder"), strings.Contains(s, "bld"):
+	case strings.Contains(s, "builder"), strings.Contains(s, "bld"), strings.Contains(s, "construção"):
 		return layout.RoleBuilder
 	case strings.Contains(s, "reviewer"), strings.Contains(s, "revisor"), strings.Contains(s, "governanca"), strings.Contains(s, "governance"), strings.Contains(s, "rev"):
 		return layout.RoleReviewer
-	case strings.Contains(s, "discovery"), strings.Contains(s, "lider"), strings.Contains(s, "planner"), strings.Contains(s, "specifier"), strings.Contains(s, "orquestrador"), strings.Contains(s, "disc"):
+	case strings.Contains(s, "discovery"), strings.Contains(s, "lider"), strings.Contains(s, "planner"), strings.Contains(s, "specifier"), strings.Contains(s, "orquestrador"), strings.Contains(s, "disc"), strings.Contains(s, "conversa"):
 		return layout.RoleDiscovery
 	default:
 		return ""

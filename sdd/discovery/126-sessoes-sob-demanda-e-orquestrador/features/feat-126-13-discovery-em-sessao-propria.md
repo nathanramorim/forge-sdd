@@ -2,7 +2,7 @@
 
 **Iniciativa:** 126-sessoes-sob-demanda-e-orquestrador
 **Origem:** 126 pedido 2, RN-6, RN-9, ADR-0034 D-2, D-6 e D-7; antigas feat-126-05, feat-126-06 e feat-126-08
-**Status:** aprovada em 02/12/2026; fora da fila até reavaliar depois da feat-126-10 (decisão 5)
+**Status:** **substituída pela 132-03** (worktree do escritor e isolamento); fila `discovery` no backlog (spec 132, D4); testes mapeados em `criteria.md`, "Substituídas pela 132". Vale com o merge da spec 132; o conteúdo abaixo fica como histórico e não vai à fila.
 **Tamanho:** L
 **Depende de:** feat-126-01, feat-126-12
 
@@ -58,17 +58,6 @@ Rules: `sdd-seguranca`, `sdd-fluxo-e-portao`, `sdd-reuso-e-duplicacao`, `sdd-cod
 
 ## Critérios de Aceitação Executáveis
 
-```bash
-set -o pipefail
-go build ./...
-go test ./internal/pipeline -list 'TestConcepcaoPerguntaVoltaAoDonoERecusaContratoInvalido' | grep -F 'TestConcepcaoPerguntaVoltaAoDonoERecusaContratoInvalido'
-go test ./internal/pipeline -list 'TestUmEscritorPorWorktree' | grep -F 'TestUmEscritorPorWorktree'
-go test ./internal/pipeline -list 'TestOrquestradorNaoAlcancaOutroProjeto' | grep -F 'TestOrquestradorNaoAlcancaOutroProjeto'
-go test ./internal/pipeline -run 'TestConcepcaoPergunta|TestUmEscritor|TestOrquestradorNaoAlcanca' -count=1
-go test ./internal/bus -count=1
-# negativo: segundo escritor e outro projeto são recusados
-go test ./internal/pipeline -run 'TestUmEscritorPorWorktree|TestOrquestradorNaoAlcancaOutroProjeto' -count=1
-go vet ./... && go test ./... -count=1
-```
+Bloco executável retirado: a feature foi substituída ou foi ao backlog pela spec 132. Os testes estão mapeados em `../criteria.md`, seção "Substituídas pela 132".
 
 **Teste negativo obrigatório (`TST-03`):** `TestConcepcaoPerguntaVoltaAoDonoERecusaContratoInvalido` falha se resultado com campo desconhecido for aceito. `TestUmEscritorPorWorktree` falha se o segundo escritor no mesmo worktree for aceito. `TestOrquestradorNaoAlcancaOutroProjeto` falha se um destino, registro ou job de outra raiz for usado.

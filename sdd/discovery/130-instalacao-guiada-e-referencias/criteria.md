@@ -69,7 +69,7 @@ scripts/sandbox-instalacao.sh todos --sem-interacao
 go vet ./... && go test ./... -count=1
 ```
 
-**Roteiro manual no PC (RN-9):** `scripts/forge-dev.sh`; `scripts/sandbox-instalacao.sh monorepo` (imprime a pasta criada e o comando); entrar na pasta e rodar `forge-dev init`; repetir com `um-projeto`, `varios-repositorios` e `referencias` (2 repositórios locais de tipos diferentes e 1 sem acesso). `scripts/sandbox-instalacao.sh --limpar` apaga tudo. O `forge` do npm não é tocado.
+**Roteiro manual no PC (RN-9):** `scripts/forge-dev.sh`; `scripts/sandbox-instalacao.sh monorepo` (imprime a pasta criada e o comando); entrar na pasta e rodar `forge-dev init .`; repetir com `um-projeto`, `varios-repositorios` e `referencias` (2 repositórios locais de tipos diferentes e 1 sem acesso). `scripts/sandbox-instalacao.sh --limpar` apaga tudo. O `forge` do npm não é tocado.
 
 ## Diagramas
 ```mermaid

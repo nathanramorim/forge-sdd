@@ -1,6 +1,6 @@
 # Plano: 126 sessões sob demanda e orquestrador
 
-## Proposta de fatiamento vertical (aprovada em 02/12/2026; 01 a 10 a enfileirar, 11 a 15 fora até reavaliar)
+## Proposta de fatiamento vertical (aprovada em 02/12/2026; 01 a 10 entregues; 11 a 15 reavaliadas na spec 132)
 Aprovada em 02/12/2026: esta seção substitui as tabelas de onda abaixo. Os arquivos estão em `features/`. Cada fatia entrega um comportamento que o dono vê, de ponta a ponta.
 
 | Etapa | Feature | O que o dono ganha | Depende de | Antigas |
@@ -15,13 +15,13 @@ Aprovada em 02/12/2026: esta seção substitui as tabelas de onda abaixo. Os arq
 | C. Esteira | feat-126-08 | esteira fluida até o PR final em draft | 04, 06, 07 | 126-12, 13, 14 |
 | C. Esteira | feat-126-09 | paradas só quando precisa | 08 | 126-15 |
 | C. Esteira | feat-126-10 | PR final revisado | 09 | 126-16 |
-| D. Janelas | feat-126-11 | nomes por projeto | — | 126-01 |
-| D. Janelas | feat-126-12 | `forge up` abre só o orquestrador | 07, 11 | 126-03, 04, 09 |
-| D. Janelas | feat-126-13 | Discovery em sessão própria | 01, 12 | 126-05, 06, 08 |
-| D. Janelas | feat-126-14 | tmux sob demanda | 12 | 126-10 |
-| Fecho | feat-126-15 | prova em projeto real e documentação | 10 (e 13) | 107-10, 107-11, 126-17, 18 |
+| D. Janelas | ~~feat-126-11~~ | nomes por projeto: **backlog** (spec 132 D2) | — | 126-01 |
+| D. Janelas | ~~feat-126-12~~ | **substituída pela 132-05** (sem ociosidade nem janelas sob demanda) | — | 126-03, 04, 09 |
+| D. Janelas | ~~feat-126-13~~ | **substituída pela 132-03** (worktree do escritor, isolamento); fila `discovery` no backlog (D4) | — | 126-05, 06, 08 |
+| D. Janelas | ~~feat-126-14~~ | tmux sob demanda: **backlog** (spec 132 D3) | — | 126-10 |
+| Fecho | ~~feat-126-15~~ | **substituída pela 132-06** | — | 107-10, 107-11, 126-17, 18 |
 
-Paralelo: 01, 03, 05 e 11 juntas; depois 02, 06 e 07; depois 04 e 12; depois 08, 13 e 14; 09, 10 e 15 em cadeia. Backlog proposto: antiga 126-11 (MCP por papel). Os testes nomeados no `criteria.md` foram mantidos; `TestRelatorioDeSessaoEDadoSaneado` passa a ser coberto por `TestEntradaNaoConfiavelNaoViraAcao` (feat-126-02), e `TestMCPPorPapel` vai com o backlog.
+Paralelo (histórico; 11 a 15 saíram para a spec 132): 01, 03, 05 e 11 juntas; depois 02, 06 e 07; depois 04 e 12; depois 08, 13 e 14; 09, 10 e 15 em cadeia. Backlog proposto: antiga 126-11 (MCP por papel). Os testes nomeados no `criteria.md` foram mantidos; `TestRelatorioDeSessaoEDadoSaneado` passa a ser coberto por `TestEntradaNaoConfiavelNaoViraAcao` (feat-126-02), e `TestMCPPorPapel` vai com o backlog.
 
 As tabelas abaixo usam a numeração antiga.
 

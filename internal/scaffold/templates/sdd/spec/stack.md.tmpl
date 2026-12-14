@@ -11,3 +11,20 @@
 ```
 (descrever estrutura de diretórios)
 ```
+{{if eq .Organizacao "monorepo"}}
+## Projetos
+
+Monorepo: um só repositório com vários projetos. A pasta `sdd/` fica só na raiz e vale para todos.
+
+| Pasta | Linguagem |
+|-------|-----------|
+{{range .Projetos}}| `{{.Pasta}}` | {{or .Linguagem "não identificada"}} |
+{{end}}{{else if eq .Organizacao "varios-repositorios"}}
+## Repositórios
+
+Vários repositórios: cada pasta abaixo tem o próprio git. O forge fica só nesta pasta de cima e nunca grava nada dentro deles.
+
+| Pasta | Linguagem |
+|-------|-----------|
+{{range .Projetos}}| `{{.Pasta}}` | {{or .Linguagem "não identificada"}} |
+{{end}}{{end}}

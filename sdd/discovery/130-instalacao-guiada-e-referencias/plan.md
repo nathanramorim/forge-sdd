@@ -26,6 +26,7 @@ Menor impacto primeiro (pedido do dono): a onda 1 só muda textos, ordem e pági
 - **Antes de qualquer beta:** `scripts/sandbox-instalacao.sh todos --sem-interacao` verde e o roteiro manual no PC feito pelo dono (RN-9). Publicar é do dono.
 - **Release:** onda 1 cabe numa beta sozinha (sem dependência); onda 2 em outra; onda 3 depois da onda 5 da 128.
 - **Reversão:** `git revert` do PR da task.
+- **Fatias (split, 06/12/2026):** uma feature por task (`features/feat-130-NN-*.md`). Exceções à fatia vertical: 130-01 é só infraestrutura de teste (scripts) e 130-04 é domínio sem tela, cuja pergunta entra na 130-05.
 
 ## Fora do plano
 Esteira em vários repositórios (D3); huh v1 e teclas (128); menu por intenção (128-06); editar referências.

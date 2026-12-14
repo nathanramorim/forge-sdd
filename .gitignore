@@ -11,3 +11,6 @@ sdd/.runtime/
 
 # binário gerado por go build na raiz
 /forge-sdd
+
+# binário de teste do scripts/forge-dev.sh (130-01)
+.forge-dev/

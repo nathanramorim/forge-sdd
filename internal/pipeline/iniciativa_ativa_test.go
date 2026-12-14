@@ -260,7 +260,7 @@ func TestPreflightSemPrincipalOuRemoto(t *testing.T) {
 	t.Run("sem remoto com VCS github bloqueia", func(t *testing.T) {
 		itens := ChecarPrincipalERemoto(constituicao(t, "github"), "main", git(principal, false))
 		require.True(t, PreflightBlocked(itens))
-		assert.Contains(t, FormatPreflight(itens), "sem remoto")
+		assert.Contains(t, FormatPreflight(itens), "Sem remoto")
 	})
 	t.Run("sem remoto com VCS nenhum segue local", func(t *testing.T) {
 		itens := ChecarPrincipalERemoto(constituicao(t, "nenhum"), "main", git(principal, false))

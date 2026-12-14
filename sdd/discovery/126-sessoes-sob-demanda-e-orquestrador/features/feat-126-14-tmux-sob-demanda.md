@@ -2,7 +2,7 @@
 
 **Iniciativa:** 126-sessoes-sob-demanda-e-orquestrador
 **Origem:** 126 (antiga feat-126-10); ADR-0026
-**Status:** aprovada em 02/12/2026; fora da fila até reavaliar depois da feat-126-10 (decisão 5)
+**Status:** **backlog** (spec 132, D3); testes mapeados em `criteria.md`, "Substituídas pela 132". Vale com o merge da spec 132; o conteúdo abaixo fica como histórico e não vai à fila.
 **Tamanho:** S
 **Depende de:** feat-126-12
 
@@ -46,16 +46,6 @@ Rules: `sdd-seguranca`, `sdd-reuso-e-duplicacao`, `sdd-codigo-e-testes`.
 
 ## Critérios de Aceitação Executáveis
 
-```bash
-set -o pipefail
-go build ./...
-go test ./internal/pipeline -list 'TestTmuxSobDemandaSemDuplicar' | grep -F 'TestTmuxSobDemandaSemDuplicar'
-go test ./internal/monitor -list 'TestPsNaoAtribuiProcessoDeOutroProjeto' | grep -F 'TestPsNaoAtribuiProcessoDeOutroProjeto'
-go test ./internal/pipeline -run 'TestTmux' -count=1
-go test ./internal/monitor -run 'TestPs' -count=1
-# negativo: processo de outra raiz não é atribuído
-go test ./internal/monitor -run 'TestPsNaoAtribuiProcessoDeOutroProjeto' -count=1
-go vet ./... && go test ./... -count=1
-```
+Bloco executável retirado: a feature foi substituída ou foi ao backlog pela spec 132. Os testes estão mapeados em `../criteria.md`, seção "Substituídas pela 132".
 
 **Teste negativo obrigatório (`TST-03`):** `TestTmuxSobDemandaSemDuplicar` falha se um painel existente for criado de novo, ou se, sem tmux, algo além das janelas for tentado. `TestPsNaoAtribuiProcessoDeOutroProjeto` falha se um processo de `/x/proj-2` for contado em `/x/proj`.

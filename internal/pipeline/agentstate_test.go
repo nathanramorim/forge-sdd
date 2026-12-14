@@ -44,7 +44,7 @@ func TestDetectAgentUnavailable_PadroesFortes(t *testing.T) {
 				"please authenticate using gh auth login",
 			},
 			wantMsg: "please authenticate using gh auth login",
-			wantHnt: "rode gh auth login",
+			wantHnt: HintForCLI(config.CLICopilot),
 		},
 		{
 			name: "codex invalid api key",

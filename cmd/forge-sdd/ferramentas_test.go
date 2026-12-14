@@ -105,15 +105,15 @@ func TestDoctorAvisaGhSemLogin(t *testing.T) {
 	usarDeps(t, d)
 	var out bytes.Buffer
 	reportFerramentas(&out, t.TempDir(), true)
-	assert.Contains(t, out.String(), "✗ github: o gh está sem login")
-	assert.Contains(t, out.String(), "rode você mesmo (o forge não roda): gh auth login")
+	assert.Contains(t, out.String(), "✗ GitHub: O gh está sem login")
+	assert.Contains(t, out.String(), "→ O que fazer: rode você mesmo (o forge não roda): gh auth login")
 	assert.NotContains(t, out.String(), "gho_xxx")
 
 	out.Reset()
 	usarDeps(t, depsFalsas(t, "gh"))
 	reportFerramentas(&out, t.TempDir(), true)
-	assert.Contains(t, out.String(), "✓ github: gh autenticado")
-	assert.Contains(t, out.String(), "✓ github: push liberado")
+	assert.Contains(t, out.String(), "✓ GitHub: gh autenticado.")
+	assert.Contains(t, out.String(), "✓ GitHub: Push liberado")
 	assert.NotContains(t, out.String(), "contasecreta")
 }
 

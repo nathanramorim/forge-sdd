@@ -110,6 +110,10 @@ func interactiveLineForRole(windows bool, cfg config.ForgeConfig, role, name, ag
 	if err != nil {
 		return "", err
 	}
+	if role != config.SessionRoleDiscovery {
+		// Sessão de papel do modo live: papel delegado, sem as instruções do projeto (131 D9).
+		args = append(args, config.DelegatedArgs(cli)...)
+	}
 	parts := make([]string, 0, len(args)+1)
 	for _, a := range append([]string{profile.Command}, args...) {
 		q, err := quoteArg(windows, a)

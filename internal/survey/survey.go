@@ -2,99 +2,279 @@ package survey
 
 import (
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/charmbracelet/huh"
 	"github.com/forge-sdd/cli/internal/config"
+	"github.com/forge-sdd/cli/internal/workspace"
+	"github.com/mattn/go-isatty"
+	"golang.org/x/term"
 )
 
-// Run apresenta o formulário interativo e retorna a Config preenchida.
-func Run(defaultProject string) (config.Config, error) {
-	cfg := config.Defaults()
-	if defaultProject != "" {
-		cfg.Project = defaultProject
+// Opcao é uma escolha de uma página do assistente: o rótulo que a pessoa lê e o valor gravado.
+type Opcao struct {
+	Rotulo string
+	Valor  string
+}
+
+// opcoesLinguagem lista só as linguagens com guia no arsenal da 128, mais "Outra linguagem" (130 RN-4).
+// Rust e outras seguem aceitas por --stack; só não aparecem aqui.
+var opcoesLinguagem = []Opcao{
+	{"Node.js / TypeScript", "node"},
+	{"Python", "python"},
+	{".NET", "dotnet"},
+	{"Go", "go"},
+	{"Outra linguagem", "other"},
+}
+
+var opcoesAssistente = []Opcao{
+	{"GitHub Copilot", config.AgentCopilot},
+	{"Claude (Anthropic)", config.AgentClaude},
+	{"Gemini (Google)", config.AgentGemini},
+	{"Codex (OpenAI)", config.AgentOpenAI},
+}
+
+// opcoesOrganizacao são as três formas de organizar a pasta (130 RN-5); os valores são os de
+// internal/workspace, gravados no .sddrc.
+var opcoesOrganizacao = []Opcao{
+	{"Um projeto só", string(workspace.UmProjeto)},
+	{"Monorepo: vários projetos no mesmo repositório", string(workspace.Monorepo)},
+	{"Vários repositórios: cada pasta tem o próprio git", string(workspace.VariosRepositorios)},
+}
+
+// rotuloDetectado marca a opção que veio da detecção, para a pessoa só confirmar.
+const rotuloDetectado = " (detectado)"
+
+// listaDeProjetos escreve as pastas achadas e a linguagem de cada uma, em linguagem simples.
+func listaDeProjetos(projetos []config.Projeto) string {
+	var nomes []string
+	for _, p := range projetos {
+		if p.Pasta == "." {
+			continue
+		}
+		if p.Linguagem != "" {
+			nomes = append(nomes, fmt.Sprintf("%s (%s)", p.Pasta, rotulo(opcoesLinguagem, p.Linguagem)))
+		} else {
+			nomes = append(nomes, p.Pasta)
+		}
 	}
+	return strings.Join(nomes, ", ")
+}
 
-	form := huh.NewForm(
-		huh.NewGroup(
-			huh.NewInput().
-				Title("Nome do projeto").
-				Description("Ex: meu-servico, auth-api").
-				Value(&cfg.Project).
-				Validate(func(s string) error {
-					if s == "" {
-						return fmt.Errorf("nome não pode ser vazio")
-					}
-					return nil
-				}),
+// paginaOrganizacao mostra o que a detecção achou e deixa a pessoa confirmar ou trocar.
+func paginaOrganizacao(cfg *config.Config) huh.Field {
+	detectado := cfg.Organizacao
+	if !config.OrganizacaoValida(detectado) {
+		detectado = ""
+		cfg.Organizacao = string(workspace.UmProjeto)
+	}
+	opcoes := make([]huh.Option[string], 0, len(opcoesOrganizacao))
+	for _, o := range opcoesOrganizacao {
+		r := o.Rotulo
+		if o.Valor == detectado {
+			r += rotuloDetectado
+		}
+		opcoes = append(opcoes, huh.NewOption(r, o.Valor))
+	}
+	desc := "Não achei outros projetos dentro desta pasta."
+	if lista := listaDeProjetos(cfg.Projetos); lista != "" {
+		desc = "Achei nesta pasta: " + lista + "."
+	}
+	desc += "\nPasta com git próprio (inclusive submódulo) conta como outro repositório." +
+		"\nCom vários repositórios, o forge fica só nesta pasta e nunca grava dentro deles." +
+		"\nConfira e troque se não for isso."
+	return huh.NewSelect[string]().
+		Title("Como o projeto está organizado?").
+		Description(desc).
+		Value(&cfg.Organizacao).
+		Options(opcoes...)
+}
 
-			huh.NewSelect[string]().
-				Title("Stack principal").
-				Options(
-					huh.NewOption("Go", "go"),
-					huh.NewOption("Node.js", "node"),
-					huh.NewOption("Python", "python"),
-					huh.NewOption("Rust", "rust"),
-					huh.NewOption("Outro", "other"),
-				).
-				Value(&cfg.Stack),
+// pagina é uma tela do assistente: um nome estável (para os testes) e um único campo (130 RN-1).
+type pagina struct {
+	nome  string
+	campo huh.Field
+}
 
-			huh.NewSelect[string]().
-				Title("Banco de dados").
-				Options(
-					huh.NewOption("PostgreSQL", "postgres"),
-					huh.NewOption("SQLite", "sqlite"),
-					huh.NewOption("MongoDB", "mongo"),
-					huh.NewOption("Nenhum", "none"),
-				).
-				Value(&cfg.DB),
+// Tela descreve o terminal onde o assistente roda; decide se a logo aparece e como (130 RN-8).
+type Tela struct {
+	Largura int
+	TTY     bool
+	JSON    bool
+	SemCor  bool
+}
 
-			huh.NewMultiSelect[string]().
-				Title("Agente(s) de IA").
-				Description("Selecione um ou mais agentes que utilizará no projeto").
-				Options(
-					huh.NewOption("GitHub Copilot", config.AgentCopilot).Selected(true),
-					huh.NewOption("Claude (Anthropic)", config.AgentClaude),
-					huh.NewOption("Gemini (Google)", config.AgentGemini),
-					huh.NewOption("OpenAI (GPT-4/Codex)", config.AgentOpenAI),
-				).
-				Value(&cfg.Agents).
-				Validate(func(v []string) error {
-					if len(v) == 0 {
-						return fmt.Errorf("selecione ao menos um agente")
-					}
-					return nil
-				}),
+const logoCheia = `█████  ████  █████   ████  █████
+█     █    █ █    █ █      █
+████  █    █ █████  █  ███ ████
+█     █    █ █   █  █    █ █
+█      ████  █    █  ████  █████`
 
-			huh.NewConfirm().
-				Title("Habilitar telemetria local?").
-				Value(&cfg.Telemetry),
+// larguraMinimaLogo é a largura a partir da qual a logo cheia cabe; abaixo dela sai só "forge".
+const larguraMinimaLogo = 60
 
-			huh.NewSelect[string]().
-				Title("Convenção de nomenclatura").
-				Description("Como identificar features, fixes e discoveries").
-				Options(
-					huh.NewOption("Sequencial (ex: feat-01, fix-02)", "sequencial"),
-					huh.NewOption("Hash de 4 caracteres (ex: feat-5ae2, fix-3a2b)", "hash"),
-					huh.NewOption("ID do Workitem (definido a cada criação)", "workitem"),
-				).
-				Value(&cfg.NamingConvention),
+// Logo devolve a logo para a tela: vazia sem TTY ou com --json, cheia com 60 colunas ou mais, só
+// "forge" abaixo disso, e sem cor com NO_COLOR.
+func Logo(t Tela) string {
+	if !t.TTY || t.JSON {
+		return ""
+	}
+	texto := "forge"
+	if t.Largura >= larguraMinimaLogo {
+		texto = logoCheia
+	}
+	if t.SemCor {
+		return texto
+	}
+	linhas := strings.Split(texto, "\n")
+	for i, l := range linhas {
+		linhas[i] = "\x1b[38;5;208m" + l + "\x1b[0m"
+	}
+	return strings.Join(linhas, "\n")
+}
 
-			huh.NewSelect[string]().
-				Title("Idioma dos templates").
-				Options(
-					huh.NewOption("Português (pt-BR)", "pt-BR"),
-					huh.NewOption("English (en)", "en"),
-				).
-				Value(&cfg.Lang),
-		),
-	)
+// telaAtual lê o terminal de verdade: a saída é TTY, a largura dela e o NO_COLOR.
+func telaAtual() Tela {
+	fd := os.Stdout.Fd()
+	t := Tela{TTY: isatty.IsTerminal(fd) || isatty.IsCygwinTerminal(fd), SemCor: os.Getenv("NO_COLOR") != ""}
+	if t.TTY {
+		if w, _, err := term.GetSize(int(fd)); err == nil {
+			t.Largura = w
+		}
+	}
+	return t
+}
 
-	if err := form.Run(); err != nil {
+// paginas monta as telas do assistente, na ordem: boas-vindas, nome, organização, linguagem e
+// assistente de IA. A organização já vem marcada com o que a detecção achou (cfg.Organizacao).
+// Telemetria, nomenclatura, idioma e banco não têm tela: ficam no padrão e nas flags (130 RN-3 e D1).
+func paginas(cfg *config.Config, logo string) []pagina {
+	boasVindas := "Vou fazer 4 perguntas rápidas e mostrar um resumo antes de gravar qualquer arquivo.\n\nEnter avança. Shift+Tab volta para a tela anterior."
+	if logo != "" {
+		boasVindas = logo + "\n\n" + boasVindas
+	}
+	linguagens := make([]huh.Option[string], 0, len(opcoesLinguagem))
+	for _, o := range opcoesLinguagem {
+		linguagens = append(linguagens, huh.NewOption(o.Rotulo, o.Valor))
+	}
+	assistentes := make([]huh.Option[string], 0, len(opcoesAssistente))
+	for _, o := range opcoesAssistente {
+		assistentes = append(assistentes, huh.NewOption(o.Rotulo, o.Valor))
+	}
+	return []pagina{
+		{"boas-vindas", huh.NewNote().Title("Bem-vindo ao forge").Description(boasVindas)},
+		{"nome", huh.NewInput().
+			Title("Qual é o nome do projeto?").
+			Description("Sugerimos o nome da pasta. Pode trocar se quiser.").
+			Value(&cfg.Project).
+			Validate(func(s string) error {
+				if strings.TrimSpace(s) == "" {
+					return fmt.Errorf("digite um nome para o projeto")
+				}
+				return nil
+			})},
+		{"organizacao", paginaOrganizacao(cfg)},
+		{"linguagem", huh.NewSelect[string]().
+			Title("Qual é a linguagem principal do projeto?").
+			Description("Se a sua não estiver na lista, escolha Outra linguagem.").
+			Value(&cfg.Stack).
+			Options(linguagens...)},
+		{"assistente", huh.NewMultiSelect[string]().
+			Title("Qual assistente de IA você usa?").
+			Description("Espaço marca ou desmarca. Pode marcar mais de um. Enter continua.").
+			Value(&cfg.Agents).
+			Options(assistentes...).
+			Validate(func(v []string) error {
+				if len(v) == 0 {
+					return fmt.Errorf("marque pelo menos um assistente")
+				}
+				return nil
+			})},
+	}
+}
+
+// Run apresenta o assistente do init em páginas, uma pergunta por tela, e devolve base com as
+// respostas. O que não é perguntado (telemetria, nomenclatura, idioma, banco) segue como veio em base.
+func Run(base config.Config) (config.Config, error) {
+	cfg := base
+	var grupos []*huh.Group
+	for _, p := range paginas(&cfg, Logo(telaAtual())) {
+		grupos = append(grupos, huh.NewGroup(p.campo))
+	}
+	if err := huh.NewForm(grupos...).Run(); err != nil {
 		return config.Config{}, err
 	}
-
+	cfg.Project = strings.TrimSpace(cfg.Project)
 	return cfg, nil
+}
+
+// Resumo é o que o assistente mostra antes de gravar: as respostas e o plano do --dry-run (130 RN-2).
+type Resumo struct {
+	Projeto     string
+	Pasta       string
+	Linguagem   string
+	Assistentes []string
+	Organizacao string
+	Projetos    []config.Projeto
+	// GitInit diz que a pasta de cima vai virar repositório git, com os filhos no .gitignore.
+	GitInit   bool
+	Criar     int
+	Atualizar int
+	Manter    int
+}
+
+func rotulo(opcoes []Opcao, valor string) string {
+	for _, o := range opcoes {
+		if o.Valor == valor {
+			return o.Rotulo
+		}
+	}
+	return valor
+}
+
+// Texto escreve o resumo em linguagem simples, sem gravar nada.
+func (r Resumo) Texto() string {
+	nomes := make([]string, 0, len(r.Assistentes))
+	for _, a := range r.Assistentes {
+		nomes = append(nomes, rotulo(opcoesAssistente, a))
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "Projeto: %s\nPasta: %s\n", r.Projeto, r.Pasta)
+	if r.Organizacao != "" {
+		fmt.Fprintf(&b, "Organização: %s\n", rotulo(opcoesOrganizacao, r.Organizacao))
+		if lista := listaDeProjetos(r.Projetos); lista != "" && r.Organizacao != string(workspace.UmProjeto) {
+			fmt.Fprintf(&b, "Projetos achados: %s\n", lista)
+		}
+	}
+	fmt.Fprintf(&b, "Linguagem: %s\nAssistente de IA: %s\n\n", rotulo(opcoesLinguagem, r.Linguagem), strings.Join(nomes, ", "))
+	if r.Organizacao == string(workspace.VariosRepositorios) {
+		b.WriteString("Vou gravar só nesta pasta. Nada muda dentro dos repositórios.\n")
+	}
+	if r.GitInit {
+		b.WriteString("Vou rodar git init nesta pasta e pôr cada repositório no .gitignore.\n")
+	}
+	fmt.Fprintf(&b, "Vou criar %d arquivo(s).", r.Criar)
+	if r.Atualizar > 0 {
+		fmt.Fprintf(&b, "\nVou atualizar %d arquivo(s) que já existem.", r.Atualizar)
+	}
+	if r.Manter > 0 {
+		fmt.Fprintf(&b, "\nVou manter %d arquivo(s) como estão.", r.Manter)
+	}
+	b.WriteString("\n\nNada foi gravado ainda.")
+	return b.String()
+}
+
+// RunGitInit oferece o git init na pasta de cima de vários repositórios que ainda não é repositório.
+func RunGitInit() (bool, error) {
+	return confirmar("Esta pasta ainda não tem git",
+		"O forge fica nesta pasta de cima. Quer que eu rode git init aqui e ponha cada repositório no .gitignore? Nada muda dentro deles.",
+		"Sim, rodar git init", "Não, seguir sem git", true)
+}
+
+// RunResumo mostra o resumo e pergunta "Instalar" ou "Cancelar"; só "Instalar" devolve true.
+func RunResumo(r Resumo) (bool, error) {
+	return confirmar("Tudo certo? Confira antes de instalar", r.Texto(), "Instalar", "Cancelar", true)
 }
 
 // UpdateChoice contém as escolhas do usuário no formulário de update.
@@ -220,10 +400,17 @@ func RunSmartUpgradePrompt(currentVersion, latestVersion, betaVersion string, pr
 
 // RunConfirm apresenta um prompt de confirmação simples de Sim/Não.
 func RunConfirm(title, description string, defaultVal bool) (bool, error) {
-	var result bool = defaultVal
+	return confirmar(title, description, "Yes", "No", defaultVal)
+}
+
+// confirmar é a confirmação única de RunConfirm e RunResumo, com os rótulos dos dois botões.
+func confirmar(title, description, sim, nao string, defaultVal bool) (bool, error) {
+	result := defaultVal
 	err := huh.NewConfirm().
 		Title(title).
 		Description(description).
+		Affirmative(sim).
+		Negative(nao).
 		Value(&result).
 		Run()
 	return result, err

@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "chave_conteudo": "3c1ccc1bc394e280",
-  "versao_historico": "652d00f",
+  "chave_conteudo": "6f6b0ca0c4d19171",
+  "versao_historico": "8d3ae8b",
   "versoes": [
     {
       "versao": "5.0.0",
@@ -52,106 +52,114 @@
       ]
     },
     {
-      "versao": "5.3.6",
-      "rotulo": "5.3.6-beta",
+      "versao": "5.4.1",
+      "rotulo": "5.4.1-beta",
       "canal": "beta",
-      "titulo": "O Status Já Vem Atualizado (Beta)",
+      "titulo": "O `init` Pergunta Uma Coisa por Vez e Reconhece a Organização do Projeto (Beta)",
       "itens": [
         {
-          "titulo": "Em todos os modos.",
-          "texto": "Snapshot, status curto, `--full`, `--compact` e a abertura do `--live` consultam os PRs mesclados antes de mostrar. Na raiz principal, grava só as tasks com PR mesclado; a fila alterada pode ficar sem commit e entra no próximo PR da iniciativa ou do release. O status nunca arquiva: a iniciativa entregue continua em `sdd/discovery` com a sugestão `rode /archive`."
+          "titulo": "Uma pergunta por tela.",
+          "texto": "O `forge init` interativo virou um assistente: boas-vindas com a logo, nome do projeto (sugerido pela pasta), linguagem principal e assistente de IA. Enter avança e Shift+Tab volta."
         },
         {
-          "titulo": "Prazo de 4 s.",
-          "texto": "A consulta tem 4 s no total e 4 s por chamada do `gh`. Sem `gh`, sem rede, com o prazo estourado ou com VCS nenhum, o status mostra a fila como está, avisa `GitHub não consultado (<motivo>); lista pode estar defasada`, sai com código 0 e não grava nada."
+          "titulo": "Só linguagens com guia.",
+          "texto": "A lista mostra Node.js/TypeScript, Python, .NET e Go, mais \"Outra linguagem\". Rust e MongoDB saem da lista, mas seguem aceitos por `--stack` e `--db`."
         },
         {
-          "titulo": "Cache curto.",
-          "texto": "Em `.forge/runtime/reconciliacao.json`, com a impressão digital das tasks pendentes. O status não chama o `gh` quando nada está pendente, ou quando as pendentes não mudaram e a última consulta tem menos de 10 min (2 min se ela falhou). O `forge queue reconcile` sempre consulta e renova o cache."
+          "titulo": "Resumo antes de gravar.",
+          "texto": "Antes de qualquer arquivo, o assistente mostra o resumo com o mesmo plano do `--dry-run` (quantos arquivos serão criados, atualizados ou mantidos) e pergunta \"Instalar\" ou \"Cancelar\". Cancelar não grava nada, nem cria a pasta. No fim, um único próximo passo: rodar `/constitution`."
         },
         {
-          "titulo": "Worktree só simula.",
-          "texto": "Fora da raiz principal o status roda em simulação e avisa `N task(s) entregue(s) não gravadas; rode forge status na raiz principal`."
+          "titulo": "Menos perguntas técnicas.",
+          "texto": "Telemetria, convenção de nomenclatura, idioma e banco saem do assistente: ficam no padrão e seguem valendo pelas flags (`--no-telemetry`, `--naming-convention`, `--lang`, `--db`), agora também no modo interativo. `--yes` continua sem perguntas."
         },
         {
-          "titulo": "`--sem-reconciliar`",
-          "texto": "desliga a consulta. Os avisos do `gh` passam por saneamento antes de ir para o terminal."
+          "titulo": "Logo que cabe.",
+          "texto": "Logo cheia com 60 colunas ou mais e só `forge` abaixo disso; sem cor com `NO_COLOR` e nunca sem terminal interativo."
         },
         {
-          "titulo": "Task concluída",
-          "texto": "`approved` e `merged`, além dos legados `completed` e `done`. Antes, o `completed` sumia do `status`, mas travava o `archive` e a reconciliação. O `forge queue merged` também aceita `done`, com o aviso de estado defasado, como o `completed`."
+          "titulo": "Um projeto, monorepo ou vários repositórios.",
+          "texto": "O forge passa a reconhecer como a pasta está organizada: subpastas com manifesto (go.mod, package.json, pyproject.toml, .csproj…) formam um monorepo, e subpastas com `.git` próprio são vários repositórios. Para cada projeto, ele anota a pasta e a linguagem."
         },
         {
-          "titulo": "Fix em `fixes/`",
-          "texto": "com task na fila, a fila decide, e o ID curto (`fix-101-01`) casa o ID longo da fila (`fix-101-01-alinhar-...`), mas `fix-10-01` não casa `fix-101-01`. Fix dividido em features fica entregue quando todas as features citadas no `**Status:**` estão concluídas na fila. Fix aprovado sem fila, implementado ou em revisão segura a iniciativa, com o motivo. Fix em rascunho não segura mais: vai junto para `sdd/archive`, e o `archive` avisa \"levou o fix ... em rascunho; retome com /novo-fix se ainda valer\"."
+          "titulo": "Só olha, nunca decide.",
+          "texto": "A busca fica dentro da pasta aberta, até 2 níveis, sem seguir link simbólico e sem entrar em `node_modules`, `vendor`, `.git` ou pastas ocultas. Nada é gravado na detecção: quem confirma é o `init`, na pergunta da organização (feat-130-05)."
         },
         {
-          "titulo": "Iniciativa",
-          "texto": "entregue (fila toda concluída, ou sem fila com `Estado: concluida` no `status.md`), backlog (sem fila, sem o marcador e sem fix que segure) ou ativa. `Estado: concluida` com item aberto na fila é divergência: o `archive --concluidas` avisa e não arquiva."
+          "titulo": ".NET pela solução.",
+          "texto": "Arquivos `.sln` passam a contar como manifesto de dependências: alterá-los numa feature sem `Dependências novas` aparece como ampliação de escopo, como já acontecia com `.csproj`."
         },
         {
-          "titulo": "`forge status`",
-          "texto": "mostra as ativas como antes, as de backlog numa linha `Backlog (N): 107, 109, ...` e, para as entregues, sugere `N iniciativa(s) entregue(s), rode /archive`. O status nunca arquiva sozinho."
+          "titulo": "\"Como o projeto está organizado?\"",
+          "texto": "O assistente do `forge init` ganha uma tela antes da linguagem: um projeto só, monorepo ou vários repositórios. A opção que o forge reconheceu vem marcada \"(detectado)\", com a lista das pastas achadas e a linguagem de cada uma; é só confirmar ou trocar. Com `--yes`, vale o que foi detectado, sem perguntar."
         },
         {
-          "titulo": "`forge doctor`",
-          "texto": "novos avisos `iniciativa-entregue-nao-arquivada` e `fix-rascunho-em-iniciativa-entregue`."
+          "titulo": "Gravado no projeto.",
+          "texto": "O `sdd/.sddrc` guarda `organizacao` e `projetos`, e o `sdd/spec/stack.md` ganha a tabela de projetos (monorepo, com uma `sdd/` só na raiz) ou de repositórios. Um `.sddrc` antigo, sem esses campos, continua valendo."
         },
         {
-          "titulo": "Pelo título.",
-          "texto": "O PR casa quando o prefixo convencional do título (do início até o `:`) começa por `feat` ou `fix` e traz o número exato da task sob o tipo dela. Exemplos: `feat(104-21b): …`, `fix-119-01: …`, `feat/84-03: …` e `feat(84-01, 84-02): …`, que serve às duas."
+          "titulo": "Vários repositórios: só a pasta de cima.",
+          "texto": "O forge grava só na pasta de cima e nunca dentro dos repositórios filhos: qualquer gravação numa subpasta com `.git` próprio é recusada, e a instalação de skills a partir da pasta de cima não usa os filhos como destino. Se a pasta de cima ainda não tem git, o assistente oferece rodar `git init` ali e pôr cada repositório no `.gitignore`."
         },
         {
-          "titulo": "Fronteira e tipo exatos.",
-          "texto": "Nada pode vir colado depois do número: `feat(104-21)`, `feat(104-21b1)` e `feat(104-21b-2)` não casam `feat-104-21b`, e `feat(169-01)` não casa `feat-69-01`. Cada palavra de tipo troca o tipo corrente: `fix(69-01)` não casa `feat-69-01`, e `feat(84-01) e docs(84-02): a` não casa `feat-84-02`."
+          "titulo": "Resumo antes de gravar.",
+          "texto": "O resumo do `init` mostra a organização, os projetos achados e, quando for o caso, o aviso do `git init`."
         },
         {
-          "titulo": "O que não conta.",
-          "texto": "Uma citação depois do `:` (\"pré-requisito da feat-119-01c\"), um título sem `:` e um prefixo com `revert` ou `reverte` não contam. O número precisa ser da própria iniciativa: o 77-01 só casa numa iniciativa `77-…`."
+          "titulo": "Resumo do que você salvou.",
+          "texto": "O menu pergunta \"Da última vez você escolheu Conversa: claude · Construção: codex · Revisão: claude · … Abrir assim?\", com as opções \"Abrir\" e \"Mudar algo\"."
         },
         {
-          "titulo": "Qualquer status.",
-          "texto": "O título vale para qualquer status; fora de concluída, sai o aviso de estado defasado."
+          "titulo": "Checagem em frases.",
+          "texto": "Cada item da checagem antes de abrir (e do `forge doctor`) sai como uma frase, com o nome da sessão em português (\"✓ GitHub: O token do gh tem o escopo workflow.\") e a linha \"→ O que fazer: …\" quando há algo a fazer. Os itens e os bloqueios são os mesmos."
         },
         {
-          "titulo": "Ambiguidade.",
-          "texto": "Task com mais de um PR candidato, pela branch ou pelo título, não muda, e o aviso cita cada PR com a evidência (\"#10 pelo título, #11 pela branch\"). O título pode servir a várias tasks do mesmo PR, mas nunca a tasks de iniciativas diferentes; a branch da task segue a regra do PR disputado. Branch da spec e PR já registrado em qualquer task continuam fora."
+          "titulo": "Painéis com nomes simples.",
+          "texto": "No tmux, os painéis se chamam Conversa, Construção e Revisão, e a janela de controle mostra \"Controle da Construção\" e \"Controle da Revisão\". A barra de baixo fica toda em português (\"Ctrl+b q abre a fila\", \"Tokens: 118k (Conversa: 12k · Construção: 78k · Revisão: 28k)\")."
         },
         {
-          "titulo": "Fora desta entrega.",
-          "texto": "Por decisão do dono, a branch da iniciativa e os arquivos da spec não servem de evidência: são fracas demais para a reconciliação automática. O PR de consolidação e o PR com a iniciativa inteira se resolvem com `forge queue merged --pr`."
+          "titulo": "Nada muda por baixo.",
+          "texto": "Os nomes das sessões e das janelas do tmux (`forge-discovery`, `forge-builder`, `forge-reviewer`, `forge-ctl`), os papéis no `forge.json` e os comandos seguem iguais."
         },
         {
-          "titulo": "Estado defasado vira merged, com aviso.",
-          "texto": "Além de `approved`, as tasks em `queued`, `review_pending` ou `completed` passam a `merged` com o PR e o instante do merge, e o comando imprime um aviso por task, no mesmo texto da reconciliação: \"104-20a: estado local defasado (queued → merged, PR #371 informado à mão)\". Com VCS nenhum, o aviso diz \"merge local informado à mão\". `approved` segue sem aviso."
+          "titulo": "Binário de teste separado.",
+          "texto": "`scripts/forge-dev.sh` compila a versão do repositório em `.forge-dev/bin/forge-dev` (pasta ignorada pelo git). A primeira linha avisa que é binário de teste; o `forge` instalado pelo npm não é tocado."
         },
         {
-          "titulo": "O que continua recusado.",
-          "texto": "Task em execução (`building`, `running`), `blocked` ou `changes_requested` recusa o lote inteiro sem gravar nenhuma task, com erro que cita a task, a iniciativa e o status. Task desconhecida segue como erro, `merged` segue terminal e idempotente, e `--pr` segue obrigatório com VCS github e proibido com VCS nenhum."
+          "titulo": "Cenários prontos de instalação.",
+          "texto": "`scripts/sandbox-instalacao.sh <um-projeto|monorepo|varios-repositorios|referencias|todos>` monta os cenários em `$TMPDIR/forge-sandbox/` e imprime a pasta e o comando. O `referencias` traz dois repositórios locais de tipos diferentes e um sem acesso. `--sem-interacao` roda `forge-dev init . --yes` em cada cenário e `--limpar` apaga só o sandbox."
         },
         {
-          "titulo": "Linha só depois do move.",
-          "texto": "O `forge archive` confere que a pasta saiu de `sdd/discovery` e chegou a `sdd/archive/discovery` antes de gravar `Iniciativa <id> concluída e arquivada`. Move que falha não grava nada, e a falha ao gravar a linha agora vira erro em vez de ser engolida."
+          "titulo": "Nada fora do sandbox.",
+          "texto": "O script recusa rodar com o sandbox dentro do repositório do forge ou atrás de um link simbólico."
         },
         {
-          "titulo": "Sem linha repetida.",
-          "texto": "A linha já presente, em qualquer formato (`com sucesso.`, `: 7 features…`), não é repetida, e o move acontece mesmo assim. O ID é casado inteiro: a linha de `118-x` não conta para `18-x`. A regra fica em `pipeline.LinhasDeArquivo`, usada pelo archive e pelo doctor."
+          "titulo": "Worker do Copilot com saída estruturada.",
+          "texto": "O perfil `copilot` passa a rodar `copilot -p {prompt} -n {name} --no-ask-user --no-custom-instructions --output-format json {permissions} {model} {effort}`, com as flags confirmadas na referência oficial do `@github/copilot` 1.0.121. Sem `--agent` por enquanto (fica para a 131-07)."
         },
         {
-          "titulo": "Dois avisos no `forge doctor --harness`.",
-          "texto": "`arquivada-sem-mover` lista as iniciativas com a linha no progress-log e a pasta ainda em `sdd/discovery`; `arquivada-duplicada` lista os IDs com mais de uma linha. O doctor só avisa: não move pasta nem edita o progress-log."
+          "titulo": "Só a sessão do dono lê as instruções do projeto.",
+          "texto": "O worker e as sessões de Builder e Reviewer do modo `live` rodam com `--no-custom-instructions`; a Discovery aberta pelo `forge up` continua com as instruções. A skill `sdd-concepcao` ganhou o que faltava do ciclo: uma branch por iniciativa e nunca em `main`, o `status.md` atualizado e o `context7`."
         },
         {
-          "titulo": "`/archive` não escreve a linha à mão.",
-          "texto": "A referência do comando proíbe registrar \"arquivada\" no progress-log fora do `forge archive`."
+          "titulo": "Modelo e esforço no Copilot.",
+          "texto": "O Configurar aceita `--model` (inclusive `auto`) e `--effort` (`low` a `max`) para o Copilot; sem escolha, o comando fica igual."
         },
         {
-          "titulo": "O `forge status` passa a gravar a fila na raiz principal",
-          "texto": "quando acha PR mesclado; a mudança fica sem commit e entra no próximo PR. Para só olhar, use `forge status --sem-reconciliar`."
+          "titulo": "Migração do `forge.json`.",
+          "texto": "O perfil `copilot` gravado igual ao padrão antigo vira o novo sozinho. O perfil que você editou nunca é sobrescrito: o menu e o `forge up` avisam quando ele não tem `--no-custom-instructions`."
         },
         {
-          "titulo": "Fix em rascunho não segura mais a iniciativa",
-          "texto": "o `/archive` o leva junto para `sdd/archive`, com aviso."
+          "titulo": "Dicas certas de login e instalação.",
+          "texto": "Agente sem login sugere `copilot login` ou `COPILOT_GITHUB_TOKEN` (PAT fine-grained com \"Copilot Requests\"); a instalação lembra que o npm exige Node.js 22+."
+        },
+        {
+          "titulo": "Perfil `copilot` editado por você não é migrado.",
+          "texto": "O perfil igual ao padrão antigo vira o novo sozinho; o editado fica como está, e o menu e o `forge up` avisam quando falta `--no-custom-instructions`."
+        },
+        {
+          "titulo": "Rust e MongoDB saem da lista do assistente",
+          "texto": ", mas seguem aceitos por `--stack` e `--db`. Telemetria, nomenclatura, idioma e banco ficam no padrão e seguem valendo pelas flags."
         }
       ]
     }

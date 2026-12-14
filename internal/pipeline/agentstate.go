@@ -51,7 +51,7 @@ func HintForCLI(cli string) string {
 	case "claude":
 		return "rode claude login"
 	case "copilot":
-		return "rode gh auth login"
+		return "rode copilot login ou defina COPILOT_GITHUB_TOKEN com um PAT fine-grained com a permissão \"Copilot Requests\" (PAT clássico não serve)"
 	case "codex":
 		return "rode codex login"
 	case "agy":

@@ -43,6 +43,9 @@ type Sddrc struct {
 	// Stack e DB são opcionais (omitempty): um .sddrc da 5.0 não os tem e um binário antigo ignora-os.
 	Stack string `json:"stack,omitempty"`
 	DB    string `json:"db,omitempty"`
+	// Organizacao e Projetos são opcionais (130-05): um .sddrc antigo não os tem e segue válido.
+	Organizacao string    `json:"organizacao,omitempty"`
+	Projetos    []Projeto `json:"projetos,omitempty"`
 }
 
 // ToConfig converte Sddrc em Config para reuso nos comandos de scaffold.
@@ -56,6 +59,8 @@ func (r Sddrc) ToConfig() Config {
 		NamingConvention: r.NamingConvention,
 		Stack:            r.Stack,
 		DB:               r.DB,
+		Organizacao:      r.Organizacao,
+		Projetos:         r.Projetos,
 	}
 }
 
@@ -69,6 +74,9 @@ func ReadSddrc(targetDir string) (Sddrc, error) {
 	var rc Sddrc
 	if err := json.Unmarshal(data, &rc); err != nil {
 		return Sddrc{}, fmt.Errorf("sdd/.sddrc inválido: %w", err)
+	}
+	if rc.Organizacao != "" && !OrganizacaoValida(rc.Organizacao) {
+		return Sddrc{}, fmt.Errorf("sdd/.sddrc inválido: organizacao %q (use um-projeto, monorepo ou varios-repositorios)", rc.Organizacao)
 	}
 	return rc, nil
 }
@@ -160,15 +168,17 @@ func ParseAgents(csv string) ([]string, error) {
 
 // Config contém todas as configurações coletadas durante o init.
 type Config struct {
-	Project          string   // nome do projeto
-	Stack            string   // runtime principal: go, node, python, rust, other
-	DB               string   // banco de dados: postgres, sqlite, mongo, none
-	Telemetry        bool     // habilitar telemetria local
-	Lang             string   // idioma dos templates: pt-BR, en
-	SddVersion       string   // versão Forge-SDD a usar
-	DryRun           bool     // exibir árvore sem criar arquivos
-	Agents           []string // agentes de IA: copilot, claude, gemini
-	NamingConvention string   // Convenção de nomenclatura: sequencial, hash, workitem
+	Project          string    // nome do projeto
+	Stack            string    // runtime principal: go, node, python, rust, other
+	DB               string    // banco de dados: postgres, sqlite, mongo, none
+	Telemetry        bool      // habilitar telemetria local
+	Lang             string    // idioma dos templates: pt-BR, en
+	SddVersion       string    // versão Forge-SDD a usar
+	DryRun           bool      // exibir árvore sem criar arquivos
+	Agents           []string  // agentes de IA: copilot, claude, gemini
+	NamingConvention string    // Convenção de nomenclatura: sequencial, hash, workitem
+	Organizacao      string    // um-projeto, monorepo ou varios-repositorios (130-05); vazio = não informado
+	Projetos         []Projeto // projetos ou repositórios achados pela detecção (internal/workspace)
 }
 
 // Defaults retorna uma Config com valores padrão.
