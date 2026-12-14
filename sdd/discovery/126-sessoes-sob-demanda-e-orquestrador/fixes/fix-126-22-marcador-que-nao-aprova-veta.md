@@ -76,7 +76,7 @@ Vale a primeira linha de marcador **reconhecida**. Linha com valor fora da lista
 
 ## Decisões para o dono
 
-Nenhuma está decidida. O merge deste PR aceita a coluna **Recomendada**; para outra opção, peça o ajuste antes do merge.
+**Aprovado pelo dono em 2026-12-14:** D1 sim, D2 sim, D3 não, ou seja, a coluna **Recomendada** nas três. A decisão foi transmitida pelo coordenador das sessões; a coluna Alternativa fica como registro do que foi descartado.
 
 | # | Pergunta | Recomendada | Alternativa |
 |---|---|---|---|
@@ -95,7 +95,7 @@ IDs: `FLX-01`, `ARQ-02`, `ARQ-11`, `DUP-01`, `SEG-02`, `SEG-05`, `COD-02`, `TST-
 
 ## Critérios de Aceitação Executáveis
 
-Os nomes de teste são o contrato da implementação. Antes dela, as linhas de contagem falham de propósito. Eles seguem as recomendações de D1 a D3.
+Os nomes de teste são o contrato da implementação. Antes dela, as linhas de contagem falham de propósito. Eles seguem as decisões D1 a D3 aprovadas.
 
 ```bash
 set -o pipefail
